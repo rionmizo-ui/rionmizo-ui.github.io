@@ -23,12 +23,12 @@
 - お客さん：タニシは背中に乗せてもらう「なかよし」、エビは追いかけすぎると「エビにけられた」
 - 絵柄：こげ茶の太い輪郭・丸い・ポップでまぬけ。金魚6色は自動の色ちがい（描くのはオレンジ1色でよい）
 - ユーザーの絵（`assets/*.png`）：変身6コマ＝食べすぎ・分裂失敗・竜・魚人・巨大化・おばけ・磨きすぎ・石化・大往生・寿司・ハト／カモメ（4コマ）・ミドリガメ（泳ぐ4コマ）・ナマズ（8コマ）・猫の手・黒猫・タニシ・ドジョウ・スケルトン
-- 絵の取りこみ：`python3 tools/sheetcut.py 元の絵.png 出力.png 49 --pick 0,3,4,7,9,11 --colors 10`（唇の赤は自動で残す）→ zopfli で圧縮 → `ASSET_INFO` に frames・ax/ay（出力の ref ÷ コマの大きさ）を書く。変身なら main.js の `SEQ_END` か `playSeq` で再生
+- 絵の取りこみ：`python3 tools/sheetcut.py 元の絵.png 出力.png 49 --pick 0,3,4,7,9,11 --colors 10`（唇の赤は自動で残す）→ zopfli で圧縮（`oxipng -o max --strip safe -Z` でさらに縮む。ピクセルは変わらない）→ `ASSET_INFO` に frames・ax/ay（出力の ref ÷ コマの大きさ）を書く。変身なら main.js の `SEQ_END` か `playSeq` で再生
 - 遊べるページには見本再生のコードを入れない（main.js の `/*DEMO*/〜/*/DEMO*/` を build2.js が外す）
 - ボタン：道具だけのドット絵（えさ皿・ブラシ・指・網）
 - ふれあいの芸14種、しぐさ16種、ミニゲーム3種（お誘い8秒・20〜35秒後から）
 - 確率（`src/logic.js`）：`P`＝しぐさ18％・お客さん22％・掃除の吸い込み12％、`TOUCH_P`＝v22の0.75倍、結末の重みは tune.js で 4.6〜10.5％
-- 目標：ESP32 に載せても重くならない。game.html は **400KB 以内**（今 384KB、残り約16KB）。実機ではまだ試していない
+- 目標：ESP32 に載せても重くならない。game.html は **400KB 以内**（今 365KB、残り約35KB。v23.3 の軽量化で組み立てと素材の圧縮を見直した）。実機ではまだ試していない
 
 ## ファイル
 | パス | 中身 |
@@ -38,9 +38,10 @@
 | `src/main.js` | 演出・入力。変身は `SEQ_END` と `playSeq` |
 | `src/*.template.html` | ページのひな形 |
 | `assets/` | ユーザーの絵（コマ表）。build2.js が埋め込む |
-| `tools/build2.js` | 組み立て（`TERSER=絶対パス node tools/build2.js` → `out/`） |
+| `tools/build2.js` | 組み立て（`TERSER=絶対パス node tools/build2.js` → `out/`）。縮小版だけ `Math.xxx` を短い名前にし、terser の `unsafe_arrows` を使う。大きさは terser の版で少し変わる（5.51.4 で 365,431 バイト） |
 | `tools/sheetcut.py` | ユーザーの絵（4列×3段）→ゲームのドットのコマ列。目標幅＝1コマ目の金魚を49ドット、`--pick` でコマ選び、`--colors 12`、最後に zopfli で圧縮 |
 | `tools/reach_real.js` | 全死因が札まで届くか（今 48＋鳥ルート＝49） |
+| `tools/sameview.js` | 前と後で画面が同じか（乱数・時計を固定して画面のハッシュを並べる） |
 | `tools/bot.js` | 自動プレイ。結果の `stats` に芸・しぐさ・お客さん・イベント・ミニゲームの回数 |
 | `tools/tune.js` | 結末の重み合わせ（`cp src/logic.js logic.js` してから実行） |
 | `tools/filmall.js` / `cardpeek.js` | 死に際の通し撮り／札とアイコンの確認 |
@@ -50,8 +51,9 @@
 1. `TERSER=$PWD/node_modules/terser node tools/build2.js`
 2. `node tools/reach_real.js out/sample.full.html 0 1` → 49/49・errs 空
 3. `node tools/bot.js $PWD/out/game.html random 1500 16` → stuck 0（警告 readback は問題なし）
-4. 絵を変えたら `filmall.js` で通し撮り、`cardlist.js`・`endlooks.js`・`deathlist.js` で一覧を作り直す
-5. Codex のサンドボックスではブラウザが動かないので、確認は Claude 側で
+4. 見た目を変えないはずの変更（軽量化など）は `tools/sameview.js` で前後の画面ハッシュを比べる（全部一致すれば同じ）
+5. 絵を変えたら `filmall.js` で通し撮り、`cardlist.js`・`endlooks.js`・`deathlist.js` で一覧を作り直す
+6. Codex のサンドボックスではブラウザが動かないので、確認は Claude 側で
 
 ## 残っていること
 - ユーザーが他の死に方の絵を描き直して送ってくる予定（`ENDLOOKS.html` を参考に、12コマで）。取りこむときは置き換えた古い描画コードを消して 400KB 以内を保つ
