@@ -7487,6 +7487,12 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
   const params = new URLSearchParams(location.search);
   const SPEED = cfg.main ? parseFloat(params.get('speed') || '1') : 1;
   const ctx = cv.getContext('2d');
+  // 案B 試作：GF_HIRES 倍の細かい画面で描く（ドット絵はそのまま、主役の金魚だけ図形で描く）
+  const RES = cfg.main && typeof window !== 'undefined' && window.GF_HIRES > 1 ? window.GF_HIRES : 1;
+  const VEC = RES > 1 && typeof window !== 'undefined' && window.GoldfishVec ? window.GoldfishVec : null;
+  if (RES > 1) { cv.width = W * RES; cv.height = H * RES; }
+  const baseT = (x, y) => ctx.setTransform(RES, 0, 0, RES, (x || 0) * RES, (y || 0) * RES);
+  const drawMainFish = (x, y, o) => { if (!(VEC && VEC.drawFish(ctx, x, y, o))) S.drawFish(ctx, x, y, o); };
   ctx.imageSmoothingEnabled = false;
 
   let storage = null;
@@ -10486,12 +10492,12 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     ctx.clip();
   }
   function render() {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    baseT();
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, W, H);
     if (mode === 'title' || mode === 'boot') { renderTitle(); return; }
     const dirt = g.s.dirt | 0;
-    if (shakeAmp > 0) ctx.setTransform(1, 0, 0, 1, Math.round(rnd(-shakeAmp, shakeAmp)), Math.round(rnd(-shakeAmp, shakeAmp)));
+    if (shakeAmp > 0) baseT(Math.round(rnd(-shakeAmp, shakeAmp)), Math.round(rnd(-shakeAmp, shakeAmp)));
     S.drawTank(ctx, T, dirt);
     if (wipes && wipes.length) {
       ctx.save(); clipWipes(); S.drawTank(ctx, T, wipeDirt); ctx.restore();
@@ -10570,7 +10576,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       const tx = clamp(fish.x + side * (room ? 24 : 38), 22, 138), ty = room ? fish.y - 40 : clamp(fish.y - 12, 34, 200);
       S.drawThought(ctx, Math.round(tx + (thought.urgent ? Math.sin(T * 30) : 0)), Math.round(ty), thought.icon, side < 0);
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    baseT();
     S.drawGauge(ctx, g.s.gauge, L.GAUGE_MAX);
     if (mode !== 'title' && mode !== 'boot') {
       drawStatus(); drawLamps();
@@ -11089,7 +11095,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
         return;
       }
       const o2 = Object.assign({ dir: fish.face, t: T, eyes: fish.eyes, mouth: 'o', stage, color: fish.color }, fish.opts, { scale: net && net.scale > 1 ? Math.min(fish.opts.scale || 1.6, net.scale * 0.9) : 0.8, rot: fish.face * 0.3 + (net ? net.tilt || 0 : 0) + Math.sin(T * 9) * 0.06 });
-      if (!fish.opts.dragon) S.drawFish(ctx, Math.round(fish.x), Math.round(fish.y), o2);
+      if (!fish.opts.dragon) drawMainFish(Math.round(fish.x), Math.round(fish.y), o2);
       return;
     }
     const TQ = Math.floor(T * FPS) / FPS;   // 尾などの揺れもコマ単位で
@@ -11168,6 +11174,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       ctx.restore();
       return;
     }
+    if (VEC) { drawMainFish(fish.x + fish.ox + (T < fish.shakeUntil ? Math.sin(T * 30) * 2 : 0), fish.y + fish.oy, o); return; }   // 図形の金魚は1ドット単位に丸めない
     S.drawFish(ctx, x, y, o);
   }
 
@@ -11280,7 +11287,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     ctx.font = 'bold 8px ' + UI_GOTH;
     if (((T * 1.5) | 0) % 2 === 0) ctx.fillText('どれかボタンでスタート', 80, 132);
     ctx.textAlign = 'left';
-    S.drawFish(ctx, 80 + Math.round(Math.sin(T) * 30), 180, { dir: Math.cos(T) > 0 ? 1 : -1, t: T, mouth: (T * 2 | 0) % 2, eyes: 'normal' });
+    drawMainFish(80 + Math.round(Math.sin(T) * 30), 180, { dir: Math.cos(T) > 0 ? 1 : -1, t: T, mouth: (T * 2 | 0) % 2, eyes: 'normal' });
   }
 
   treasures = initTreasures();
