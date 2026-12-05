@@ -6,7 +6,7 @@
 <title>bye bye 金魚（試作）</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #20383a; font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Rounded Mplus 1c", "Zen Maru Gothic", "Kosugi Maru", system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
+  html, body { margin: 0; height: 100%; background: #20383a; font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; }
   body { display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .device {
     width: min(96vw, 440px); padding: 18px 18px 22px; border-radius: 28px 28px 56px 28px;
@@ -28,10 +28,11 @@
   .row .btn { width: 76px; height: 76px; border-radius: 50%; }
   .net { width: 58px; height: 38px; border-radius: 12px; flex-direction: row; gap: 4px; }
   .net .ic { font-size: 16px; }
-  .bgm { border: none; cursor: pointer; font: inherit; font-weight: 700; font-size: 11px; padding: 5px 9px; border-radius: 999px; background: #fff3d0; color: #6a3a10; box-shadow: 0 2px 0 #9c6a2a; margin-left: auto; margin-right: 10px; }
+  .bgm { border: none; cursor: pointer; font: inherit; font-weight: 700; font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #fff3d0; color: #6a3a10; box-shadow: 0 2px 0 #9c6a2a; margin-left: auto; margin-right: 10px; }
   .bgm.off { background: #d9c7a3; color: #8a6a40; }
-  .hint { color: #b9d8cf; text-align: center; font-size: 11px; margin-top: 14px; opacity: .8; }
+  .hint { color: #b9d8cf; text-align: center; font-size: 12px; margin-top: 14px; font-weight: 700; }
   @media (max-height: 700px) { .row .btn { width: 64px; height: 64px; } .row { margin-top: 12px; } }
+  .brand, h1 { font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Rounded Mplus 1c", "Zen Maru Gothic", "Kosugi Maru", system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@
       <button class="btn" data-btn="touch" aria-label="ふれあい"><span class="ic">🫳</span><span class="lb">ふれあい</span></button>
     </div>
   </div>
-  <div class="hint">キーボード: 1 / 2 / 3 = 餌・掃除・ふれあい　4 or スペース = 網　· v23 作り直し中（Phase 5 まで）</div>
+  <div class="hint">キーボード: 1 / 2 / 3 = 餌・掃除・ふれあい　4 or スペース = 網　· v23 作り直し中（Phase 5.5）</div>
 </div>
 <script>var GF_ASSETS={"catfish":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAAAcCAYAAAA0u3w+AAADU0lEQVR4nL2YLW/jQBCGX5+iKsCgIKAoqCjAKigMiIIMqkMBBwMMCw4GHCzoDwg0KCwwqgKMrIDCgiogKKjoQMCBgKgkB9azHq/HayfZ9pUixV7v7jw7O7MfHr5Zg173UFe23u491/05b9AmghtH8/zNTpdl8Uz/dwn6bYBVOIADAj4AIIvvnQJ2XDVkkwSXJk+4+PeGz8tbhJNJ/nYnVT9LXw4owqUJyu8IzHfe/w/nLVrkQ03BMJwgnEz1+zRJvqxPZx60Zcdx9Ahgh5d4hs/L21JZmjxp2Cy+d9Y/xXFjMNdVlMr6o6hS/2MZW9tX8L6GOyXB1A3uerv3rI1RxdVfFSPBVX2MSHCSbMDnwKl4LmKZsnFtgyYciUMSlGR0G2Cp3jGQBdxjpYzWVbGxOjhScOVX4Pi3NAhtvUriwG1AB73ugaY4oOIZQL7sKC82ZlHbtJTg+HNT/JnqjyI9KINe90A/6VvzfQE3zd8oGxoBbVOUl9sG4lhxUKAZtuy5spwtE5IXz4U2p/jHMi55rj/6rWLt8jb33C7/FVlZBFxv996g1z2QgaaXeMfBlS/GqkuPksrARfvhZKq9SM+AZZmgUeqPokocSaMKuEkyp4jbR9mUMqgVkBt3bLIAynAfy9gp7OKhiLVgGBrLRHnTUJqifH5zqNWvu8ZOg+eFFYK3Z4dV3l88hACAuz9J/lxNIKQ0ScQEA7B1UK99m/fC6OsbAAVg8LyoNFBXZq6T5vQBgNVrqv+3AQGUx0yNo0dk+T43nEzhA3jJveiZcARVByJ2msOtNhv1fH2tIU1AEoFyyLZg5mDRYm8uF1k8Q6eA22jDzI6DYSh6r2JEXt8E5VDStqoNFInOkPzkodqdVxZ5APAGve6Bw9ESAbQfXckoc8BoM8zjJYtnYh9lb82RxfelgeFZEjD3pMXVRwVQOgq5hawaQO2b3voZzUsXGOrcWAyMuVeVdjnr7d7zeEGbSqvXFMEwbAQPhmEFsI34IPDjD08ckq110i62VVBeLhLQ6v0dwc2NLm+aZmY8SxpHc3a6V9stes5OACN1Tqlkqs5oXk6el6Qvn3wfwE7H2AWALH7DOTa2qmS7EmjzHVf5XhSil6S2T9VRp2eetU414Luv7v8DdGj4JrERQvAAAAAASUVORK5CYII=","dragon":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAAAZCAYAAACFHfjcAAADaUlEQVR4nN2Zr3LjMBDGP98EGAgG5BE6AUaHPAcKC+4BAgMMCwr7CIUFgQaBeYCAwgMdoyKDzD1CQaCAQGd8wFp5tZZsp0n/zH2ksS1pd39arWQ3wX+g5Txt6PfhaJKv9OVLtZynzdv+tnnb3zccyin6cHrk2OFokpCTU2dQ9pX9lvO0qbd3AIBs/XhyZnwoCOkcANA1vzfF6XasAoBy/WTfUJupQD4MBHeqlUa2Lj0QALyggGHHOVhA2/6l1y8EfwqMi4PgKdyCgHWqjPaR7cZg+P2U7fcoYBRBm7GxLwqiy4J+4FVheu0VgKxM3XXI+fEMicOuVqYzpIF819mS4/6IGbmEqpVBVZggBLS+ec8pkHpbeFkS0+FoEupDf13wAF+VDkL9qlG/aiznqbfDXCwjZDpWK9M5AiAv0ygQJ+uwzKrQDjE0TP1q68dCOTD5LnX3ubKFwuFokrNBhJyqCwNpcgiE9ywAQ+4MFJxStmSKGefKFip4nz8/HE1y1tKgLOCpXBWmXffCblUY5KwekHqAVJtNfJlI2Pku7SAwhYKNAZCa8aDo93uOqdm6bAMasDu6NEjKAmXFj/yjbOBF1qsL5M9CeRDktdTMM2IDyXdpE4IRW5sOAgWxMsh33UyrX7ddhEz6+SHqmPMnoHwEAjAtE2hZAECynKeNm0m7zQD+VuMGj2xVsjCSYgA6Y4B+egj2BfrLhgCEgo8VQ6ArmjImPtkdCDIcIRwCwyuyB0MD6ubWtYsdpgisft74D2zxC0IQ97i/smBSoXT2fv/0rrP9C4AWSA8ED1Dd3FtH4yns9bF2KRNi2x+JH8OlDQqSA5HFlmwqADqSyTz4bP/Sg0H33RthXRg3mBxQOutmgmUA4GcBvfiMFd4hGHxsO6S3VXoZWRh3Uq2vr9q9VQTr4glkxoxej7Myvn6yddnU2zs305Xe+MXQAzCeCWFpVlPscpEQmHrLEhZCYMZJ9fUVsj9/g88mOxp72emk3wmgG5tOprwo66eNV4N4XeAHL8rAGAjKiFideNfJMraNnvOZjMMgcSjyN7Xt7g+DkOKFEviEL1RTJN8iSTxgWZBCkFz7SEHkkpP2rUD4gU//hjHWljSUsbPYg6/Q1A80tIxkPTlnaX6LjADGP87Ktqd81ZqibwPiVF36fxn/AMzdbWVWcoLIAAAAAElFTkSuQmCC","fishman":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACIAAAAyCAYAAAA5kQlZAAACuUlEQVR4nLWZK5LbQBCGf20ZDDAUMAg0EhAKcvkYOYCBDxDoIxjqAAY+QKCPkFq0ICWgCjAMMBAIMBBw1QSsWmlLPaMeefRXqdbyPPqbnu55rBNEUpYay9+ruklC2r/FhCj3Dcp9I4LNDpKlxpJxAMhPBvx9dpAsNZZGnZ+Ms462v6B55J33vcBFZfnJqGNFDSIBuMTBooKEQPSB+iCu7BoF4Q2nBCGH6Qc2L/eCEMT79QYA2KxXAyApUCVjUhn/fuEdDoOgzwRDHfFyDivJleb5ybjTN0uN7RvR6P16c2YRGZXWmlGPbNarwainyrfYeRc0n5tddTbr1ZPLuSQICtaFK514Z9yYL3O08cEhSIOpyVJjee73RyeNMleCSu3J1gIAyvPxs9Lu4F0Jy69fet8sAfxyjlbKEiG1bVU3yVtVN0m+O4ySA0D+8efpcdVziTKGq9w3yFJjn6Ym9DCTf/xWe4OMSu9AOzVV3SRYwvbjA9sC+Pl90GhM3GB5PgKng7u8/dwZpeyp6ibJUmPL8xH57tDFDwGptS2AJZB/kyFI5J2ndaQ8H8EhAHR/sS0+H59h/gDA/X+/5Gkppqq6SRb8BUAHwXfMgUGl+klA3pbOK+JZwXWG6KZJCUH9PC6FHVsaVFnTjaQdoQ+I6oRmYFBl7WHY5dFQOC/I41JYCehxKZxl/MTvUpQLFjAMTK7yx3hsTQIJdvF9vE0QSEjWkLRxFewR3xT4FC1GQi/VXHdFnWjBSpJiYaPwogqE7z9T14KowaqRdAbWwOtBbldVnake04Os1nHqvCpa3qeWjyk4RsbSeGqaq0Gi7ZyvgsytIBDN8j5/1swEEB3kVQWDTDkKaDT7Eh8dhDY+l7FXjglqEA4xl7z/Q5MAxlK4PS7Evz7QHuK6KvTrPy6F/ds+UX8UCLkcvfLj0T9WSM8PwqFGfgAAAABJRU5ErkJggg==","giant":"data:image/png;base64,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","loach_fish":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADoAAAANCAYAAAD4xH09AAACJ0lEQVR4nM2WoZLiQBCGP1ZcRUQgEBHIExQihUIhUFv7ADwAIhIRiYhERCIiETxAHoBCXyFObY3Y2gdYEbHiBGJdTiQ9O0wmAbauau9XyaTn7/7775pJjxaMB17pWn95/+i17fmf0ShaBB7TkXPD4/oV+D7B44FXfiW3U6gqzoSBzzEdaWHwKT7JCn6//QH+jeC26TH5xwOvPOURPhAudnfnfXAlFJECVZwbG4/piGM6Yjzwyq5CuyB7p8O+5psO+5jvEqPyiDjOwfdRh7izOS707A0uF+XdHuckK9isgrvHWXJOh329tlkFjbgkK/SzTBCAyqOrrpq6Xt4/eg928OP6ldN8DsBpPr8Q3VaEOCHdd3Vb1t92k1JcE4GbVUCSFRecNsRhqEa3S6BMgMojvd4D+OlT/vC81s12QhfMIqVw811iXM7dCuEUDpcJKo/AhyjK2W0XQNUY7abtgnreV0GTJfZ6cUgbBZgCbGeuiQue1p3fzXySyxRtNyCYzMA4VhpCzTEeD7xSPe/hDOFsiTxr+DQE2yK7BAazteaBZkNNSNNd+VxIskK7CZZQF0yXL4T6nzHhZOl0uQ0XAusmQvtB1qihhuTTfNSGGKMLsNsubhOqDjHh01avqV/7ivAQV+T1N1cRYIylNQ3i4D33oavx0ijhkhh1iOr6qtO583g2xZgXd0UU61iXWC3Oct8s6jZ57fV18djfbxpdF5mrEdcu8e/8T/4LO6tHKobeR04AAAAASUVORK5CYII=","overeat":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC4AAAApCAYAAABKvBuPAAACk0lEQVR4nMVZu3XjMBAc+SlgwOACBQpcgQIWoApUAkOX4NAlOFQJDlWCKmABClTBBRcouIABMl1wWmqxXID4kZr3/EwSwHKwnB3A8AozYbep7vz+ejOrkvGLBgNswpfWAACaUwWgLPm3UoGA/6SJLCdN1yVRjDgnreHSmpF8crDOGSyJkCToeo5ME5I0p+mYg09AQwmtRwUgwimZlJPJJR80OIewhhIuMznQVVByEpo8fBPNJR9M/PKnt1+8rUc+7eujIYe81w53m+reBcpDkg4a84idYpNO4hSsftw32xrNtnZ1H/rEIpX8yMdlIbpkEIph/MTiNGWhEpa2XO7ByVNWeZ/mVFkTc/ZJ0LtrszbqNBW8aw32IjsyY64YseQlH94+aHyKNGF/qtC9/1LbLq0p5vUaH34fvcnqWoP977/ZxDTEFGr0JqtG2OLjIxbbV4u/BsJm2FOww9FuOH8muYILMpasC2obikAOHvAg2uPp6XQP8QznzyByU4Xsa29OFa43s1q7Kpdnthe/Oaxn4mvUykSkr7t8vmuNlRTpOJbGye56KYdEUJwaGL6GZp2azGr4a8eSCmk4bY0MA30FSSpkseJZt41+ZtIE+gIumfi2CdT29PGFSAOPujgcvQsWScj1ZQaNL0Xaet/hqBYwQRYwf2ZpvPv5nommH5x8qFW+AeWPx3JBfFyuYm2yXgmyTU5UI8+vLeL7j69ZCfqg1RgnLxcgddP+Cq1T0kJla2X81VqPeb+q8aUlk/K+EXGa9VLkYyVCUDO+FPlU0sDESdZcxcoTMvsRHFBmAjlZ5og6rQXSyZfIMkdwANr68tVrahJajZSy3KR/pVxvZrXbVPfQ4i35x3QSUk5Vd5vqTj8lufwDLH6jLTBR5SgAAAAASUVORK5CYII=","possessed_ghost":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAkCAYAAADPRbkKAAADaklEQVR4nM1YrW7jQBD+UlVVwYIDAX6ARQV5hoMBgQV9gKAqoKgqiAKsgCioIAoqOBgQGGCYBzhUUGRYYFBwYEF1JAecccbjXXvXzlX9KkeNMzv7ze+ODXxT3PSvDz5yF/+bSBv4kge+qQEAMEtTL0N6XTZxbfD28dlJL+mepSlirWv1XXbZAMg9JRFrfehiBJH3QSsDQjYI0Qnk0Xv7+OzFWh+Wi6xxXXANNJFfjKfe+Vun8+3jszca/+jZInnTvz6Q/rMX8dPLvLRRyFpfw8mom/71wSuFpNLF3RRQAAwABcyHz4ACHn6NMd88AwCWqwyPk8ibvEqUtywv8NpC48R9cn569wAY4HnyAgB4nETeHYnXgIsD5xJrDaCmjfIuc6tOntya5sIi5TZCIZC1wfWSbqvyLuTlZi4DuGddhSrJ2+QqRSz7+9ZkxRUCWi9TgDrILE2dMiHwyjcXeEhdcjwSDYefNf+botDjwgDwmpnix0GkrOSIlI8s37jpDGljRCmFOCH+nXvaRt72XaIpTULbKP1/QTeaCHC4ZF8zU+kUwCkq0vsqUcXlIirXLFflWmw9zAF52vgazokQYTM8reWGhxS1lwGuvJXkqQ7qoLYK5rZqNB1OdYWuEgW5Q49b6yJkK2Kb5weR8jqx2yA6Ru1enO6XnKDLg7Z2KdNHro219jJGJaqUSk3kJUopVHds2+5z0qGeX40XMADmt/OCoEG5LnhxE3nZZmtr4HU0wmC3q9wDgMFuF0SahlfC5OUJQD4A/v29wXKV5fktOpKqIe80wOV9X/D0UZVPUzLkaTNHrDfF6L1eZTSl1xInFA8GztP26HGOJu/HWmOZpifiSX7fDLmUYZ92p/lMsk4DXEqB5vlolqZQgnyBYTmVCI/a/9mBo0ihKFFHD50806YlcvI4kr+fRFjTCZoc48KjIY0MQGmYW68yEeYclLVKlKIp7lWhGHnCWowBlOsk1yYCpWHufhJBJSiugszxj77R1USeQMRkH+9KHnA8D0hPASiHXMAksJoiidXNOGcxQG5kNYSBpwCBe7nt42QIKucAH6YyGEx/jnH1vrcaQ+Sn22lxMPkQO8e7U4L1IOPd5+p9D8A+h9jkvxrWN3PU//nzLF1fR60D6M2Bz4MFye03f7zXnBNn8eg5izIU/wCfRRSBY5xX9QAAAABJRU5ErkJggg==","skeleton":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAC4AAAAdCAYAAADVV140AAACEklEQVR4nM1YMa6DMAw1FQMH4BQMiKGH4Mgd/wE6VAycoCMHYKiUv3wj87AdF9HyLVUCO3Ge4xfjtKCANHWV5Ps4zUVk3iflkhvAoIfHjYbH7fOIgpIFTkQbwJiBM8QE3tRVej1/EhFR2/Wq/cwAVOASkEaP/0Abc8cjwIbH7TTahDjOgpTRKPQtUcvaO7t4VmksUSHLnye53WY/nwps5bSpq/TuoeMAJEAZfNv1h4BHn6vF9lYKBMe+ND3R+1mQ2HijSstApNMFKcJjmrpK4zQXErS2uKb3gtGwjdNcrKqKVjWkTuN12/XmeWAwXga8LCPocZoLnn+xdmKPWABzY6OgpT1cx73APFskGNTnQBMp5fAbEs0M27W2OrzjHhelzToHER3RlkL8jv1ROU5z0Xb9YTxnP9ioabq/AJI2H8Ysds5QQUTE7SsOipZDr7LsEVxD5TjyJ5d2C6C3S1Gd5x9l88GQDofrdQvwft8sqtFM1nBPh/qc76WOb4DhR+h+X37WOFkdrIuHBlR7tlpnPpwc9IUHq3xGsPBuAY2KdhFBPByY/Io3dZVKdCSfPf5ZHEWBqpX2NFhIsZUPvvzyJfn1/Fk940+Ox4XY7uk8vbRZ9oXjsoHRBBuuyBy5Q5x+BGFlTPKd58m5mx4BJ8vFtcg14Ef243gjU9uEXHqiY3jcUf8ASFqyT3PHvcZevp91Wf4FbGs9p0kVdN4AAAAASUVORK5CYII=","split":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAArCAYAAAA+EwvfAAAEXUlEQVR4nL1ZIXLrMBDdZAoMDHOEAE+AJiAoJwgILAjsEQpzhMIeoTDgw4APi4ICOgaZgB4h0MDMH0S7Xq12ZbtO/5vJ1LVk+a327WolT+A/YTHLGu3+5VZPxow76uE+4MTLbd025ADukAHAOCN+1QAkj8Td8U44MMTf/6kR01EMEyDyu5CsRr7c1qbEuvDUl0gK1uyV2xqgul/j7EMOwT1u0GKWNUM9kTSAZvH7i+65+bIl50nIF0ujSTroDab/seiUECcf/Z+3pBazrDEDFmIpaX1OP5CS6oFoBnHWuSeY+5GcO2T0LEkG+x+EF3ib75sPYe4RGcAzB7leeEG+GElxWcnZxfuWdLT+khOCy1X1AB/MzZemAXhfxoVFRqZT6SXNBVoq5jH3JDuX2zoaCAlq5PFa62OBDOTBbJCPYqk1pLnc6okZxKTZ76+Q7C70jvm8nF0NFSN0yKCq0uQlFrOsUQ3g5JEoGtI3/fEYgtz4Yd9dDeWuhrXvnyIvV/PYgJ6pgMcG90QfXavtVTqG3DFTk4PqgUh3ci3AtDlfhgGMZDjpCmzk8bVF3mrTV2K/QJmzzGSkupqTHpLc83h88x0ekQfcIbsT8C4NZnlVQLkqAADg5P/KF5N3+gSxAb6udMVCYADmVnfMAJ73NAgSducruPM1Hq3yi9euDmZfW3WHGqEib/lGErrc6sliljXu5R3Kjz3Anzdq47O+ZoZQcMnKcwSqyvNUZMW9opausiizCFHgCs1zKWno026+D9oJUj0gl255jSRVdJA32yqI1oVk9oJW7kEMaOR7gS1MEcGKJQZI7AM6CCPk9pM8EJBXNhy8fhmEPC3DYParOH66JnMSkQcflGLxcvNlZFzfLBMEID4jZENQEkHqEGAqGzozSBVuYLr6cuJEBMlL2fD+21pfU7zROOlTvu+Ve9+o2kxpvYM8PV/F7RyahKQE+bunSJ4a/bW1iekNUXF2rhGbPcDzHsqP11YJwiM0DrtPEpIzLuugrmByB3u7SMS9/Nwxaw3c7O8/hvLjNTQ2kTjIACmhE6uD1F0aI9snqIk4hyBuGiHkFgWxnHkAoM0FDWKQomtWSgC0HuHFId7vm70iTygI0igCa571+QqnVQF5DuA+r6YnrENbKcHogMt7wL28q8QD/H2jdYIvZK2ExKwExdqnUoEyAtIgTh6vseCzYulyqydUDQuDcFztELithTZ7KDftw6dVEWS9cltTid0FuZceAl4Na23yHhlwL59f72lMutQgz/sNKqF5rCSIorRTB77RgayqPwH+UtS2XASj/2X8MP2P+cBBMZDSn0ae797wYEtmM/ydVkXooUT6HIpgP8CMME+IzW8BxuncaVXA+nyFclWAO1zDg7GRsw9gHKvwjJC6R0SU02tOHoDJ3kidP8Uo6xezrNGCHiH30LQwCRmOwegB0AgJa3F6JHmAB32ltIyQeDR5gAd+Zg1OMpgx3BOPJI54+IC/9UXewj+yVPOC24QCIwAAAABJRU5ErkJggg==","tanishi_sheet":"data:image/png;base64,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","turtle":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAcCAYAAAATFf3WAAAC7ElEQVR4nL2Yoa7iQBSG/xIEohLBAyAIohmB2lQgr1h51QqCIFfxAPsI+wAogiAIVOWKKxGVFU0FQVReUYG4YgSCpCvaM52ZzrQlYfmTJsyZOWe+njmdaXFg0XQ4yE328/Xm2Hz+h2qTyWCHeKb0LVgkfr8KVEzSBKaLQF8BqQDawOTM0ZhXQmI6HOR03e/3fDoc5NGXn0dfvrDRpffZavVZ6tEPyow3cpFkXMka2XW1lcIz1NczkGQc3sitTZ5kXGmzVdWeDge5vtRdMtulPPpy4xDPanBkq9pzsFXWGFSG+9iXsTgH3CLOdhmJcW2QfYIAqsLXH4qi3wXAawFsYBVc6ePC6E8+NtC+bkhmE6XtsagE5PgMYwAuGEatcJWKG+PE6dZrmfxNkA4FPsRzLNjJ6FwtuYvPMATg4ve+gPSiixj3sZ+IcbSMAPBrMxFwsp3Gb5dFDCMg0Xd9IimLAHBcf6uT8WIRiySpMLoIGmW07doM2SPjgkW1rQUAGGdgnIn2m8+g1xJlgqycoxGuuLkq8xxy9lWJGjxfb850OMh1yCRkgAvEKYc/rtceAcmSy0zOlA53XF+k/sJJf2h6suP5enPoIpvn70R/nGYYY0xYRligqikTnE2cc+P4xj2I7iYJVwCAIAvxPvYBAH/CQKlBk5oA5SW26Xy9Ob22AYCaxSANWwO3wTUpiedI4jmAIkGNgLooe01BScf1xZolm51ieNJ2V9uobfL8HZJ4Ze5jJwHpaXtpl6WUb0737/QuJ2qxBAzSEO8jH5s0wHb53WmiJjDTWCqvhwAJcp+GcFEs+SZWIXXQNulw+kb9MCBBBmn1RHtsZ/R7RIdwhoVff0tvrcHqrJ6Jk8ZjZT3y6gmXj0rTiWQFazliO+2DbZPbvv6S8KchavFm8+Pt1OhrPEna4J4hzz8JOJNoPpq/8zYD1L+LxVsQBx2lyhjP/2uNJZ/9TUl4CFAOrhgM76DP+hztVIO2iZ/x90hbjH98VqpPq2qnCwAAAABJRU5ErkJggg=="};</script>
 <script>/* logic.js — 金魚育成ゲーム ルール・確率エンジン  (global: GoldfishLogic)
@@ -951,9 +952,23 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     ctx.scale((flip ? -1 : 1) * sc * (o.sx || 1), sc * (o.sy || 1));
     var ax = inf.ax == null ? 0.5 : inf.ax, ay = inf.ay == null ? 0.5 : inf.ay;
     ctx.translate(-R(fw * ax), -R(fh * ay));   // 左右反転は上の scale(-1) で (x,y) を軸にかかる
-    ctx.drawImage(c, fr * fw, 0, fw, fh, 0, 0, fw, fh);
+    if (o.tint) c = tintCanvas(c, o.tint);
+    if (o.wave) {   // v23: 頭は動かさず、しっぽに行くほど大きくうねらせる（1列ずつずらす）
+      var wv = o.wave, amp = wv.amp == null ? 2 : wv.amp, fq = wv.len || 0.25, ph = num(wv.t, 0) * (wv.speed || 8);
+      for (var sx = 0; sx < fw; sx++) {
+        var tl = (inf.face || 1) < 0 ? sx / fw : 1 - sx / fw;
+        ctx.drawImage(c, fr * fw + sx, 0, 1, fh, sx, R(Math.sin(ph - sx * fq) * amp * tl), 1, fh);
+      }
+    } else ctx.drawImage(c, fr * fw, 0, fw, fh, 0, 0, fw, fh);
     ctx.restore();
     return true;
+  }
+  function tintCanvas(c, tint) {   // tint: [色, 濃さ]。形はそのまま色をかぶせた版をキャッシュ
+    c.__tint = c.__tint || {}; var key = tint[0] + tint[1];
+    if (c.__tint[key]) return c.__tint[key];
+    var d = document.createElement('canvas'); d.width = c.width; d.height = c.height;
+    var x = d.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = tint[1]; x.fillStyle = tint[0]; x.fillRect(0, 0, d.width, d.height);
+    return (c.__tint[key] = d);
   }
 
   function blit(ctx, g, cx, cy, o) {
@@ -3720,6 +3735,17 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     if (o.dir < 0) bo.mirror = true; if (o.scale && o.scale !== 1) bo.scale = o.scale;
     blit(ctx, pigeonGrid(fr, !!o.lips), x, y, bo);
   }
+  // v23: ハトにされた金魚（ハトそのものではなく、金魚の体に白い羽と赤い足。くちばしの代わりにくちびる）
+  var WING_ROT = [-0.75, -0.1, 0.55];
+  function drawFishPigeon(ctx, x, y, o) {
+    var dir = o.dir < 0 ? -1 : 1, sc = o.scale || 1, fr = o.flap != null ? o.flap % 3 : Math.floor(num(o.t, 0) * 10) % 3;
+    var bob = fr === 0 ? -1 : fr === 2 ? 1 : 0, wx = x - dir * R(3 * sc), wy = y - R(5 * sc) + bob;
+    var wsc = 0.95 * sc;
+    var a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.6; blit(ctx, CARD_WING, wx - dir * R(4 * sc), wy - R(2 * sc), { mirror: dir < 0, rot: dir * (WING_ROT[fr] - 0.3), scale: wsc * 0.85 }); ctx.globalAlpha = a0;   // 奥の羽
+    rect(ctx, x - R(3 * sc), y + R(9 * sc) + bob, 1, R(3 * sc), '#ff7a2a'); rect(ctx, x + R(2 * sc), y + R(9 * sc) + bob, 1, R(3 * sc), '#ff7a2a');
+    drawFish(ctx, x, y + bob, { color: o.color, stage: o.stage, dir: dir, scale: 0.82 * sc, eyes: 'surprised', mouth: 'o', swimF8: 0, t: o.t, wag: 0 });
+    blit(ctx, CARD_WING, wx, wy, { mirror: dir < 0, rot: dir * WING_ROT[fr], scale: wsc });
+  }
   // ---- 星（金魚の顔つき）：星になった ----
   var STARF = (function () {
     var g = new Grid(30, 30, 15, 15), pts = [];
@@ -4172,7 +4198,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     }
     if (P.draw === 'duck') blit(ctx, DUCK || (DUCK = buildDuckToy()), X, Y + R(Math.sin((+q.t || 0) * 3)), sc !== 1 ? { scale: sc, mirror: dir < 0 } : { mirror: dir < 0 });
     else if (P.draw === 'eyeball') blit(ctx, EYEBALL, A.eye[0], A.eye[1], sc !== 1 ? { scale: sc } : null);
-    else if (P.draw === 'pigeon') drawPigeon(ctx, X, Y, q.t, { dir: dir, lips: true, flap: P.flap, scale: sc });
+    else if (P.draw === 'pigeon') drawFishPigeon(ctx, X, Y, { dir: dir, flap: P.flap, scale: sc, color: col, stage: q.stage, t: q.t });
     else if (P.draw === 'star') drawFishStar(ctx, X, Y, q.t, { scale: sc });
     else {
       drawFish(ctx, X, Y, q);
@@ -5300,6 +5326,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     if (icon) drawIcon(ctx, x + 10, y + 10, icon);
   }
 
+  var FONT_S = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
   var FONT = '"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Rounded Mplus 1c","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';   // v23: 丸ゴシック（入っていない端末はふつうのゴシック）
 
   var CARD_WING = art([
@@ -5344,7 +5371,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
       }
       if (id === 'giant') { rect(ctx, x - R(24 * u), y - R(19 * u), 1, R(38 * u), '#367d72'); rect(ctx, x + R(24 * u), y - R(19 * u), 1, R(38 * u), '#367d72'); }
       if (big && (id === 'overeat' || id === 'fishman')) { rect(ctx, x - R(30 * u), y + R(17 * u), R(60 * u), 1, '#a86a3a'); rect(ctx, x - R(30 * u), y + R(18 * u), R(60 * u), R(3 * u), SAND); }
-      drawAsset(ctx, an, x + R((ax - 0.5) * aw * k), y + R((ay - 0.5) * ah * k), { color: iconColor, scale: k });
+      drawAsset(ctx, an, x + R((ax - 0.5) * aw * k), y + R((ay - 0.5) * ah * k), { color: iconColor, scale: k, wave: id === 'dragon' ? { t: t, amp: 2.5, len: 0.2, speed: 10 } : id === 'possessed' ? { t: t, amp: 1.5, len: 0.22, speed: 5 } : null });
       return;
     }
     var F = function (dx, dy, o) { drawFish(ctx, x + R(dx * u), y + R(dy * u), merge(merge(merge({ color: iconColor }, VARIANTS[id] || {}), { scale: fs, t: t, rot: 0, fx: big }), o || {})); };
@@ -5720,7 +5747,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     var headerY = y + 4;
     cardRoundRect(ctx, x + 5, headerY, w - 10, 17, bandEdge);
     cardRoundRect(ctx, x + 7, headerY + 2, w - 14, 13, band);
-    ctx.textBaseline = 'middle'; ctx.font = 'bold 9px ' + FONT;
+    ctx.textBaseline = 'middle'; ctx.font = 'bold 9px ' + FONT_S;
     ctx.textAlign = 'left'; ctx.fillStyle = CREAM;
     ctx.fillText(ending ? 'けつまつ' : 'しいん', x + 12, headerY + 9);
     if (info.no) {
@@ -5756,7 +5783,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     if (fl) {
       var lab = fl === 'sink' ? '沈んだ' : fl === 'gone' ? '消えた' : fl === 'stay' ? 'とどまった' : '浮いた';
       var col = fl === 'sink' ? '#725426' : fl === 'gone' || fl === 'stay' ? '#66518e' : '#23679b';
-      ctx.font = 'bold 9px ' + FONT;
+      ctx.font = 'bold 9px ' + FONT_S;
       var tw = Math.ceil((ctx.measureText(lab).width + 22) / 2) * 2;
       cardRoundRect(ctx, cx - tw / 2, fy, tw, 13, O);
       cardRoundRect(ctx, cx - tw / 2 + 2, fy + 2, tw - 4, 9, '#fff4dc');
@@ -5779,7 +5806,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
       for (var i = 0; i < 16; i++) { var an = i / 16 * Math.PI * 2, rr = i & 1 ? 9 : 13; rect(ctx, R(nx + Math.cos(an) * rr) - 1, R(ny + Math.sin(an) * rr) - 1, 3, 3, O); }
       ellipse(ctx, nx, ny, 11, 11, O); ellipse(ctx, nx, ny, 10, 10, '#ffd83a');
       for (var j = 0; j < 16; j += 2) { var an2 = j / 16 * Math.PI * 2; rect(ctx, R(nx + Math.cos(an2) * 11), R(ny + Math.sin(an2) * 11), 2, 2, '#ffd83a'); }
-      ctx.fillStyle = '#d83a2a'; ctx.font = 'bold 7px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('NEW', nx, ny + 0.5);
+      ctx.fillStyle = '#d83a2a'; ctx.font = 'bold 7px ' + FONT_S; ctx.textAlign = 'center'; ctx.fillText('NEW', nx, ny + 0.5);
     }
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
@@ -5800,7 +5827,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     // タイトル
     rect(ctx, 5, 7, 150, 16, '#3a9a8a'); rect(ctx, 5, 23, 150, 1, O);
     ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff8e8'; ctx.font = 'bold 10px ' + FONT;
+    ctx.fillStyle = '#fff8e8'; ctx.font = 'bold 10px ' + FONT_S;
     ctx.fillText('ずかん  ' + n + ' / ' + (causes.length || 24), 80, 15.5);
     // v21：49種以上は横7列にして、下の説明枠（y=194〜）に重ならない高さに収める
     var COLS = causes.length > 48 ? 7 : 6;
@@ -5817,7 +5844,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
       rect(ctx, x + 1, y + 1, cw - 3, ch - 2, found ? (ending ? '#c8eee2' : '#bfeee2') : '#e0d6c0');
       if (found) rect(ctx, x + 1, y + ch - 2, cw - 3, 1, ending ? '#3a9a8a' : '#d85a4a');
       if (sel) { rect(ctx, x + 1, y + 1, cw - 3, 1, '#ffd83a'); rect(ctx, x + 1, y + ch - 2, cw - 3, 1, '#ffd83a'); rect(ctx, x + 1, y + 1, 1, ch - 2, '#ffd83a'); rect(ctx, x + cw - 3, y + 1, 1, ch - 2, '#ffd83a'); }
-      ctx.fillStyle = found ? '#3a7a74' : '#a89c84'; ctx.font = 'bold 6px ' + FONT;
+      ctx.fillStyle = found ? '#3a7a74' : '#a89c84'; ctx.font = 'bold 7px ' + FONT_S;
       ctx.fillText(String(k + 1), x + cw / 2 - 1, y + ch - (compact ? 4 : 5));
       var iy = y + (compact ? Math.round((ch - 7) / 2) : 12);
       if (found) {
@@ -5836,12 +5863,12 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     var cc = causes[cursor];
     ctx.fillStyle = O;
     if (cc && has(cc.id)) {
-      ctx.font = 'bold 7px ' + FONT; ctx.fillStyle = cc.kind === 'ending' ? '#3a9a8a' : '#d85a4a';
+      ctx.font = 'bold 7px ' + FONT_S; ctx.fillStyle = cc.kind === 'ending' ? '#3a9a8a' : '#d85a4a';
       ctx.fillText((cc.kind === 'ending' ? 'けつまつ' : 'しいん') + '  No.' + (cursor + 1), 80, by + 8);
-      ctx.fillStyle = O; ctx.font = 'bold 11px ' + FONT;
+      ctx.fillStyle = O; ctx.font = 'bold 11px ' + FONT_S;
       ctx.fillText(cc.name, 80, by + 20);
     } else {
-      ctx.font = 'bold 11px ' + FONT; ctx.fillText(cursor != null && cursor >= 0 ? '？？？' : '', 80, by + 16);
+      ctx.font = 'bold 11px ' + FONT_S; ctx.fillText(cursor != null && cursor >= 0 ? '？？？' : '', 80, by + 16);
     }
     if (compact) { ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; return; }
     // 下に金魚の飾り
@@ -6032,7 +6059,7 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
   function drawBadge(ctx, x, y, label) {
     label = label == null ? '' : String(label);
     var f0 = ctx.font, a0 = ctx.textAlign, b0 = ctx.textBaseline;
-    ctx.font = '8px ' + FONT;
+    ctx.font = 'bold 8px ' + FONT_S;
     var m = ctx.measureText ? ctx.measureText(label) : null, tw = Math.ceil(m && isFinite(m.width) ? m.width : label.length * 8);
     var w = Math.max(8, tw + 6), h = 11, x0 = R(num(x, 0) - w / 2), y0 = R(num(y, 0) - h / 2);
     rect(ctx, x0 + 1, y0, w - 2, 1, FK); rect(ctx, x0 + 1, y0 + h - 1, w - 2, 1, FK);
@@ -6615,7 +6642,11 @@ if (typeof module!=='undefined') module.exports = GoldfishLogic;
     var fr = ((Math.floor(t * 5) % 4) + 4) % 4, s = num(o.scale, 1) || 1;
     var px = x + R(Math.sin(t * 1.3) * 2 * s), py = y + R(Math.sin(t * 2.4) * 2 * s);
     var a0 = ctx.globalAlpha, bo = { mirror: num(o.dir, 1) < 0 }; if (s !== 1) bo.scale = s;
-    ctx.globalAlpha = a0 * 0.94; blit(ctx, buildGhost(!!o.angry, fr), px, py, bo);
+    // v23: やってくるおばけは「前に死んだ金魚のおばけ」。ユーザーの絵を白っぽく・すけさせ、しっぽをゆらゆら
+    if (hasAsset('possessed_ghost')) {
+      ctx.globalAlpha = a0 * (0.72 + 0.12 * Math.sin(t * 4));
+      drawAsset(ctx, 'possessed_ghost', px, py + R(4 * s), { dir: num(o.dir, 1) < 0 ? -1 : 1, scale: 0.75 * s, tint: o.angry ? ['#ff6a6a', 0.3] : ['#f4f8ff', 0.45], wave: { t: t, amp: 2.5, len: 0.22, speed: 5 } });
+    } else { ctx.globalAlpha = a0 * 0.94; blit(ctx, buildGhost(!!o.angry, fr), px, py, bo); }
     ctx.globalAlpha = a0;
     if (o.angry) drawMark(ctx, R(px + 13 * s), R(py - 18 * s), 'anger', t, s);
     drawHitodamaAt(ctx, px + R(Math.cos(t * 1.6) * 20 * s), py + R((Math.sin(t * 1.6) * 5 - 10) * s), t, s >= 1.4 ? 2 : 1);
@@ -7434,6 +7465,7 @@ var GoldfishGame = (function () {
  const L = GoldfishLogic, S = GoldfishSprites;
  const W = 160, H = 240, WATER = 22, FLOOR = 212, MID = 105, EAT_Y = 30, CHASE_Y = 145;   // 餌は水に入ったらすぐ食べに行く
  const UI_O = '#2a1408';   // v23: 画面の中のUIの輪郭（金魚と同じこげ茶）
+const UI_GOTH = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
 const UI_FONT = '"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Rounded Mplus 1c","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';   // v23: 画面の文字は丸ゴシック
 const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR を使う。
  // cfg: { main: true } 本体（入力・音・保存あり） / { demo: '死因ID' } 見本再生（無音・保存なし）
@@ -8169,13 +8201,14 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
         if (acc === 'bird') {
           // 跳びすぎて水の外へ → 横から鳥がさらっていく
           fish.ex = { eyes: 'closed', mouth: 'grin' };
-          yield* tween(0.5, p => { fish.y = 58 - ease(p) * 50; fish.rot = -fish.dir * 0.5 * (1 - p); });
+          yield* tween(0.5, p => { fish.y = 58 - ease(p) * 26; fish.rot = -fish.dir * 0.5 * (1 - p); });
           fish.ex = { eyes: 'surprised', mouth: 'o', mark: '!' }; fish.rot = 0;
           const from = fish.x < 80 ? 1 : -1;
-          birdObj = { x: fish.x + from * 100, y: -10, dir: -from }; sfx('tweet');
-          yield* tween(0.9, p => { birdObj.x = fish.x + from * 100 * (1 - p); birdObj.y = -10 + 14 * Math.sin(p * Math.PI / 2); fish.y = 8 - Math.sin(p * Math.PI) * 3; dieAt('bird', p); });
-          fish.die = null; fish.vis = false; sfx('pop'); fish.ex = {};
-          yield* tween(0.9, p => { birdObj.x += -from * 2.4; birdObj.y = 4 - p * 34; });
+          // v23: 上の表示に隠れない高さで、鳥が金魚をつかむ瞬間をはっきり見せる
+          birdObj = { x: fish.x + from * 100, y: -6, dir: -from }; sfx('tweet');
+          const fx0 = fish.x, fyTop = fish.y;
+          yield* tween(0.7, p => { birdObj.x = fx0 + from * (100 * (1 - ease(p)) + 4); birdObj.y = -6 + 30 * ease(p); fish.y = fyTop - Math.sin(p * Math.PI) * 2; });
+          yield* birdGrab(fx0, from);
           birdObj = null;
           yield* tween(0.6, p => { finger.x += Math.sin(p * 30) * 0.8; });   // 指もびっくり
           yield* fingerOut(0.3);
@@ -8518,19 +8551,16 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
           fish.rot = -fish.face * Math.PI / 2;
           fish.ex = { eyes: 'closed', mouth: 'grin' }; sfx('jump');
           yield* tween(0.83, p => {
-            fish.y = y0 + (15 - y0) * p * p;
+            fish.y = y0 + (30 - y0) * p * p;
             birdObj.x = entryX + (catchX - entryX) * ease(p);
             if (!crossed && fish.y <= WATER) {
               crossed = true; splash(x0, WATER); splashAt(x0, 55); sfx('tweet');
             }
           });
           fish.rot = 0; fish.ex = { eyes: 'surprised', mouth: 'o' };
-          yield* tween(0.7, p => {
-            birdObj.x = catchX + (exitX - catchX) * ease(p);
-            birdObj.y = 5 - p * 23;
-            fish.x = birdObj.x - from * 12; fish.y = birdObj.y + 10;
-          });
-          fish.vis = false; birdObj = null;
+          yield* tween(0.25, p => { birdObj.x += (x0 + from * 4 - birdObj.x) * p; birdObj.y = 5 + 19 * p; fish.x = x0; fish.y = 30 + 2 * p; });
+          yield* birdGrab(x0, from);
+          birdObj = null;
           feather = { x: x0, y: -10, rot: 0 };
           yield* tween(2.5, p => {
             feather.y = -10 + p * (WATER + 14);
@@ -9442,6 +9472,21 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     busy = true; queued = null; fish.cruise = false; fish.free = false;
     startTask(function* () { yield* GDEATH[id](side); });
   }
+  // v23: 鳥のおやつ。つかんだ瞬間に止めて「ガシッ！」、金魚をぶら下げたまま横へ飛んでいく（画面の上の帯より下を通る）
+  function* birdGrab(x0, from) {
+    const exitX = from > 0 ? -40 : W + 40;
+    sfx('pop'); shakeAmp = 1; dieAt('bird', 1);
+    fish.ex = { eyes: 'surprised', mouth: 'o' };
+    fx.push({ k: 'text', s: 'ガシッ！', x: clamp(x0, 30, 130), y: 52, t: T, d: 1.0, c: '#ffd23a', big: true });
+    fish.x = birdObj.x - from * 2; fish.y = birdObj.y + 11;
+    yield 0.4; shakeAmp = 0;
+    const bx = birdObj.x, by = birdObj.y;
+    yield* tween(1.6, p => {
+      birdObj.x = bx + (exitX - bx) * p; birdObj.y = by - 4 * p + Math.sin(p * 18) * 2;
+      fish.x = birdObj.x - from * 2; fish.y = birdObj.y + 11 + Math.sin(p * 18 + 1) * 1;
+    });
+    fish.die = null; fish.vis = false; fish.ex = {};
+  }
   const VISITORS = ['snail', 'crab', 'shrimp', 'turtle', 'loach', 'catfish'];   // v20: 巻貝・カニ・エビ・ミドリガメ・ドジョウ・ナマズ
   const SQUASH_TY = 9;   // v23: つぶした金魚の上にカメが座る高さ
   const VISIT_OF_CAUSE = { haircut: 'crab', squashed: 'turtle', loach: 'loach', catfish: 'catfish' };
@@ -10144,8 +10189,14 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       fish.oy = 0; sfx('fanfare');
       const x0 = fish.x, y0 = fish.y;
       for (let i = 0; i < 12; i++) fx.push({ k: 'drop', x: fish.x, y: fish.y, vx: Math.cos(i) * 50, vy: Math.sin(i) * 50 - 20, t: T, d: 0.9 });
-      yield* tween(2.6, p => { fish.y = y0 + (-80 - y0) * ease(p); fish.x = x0 + Math.sin(p * 10) * 14; });
-      fish.vis = false; yield 0.8;
+      // v23: 水槽の中をぐるっと一周泳いでから、らせんを描いて天へ
+      let px0 = fish.x, py0 = fish.y;
+      const follow = () => { const vx = fish.x - px0, vy = fish.y - py0; if (Math.abs(vx) + Math.abs(vy) > 0.3) { fish.face = fish.dir = vx >= 0 ? 1 : -1; fish.rot = clamp(Math.atan2(vy, Math.abs(vx)) * fish.face, -0.9, 0.9); } px0 = fish.x; py0 = fish.y; };
+      yield* tween(2.4, p => { const a = p * Math.PI * 2; fish.x = x0 + Math.sin(a) * 42; fish.y = y0 + (1 - Math.cos(a)) * 30; follow(); if (Math.random() < 0.3) bubbles.push({ x: fish.x, y: fish.y, r: 1, vy: -16 }); });
+      sfx('grow'); fx.push({ k: 'text', s: 'ゴゴゴ…', x: 80, y: 60, t: T, d: 1.0, c: '#ffd23a', big: true });
+      const x1 = fish.x, y1 = fish.y;
+      yield* tween(2.6, p => { fish.y = y1 + (-90 - y1) * ease(p); fish.x = x1 + Math.sin(p * 9) * 26 * (1 - p * 0.5); follow(); if (Math.random() < 0.4) fx.push({ k: 'star', x: fish.x + rnd(-10, 10), y: fish.y + 12, t: T, d: 0.5 }); });
+      fish.rot = 0; fish.vis = false; yield 0.8;
     },
     *golden() {             // 純金になって、ずしん
       fish.eyes = 'closed'; sfx('fanfare');
@@ -10492,12 +10543,12 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (ufo) { if (ufo.beam && S.drawBeam) S.drawBeam(ctx, Math.round(ufo.x), Math.round(ufo.y + 8), ufo.beam, T); if (S.drawUFO) S.drawUFO(ctx, Math.round(ufo.x), Math.round(ufo.y), T, {}); }
     if (chef && S.drawChefHand) S.drawChefHand(ctx, Math.round(chef.x), Math.round(chef.y), T, { knife: chef.knife });
     if (meteor && S.drawMeteor) S.drawMeteor(ctx, Math.round(meteor.x), Math.round(meteor.y), T, meteor.size || 10);
-    if (ghost && S.drawGhost) { ctx.globalAlpha = Math.max(0, Math.min(1, ghost.a)); S.drawGhost(ctx, Math.round(ghost.x), Math.round(ghost.y + Math.sin(T * 3) * 2), T, { angry: ghost.angry }); ctx.globalAlpha = 1; }
+    if (ghost && S.drawGhost) { ctx.globalAlpha = Math.max(0, Math.min(1, ghost.a)); S.drawGhost(ctx, Math.round(ghost.x), Math.round(ghost.y + Math.sin(T * 3) * 2), T, { angry: ghost.angry, dir: fish.x > ghost.x ? 1 : -1 }); ctx.globalAlpha = 1; }
     if (catObj && S.drawCatShadow) { ctx.globalAlpha = Math.max(0, Math.min(1, catObj.a)); S.drawCatShadow(ctx, Math.round(catObj.x), Math.round(catObj.y), T, { angry: catObj.angry, flee: catObj.flee }); ctx.globalAlpha = 1; }
     drawEventLayer();
     for (const f of fx) drawFx(f);
     if (mode === 'play') drawMini(ctx);
-    if (puText > T && fish.vis) { ctx.fillStyle = UI_O; ctx.font = '10px ' + UI_FONT; ctx.fillText('ぷ', Math.round(fish.x + rnd(14, 22)), Math.round(fish.y - 16)); }
+    if (puText > T && fish.vis) { ctx.fillStyle = UI_O; ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillText('ぷ', Math.round(fish.x + rnd(14, 22)), Math.round(fish.y - 16)); }
     if (thought && thought.until > T && fish.vis && (mode === 'play') && !ev) {   // v22: イベント中は大きなボタンのアイコンと重なるので出さない
       // v19：吹き出しは魚の向いている側の斜め上。しっぽの泡が魚の頭を指す。壁に近いときは反対側、上に余裕がないときは横へ
       let side = fish.face || 1;
@@ -10510,7 +10561,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     S.drawGauge(ctx, g.s.gauge, L.GAUGE_MAX);
     if (mode !== 'title' && mode !== 'boot') {
       drawStatus(); drawLamps();
-      if (g.s.fishNo) { ctx.font = 'bold 8px ' + UI_FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#fff8e0'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(g.s.fishNo + '匹目', 63 + dx, 13 + dy); ctx.fillStyle = UI_O; ctx.fillText(g.s.fishNo + '匹目', 63, 13); }
+      if (g.s.fishNo) { ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'left'; ctx.fillStyle = '#fff8e0'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(g.s.fishNo + '匹目', 63 + dx, 13 + dy); ctx.fillStyle = UI_O; ctx.fillText(g.s.fishNo + '匹目', 63, 13); }
     }
     let icon = null;
     if (mode === 'play' && queued) icon = BTN_ICON[queued];
@@ -10524,7 +10575,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       if (mode === 'card') {
         { const ci = L.CAUSES.findIndex(c => c.id === causeId); S.drawCard(ctx, cause(causeId), cardNew, { no: ci + 1, total: L.CAUSES.length, color: fish.color }); }
         const pe = g.persona && g.persona();
-        ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_FONT; ctx.textAlign = 'center'; ctx.fillText(g.s.fishNo + '匹目' + (pe ? '　' + pe.name + 'な金魚でした' : ''), 80, 34); ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center'; ctx.fillText(g.s.fishNo + '匹目' + (pe ? '　' + pe.name + 'な金魚でした' : ''), 80, 34); ctx.textAlign = 'left';
         if (cardHint.t !== cardT) {   // まだ見ていない結末への手がかりを1つ
           const z = g.s.zukan, seen = id => z && z.has && z.has(id);
           const rest = L.CAUSES.filter(c => c.kind === 'ending' && c.id !== 'bug' && !seen(c.id));
@@ -10532,12 +10583,12 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
           cardHint = { t: cardT, s: pick ? 'ヒント：' + HINTS[pick.id] + '…？' : '結末をぜんぶ見つけた！' };
         }
         if (T - cardT >= 1.5) {
-          ctx.font = 'bold 8px ' + UI_FONT; ctx.textAlign = 'center';
+          ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
           ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(cardHint.s, 80 + dx, 202 + dy);
           ctx.fillStyle = '#ffd86a'; ctx.fillText(cardHint.s, 80, 202); ctx.textAlign = 'left';
         }
         if (T - cardT >= 4 && ((T * 1.5) | 0) % 2 === 0) {
-          ctx.fillStyle = '#fff8e0'; ctx.font = '8px ' + UI_FONT; ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
           ctx.fillText('網:図鑑  ほか:つぎの魚', 80, 211); ctx.textAlign = 'left';
         }
       } else {
@@ -10587,7 +10638,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
   }
 
   // ---------------- ミニゲーム ----------------
-  const MG_N = 10, MG_Y = 168, PUFF_STOP = 1.2, JUMP_TIME = 0.82;
+  const MG_N = 10, MG_Y = 168, PUFF_STOP = 1.2, JUMP_TIME = 0.95;   // v23: よけろ！網 をやさしく（長く跳ぶ）
   const MINI_GAMES = {
     mini: { title: 'ぱくっとキャッチ', lines: ['口に来たら おす！'] },
     'mini-puff': { title: 'ふくらめ！チキンレース', lines: [
@@ -10598,7 +10649,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     'mini-net': { title: 'よけろ！網', lines: [
       'どのボタンでも ジャンプ！',
       'よこからくる 網を よけよう',
-      '10回きたら おわり。3回つかまっても おわり',
+      '3回 つかまったら おわり（ぜんぶで10回）',
     ] },
   };
   const MINI_KEYS = Object.keys(MINI_GAMES);
@@ -10734,18 +10785,18 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
 
   function* playMiniNet(m) {
     m.misses = 0; m.jumpAt = -Infinity;
-    const reach = 28;
+    const reach = 20;   // v23: 当たり判定を小さく（28→20）
     for (let i = 0; i < MG_N && m.misses < 3; i++) {
       m.n = i + 1;
       const dir = Math.random() < 0.5 ? 1 : -1;
-      const speed = 125 + i * 18;
+      const speed = 105 + i * 12;   // v23: 遅め（125+18n → 105+12n）
       const sweep = m.sweep = { dir, speed, x: 80 - dir * 108, caught: false };
       const start = T;
       yield () => {
         sweep.x = 80 + dir * ((T - start) * speed - 108);
         const p = clamp((T - m.jumpAt) / JUMP_TIME, 0, 1);
         fish.y = MG_Y - Math.sin(Math.PI * p) * 55;
-        sweep.caught = Math.abs(sweep.x - 80) <= reach && fish.y > MG_Y - 25;
+        sweep.caught = Math.abs(sweep.x - 80) <= reach && fish.y > MG_Y - 16;
         return sweep.caught || (sweep.x - 80) * dir >= 108;
       };
       if (sweep.caught) {
@@ -10787,8 +10838,8 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       uiBox(18, Y - 2, 124, 30, blink ? '#ffe9a8' : '#fff8e8'); uiBox(19, Y - 1, 122, 28, null, UI_O);
       ctx.fillStyle = blink ? '#ffe9a8' : '#fff8e8'; ctx.fillRect(20, Y, 120, 26);
       ctx.fillStyle = '#ff7aa8'; ctx.fillRect(20, Y, 120, 10);
-      ctx.textAlign = 'center'; ctx.font = 'bold 8px ' + UI_FONT; ctx.fillStyle = '#ffffff'; ctx.fillText(MINI_GAMES[mgInvite.kind].title, 80, Y + 8);
-      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 8px ' + UI_FONT; ctx.fillText('ふれあい で あそぶ', 80, Y + 21);
+      ctx.textAlign = 'center'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#ffffff'; ctx.fillText(MINI_GAMES[mgInvite.kind].title, 80, Y + 8);
+      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillText('ふれあい で あそぶ', 80, Y + 21);
       const w = Math.max(0, (mgInvite.until - T) / 4.5);
       ctx.fillStyle = '#ff7aa8'; ctx.fillRect(20, Y + 26, Math.round(120 * w), 2);
       ctx.textAlign = 'left';
@@ -10806,11 +10857,11 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       const game = MINI_GAMES[m.kind];
       ctx.fillStyle = '#2a1408'; ctx.fillRect(5, 55, 150, 26 + game.lines.length * 12);
       ctx.fillStyle = '#fff8e0'; ctx.fillRect(7, 57, 146, 22 + game.lines.length * 12);
-      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 10px ' + UI_FONT; ctx.fillText(game.title, 80, 70);
-      ctx.font = 'bold 7px ' + UI_FONT;
+      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillText(game.title, 80, 70);
+      ctx.font = 'bold 8px ' + UI_GOTH;
       game.lines.forEach((line, i) => ctx.fillText(line, 80, 85 + 12 * i, 138));
     } else if (m.phase === 'play' || m.phase === 'burst' || (m.phase === 'result' && m.kind === 'mini')) {
-      ctx.font = 'bold 8px ' + UI_FONT; uiBox(43, 43, 74, 14, '#5a3a22');
+      ctx.font = 'bold 8px ' + UI_GOTH; uiBox(43, 43, 74, 14, '#5a3a22');
       ctx.fillStyle = '#fff8e0'; ctx.fillText(m.kind === 'mini-puff' ? 'ふくらみ' : m.kind === 'mini-net'
         ? m.n + ' / ' + MG_N + '　ミス ' + m.misses + ' / 3' : 'キャッチ ' + m.hits + ' / ' + MG_N, 80, 53);
       if (m.kind === 'mini-puff') {
@@ -10830,9 +10881,9 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     }
     if (m.phase === 'result') {
       uiBox(12, 68, 136, 54, null); uiBox(13, 69, 134, 52, '#fff8e8');
-      ctx.font = 'bold 8px ' + UI_FONT; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.score || 'けっか ' + m.hits + ' / ' + MG_N + (m.perfect ? '（パーフェクト ' + m.perfect + '）' : ''), 80, 82);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.score || 'けっか ' + m.hits + ' / ' + MG_N + (m.perfect ? '（パーフェクト ' + m.perfect + '）' : ''), 80, 82);
       ctx.font = 'bold 20px ' + UI_FONT; ctx.fillStyle = { S: '#ffb000', A: '#ff5aa0', B: '#4ab8ff', C: '#8a8a8a' }[m.rank]; ctx.fillText(m.rank, 80, 104);
-      ctx.font = 'bold 8px ' + UI_FONT; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.reward, 80, 116);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.reward, 80, 116);
     }
     ctx.textAlign = 'left';
   }
@@ -10880,8 +10931,8 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       const found = has(c.id);
       if (found && S.drawCauseIcon) S.drawCauseIcon(ctx, 80, 100, c.id, 2, T);
       else { ctx.font = 'bold 26px ' + UI_FONT; ctx.fillStyle = '#c9bfa6'; ctx.fillText('？', 80, 110); }
-      ctx.font = 'bold 10px ' + UI_FONT; ctx.fillStyle = UI_O; ctx.fillText((zukanCur + 1) + '. ' + (found ? c.name : '？？？'), 80, 138);
-      ctx.font = '8px ' + UI_FONT; ctx.fillStyle = '#4b6b68'; ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + '　ヒント：' + (HINTS[c.id] || ''), 80, 152);
+      ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillStyle = UI_O; ctx.fillText((zukanCur + 1) + '. ' + (found ? c.name : '？？？'), 80, 138);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#4b6b68'; ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + '　ヒント：' + (HINTS[c.id] || ''), 80, 152);
     }
     // 選んでいる死因のヒント（下の名前の枠の中）
     if (c) {   // 下の枠：見つけた死因は絵（動く）と名前ときっかけ、未発見は？？？とヒント
@@ -10892,22 +10943,22 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
         ctx.fillStyle = '#bfe8df'; ctx.fillRect(12, Y0 + 3, 34, 28);
         ctx.save(); ctx.beginPath(); ctx.rect(12, Y0 + 3, 34, 28); ctx.clip();
         if (S.drawCauseIcon) S.drawCauseIcon(ctx, 29, Y0 + 18, c.id, 1, T); ctx.restore();
-        ctx.font = 'bold 6px ' + UI_FONT; ctx.fillStyle = c.kind === 'ending' ? '#3a8fd0' : '#e0503a';
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = c.kind === 'ending' ? '#3a8fd0' : '#e0503a';
         ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + ' No.' + (zukanCur + 1), 50, Y0 + 9);
-        ctx.font = 'bold 9px ' + UI_FONT; ctx.fillStyle = UI_O; ctx.fillText(c.name, 50, Y0 + 20);
-        ctx.font = '6px ' + UI_FONT; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('きっかけ：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
+        ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = UI_O; ctx.fillText(c.name, 50, Y0 + 20);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('きっかけ：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
       } else {
         ctx.fillStyle = '#e4dcc4'; ctx.fillRect(12, Y0 + 3, 34, 28);
         ctx.font = 'bold 16px ' + UI_FONT; ctx.fillStyle = '#b8ad90'; ctx.textAlign = 'center'; ctx.fillText('？', 29, Y0 + 23); ctx.textAlign = 'left';
-        ctx.font = 'bold 6px ' + UI_FONT; ctx.fillStyle = '#9a8a6a'; ctx.fillText('No.' + (zukanCur + 1) + '　まだ見ていない', 50, Y0 + 9);
-        ctx.font = 'bold 9px ' + UI_FONT; ctx.fillStyle = '#9a8a6a'; ctx.fillText('？？？', 50, Y0 + 20);
-        ctx.font = '6px ' + UI_FONT; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('ヒント：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#9a8a6a'; ctx.fillText('No.' + (zukanCur + 1) + '　まだ見ていない', 50, Y0 + 9);
+        ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = '#9a8a6a'; ctx.fillText('？？？', 50, Y0 + 20);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('ヒント：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
       }
       ctx.textAlign = 'center';
     }
     // 操作の案内（画面の一番下）
     ctx.fillStyle = 'rgba(29,77,74,0.92)'; ctx.fillRect(0, H - 12, W, 12);
-    ctx.font = 'bold 7px ' + UI_FONT; ctx.fillStyle = '#fff8e0';
+    ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#fff8e0';
     ctx.fillText('餌:◀　ふれあい:▶　掃除:▼　網:もどる', 80, H - 3);
     ctx.textAlign = 'left';
   }
@@ -11072,7 +11123,9 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       if (an === 'fishman') { S.drawAsset(ctx, an, x, SAND_Y + 3, { color: fish.color, dir: o.dir, sy: o.eyes === 'x' ? 1 : 1 + (bob > 0 ? 0.04 : 0) }); return; }
       let ay = y + (o.eyes === 'x' ? 0 : bob);
       if (an === 'overeat') ay = Math.min(ay, SAND_Y - 17);
-      S.drawAsset(ctx, an, x, ay, { color: fish.color, dir: o.dir, rot: fish.opts.flip ? Math.PI : 0, alpha: fish.opts.ghost ? 0.9 : 1 });
+      const dragonish = an === 'dragon';   // v23: 竜は体をうねらせ、進む向きに体を傾ける
+      S.drawAsset(ctx, an, x, ay, { color: fish.color, dir: o.dir, rot: fish.opts.flip ? Math.PI : dragonish ? (fish.rot || 0) : 0, alpha: fish.opts.ghost ? 0.9 : 1,
+        wave: dragonish ? { t: T, amp: 3, len: 0.2, speed: 10 } : an === 'possessed_ghost' ? { t: T, amp: 2, len: 0.22, speed: 5 } : null });
       return;
     }
     if (fish.splitHead > 0) {
@@ -11111,25 +11164,25 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (f.k === 'drop') { const tt = T - f.t; ctx.fillStyle = '#e8fff8'; ctx.fillRect(Math.round(f.x + f.vx * tt), Math.round(f.y + f.vy * tt + 60 * tt * tt), 1, 1); }
     if (f.k === 'star') { ctx.fillStyle = '#ffe14a'; const r = 3 + a * 6; for (let i = 0; i < 5; i++) { const an = i * 1.26 + a * 3; ctx.fillRect(Math.round(f.x + Math.cos(an) * r), Math.round(f.y + Math.sin(an) * r), 2, 2); } }
     if (f.k === 'text') {
-      const rise = (T - f.t) * 14;
-      ctx.font = (f.big ? 'bold 12px' : 'bold 9px') + ' ' + UI_FONT; ctx.textAlign = 'center';
-      ctx.globalAlpha = Math.max(0, 1 - a * a);
+      const rise = Math.min(T - f.t, 0.6) * 12;
+      ctx.font = (f.big ? 'bold 13px ' + UI_FONT : 'bold 10px ' + UI_GOTH); ctx.textAlign = 'center';
+      ctx.globalAlpha = a < 0.7 ? 1 : Math.max(0, 1 - (a - 0.7) / 0.3);
       ctx.fillStyle = UI_O;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(f.s, Math.round(f.x + dx), Math.round(f.y - rise + dy));
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2]]) ctx.fillText(f.s, Math.round(f.x + dx), Math.round(f.y - rise + dy));
       ctx.fillStyle = f.c; ctx.fillText(f.s, Math.round(f.x), Math.round(f.y - rise));
       ctx.globalAlpha = 1; ctx.textAlign = 'left';
     }
     if (f.k === 'omen') {   // 予感：上のほうにふわっと出るパネル
       const a2 = Math.min(1, (T - f.t) / 0.3, (f.t + f.d - T) / 0.5);
       ctx.globalAlpha = Math.max(0, a2);
-      ctx.font = 'bold 9px ' + UI_FONT; const w = Math.ceil(ctx.measureText(f.s).width) + 12, x0 = Math.round(80 - w / 2);
+      ctx.font = 'bold 9px ' + UI_GOTH; const w = Math.ceil(ctx.measureText(f.s).width) + 12, x0 = Math.round(80 - w / 2);
       if (f.y0 == null) f.y0 = fish.y < 125 ? 160 : 58;   // 魚・吹き出しと重ならない側
       const y0 = f.y0;
       uiBox(x0 - 1, y0 - 1, w + 2, 26, '#fff8e8');
       ctx.fillStyle = '#9a6bff'; ctx.fillRect(x0 + 1, y0, w - 2, 9); ctx.fillRect(x0, y0 + 1, w, 8);
       ctx.textAlign = 'center';
-      ctx.font = 'bold 7px ' + UI_FONT; ctx.fillStyle = '#ffffff'; ctx.fillText('よかん　このままだと…', 80, y0 + 7);
-      ctx.font = 'bold 9px ' + UI_FONT; ctx.fillStyle = '#5a2ea0'; ctx.fillText(f.s, 80, y0 + 20);
+      ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#ffffff'; ctx.fillText('よかん　このままだと…', 80, y0 + 7);
+      ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = '#5a2ea0'; ctx.fillText(f.s, 80, y0 + 20);
       ctx.textAlign = 'left'; ctx.globalAlpha = 1;
     }
     if (f.k === 'rainbow') {
@@ -11172,7 +11225,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       const rise = Math.min(1, (T - f.t) * 4);
       ctx.globalAlpha = a > 0.8 ? (1 - a) * 5 : 1;
       if (S.drawBadge) S.drawBadge(ctx, 80, Math.round((f.y || 48) - (1 - rise) * 8), f.s);
-      else { ctx.fillStyle = '#fff8e0'; ctx.fillRect(30, 40, 100, 14); ctx.fillStyle = UI_O; ctx.font = '8px ' + UI_FONT; ctx.textAlign = 'center'; ctx.fillText(f.s, 80, 50); ctx.textAlign = 'left'; }
+      else { ctx.fillStyle = '#fff8e0'; ctx.fillRect(30, 40, 100, 14); ctx.fillStyle = UI_O; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center'; ctx.fillText(f.s, 80, 50); ctx.textAlign = 'left'; }
       ctx.globalAlpha = 1;
     }
     if (f.k === 'flash') { ctx.fillStyle = 'rgba(255,255,180,0.7)'; ctx.fillRect(0, 0, W, H); }
@@ -11211,7 +11264,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     ctx.fillStyle = UI_O; ctx.textAlign = 'center';
     ctx.font = 'bold 15px ' + UI_FONT; ctx.fillText('bye bye', 80, 96);
     ctx.fillText('金魚', 80, 116);
-    ctx.font = '8px ' + UI_FONT;
+    ctx.font = 'bold 8px ' + UI_GOTH;
     if (((T * 1.5) | 0) % 2 === 0) ctx.fillText('どれかボタンでスタート', 80, 132);
     ctx.textAlign = 'left';
     S.drawFish(ctx, 80 + Math.round(Math.sin(T) * 30), 180, { dir: Math.cos(T) > 0 ? 1 : -1, t: T, mouth: (T * 2 | 0) % 2, eyes: 'normal' });

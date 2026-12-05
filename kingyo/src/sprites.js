@@ -401,9 +401,23 @@
     ctx.scale((flip ? -1 : 1) * sc * (o.sx || 1), sc * (o.sy || 1));
     var ax = inf.ax == null ? 0.5 : inf.ax, ay = inf.ay == null ? 0.5 : inf.ay;
     ctx.translate(-R(fw * ax), -R(fh * ay));   // 左右反転は上の scale(-1) で (x,y) を軸にかかる
-    ctx.drawImage(c, fr * fw, 0, fw, fh, 0, 0, fw, fh);
+    if (o.tint) c = tintCanvas(c, o.tint);
+    if (o.wave) {   // v23: 頭は動かさず、しっぽに行くほど大きくうねらせる（1列ずつずらす）
+      var wv = o.wave, amp = wv.amp == null ? 2 : wv.amp, fq = wv.len || 0.25, ph = num(wv.t, 0) * (wv.speed || 8);
+      for (var sx = 0; sx < fw; sx++) {
+        var tl = (inf.face || 1) < 0 ? sx / fw : 1 - sx / fw;
+        ctx.drawImage(c, fr * fw + sx, 0, 1, fh, sx, R(Math.sin(ph - sx * fq) * amp * tl), 1, fh);
+      }
+    } else ctx.drawImage(c, fr * fw, 0, fw, fh, 0, 0, fw, fh);
     ctx.restore();
     return true;
+  }
+  function tintCanvas(c, tint) {   // tint: [色, 濃さ]。形はそのまま色をかぶせた版をキャッシュ
+    c.__tint = c.__tint || {}; var key = tint[0] + tint[1];
+    if (c.__tint[key]) return c.__tint[key];
+    var d = document.createElement('canvas'); d.width = c.width; d.height = c.height;
+    var x = d.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = tint[1]; x.fillStyle = tint[0]; x.fillRect(0, 0, d.width, d.height);
+    return (c.__tint[key] = d);
   }
 
   function blit(ctx, g, cx, cy, o) {
@@ -3170,6 +3184,17 @@
     if (o.dir < 0) bo.mirror = true; if (o.scale && o.scale !== 1) bo.scale = o.scale;
     blit(ctx, pigeonGrid(fr, !!o.lips), x, y, bo);
   }
+  // v23: ハトにされた金魚（ハトそのものではなく、金魚の体に白い羽と赤い足。くちばしの代わりにくちびる）
+  var WING_ROT = [-0.75, -0.1, 0.55];
+  function drawFishPigeon(ctx, x, y, o) {
+    var dir = o.dir < 0 ? -1 : 1, sc = o.scale || 1, fr = o.flap != null ? o.flap % 3 : Math.floor(num(o.t, 0) * 10) % 3;
+    var bob = fr === 0 ? -1 : fr === 2 ? 1 : 0, wx = x - dir * R(3 * sc), wy = y - R(5 * sc) + bob;
+    var wsc = 0.95 * sc;
+    var a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.6; blit(ctx, CARD_WING, wx - dir * R(4 * sc), wy - R(2 * sc), { mirror: dir < 0, rot: dir * (WING_ROT[fr] - 0.3), scale: wsc * 0.85 }); ctx.globalAlpha = a0;   // 奥の羽
+    rect(ctx, x - R(3 * sc), y + R(9 * sc) + bob, 1, R(3 * sc), '#ff7a2a'); rect(ctx, x + R(2 * sc), y + R(9 * sc) + bob, 1, R(3 * sc), '#ff7a2a');
+    drawFish(ctx, x, y + bob, { color: o.color, stage: o.stage, dir: dir, scale: 0.82 * sc, eyes: 'surprised', mouth: 'o', swimF8: 0, t: o.t, wag: 0 });
+    blit(ctx, CARD_WING, wx, wy, { mirror: dir < 0, rot: dir * WING_ROT[fr], scale: wsc });
+  }
   // ---- 星（金魚の顔つき）：星になった ----
   var STARF = (function () {
     var g = new Grid(30, 30, 15, 15), pts = [];
@@ -3622,7 +3647,7 @@
     }
     if (P.draw === 'duck') blit(ctx, DUCK || (DUCK = buildDuckToy()), X, Y + R(Math.sin((+q.t || 0) * 3)), sc !== 1 ? { scale: sc, mirror: dir < 0 } : { mirror: dir < 0 });
     else if (P.draw === 'eyeball') blit(ctx, EYEBALL, A.eye[0], A.eye[1], sc !== 1 ? { scale: sc } : null);
-    else if (P.draw === 'pigeon') drawPigeon(ctx, X, Y, q.t, { dir: dir, lips: true, flap: P.flap, scale: sc });
+    else if (P.draw === 'pigeon') drawFishPigeon(ctx, X, Y, { dir: dir, flap: P.flap, scale: sc, color: col, stage: q.stage, t: q.t });
     else if (P.draw === 'star') drawFishStar(ctx, X, Y, q.t, { scale: sc });
     else {
       drawFish(ctx, X, Y, q);
@@ -4750,6 +4775,7 @@
     if (icon) drawIcon(ctx, x + 10, y + 10, icon);
   }
 
+  var FONT_S = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
   var FONT = '"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Rounded Mplus 1c","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';   // v23: 丸ゴシック（入っていない端末はふつうのゴシック）
 
   var CARD_WING = art([
@@ -4794,7 +4820,7 @@
       }
       if (id === 'giant') { rect(ctx, x - R(24 * u), y - R(19 * u), 1, R(38 * u), '#367d72'); rect(ctx, x + R(24 * u), y - R(19 * u), 1, R(38 * u), '#367d72'); }
       if (big && (id === 'overeat' || id === 'fishman')) { rect(ctx, x - R(30 * u), y + R(17 * u), R(60 * u), 1, '#a86a3a'); rect(ctx, x - R(30 * u), y + R(18 * u), R(60 * u), R(3 * u), SAND); }
-      drawAsset(ctx, an, x + R((ax - 0.5) * aw * k), y + R((ay - 0.5) * ah * k), { color: iconColor, scale: k });
+      drawAsset(ctx, an, x + R((ax - 0.5) * aw * k), y + R((ay - 0.5) * ah * k), { color: iconColor, scale: k, wave: id === 'dragon' ? { t: t, amp: 2.5, len: 0.2, speed: 10 } : id === 'possessed' ? { t: t, amp: 1.5, len: 0.22, speed: 5 } : null });
       return;
     }
     var F = function (dx, dy, o) { drawFish(ctx, x + R(dx * u), y + R(dy * u), merge(merge(merge({ color: iconColor }, VARIANTS[id] || {}), { scale: fs, t: t, rot: 0, fx: big }), o || {})); };
@@ -5170,7 +5196,7 @@
     var headerY = y + 4;
     cardRoundRect(ctx, x + 5, headerY, w - 10, 17, bandEdge);
     cardRoundRect(ctx, x + 7, headerY + 2, w - 14, 13, band);
-    ctx.textBaseline = 'middle'; ctx.font = 'bold 9px ' + FONT;
+    ctx.textBaseline = 'middle'; ctx.font = 'bold 9px ' + FONT_S;
     ctx.textAlign = 'left'; ctx.fillStyle = CREAM;
     ctx.fillText(ending ? 'けつまつ' : 'しいん', x + 12, headerY + 9);
     if (info.no) {
@@ -5206,7 +5232,7 @@
     if (fl) {
       var lab = fl === 'sink' ? '沈んだ' : fl === 'gone' ? '消えた' : fl === 'stay' ? 'とどまった' : '浮いた';
       var col = fl === 'sink' ? '#725426' : fl === 'gone' || fl === 'stay' ? '#66518e' : '#23679b';
-      ctx.font = 'bold 9px ' + FONT;
+      ctx.font = 'bold 9px ' + FONT_S;
       var tw = Math.ceil((ctx.measureText(lab).width + 22) / 2) * 2;
       cardRoundRect(ctx, cx - tw / 2, fy, tw, 13, O);
       cardRoundRect(ctx, cx - tw / 2 + 2, fy + 2, tw - 4, 9, '#fff4dc');
@@ -5229,7 +5255,7 @@
       for (var i = 0; i < 16; i++) { var an = i / 16 * Math.PI * 2, rr = i & 1 ? 9 : 13; rect(ctx, R(nx + Math.cos(an) * rr) - 1, R(ny + Math.sin(an) * rr) - 1, 3, 3, O); }
       ellipse(ctx, nx, ny, 11, 11, O); ellipse(ctx, nx, ny, 10, 10, '#ffd83a');
       for (var j = 0; j < 16; j += 2) { var an2 = j / 16 * Math.PI * 2; rect(ctx, R(nx + Math.cos(an2) * 11), R(ny + Math.sin(an2) * 11), 2, 2, '#ffd83a'); }
-      ctx.fillStyle = '#d83a2a'; ctx.font = 'bold 7px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('NEW', nx, ny + 0.5);
+      ctx.fillStyle = '#d83a2a'; ctx.font = 'bold 7px ' + FONT_S; ctx.textAlign = 'center'; ctx.fillText('NEW', nx, ny + 0.5);
     }
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
@@ -5250,7 +5276,7 @@
     // タイトル
     rect(ctx, 5, 7, 150, 16, '#3a9a8a'); rect(ctx, 5, 23, 150, 1, O);
     ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#fff8e8'; ctx.font = 'bold 10px ' + FONT;
+    ctx.fillStyle = '#fff8e8'; ctx.font = 'bold 10px ' + FONT_S;
     ctx.fillText('ずかん  ' + n + ' / ' + (causes.length || 24), 80, 15.5);
     // v21：49種以上は横7列にして、下の説明枠（y=194〜）に重ならない高さに収める
     var COLS = causes.length > 48 ? 7 : 6;
@@ -5267,7 +5293,7 @@
       rect(ctx, x + 1, y + 1, cw - 3, ch - 2, found ? (ending ? '#c8eee2' : '#bfeee2') : '#e0d6c0');
       if (found) rect(ctx, x + 1, y + ch - 2, cw - 3, 1, ending ? '#3a9a8a' : '#d85a4a');
       if (sel) { rect(ctx, x + 1, y + 1, cw - 3, 1, '#ffd83a'); rect(ctx, x + 1, y + ch - 2, cw - 3, 1, '#ffd83a'); rect(ctx, x + 1, y + 1, 1, ch - 2, '#ffd83a'); rect(ctx, x + cw - 3, y + 1, 1, ch - 2, '#ffd83a'); }
-      ctx.fillStyle = found ? '#3a7a74' : '#a89c84'; ctx.font = 'bold 6px ' + FONT;
+      ctx.fillStyle = found ? '#3a7a74' : '#a89c84'; ctx.font = 'bold 7px ' + FONT_S;
       ctx.fillText(String(k + 1), x + cw / 2 - 1, y + ch - (compact ? 4 : 5));
       var iy = y + (compact ? Math.round((ch - 7) / 2) : 12);
       if (found) {
@@ -5286,12 +5312,12 @@
     var cc = causes[cursor];
     ctx.fillStyle = O;
     if (cc && has(cc.id)) {
-      ctx.font = 'bold 7px ' + FONT; ctx.fillStyle = cc.kind === 'ending' ? '#3a9a8a' : '#d85a4a';
+      ctx.font = 'bold 7px ' + FONT_S; ctx.fillStyle = cc.kind === 'ending' ? '#3a9a8a' : '#d85a4a';
       ctx.fillText((cc.kind === 'ending' ? 'けつまつ' : 'しいん') + '  No.' + (cursor + 1), 80, by + 8);
-      ctx.fillStyle = O; ctx.font = 'bold 11px ' + FONT;
+      ctx.fillStyle = O; ctx.font = 'bold 11px ' + FONT_S;
       ctx.fillText(cc.name, 80, by + 20);
     } else {
-      ctx.font = 'bold 11px ' + FONT; ctx.fillText(cursor != null && cursor >= 0 ? '？？？' : '', 80, by + 16);
+      ctx.font = 'bold 11px ' + FONT_S; ctx.fillText(cursor != null && cursor >= 0 ? '？？？' : '', 80, by + 16);
     }
     if (compact) { ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; return; }
     // 下に金魚の飾り
@@ -5482,7 +5508,7 @@
   function drawBadge(ctx, x, y, label) {
     label = label == null ? '' : String(label);
     var f0 = ctx.font, a0 = ctx.textAlign, b0 = ctx.textBaseline;
-    ctx.font = '8px ' + FONT;
+    ctx.font = 'bold 8px ' + FONT_S;
     var m = ctx.measureText ? ctx.measureText(label) : null, tw = Math.ceil(m && isFinite(m.width) ? m.width : label.length * 8);
     var w = Math.max(8, tw + 6), h = 11, x0 = R(num(x, 0) - w / 2), y0 = R(num(y, 0) - h / 2);
     rect(ctx, x0 + 1, y0, w - 2, 1, FK); rect(ctx, x0 + 1, y0 + h - 1, w - 2, 1, FK);
@@ -6065,7 +6091,11 @@
     var fr = ((Math.floor(t * 5) % 4) + 4) % 4, s = num(o.scale, 1) || 1;
     var px = x + R(Math.sin(t * 1.3) * 2 * s), py = y + R(Math.sin(t * 2.4) * 2 * s);
     var a0 = ctx.globalAlpha, bo = { mirror: num(o.dir, 1) < 0 }; if (s !== 1) bo.scale = s;
-    ctx.globalAlpha = a0 * 0.94; blit(ctx, buildGhost(!!o.angry, fr), px, py, bo);
+    // v23: やってくるおばけは「前に死んだ金魚のおばけ」。ユーザーの絵を白っぽく・すけさせ、しっぽをゆらゆら
+    if (hasAsset('possessed_ghost')) {
+      ctx.globalAlpha = a0 * (0.72 + 0.12 * Math.sin(t * 4));
+      drawAsset(ctx, 'possessed_ghost', px, py + R(4 * s), { dir: num(o.dir, 1) < 0 ? -1 : 1, scale: 0.75 * s, tint: o.angry ? ['#ff6a6a', 0.3] : ['#f4f8ff', 0.45], wave: { t: t, amp: 2.5, len: 0.22, speed: 5 } });
+    } else { ctx.globalAlpha = a0 * 0.94; blit(ctx, buildGhost(!!o.angry, fr), px, py, bo); }
     ctx.globalAlpha = a0;
     if (o.angry) drawMark(ctx, R(px + 13 * s), R(py - 18 * s), 'anger', t, s);
     drawHitodamaAt(ctx, px + R(Math.cos(t * 1.6) * 20 * s), py + R((Math.sin(t * 1.6) * 5 - 10) * s), t, s >= 1.4 ? 2 : 1);

@@ -6,7 +6,7 @@
 <title>bye bye 金魚（試作）</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: #20383a; font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Rounded Mplus 1c", "Zen Maru Gothic", "Kosugi Maru", system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
+  html, body { margin: 0; height: 100%; background: #20383a; font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; }
   body { display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .device {
     width: min(96vw, 440px); padding: 18px 18px 22px; border-radius: 28px 28px 56px 28px;
@@ -28,10 +28,11 @@
   .row .btn { width: 76px; height: 76px; border-radius: 50%; }
   .net { width: 58px; height: 38px; border-radius: 12px; flex-direction: row; gap: 4px; }
   .net .ic { font-size: 16px; }
-  .bgm { border: none; cursor: pointer; font: inherit; font-weight: 700; font-size: 11px; padding: 5px 9px; border-radius: 999px; background: #fff3d0; color: #6a3a10; box-shadow: 0 2px 0 #9c6a2a; margin-left: auto; margin-right: 10px; }
+  .bgm { border: none; cursor: pointer; font: inherit; font-weight: 700; font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #fff3d0; color: #6a3a10; box-shadow: 0 2px 0 #9c6a2a; margin-left: auto; margin-right: 10px; }
   .bgm.off { background: #d9c7a3; color: #8a6a40; }
-  .hint { color: #b9d8cf; text-align: center; font-size: 11px; margin-top: 14px; opacity: .8; }
+  .hint { color: #b9d8cf; text-align: center; font-size: 12px; margin-top: 14px; font-weight: 700; }
   @media (max-height: 700px) { .row .btn { width: 64px; height: 64px; } .row { margin-top: 12px; } }
+  .brand, h1 { font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Rounded Mplus 1c", "Zen Maru Gothic", "Kosugi Maru", system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@
       <button class="btn" data-btn="touch" aria-label="ふれあい"><span class="ic">🫳</span><span class="lb">ふれあい</span></button>
     </div>
   </div>
-  <div class="hint">キーボード: 1 / 2 / 3 = 餌・掃除・ふれあい　4 or スペース = 網　· v23 作り直し中（Phase 5 まで）</div>
+  <div class="hint">キーボード: 1 / 2 / 3 = 餌・掃除・ふれあい　4 or スペース = 網　· v23 作り直し中（Phase 5.5）</div>
 </div>
 <!--SCRIPTS-->
 </body>

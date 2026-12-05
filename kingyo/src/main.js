@@ -3,6 +3,7 @@ var GoldfishGame = (function () {
  const L = GoldfishLogic, S = GoldfishSprites;
  const W = 160, H = 240, WATER = 22, FLOOR = 212, MID = 105, EAT_Y = 30, CHASE_Y = 145;   // 餌は水に入ったらすぐ食べに行く
  const UI_O = '#2a1408';   // v23: 画面の中のUIの輪郭（金魚と同じこげ茶）
+const UI_GOTH = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
 const UI_FONT = '"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Rounded Mplus 1c","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';   // v23: 画面の文字は丸ゴシック
 const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR を使う。
  // cfg: { main: true } 本体（入力・音・保存あり） / { demo: '死因ID' } 見本再生（無音・保存なし）
@@ -738,13 +739,14 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
         if (acc === 'bird') {
           // 跳びすぎて水の外へ → 横から鳥がさらっていく
           fish.ex = { eyes: 'closed', mouth: 'grin' };
-          yield* tween(0.5, p => { fish.y = 58 - ease(p) * 50; fish.rot = -fish.dir * 0.5 * (1 - p); });
+          yield* tween(0.5, p => { fish.y = 58 - ease(p) * 26; fish.rot = -fish.dir * 0.5 * (1 - p); });
           fish.ex = { eyes: 'surprised', mouth: 'o', mark: '!' }; fish.rot = 0;
           const from = fish.x < 80 ? 1 : -1;
-          birdObj = { x: fish.x + from * 100, y: -10, dir: -from }; sfx('tweet');
-          yield* tween(0.9, p => { birdObj.x = fish.x + from * 100 * (1 - p); birdObj.y = -10 + 14 * Math.sin(p * Math.PI / 2); fish.y = 8 - Math.sin(p * Math.PI) * 3; dieAt('bird', p); });
-          fish.die = null; fish.vis = false; sfx('pop'); fish.ex = {};
-          yield* tween(0.9, p => { birdObj.x += -from * 2.4; birdObj.y = 4 - p * 34; });
+          // v23: 上の表示に隠れない高さで、鳥が金魚をつかむ瞬間をはっきり見せる
+          birdObj = { x: fish.x + from * 100, y: -6, dir: -from }; sfx('tweet');
+          const fx0 = fish.x, fyTop = fish.y;
+          yield* tween(0.7, p => { birdObj.x = fx0 + from * (100 * (1 - ease(p)) + 4); birdObj.y = -6 + 30 * ease(p); fish.y = fyTop - Math.sin(p * Math.PI) * 2; });
+          yield* birdGrab(fx0, from);
           birdObj = null;
           yield* tween(0.6, p => { finger.x += Math.sin(p * 30) * 0.8; });   // 指もびっくり
           yield* fingerOut(0.3);
@@ -1087,19 +1089,16 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
           fish.rot = -fish.face * Math.PI / 2;
           fish.ex = { eyes: 'closed', mouth: 'grin' }; sfx('jump');
           yield* tween(0.83, p => {
-            fish.y = y0 + (15 - y0) * p * p;
+            fish.y = y0 + (30 - y0) * p * p;
             birdObj.x = entryX + (catchX - entryX) * ease(p);
             if (!crossed && fish.y <= WATER) {
               crossed = true; splash(x0, WATER); splashAt(x0, 55); sfx('tweet');
             }
           });
           fish.rot = 0; fish.ex = { eyes: 'surprised', mouth: 'o' };
-          yield* tween(0.7, p => {
-            birdObj.x = catchX + (exitX - catchX) * ease(p);
-            birdObj.y = 5 - p * 23;
-            fish.x = birdObj.x - from * 12; fish.y = birdObj.y + 10;
-          });
-          fish.vis = false; birdObj = null;
+          yield* tween(0.25, p => { birdObj.x += (x0 + from * 4 - birdObj.x) * p; birdObj.y = 5 + 19 * p; fish.x = x0; fish.y = 30 + 2 * p; });
+          yield* birdGrab(x0, from);
+          birdObj = null;
           feather = { x: x0, y: -10, rot: 0 };
           yield* tween(2.5, p => {
             feather.y = -10 + p * (WATER + 14);
@@ -2011,6 +2010,21 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     busy = true; queued = null; fish.cruise = false; fish.free = false;
     startTask(function* () { yield* GDEATH[id](side); });
   }
+  // v23: 鳥のおやつ。つかんだ瞬間に止めて「ガシッ！」、金魚をぶら下げたまま横へ飛んでいく（画面の上の帯より下を通る）
+  function* birdGrab(x0, from) {
+    const exitX = from > 0 ? -40 : W + 40;
+    sfx('pop'); shakeAmp = 1; dieAt('bird', 1);
+    fish.ex = { eyes: 'surprised', mouth: 'o' };
+    fx.push({ k: 'text', s: 'ガシッ！', x: clamp(x0, 30, 130), y: 52, t: T, d: 1.0, c: '#ffd23a', big: true });
+    fish.x = birdObj.x - from * 2; fish.y = birdObj.y + 11;
+    yield 0.4; shakeAmp = 0;
+    const bx = birdObj.x, by = birdObj.y;
+    yield* tween(1.6, p => {
+      birdObj.x = bx + (exitX - bx) * p; birdObj.y = by - 4 * p + Math.sin(p * 18) * 2;
+      fish.x = birdObj.x - from * 2; fish.y = birdObj.y + 11 + Math.sin(p * 18 + 1) * 1;
+    });
+    fish.die = null; fish.vis = false; fish.ex = {};
+  }
   const VISITORS = ['snail', 'crab', 'shrimp', 'turtle', 'loach', 'catfish'];   // v20: 巻貝・カニ・エビ・ミドリガメ・ドジョウ・ナマズ
   const SQUASH_TY = 9;   // v23: つぶした金魚の上にカメが座る高さ
   const VISIT_OF_CAUSE = { haircut: 'crab', squashed: 'turtle', loach: 'loach', catfish: 'catfish' };
@@ -2713,8 +2727,14 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       fish.oy = 0; sfx('fanfare');
       const x0 = fish.x, y0 = fish.y;
       for (let i = 0; i < 12; i++) fx.push({ k: 'drop', x: fish.x, y: fish.y, vx: Math.cos(i) * 50, vy: Math.sin(i) * 50 - 20, t: T, d: 0.9 });
-      yield* tween(2.6, p => { fish.y = y0 + (-80 - y0) * ease(p); fish.x = x0 + Math.sin(p * 10) * 14; });
-      fish.vis = false; yield 0.8;
+      // v23: 水槽の中をぐるっと一周泳いでから、らせんを描いて天へ
+      let px0 = fish.x, py0 = fish.y;
+      const follow = () => { const vx = fish.x - px0, vy = fish.y - py0; if (Math.abs(vx) + Math.abs(vy) > 0.3) { fish.face = fish.dir = vx >= 0 ? 1 : -1; fish.rot = clamp(Math.atan2(vy, Math.abs(vx)) * fish.face, -0.9, 0.9); } px0 = fish.x; py0 = fish.y; };
+      yield* tween(2.4, p => { const a = p * Math.PI * 2; fish.x = x0 + Math.sin(a) * 42; fish.y = y0 + (1 - Math.cos(a)) * 30; follow(); if (Math.random() < 0.3) bubbles.push({ x: fish.x, y: fish.y, r: 1, vy: -16 }); });
+      sfx('grow'); fx.push({ k: 'text', s: 'ゴゴゴ…', x: 80, y: 60, t: T, d: 1.0, c: '#ffd23a', big: true });
+      const x1 = fish.x, y1 = fish.y;
+      yield* tween(2.6, p => { fish.y = y1 + (-90 - y1) * ease(p); fish.x = x1 + Math.sin(p * 9) * 26 * (1 - p * 0.5); follow(); if (Math.random() < 0.4) fx.push({ k: 'star', x: fish.x + rnd(-10, 10), y: fish.y + 12, t: T, d: 0.5 }); });
+      fish.rot = 0; fish.vis = false; yield 0.8;
     },
     *golden() {             // 純金になって、ずしん
       fish.eyes = 'closed'; sfx('fanfare');
@@ -3061,12 +3081,12 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (ufo) { if (ufo.beam && S.drawBeam) S.drawBeam(ctx, Math.round(ufo.x), Math.round(ufo.y + 8), ufo.beam, T); if (S.drawUFO) S.drawUFO(ctx, Math.round(ufo.x), Math.round(ufo.y), T, {}); }
     if (chef && S.drawChefHand) S.drawChefHand(ctx, Math.round(chef.x), Math.round(chef.y), T, { knife: chef.knife });
     if (meteor && S.drawMeteor) S.drawMeteor(ctx, Math.round(meteor.x), Math.round(meteor.y), T, meteor.size || 10);
-    if (ghost && S.drawGhost) { ctx.globalAlpha = Math.max(0, Math.min(1, ghost.a)); S.drawGhost(ctx, Math.round(ghost.x), Math.round(ghost.y + Math.sin(T * 3) * 2), T, { angry: ghost.angry }); ctx.globalAlpha = 1; }
+    if (ghost && S.drawGhost) { ctx.globalAlpha = Math.max(0, Math.min(1, ghost.a)); S.drawGhost(ctx, Math.round(ghost.x), Math.round(ghost.y + Math.sin(T * 3) * 2), T, { angry: ghost.angry, dir: fish.x > ghost.x ? 1 : -1 }); ctx.globalAlpha = 1; }
     if (catObj && S.drawCatShadow) { ctx.globalAlpha = Math.max(0, Math.min(1, catObj.a)); S.drawCatShadow(ctx, Math.round(catObj.x), Math.round(catObj.y), T, { angry: catObj.angry, flee: catObj.flee }); ctx.globalAlpha = 1; }
     drawEventLayer();
     for (const f of fx) drawFx(f);
     if (mode === 'play') drawMini(ctx);
-    if (puText > T && fish.vis) { ctx.fillStyle = UI_O; ctx.font = '10px ' + UI_FONT; ctx.fillText('ぷ', Math.round(fish.x + rnd(14, 22)), Math.round(fish.y - 16)); }
+    if (puText > T && fish.vis) { ctx.fillStyle = UI_O; ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillText('ぷ', Math.round(fish.x + rnd(14, 22)), Math.round(fish.y - 16)); }
     if (thought && thought.until > T && fish.vis && (mode === 'play') && !ev) {   // v22: イベント中は大きなボタンのアイコンと重なるので出さない
       // v19：吹き出しは魚の向いている側の斜め上。しっぽの泡が魚の頭を指す。壁に近いときは反対側、上に余裕がないときは横へ
       let side = fish.face || 1;
@@ -3079,7 +3099,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     S.drawGauge(ctx, g.s.gauge, L.GAUGE_MAX);
     if (mode !== 'title' && mode !== 'boot') {
       drawStatus(); drawLamps();
-      if (g.s.fishNo) { ctx.font = 'bold 8px ' + UI_FONT; ctx.textAlign = 'left'; ctx.fillStyle = '#fff8e0'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(g.s.fishNo + '匹目', 63 + dx, 13 + dy); ctx.fillStyle = UI_O; ctx.fillText(g.s.fishNo + '匹目', 63, 13); }
+      if (g.s.fishNo) { ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'left'; ctx.fillStyle = '#fff8e0'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(g.s.fishNo + '匹目', 63 + dx, 13 + dy); ctx.fillStyle = UI_O; ctx.fillText(g.s.fishNo + '匹目', 63, 13); }
     }
     let icon = null;
     if (mode === 'play' && queued) icon = BTN_ICON[queued];
@@ -3093,7 +3113,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       if (mode === 'card') {
         { const ci = L.CAUSES.findIndex(c => c.id === causeId); S.drawCard(ctx, cause(causeId), cardNew, { no: ci + 1, total: L.CAUSES.length, color: fish.color }); }
         const pe = g.persona && g.persona();
-        ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_FONT; ctx.textAlign = 'center'; ctx.fillText(g.s.fishNo + '匹目' + (pe ? '　' + pe.name + 'な金魚でした' : ''), 80, 34); ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center'; ctx.fillText(g.s.fishNo + '匹目' + (pe ? '　' + pe.name + 'な金魚でした' : ''), 80, 34); ctx.textAlign = 'left';
         if (cardHint.t !== cardT) {   // まだ見ていない結末への手がかりを1つ
           const z = g.s.zukan, seen = id => z && z.has && z.has(id);
           const rest = L.CAUSES.filter(c => c.kind === 'ending' && c.id !== 'bug' && !seen(c.id));
@@ -3101,12 +3121,12 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
           cardHint = { t: cardT, s: pick ? 'ヒント：' + HINTS[pick.id] + '…？' : '結末をぜんぶ見つけた！' };
         }
         if (T - cardT >= 1.5) {
-          ctx.font = 'bold 8px ' + UI_FONT; ctx.textAlign = 'center';
+          ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
           ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(cardHint.s, 80 + dx, 202 + dy);
           ctx.fillStyle = '#ffd86a'; ctx.fillText(cardHint.s, 80, 202); ctx.textAlign = 'left';
         }
         if (T - cardT >= 4 && ((T * 1.5) | 0) % 2 === 0) {
-          ctx.fillStyle = '#fff8e0'; ctx.font = '8px ' + UI_FONT; ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
           ctx.fillText('網:図鑑  ほか:つぎの魚', 80, 211); ctx.textAlign = 'left';
         }
       } else {
@@ -3156,7 +3176,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
   }
 
   // ---------------- ミニゲーム ----------------
-  const MG_N = 10, MG_Y = 168, PUFF_STOP = 1.2, JUMP_TIME = 0.82;
+  const MG_N = 10, MG_Y = 168, PUFF_STOP = 1.2, JUMP_TIME = 0.95;   // v23: よけろ！網 をやさしく（長く跳ぶ）
   const MINI_GAMES = {
     mini: { title: 'ぱくっとキャッチ', lines: ['口に来たら おす！'] },
     'mini-puff': { title: 'ふくらめ！チキンレース', lines: [
@@ -3167,7 +3187,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     'mini-net': { title: 'よけろ！網', lines: [
       'どのボタンでも ジャンプ！',
       'よこからくる 網を よけよう',
-      '10回きたら おわり。3回つかまっても おわり',
+      '3回 つかまったら おわり（ぜんぶで10回）',
     ] },
   };
   const MINI_KEYS = Object.keys(MINI_GAMES);
@@ -3303,18 +3323,18 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
 
   function* playMiniNet(m) {
     m.misses = 0; m.jumpAt = -Infinity;
-    const reach = 28;
+    const reach = 20;   // v23: 当たり判定を小さく（28→20）
     for (let i = 0; i < MG_N && m.misses < 3; i++) {
       m.n = i + 1;
       const dir = Math.random() < 0.5 ? 1 : -1;
-      const speed = 125 + i * 18;
+      const speed = 105 + i * 12;   // v23: 遅め（125+18n → 105+12n）
       const sweep = m.sweep = { dir, speed, x: 80 - dir * 108, caught: false };
       const start = T;
       yield () => {
         sweep.x = 80 + dir * ((T - start) * speed - 108);
         const p = clamp((T - m.jumpAt) / JUMP_TIME, 0, 1);
         fish.y = MG_Y - Math.sin(Math.PI * p) * 55;
-        sweep.caught = Math.abs(sweep.x - 80) <= reach && fish.y > MG_Y - 25;
+        sweep.caught = Math.abs(sweep.x - 80) <= reach && fish.y > MG_Y - 16;
         return sweep.caught || (sweep.x - 80) * dir >= 108;
       };
       if (sweep.caught) {
@@ -3356,8 +3376,8 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       uiBox(18, Y - 2, 124, 30, blink ? '#ffe9a8' : '#fff8e8'); uiBox(19, Y - 1, 122, 28, null, UI_O);
       ctx.fillStyle = blink ? '#ffe9a8' : '#fff8e8'; ctx.fillRect(20, Y, 120, 26);
       ctx.fillStyle = '#ff7aa8'; ctx.fillRect(20, Y, 120, 10);
-      ctx.textAlign = 'center'; ctx.font = 'bold 8px ' + UI_FONT; ctx.fillStyle = '#ffffff'; ctx.fillText(MINI_GAMES[mgInvite.kind].title, 80, Y + 8);
-      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 8px ' + UI_FONT; ctx.fillText('ふれあい で あそぶ', 80, Y + 21);
+      ctx.textAlign = 'center'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#ffffff'; ctx.fillText(MINI_GAMES[mgInvite.kind].title, 80, Y + 8);
+      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillText('ふれあい で あそぶ', 80, Y + 21);
       const w = Math.max(0, (mgInvite.until - T) / 4.5);
       ctx.fillStyle = '#ff7aa8'; ctx.fillRect(20, Y + 26, Math.round(120 * w), 2);
       ctx.textAlign = 'left';
@@ -3375,11 +3395,11 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       const game = MINI_GAMES[m.kind];
       ctx.fillStyle = '#2a1408'; ctx.fillRect(5, 55, 150, 26 + game.lines.length * 12);
       ctx.fillStyle = '#fff8e0'; ctx.fillRect(7, 57, 146, 22 + game.lines.length * 12);
-      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 10px ' + UI_FONT; ctx.fillText(game.title, 80, 70);
-      ctx.font = 'bold 7px ' + UI_FONT;
+      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillText(game.title, 80, 70);
+      ctx.font = 'bold 8px ' + UI_GOTH;
       game.lines.forEach((line, i) => ctx.fillText(line, 80, 85 + 12 * i, 138));
     } else if (m.phase === 'play' || m.phase === 'burst' || (m.phase === 'result' && m.kind === 'mini')) {
-      ctx.font = 'bold 8px ' + UI_FONT; uiBox(43, 43, 74, 14, '#5a3a22');
+      ctx.font = 'bold 8px ' + UI_GOTH; uiBox(43, 43, 74, 14, '#5a3a22');
       ctx.fillStyle = '#fff8e0'; ctx.fillText(m.kind === 'mini-puff' ? 'ふくらみ' : m.kind === 'mini-net'
         ? m.n + ' / ' + MG_N + '　ミス ' + m.misses + ' / 3' : 'キャッチ ' + m.hits + ' / ' + MG_N, 80, 53);
       if (m.kind === 'mini-puff') {
@@ -3399,9 +3419,9 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     }
     if (m.phase === 'result') {
       uiBox(12, 68, 136, 54, null); uiBox(13, 69, 134, 52, '#fff8e8');
-      ctx.font = 'bold 8px ' + UI_FONT; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.score || 'けっか ' + m.hits + ' / ' + MG_N + (m.perfect ? '（パーフェクト ' + m.perfect + '）' : ''), 80, 82);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.score || 'けっか ' + m.hits + ' / ' + MG_N + (m.perfect ? '（パーフェクト ' + m.perfect + '）' : ''), 80, 82);
       ctx.font = 'bold 20px ' + UI_FONT; ctx.fillStyle = { S: '#ffb000', A: '#ff5aa0', B: '#4ab8ff', C: '#8a8a8a' }[m.rank]; ctx.fillText(m.rank, 80, 104);
-      ctx.font = 'bold 8px ' + UI_FONT; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.reward, 80, 116);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.reward, 80, 116);
     }
     ctx.textAlign = 'left';
   }
@@ -3449,8 +3469,8 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       const found = has(c.id);
       if (found && S.drawCauseIcon) S.drawCauseIcon(ctx, 80, 100, c.id, 2, T);
       else { ctx.font = 'bold 26px ' + UI_FONT; ctx.fillStyle = '#c9bfa6'; ctx.fillText('？', 80, 110); }
-      ctx.font = 'bold 10px ' + UI_FONT; ctx.fillStyle = UI_O; ctx.fillText((zukanCur + 1) + '. ' + (found ? c.name : '？？？'), 80, 138);
-      ctx.font = '8px ' + UI_FONT; ctx.fillStyle = '#4b6b68'; ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + '　ヒント：' + (HINTS[c.id] || ''), 80, 152);
+      ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillStyle = UI_O; ctx.fillText((zukanCur + 1) + '. ' + (found ? c.name : '？？？'), 80, 138);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#4b6b68'; ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + '　ヒント：' + (HINTS[c.id] || ''), 80, 152);
     }
     // 選んでいる死因のヒント（下の名前の枠の中）
     if (c) {   // 下の枠：見つけた死因は絵（動く）と名前ときっかけ、未発見は？？？とヒント
@@ -3461,22 +3481,22 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
         ctx.fillStyle = '#bfe8df'; ctx.fillRect(12, Y0 + 3, 34, 28);
         ctx.save(); ctx.beginPath(); ctx.rect(12, Y0 + 3, 34, 28); ctx.clip();
         if (S.drawCauseIcon) S.drawCauseIcon(ctx, 29, Y0 + 18, c.id, 1, T); ctx.restore();
-        ctx.font = 'bold 6px ' + UI_FONT; ctx.fillStyle = c.kind === 'ending' ? '#3a8fd0' : '#e0503a';
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = c.kind === 'ending' ? '#3a8fd0' : '#e0503a';
         ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + ' No.' + (zukanCur + 1), 50, Y0 + 9);
-        ctx.font = 'bold 9px ' + UI_FONT; ctx.fillStyle = UI_O; ctx.fillText(c.name, 50, Y0 + 20);
-        ctx.font = '6px ' + UI_FONT; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('きっかけ：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
+        ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = UI_O; ctx.fillText(c.name, 50, Y0 + 20);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('きっかけ：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
       } else {
         ctx.fillStyle = '#e4dcc4'; ctx.fillRect(12, Y0 + 3, 34, 28);
         ctx.font = 'bold 16px ' + UI_FONT; ctx.fillStyle = '#b8ad90'; ctx.textAlign = 'center'; ctx.fillText('？', 29, Y0 + 23); ctx.textAlign = 'left';
-        ctx.font = 'bold 6px ' + UI_FONT; ctx.fillStyle = '#9a8a6a'; ctx.fillText('No.' + (zukanCur + 1) + '　まだ見ていない', 50, Y0 + 9);
-        ctx.font = 'bold 9px ' + UI_FONT; ctx.fillStyle = '#9a8a6a'; ctx.fillText('？？？', 50, Y0 + 20);
-        ctx.font = '6px ' + UI_FONT; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('ヒント：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#9a8a6a'; ctx.fillText('No.' + (zukanCur + 1) + '　まだ見ていない', 50, Y0 + 9);
+        ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = '#9a8a6a'; ctx.fillText('？？？', 50, Y0 + 20);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('ヒント：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
       }
       ctx.textAlign = 'center';
     }
     // 操作の案内（画面の一番下）
     ctx.fillStyle = 'rgba(29,77,74,0.92)'; ctx.fillRect(0, H - 12, W, 12);
-    ctx.font = 'bold 7px ' + UI_FONT; ctx.fillStyle = '#fff8e0';
+    ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#fff8e0';
     ctx.fillText('餌:◀　ふれあい:▶　掃除:▼　網:もどる', 80, H - 3);
     ctx.textAlign = 'left';
   }
@@ -3641,7 +3661,9 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       if (an === 'fishman') { S.drawAsset(ctx, an, x, SAND_Y + 3, { color: fish.color, dir: o.dir, sy: o.eyes === 'x' ? 1 : 1 + (bob > 0 ? 0.04 : 0) }); return; }
       let ay = y + (o.eyes === 'x' ? 0 : bob);
       if (an === 'overeat') ay = Math.min(ay, SAND_Y - 17);
-      S.drawAsset(ctx, an, x, ay, { color: fish.color, dir: o.dir, rot: fish.opts.flip ? Math.PI : 0, alpha: fish.opts.ghost ? 0.9 : 1 });
+      const dragonish = an === 'dragon';   // v23: 竜は体をうねらせ、進む向きに体を傾ける
+      S.drawAsset(ctx, an, x, ay, { color: fish.color, dir: o.dir, rot: fish.opts.flip ? Math.PI : dragonish ? (fish.rot || 0) : 0, alpha: fish.opts.ghost ? 0.9 : 1,
+        wave: dragonish ? { t: T, amp: 3, len: 0.2, speed: 10 } : an === 'possessed_ghost' ? { t: T, amp: 2, len: 0.22, speed: 5 } : null });
       return;
     }
     if (fish.splitHead > 0) {
@@ -3680,25 +3702,25 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (f.k === 'drop') { const tt = T - f.t; ctx.fillStyle = '#e8fff8'; ctx.fillRect(Math.round(f.x + f.vx * tt), Math.round(f.y + f.vy * tt + 60 * tt * tt), 1, 1); }
     if (f.k === 'star') { ctx.fillStyle = '#ffe14a'; const r = 3 + a * 6; for (let i = 0; i < 5; i++) { const an = i * 1.26 + a * 3; ctx.fillRect(Math.round(f.x + Math.cos(an) * r), Math.round(f.y + Math.sin(an) * r), 2, 2); } }
     if (f.k === 'text') {
-      const rise = (T - f.t) * 14;
-      ctx.font = (f.big ? 'bold 12px' : 'bold 9px') + ' ' + UI_FONT; ctx.textAlign = 'center';
-      ctx.globalAlpha = Math.max(0, 1 - a * a);
+      const rise = Math.min(T - f.t, 0.6) * 12;
+      ctx.font = (f.big ? 'bold 13px ' + UI_FONT : 'bold 10px ' + UI_GOTH); ctx.textAlign = 'center';
+      ctx.globalAlpha = a < 0.7 ? 1 : Math.max(0, 1 - (a - 0.7) / 0.3);
       ctx.fillStyle = UI_O;
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(f.s, Math.round(f.x + dx), Math.round(f.y - rise + dy));
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2]]) ctx.fillText(f.s, Math.round(f.x + dx), Math.round(f.y - rise + dy));
       ctx.fillStyle = f.c; ctx.fillText(f.s, Math.round(f.x), Math.round(f.y - rise));
       ctx.globalAlpha = 1; ctx.textAlign = 'left';
     }
     if (f.k === 'omen') {   // 予感：上のほうにふわっと出るパネル
       const a2 = Math.min(1, (T - f.t) / 0.3, (f.t + f.d - T) / 0.5);
       ctx.globalAlpha = Math.max(0, a2);
-      ctx.font = 'bold 9px ' + UI_FONT; const w = Math.ceil(ctx.measureText(f.s).width) + 12, x0 = Math.round(80 - w / 2);
+      ctx.font = 'bold 9px ' + UI_GOTH; const w = Math.ceil(ctx.measureText(f.s).width) + 12, x0 = Math.round(80 - w / 2);
       if (f.y0 == null) f.y0 = fish.y < 125 ? 160 : 58;   // 魚・吹き出しと重ならない側
       const y0 = f.y0;
       uiBox(x0 - 1, y0 - 1, w + 2, 26, '#fff8e8');
       ctx.fillStyle = '#9a6bff'; ctx.fillRect(x0 + 1, y0, w - 2, 9); ctx.fillRect(x0, y0 + 1, w, 8);
       ctx.textAlign = 'center';
-      ctx.font = 'bold 7px ' + UI_FONT; ctx.fillStyle = '#ffffff'; ctx.fillText('よかん　このままだと…', 80, y0 + 7);
-      ctx.font = 'bold 9px ' + UI_FONT; ctx.fillStyle = '#5a2ea0'; ctx.fillText(f.s, 80, y0 + 20);
+      ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#ffffff'; ctx.fillText('よかん　このままだと…', 80, y0 + 7);
+      ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = '#5a2ea0'; ctx.fillText(f.s, 80, y0 + 20);
       ctx.textAlign = 'left'; ctx.globalAlpha = 1;
     }
     if (f.k === 'rainbow') {
@@ -3741,7 +3763,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       const rise = Math.min(1, (T - f.t) * 4);
       ctx.globalAlpha = a > 0.8 ? (1 - a) * 5 : 1;
       if (S.drawBadge) S.drawBadge(ctx, 80, Math.round((f.y || 48) - (1 - rise) * 8), f.s);
-      else { ctx.fillStyle = '#fff8e0'; ctx.fillRect(30, 40, 100, 14); ctx.fillStyle = UI_O; ctx.font = '8px ' + UI_FONT; ctx.textAlign = 'center'; ctx.fillText(f.s, 80, 50); ctx.textAlign = 'left'; }
+      else { ctx.fillStyle = '#fff8e0'; ctx.fillRect(30, 40, 100, 14); ctx.fillStyle = UI_O; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center'; ctx.fillText(f.s, 80, 50); ctx.textAlign = 'left'; }
       ctx.globalAlpha = 1;
     }
     if (f.k === 'flash') { ctx.fillStyle = 'rgba(255,255,180,0.7)'; ctx.fillRect(0, 0, W, H); }
@@ -3780,7 +3802,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     ctx.fillStyle = UI_O; ctx.textAlign = 'center';
     ctx.font = 'bold 15px ' + UI_FONT; ctx.fillText('bye bye', 80, 96);
     ctx.fillText('金魚', 80, 116);
-    ctx.font = '8px ' + UI_FONT;
+    ctx.font = 'bold 8px ' + UI_GOTH;
     if (((T * 1.5) | 0) % 2 === 0) ctx.fillText('どれかボタンでスタート', 80, 132);
     ctx.textAlign = 'left';
     S.drawFish(ctx, 80 + Math.round(Math.sin(T) * 30), 180, { dir: Math.cos(T) > 0 ? 1 : -1, t: T, mouth: (T * 2 | 0) % 2, eyes: 'normal' });

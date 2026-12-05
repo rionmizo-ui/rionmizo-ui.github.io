@@ -14,7 +14,7 @@
     --card: light-dark(#fff8e6, #183533); --sub: light-dark(#4b6b68, #9cc2bc); --or: #f0862e; --red: #d9534a; }
   :root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
   * { box-sizing: border-box; min-width: 0 }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Rounded Mplus 1c", "Zen Maru Gothic", "Kosugi Maru", system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; overflow-x: clip }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif; overflow-x: clip }
   header { padding: clamp(20px, 3vw, 40px) max(4vw, 16px) 8px; max-width: 1400px; margin: 0 auto }
   h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; margin: 0 0 6px; text-wrap: balance }
   header p { margin: 0; color: var(--sub); max-width: 62ch }
@@ -40,6 +40,7 @@
   .pager { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px }
   .pager button { font: inherit; font-weight: 700; min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: 10px; border: 2px solid var(--wall); background: transparent; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums }
   .pager button[aria-pressed=true] { background: var(--wall); color: #fff8e6 }
+  .brand, h1 { font-family: "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Rounded Mplus 1c", "Zen Maru Gothic", "Kosugi Maru", system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap">
 </head>
@@ -78,9 +79,9 @@
     nowake: 'しぐさ「うたた寝」8％、芸「死んだふり」12％。魂が抜けていく。',
     jumpout: 'イベント「地震」で網が間に合わない。水槽の外へ。',
     abducted: 'イベント「UFO」で網が間に合わない。光の柱で吸い上げられる。', sushi: 'イベント「板前の手」を払えない。トントン…へい、おまち。',
-    meteor: 'イベント「隕石」をはじけない。ドーンと直撃。', possessed: 'イベント「おばけ」に餌をあげられない。とりつかれて昇っていく。',
+    meteor: 'イベント「隕石」をはじけない。ドーンと直撃。', possessed: 'イベント「おばけ」に餌をあげられない。金魚のおばけにとりつかれて昇っていく。',
     fished: 'イベント「釣り針」で餌が間に合わない。ミミズにぱくっ、つりあげられる。', boiled: 'イベント「猛暑」でそうじが間に合わない。まっ赤になって、いい湯だな。',
-    photo: 'イベント「カメラ」でポーズが間に合わない。フラッシュで写真になる。', pigeon: 'イベント「手品師」で網が間に合わない。ワン・ツー・スリーでハト（くちびるつき）に。',
+    photo: 'イベント「カメラ」でポーズが間に合わない。フラッシュで写真になる。', pigeon: 'イベント「手品師」で網が間に合わない。ワン・ツー・スリーで金魚にハトの羽が生え、羽ばたいて飛んでいく。',
     haircut: 'お客さん「カニ」12％。チョキチョキ…ひれも尾も短くなって、くたっと浮く。', squashed: 'お客さん「ミドリガメ」12％。しっぽをつついて引っぱると、びっくりしたカメが落ちてきてぺしゃんこ。そのまま底でカメのおしりの下じき。',
     loach: 'お客さん「ドジョウ」12％。まねして頭から砂にもぐり、尾だけ出してばたばた。抜けなくなる。', catfish: 'お客さん「ナマズ」12％。大あくびの口に、すいーっと吸いこまれる。',
     cleanfreak: '撫でる10％。「ばっちい！」と青ざめ、ごしごし洗って泡まみれ。真っ白になって浮く。',
@@ -154,7 +155,7 @@
   ];
   const ITEMS = GoldfishLogic.CAUSES.map(c => ({ id: c.id, name: c.name, kind: c.kind, how: HOW[c.id] || '' }))
     .concat(TOUCH.map(([id, name, how]) => ({ id, name, kind: 'touch', how })))
-    .concat({ id: 'bird', touch: 'rocket', name: 'ロケットから鳥のおやつ', kind: 'touch', how: '水面を飛び出した金魚を鳥がくわえて飛び去り、羽が一枚落ちてくる。' })
+    .concat({ id: 'bird', touch: 'rocket', name: 'ロケットから鳥のおやつ', kind: 'touch', how: '水面すれすれで鳥が金魚をガシッとつかんで飛び去り、羽が一枚落ちてくる。' })
     .concat(EVENTS.map(([id, name, how]) => ({ id, name, kind: 'event', how })))
     .concat(GEST.map(([id, name, how]) => ({ id, name, kind: 'gesture', how })));
   // v20：軽くするため、1ページ12個ずつ・画面に見えている水槽だけ動かす（見えなくなったら一時停止、ページを変えたら作り直す）
