@@ -1,53 +1,29 @@
-# bye bye 金魚 引き継ぎメモ（v22）
+# 引き継ぎメモ（2026-12-05・v24 のあと）
 
-## 毎回の約束（チャットを移っても続ける）
-作業のたびに、次の4つを必ず渡す。
-1. **その版の zip**（`kingyo-vNN.zip`：元のコード・組み立て道具・この文書・変更履歴）
-2. **遊べるページ**「きんぎょのさいご（試作）」 https://claude.ai/artifact/WWnRiryJYMEkMP6R1sUob1 を最新版に更新
-3. **見本ページ**「金魚の最期 見本」 https://claude.ai/artifact/Srbg7TqMBwWp4nFdornG2U を最新版に更新
-4. **何をどう変えたか**をポイントでまとめる（`CHANGELOG.md` にも追記）
+新しいチャットに、このファイルの中身をそのまま貼ってください。
 
-> 注：この HANDOFF.md は v18 で作り直したもの。v16 までの元の仕様書（kingyo-v16.zip 内の HANDOFF.md）は
-> この作業では受け取れていないため、そちらにある企画の細かい説明はこの文書に入っていない。両方を合わせて使うこと。
+## プロジェクト
+- ゲーム「bye bye 金魚」（ドット絵の金魚が変な死に方をする育成ゲーム）。リポジトリ rionmizo-ui/rionmizo-ui.github.io の kingyo/、ブランチ claude/wizardly-heisenberg-zedzlt（PR は頼まれたときだけ）
+- 毎回の届け方：変えたこと／zip／遊べるページ https://claude.ai/artifact/WWnRiryJYMEkMP6R1sUob1 と見本 https://claude.ai/artifact/Srbg7TqMBwWp4nFdornG2U を更新（どちらも公開中）／確認結果と死因リスト／GitHub に保存／決めることは質問で
+- 設計書 https://claude.ai/artifact/Emi5wjEMyzXi62Qsq8nebD は Phase 8 まで v22 のまま
+- 作り方：`TERSER=<terser の場所> node tools/build2.js` → out/ にでき、kingyo 直下に game.html などをコピー
+- 確認：`node tools/reach_real.js`（51/51）、`node tools/bot.js <game.full.html の絶対パス> want|random|lazy 900 16`、`node tools/logic_difftest.js 300 500`（JS と C++ の一致）、100人パネル `seq 0 99 | xargs -P 6 -I{} sh -c "node tools/panel.js <絶対パス> panel/personas.json {} 16 > r_{}.json"` → `python3 tools/panel_report.py`
 
-## ファイル構成（zip の中）
-| パス | 中身 |
-|---|---|
-| `src/logic.js` | ルールと確率（描画なし）。結末の条件と重み `ENDING_RULES`、突然死の確率 `P` / `TOUCH_P` |
-| `src/sprites.js` | ドット絵の描画（金魚・小物・死に際のコマ `DIE` と中割り） |
-| `src/main.js` | 演出・入力・音・保存・見本再生 |
-| `src/game.template.html` / `src/sample.template.html` | 2つのページのひな形（`<!--SCRIPTS-->` に JS が入る） |
-| `tools/build2.js` | 組み立て：`out/game.html`（縮小版＝公開用）と `out/game.full.html`（読みやすい版）を作る。terser が必要 |
-| `tools/tune.js` | 結末の重みを自動で合わせるシミュレーション |
-| `tools/sim2.js` | 育て方ごとの結末・突然死の割合を見る |
-| `tools/bot.js` | 本物のゲームを早送りで自動プレイ（Playwright）。しぐさ・お客さん・ひと休みの回数も数える |
-| `tools/deathlist.js` | 文字だけの死因リスト `DEATHS.md` をゲームのデータから作る（条件や確率を変えたら作り直す） |
-| `tools/idle_sim2.js` | 放置で起きることにどれくらい出会えるかの時間シミュレーション（ひと休み・成長・事故率の最適化） |
-| `game.html` / `sample.html` | 公開している縮小版そのもの |
-| `game.full.html` / `sample.full.html` | 同じ中身の読みやすい版 |
+## v24 でやったこと（決定済み）
+- 寿命を短く（成長 6→3秒、汚れ 75→38秒、イベント・お客さん・しぐさ・ミニゲームの間隔も短く）。結末の条件を少し下げ、重みを tune.js で合わせ直し
+- お題3つ（11種から）。上の欄の小箱・来てすぐの紹介・カードに ★☆。3つ達成でまだ見ていない結末 ×4
+- イベントとミニゲームのさそいに「○○ボタン！」の文字と、上のボタン枠の点滅
+- ESP32 用のルール（kingyo/esp32/src、C++）も同じに。JS と 268,824 手でずれ0。べき乗は V8 と同じ fdpow.h を使う
+- 絵の書き出し tools/sprite_export.js → esp32/assets（sprites.bin は 36MB なので git に入れていない）
 
-### 組み立て方
-```
-npm i terser@5.31.0
-TERSER=./node_modules/terser node tools/build2.js
-```
+## 分かったこと（100人パネル）
+- 寿命 79→66秒（目標40秒に届かず）。最初のカードまで 78→60秒。15匹目の新カード率 29→53%。ミニゲーム参加 0→2回
+- 竜が12%と多すぎる（tune.js の遊び方と実際の遊び方のずれ）
+- 絵をそのまま書き出すと 27,646 枚・36MB（64枚ずつ圧縮で 5.0MB）。回転・大きさ違いが大半で、遊ぶたびにまだ増える
 
-## 遊びの骨組み（v18 時点）
-- ボタン：餌・掃除・ふれあい・網。ゲージ15目盛りで満タン → 結末。
-- 死因は全部で **49種**：育成途中の突然死 33種＋満タン時の結末 16種（v22 で「こっち側に来た」を削除）。
-- お客さん（遊びにくる生き物）6種：タニシ・カニ・エビ・ミドリガメ・ドジョウ・ナマズ（ポップな絵）。カニ・ミドリガメ・ドジョウ・ナマズは訪問1回につき `P.visit`（12%）で事故、事故がなければ「なかよし+1」。ひと休み中は事故なし。
-- ひと休み（main.js `REST_EVERY`=3回ごと・`REST_LEN`=9秒）と、のんびり成長（logic.js `GROW_SEC`=6秒ごとにゲージ+1）。値は `tools/idle_sim2.js` で決めた。
-- 水槽のかざり：図鑑の数 ÷ 3 の段（最大16段、`S.drawDecor`）。
-- ゲージ：おなか＝満タンで色つき・減っていく／ストレス＝たまるほど赤・顔アイコンが怒る。吹き出しは魚の向いている側に出す。
-- **結末の決め方**：当てはまる結末（条件が真のもの）の中から重み `w` で抽選。
-  - 重みは `tools/tune.js` で「8通りの育て方を混ぜたとき、16種がほぼ同じ回数」になるように調整。
-  - まだ図鑑にない結末 ×2、前回と同じ ×0.5、バグった は連打1回ごとに ×(1+回数)。
-  - 条件を変えたら **必ず `node tools/tune.js 8 3000` で重みを合わせ直す**（出力の `W=` を `ENDING_RULES` に書き戻す）。
-- **突然死の確率**（`P`）：お客さん15%、しぐさ8%、登場2%、餌 各0.4%（5種）、掃除 吸い込み6%／磨きすぎ1.2%、網6%、しぐさ20%、ふれあいは反応ごと（`TOUCH_P`）、イベントは失敗したとき。
-- 画面は 160×240、1秒24コマ。泳ぎ8コマ、死に際のコマは中割りつき（`DEATH_FRAMES[k].sub`）。
-
-## 確かめ方
-0. `node tools/reach.js ./out/logic.js 1500` → 16の結末すべてに狙って到達できるか。`node tools/reach_real.js out/sample.full.html 0 1` → 50の死因すべてが本物のゲームで札まで行くか。
-1. `node tools/tune.js 1 3000` → 結末16種の割合が 5〜7.5% 前後か。
-2. `node tools/bot.js $PWD/out/game.html random 3000 16` → エラーなし（`errs` が警告だけ）、`stuck` が0。
-3. 見本ページを開いて、107個の水槽がすべて動くか。
+## 未解決（決めること）
+1. 寿命をさらに縮めるか：ゲージ上限 15→10 にする案（重みの再調整とパネルのやり直しが要る）
+2. 竜の出すぎを直すか：tune.js に100人パネルに近い遊び方を足して重みを合わせ直す案
+3. ESP32 の絵の方式：①絵を作るプログラム（sprites.js）を C++ に移す（容量小・作業大）②回転を256→16段などに減らして書き出しを有限にする（作業中・容量 数MB）③①と②の組み合わせ
+4. 基板の型番（N16R8 など）、画面の型番（ST7796 / ILI9488 など）とタッチかボタン4つか — まだ聞けていない
+5. 以前からの保留：Phase 6 の案1〜6、ハトの札の描き直し、網ゲームの難しさ、Phase 7（軽量化：game.html 390,402 バイト、上限まで約9.6KB）、Phase 8

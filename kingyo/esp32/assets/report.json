@@ -1,0 +1,17 @@
+{
+ "sprites": 27646,
+ "grids": 27625,
+ "assets": 21,
+ "usedOnce": 20255,
+ "usedOnceBytes": 27082900,
+ "colors": 1643,
+ "pixels": 95718082,
+ "bytes": {
+  "rgb565_raw": 191436164,
+  "index8_raw": 95718082,
+  "rle": 36301294,
+  "rle_gzip": 4691706,
+  "index_json": 3133955
+ },
+ "errs": []
+}
