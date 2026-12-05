@@ -41,7 +41,7 @@ enum Button : uint8_t { B_FEED, B_CLEAN, B_TOUCH, B_NET, BUTTON_COUNT };
 // 数字の決まり（logic.js と同じ値）
 struct Params { double instant, feedEach, cleanEach, overpolish, touch, net, gesture, visit; };
 extern const Params P;
-constexpr double GROW_SEC = 6, HUNGER_SEC = 5, DIRT_SWIM = 75;
+constexpr double GROW_SEC = 3, HUNGER_SEC = 5, DIRT_SWIM = 38;   // v24: 寿命を約半分に
 constexpr int GAUGE_MAX = 15, SATIETY_MAX = 18, FIELD_MAX = 15, EAT_MARGIN = 3, DIRT_MAX = 4;
 constexpr double STRESS_MAX = 100, INIT_SATIETY = 10, INIT_STRESS = 20;
 
@@ -54,7 +54,13 @@ struct Fish {
   int totalEaten, poopCount, pelletCount;
   double okawariLeft; bool okawariUsed; int okawariFed, goldEaten;
   int bugPoints; Phase phase; CauseId cause; Persona persona; int8_t color; double growAcc; int careN;
+  int8_t quests[3]; uint8_t questN, qDone; int tricks, cleaned, friends, evOk, okawaris; bool reachedFull;   // v24: お題
 };
+
+// v24: お題（JS の QUESTS と同じ並び）
+enum QuestId : int8_t { Q_WANT2, Q_COMBO, Q_TRICK3, Q_SMUG, Q_CLEAN, Q_CALM, Q_FRIEND, Q_EVENT, Q_OKAWARI, Q_FULL, Q_FEED4, QUEST_COUNT };
+extern const char* const QUEST_IDS[QUEST_COUNT];
+extern const char* const QUEST_TEXTS[QUEST_COUNT];
 
 // 結果の受け渡し
 struct FeedResult { bool willEat; CauseId accident; bool gold; int pellets; bool okawari; };
@@ -74,6 +80,7 @@ class Logic {
   CauseId lastEnding = C_NONE;
   uint64_t zukan = 0;      // 図鑑：ビット i が CAUSES[i]
   int fishNo = 0;
+  int stars = 0;           // v24: お題の達成数（ずっと数える）
 
   Logic(RandFn rng, void* rngCtx, RandFn aux, void* auxCtx);
   bool newFish();          // 戻り値：登場即死か
@@ -105,9 +112,13 @@ class Logic {
   int thought() const;      // 0なし 1=food 2=dirty 3=angry 4=heart
   bool inZukan(CauseId id) const { return id >= 0 && (zukan >> id) & 1ULL; }
   int zukanCount() const;
+  // v24: お題。checkQuests は新しく達成したお題の番号をビットで返す（bit i = i 番目）
+  void questEvent(bool isEvent);   // true=イベントをのりきった false=お客さんとなかよし
+  uint8_t checkQuests();
+  bool allQuests() const { return s.questN == 3 && s.qDone == 7; }
 
   // 保存（ESP32 では Preferences / NVS に、このバイト列をそのまま書く）
-  static constexpr uint16_t SAVE_VERSION = 1;
+  static constexpr uint16_t SAVE_VERSION = 2;
   size_t saveSize() const;
   size_t save(uint8_t* buf, size_t cap) const;
   bool load(const uint8_t* buf, size_t len);

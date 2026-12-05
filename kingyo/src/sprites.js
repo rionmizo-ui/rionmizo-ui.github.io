@@ -402,6 +402,7 @@
     var ax = inf.ax == null ? 0.5 : inf.ax, ay = inf.ay == null ? 0.5 : inf.ay;
     ctx.translate(-R(fw * ax), -R(fh * ay));   // 左右反転は上の scale(-1) で (x,y) を軸にかかる
     if (o.tint) c = tintCanvas(c, o.tint);
+    if (HOOK) HOOK('asset', c, name, n);
     if (o.wave) {   // v23: 頭は動かさず、しっぽに行くほど大きくうねらせる（1列ずつずらす）
       var wv = o.wave, amp = wv.amp == null ? 2 : wv.amp, fq = wv.len || 0.25, ph = num(wv.t, 0) * (wv.speed || 8);
       for (var sx = 0; sx < fw; sx++) {
@@ -420,6 +421,7 @@
     return (c.__tint[key] = d);
   }
 
+  var HOOK = null;   // v24: 絵の書き出し用（tools/sprite_export.js）。ふだんは null
   function blit(ctx, g, cx, cy, o) {
     o = o || {};
     var s0 = o.scale || 1, rot0 = o.rot || 0;
@@ -439,6 +441,7 @@
       g = xform(g, rq / 256 * TAU, sq, mirror, flip, offx, offy);
       mirror = flip = false; offx = offy = 0;
     }
+    if (HOOK) HOOK('grid', g);
     for (var y = 0; y < g.h; y++) {
       var ly = y - g.oy, sy = flip ? -ly - 1 + 2 * offy : ly;
       var run = null, rs = 0, row = y * g.w;
@@ -6900,6 +6903,7 @@
     VARIANTS: VARIANTS,
     DEATH_FRAMES: DIE_FRAMES,
     prewarmDeath: prewarmDeath,
+    setHook: function (f) { HOOK = f; },
     FONT: FONT,
     PALETTE: { outline: O, water: WATER, cream: CREAM, sand: SAND }
   };

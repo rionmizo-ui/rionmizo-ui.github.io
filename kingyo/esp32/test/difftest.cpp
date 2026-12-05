@@ -24,9 +24,12 @@ static void state(const Logic& g) {
          s.wantCool[0], s.wantCool[1], s.wantCool[2]);
   if (!s.comboN) printf("-");
   for (int i = 0; i < s.comboN; i++) printf("%s%s", i ? "," : "", careName((Care)s.combo[i]));
-  printf(" %d %d %d %d %d %.17g %d %d %d %d %s %s %s %.17g %d %s %d %d\n", s.wantsMet, s.combos, s.totalEaten, s.poopCount, s.pelletCount,
+  printf(" %d %d %d %d %d %.17g %d %d %d %d %s %s %s %.17g %d %s %d %d", s.wantsMet, s.combos, s.totalEaten, s.poopCount, s.pelletCount,
          s.okawariLeft, s.okawariUsed, s.okawariFed, s.goldEaten, s.bugPoints, PH[s.phase], cid(s.cause),
          s.persona < 0 ? "-" : PERSONA_IDS[s.persona], s.growAcc, s.careN, cid(g.lastEnding), g.zukanCount(), g.fishNo);
+  printf("   Q");
+  for (int i = 0; i < s.questN; i++) printf(" %s", QUEST_IDS[s.quests[i]]);
+  printf(" %d %d %d %d %d %d %d %d\n", s.qDone, s.tricks, s.cleaned, s.friends, s.evOk, s.okawaris, s.reachedFull, g.stars);
 }
 
 static Gesture gest(const char* n) { const char* N[] = {"bonk", "hiccup", "tail", "sneeze", "nap"}; for (int i = 0; i < 5; i++) if (!strcmp(n, N[i])) return (Gesture)i; return G_OTHER; }
@@ -65,6 +68,8 @@ int main() {
     else if (!strcmp(op, "D")) printf(" %s", cid(g->decideEnding()));
     else if (!strcmp(op, "K")) g->die(causeById(s1));
     else if (!strcmp(op, "Q")) printf(" %d", g->record(causeById(s1)));
+    else if (!strcmp(op, "QC")) printf(" %d", g->checkQuests());
+    else if (!strcmp(op, "QE")) g->questEvent(!strcmp(s1, "event"));
     else if (!strcmp(op, "L")) printf(" %s", cid(g->leaning()));
     else if (!strcmp(op, "Y")) printf(" %s", TH[g->thought()]);
     else if (!strcmp(op, "CAND")) {
@@ -74,7 +79,7 @@ int main() {
       uint8_t buf[512]; size_t n = g->save(buf, sizeof buf);
       PM r2 = r, a2 = a; Logic h(pm, &r2, pm, &a2);
       bool ok = h.load(buf, n);
-      printf(" %d %d", (int)n > 0, ok && !memcmp(&h.s, &g->s, sizeof(Fish)) && h.zukan == g->zukan && h.lastEnding == g->lastEnding && h.fishNo == g->fishNo);
+      printf(" %d %d", (int)n > 0, ok && !memcmp(&h.s, &g->s, sizeof(Fish)) && h.zukan == g->zukan && h.lastEnding == g->lastEnding && h.fishNo == g->fishNo && h.stars == g->stars);
       g->load(buf, n);   // JS と同じく「保存→読み込み」で途中の世話の記録が消える
     }
     state(*g);

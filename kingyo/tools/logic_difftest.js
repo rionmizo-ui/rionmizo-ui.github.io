@@ -18,7 +18,8 @@ function stateLine(g) {
     s.netEscapes, s.smugCount, s.touchStreak, s.maxStress, s.netCount, s.fullTime, s.sinceTouch, s.want, s.wantScore, s.wantLeft,
     wc('feed'), wc('clean'), wc('touch'), s.combo.length ? s.combo.join(',') : '-',
     s.wantsMet, s.combos, s.totalEaten, s.poopCount, s.pelletCount, s.okawariLeft, g17(s.okawariUsed), s.okawariFed, s.goldEaten, s.bugPoints,
-    s.phase, s.cause || '-', s.persona || '-', s.growAcc, s.careN, s.lastEnding || '-', s.zukan.size, s.fishNo].join(' ');
+    s.phase, s.cause || '-', s.persona || '-', s.growAcc, s.careN, s.lastEnding || '-', s.zukan.size, s.fishNo].join(' ') +
+    '   Q ' + [...s.quests, s.qDone, s.tricks, s.cleaned, s.friends, s.evOk, s.okawaris, g17(s.reachedFull), s.stars].join(' ');
 }
 
 const GEST = ['bonk', 'hiccup', 'tail', 'sneeze', 'nap', 'peek'], VIS = ['crab', 'turtle', 'loach', 'catfish', 'frog'], BTN = ['feed', 'clean', 'touch', 'net'];
@@ -31,7 +32,7 @@ function makeScript(R, n) {
   out.push('N');
   for (let i = 0; i < n; i++) {
     const r = R();
-    if (r < 0.25) { const dt = [0.0417, 0.1, 0.5, 1, 3, 7.3][Math.floor(R() * 6)]; t += dt; out.push(`T ${dt} ${R() < 0.85 ? 1 : 0}`); }
+    if (r < 0.25) { const dt = [0.0417, 0.1, 0.5, 1, 3, 7.3][Math.floor(R() * 6)]; t += dt; out.push(`T ${dt} ${R() < 0.85 ? 1 : 0}`); if (R() < 0.5) out.push('QC'); }
     else if (r < 0.37) { out.push(`F ${Math.floor(R() * 4) * 3}`); const k = Math.floor(R() * 4); for (let j = 0; j < k; j++) out.push('E'); if (R() < 0.2) out.push('R'); out.push(`FF ${k === 3 ? 1 : 0} ${R() < 0.2 ? 1 : 0}`); }
     else if (r < 0.45) { out.push('C'); if (R() < 0.9) out.push('CF'); }
     else if (r < 0.57) { out.push('RC'); out.push('H'); if (R() < 0.9) out.push('HF'); }
@@ -49,7 +50,8 @@ function makeScript(R, n) {
     else if (r < 0.89) out.push('CAND');
     else if (r < 0.91) { out.push('D'); out.push('CAND'); }
     else if (r < 0.93) { const id = R() < 0.1 ? 'nosuch' : pick(IDS); out.push('K ' + id); out.push('Q ' + id); }
-    else if (r < 0.95) out.push('SL');
+    else if (r < 0.95) out.push(R() < 0.5 ? 'SL' : 'QC');
+    else if (r < 0.955) out.push('QE ' + (R() < 0.5 ? 'event' : 'friend'));
     else if (r < 0.97) out.push('N');
     else out.push('E');
   }
@@ -88,6 +90,8 @@ function runJS(script, seedA, seedB) {
       case 'D': res = [g.decideEnding()]; break;
       case 'K': g.die(L.CAUSE_BY_ID[a] ? a : null); break;
       case 'Q': res = [g.record(L.CAUSE_BY_ID[a] ? a : null).isNew]; break;
+      case 'QC': res = [g.checkQuests().reduce((a, i) => a | (1 << i), 0)]; break;
+      case 'QE': g.questEvent(a); break;
       case 'L': res = [g.leaning()]; break;
       case 'Y': res = [g.thought() || '-']; break;
       case 'CAND': res = g.candidates().map(c => c.id + ':' + c.w); break;
