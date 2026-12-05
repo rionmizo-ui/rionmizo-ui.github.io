@@ -4750,7 +4750,7 @@
     if (icon) drawIcon(ctx, x + 10, y + 10, icon);
   }
 
-  var FONT = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic",sans-serif';
+  var FONT = '"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Rounded Mplus 1c","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';   // v23: 丸ゴシック（入っていない端末はふつうのゴシック）
 
   var CARD_WING = art([
     '..........oooo..',
@@ -5482,7 +5482,7 @@
   function drawBadge(ctx, x, y, label) {
     label = label == null ? '' : String(label);
     var f0 = ctx.font, a0 = ctx.textAlign, b0 = ctx.textBaseline;
-    ctx.font = '8px sans-serif';
+    ctx.font = '8px ' + FONT;
     var m = ctx.measureText ? ctx.measureText(label) : null, tw = Math.ceil(m && isFinite(m.width) ? m.width : label.length * 8);
     var w = Math.max(8, tw + 6), h = 11, x0 = R(num(x, 0) - w / 2), y0 = R(num(y, 0) - h / 2);
     rect(ctx, x0 + 1, y0, w - 2, 1, FK); rect(ctx, x0 + 1, y0 + h - 1, w - 2, 1, FK);
@@ -6870,6 +6870,7 @@
     VARIANTS: VARIANTS,
     DEATH_FRAMES: DIE_FRAMES,
     prewarmDeath: prewarmDeath,
+    FONT: FONT,
     PALETTE: { outline: O, water: WATER, cream: CREAM, sand: SAND }
   };
 
