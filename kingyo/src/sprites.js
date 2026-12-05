@@ -4696,29 +4696,26 @@
   function drawIcon(ctx, x, y, icon) { if (ICONS[icon]) blit(ctx, ICONS[icon], x, y); }
 
   // ---------- 吹き出し ----------
-  var CLOUD = (function () {
-    var g = new Grid(44, 36, 20, 14);
-    var circ = [[-9, 1, 6.5], [-2, -4, 7.5], [7, -2, 7], [11, 3, 5.5], [3, 5, 6.5], [-6, 6, 5.5]];
-    g.stamp(function (x, y) {
+  var CLOUD = (function () {   // v23: こげ茶の2ドットの輪郭（参考画像13の吹き出し）
+    var g = new Grid(46, 38, 21, 15);
+    var circ = [[-9, 1, 6.5], [-2, -4, 7.5], [7, -2, 7], [11, 3, 5.5], [3, 5, 6.5], [-6, 6, 5.5], [-13, 15, 2.4], [-17, 19, 1.5]];
+    var inside = function (x, y, grow) {
       for (var i = 0; i < circ.length; i++) {
-        var c = circ[i], dx = x + 0.5 - c[0], dy = y + 0.5 - c[1];
-        if (dx * dx + dy * dy <= c[2] * c[2]) return CREAM;
+        var c = circ[i], dx = x + 0.5 - c[0], dy = y + 0.5 - c[1], r = c[2] + grow;
+        if (dx * dx + dy * dy <= r * r) return true;
       }
-      var t1 = [-13, 15, 2.4], t2 = [-17, 19, 1.5];
-      var a = (x + 0.5 - t1[0]), b = (y + 0.5 - t1[1]);
-      if (a * a + b * b <= t1[2] * t1[2]) return CREAM;
-      a = x + 0.5 - t2[0]; b = y + 0.5 - t2[1];
-      if (a * a + b * b <= t2[2] * t2[2]) return CREAM;
-      return null;
-    }, O);
+      return false;
+    };
+    g.stamp(function (x, y) { return inside(x, y, 1) ? FK : null; }, FK);
+    g.stamp(function (x, y) { return inside(x, y, 0) ? CREAM : null; }, false);
     return g;
   })();
   function drawThought(ctx, x, y, icon, mirror) {
     blit(ctx, CLOUD, x, y, mirror ? { mirror: true } : null); // v19: mirror=しっぽ（小さな泡）が右下へ
     if (icon === 'food') { // 参考画像の「皿にのった餌」
       x = R(x); y = R(y);
-      rect(ctx, x - 6, y + 2, 13, 1, O); rect(ctx, x - 7, y + 3, 1, 1, O); rect(ctx, x + 7, y + 3, 1, 1, O);
-      rect(ctx, x - 6, y + 4, 13, 1, O); rect(ctx, x - 6, y + 3, 13, 1, '#fff4dc');
+      rect(ctx, x - 6, y + 2, 13, 1, FK); rect(ctx, x - 7, y + 3, 1, 1, FK); rect(ctx, x + 7, y + 3, 1, 1, FK);
+      rect(ctx, x - 6, y + 4, 13, 1, FK); rect(ctx, x - 6, y + 3, 13, 1, '#fff4dc');
       blit(ctx, PELLETS.normal, x, y);
       rect(ctx, x - 4, y - 7, 1, 2, '#f0a040'); rect(ctx, x, y - 8, 1, 2, '#f0a040'); rect(ctx, x + 4, y - 7, 1, 2, '#f0a040');
       return;
@@ -4730,7 +4727,7 @@
   function drawGauge(ctx, value, max) {
     max = max || 25; value = Math.max(0, Math.min(max, value || 0));
     var x = 4, y = 30, w = 8, h = 111;
-    rect(ctx, x + 1, y, w - 2, h, O); rect(ctx, x, y + 1, w, h - 2, O);
+    rect(ctx, x + 1, y, w - 2, h, FK); rect(ctx, x, y + 1, w, h - 2, FK);
     rect(ctx, x + 1, y + 1, w - 2, h - 2, CREAM);
     var ih = h - 4, fh = R(ih * value / max);
     var full = value >= max;
@@ -4747,7 +4744,7 @@
 
   function drawIconSlot(ctx, icon) {
     var x = 136, y = 4, w = 20, h = 20;
-    rect(ctx, x + 1, y, w - 2, h, O); rect(ctx, x, y + 1, w, h - 2, O);
+    rect(ctx, x + 1, y, w - 2, h, FK); rect(ctx, x, y + 1, w, h - 2, FK);
     rect(ctx, x + 1, y + 1, w - 2, h - 2, CREAM);
     rect(ctx, x + 2, y + h - 2, w - 4, 1, '#e8dcc0');
     if (icon) drawIcon(ctx, x + 10, y + 10, icon);
@@ -4782,12 +4779,25 @@
       var boxW = (id === 'giant' ? 40 : 60) * u, boxH = 40 * u, k = Math.min(boxW / aw, boxH / ah);
       k = big ? Math.max(0.25, Math.floor(k * 4) / 4) : k;
       var ax = inf.ax == null ? 0.5 : inf.ax, ay = inf.ay == null ? 0.5 : inf.ay;
+      if (id === 'giant') {   // v23: 水槽を突き破った巨大金魚。窓からはみ出す大きさ・ヒビ・下がった水面・ふき出す水
+        var gk = big ? 0.5 : 0.36;
+        rect(ctx, x - R(34 * u), y - R(22 * u), R(68 * u), R(11 * u), AIR);
+        rect(ctx, x - R(34 * u), y - R(11 * u), R(68 * u), 1, '#f4f0d8'); rect(ctx, x - R(34 * u), y - R(11 * u) + 1, R(68 * u), 1, '#3fb8ac');
+        drawAsset(ctx, an, x + R(2 * u), y + R(6 * u), { color: iconColor, scale: gk });
+        var cr = [[-23, -2, 0.4], [22, 12, 0.36], [21, -13, 0.28]];
+        for (var ci = 0; ci < cr.length; ci++) {
+          var qx = x + R(cr[ci][0] * u), qy = y + R(cr[ci][1] * u), sd = cr[ci][0] < 0 ? -1 : 1;
+          drawCrack(ctx, qx, qy, cr[ci][2] * u * 2);
+          if (big) for (var dj = 1; dj < 6; dj++) rect(ctx, qx + sd * dj * 2, qy - 3 + R(dj * dj * 0.35) - (dj & 1), 1, 1, '#e8fff8');
+        }
+        return;
+      }
       if (id === 'giant') { rect(ctx, x - R(24 * u), y - R(19 * u), 1, R(38 * u), '#367d72'); rect(ctx, x + R(24 * u), y - R(19 * u), 1, R(38 * u), '#367d72'); }
       if (big && (id === 'overeat' || id === 'fishman')) { rect(ctx, x - R(30 * u), y + R(17 * u), R(60 * u), 1, '#a86a3a'); rect(ctx, x - R(30 * u), y + R(18 * u), R(60 * u), R(3 * u), SAND); }
       drawAsset(ctx, an, x + R((ax - 0.5) * aw * k), y + R((ay - 0.5) * ah * k), { color: iconColor, scale: k });
       return;
     }
-    var F = function (dx, dy, o) { drawFish(ctx, x + R(dx * u), y + R(dy * u), merge(merge(VARIANTS[id] || {}, { scale: fs, t: t, rot: 0, fx: big }), o || {})); };
+    var F = function (dx, dy, o) { drawFish(ctx, x + R(dx * u), y + R(dy * u), merge(merge(merge({ color: iconColor }, VARIANTS[id] || {}), { scale: fs, t: t, rot: 0, fx: big }), o || {})); };
     var surf = function (dy) { // 水面
       var yy = y + R(dy * u);
       rect(ctx, x - R(34 * u), yy - R(8 * u), R(68 * u), R(8 * u), AIR);
@@ -5475,12 +5485,12 @@
     ctx.font = '8px sans-serif';
     var m = ctx.measureText ? ctx.measureText(label) : null, tw = Math.ceil(m && isFinite(m.width) ? m.width : label.length * 8);
     var w = Math.max(8, tw + 6), h = 11, x0 = R(num(x, 0) - w / 2), y0 = R(num(y, 0) - h / 2);
-    rect(ctx, x0 + 1, y0, w - 2, 1, O); rect(ctx, x0 + 1, y0 + h - 1, w - 2, 1, O);
-    rect(ctx, x0, y0 + 1, 1, h - 2, O); rect(ctx, x0 + w - 1, y0 + 1, 1, h - 2, O);
+    rect(ctx, x0 + 1, y0, w - 2, 1, FK); rect(ctx, x0 + 1, y0 + h - 1, w - 2, 1, FK);
+    rect(ctx, x0, y0 + 1, 1, h - 2, FK); rect(ctx, x0 + w - 1, y0 + 1, 1, h - 2, FK);
     rect(ctx, x0 + 1, y0 + 1, w - 2, h - 2, CREAM);
     rect(ctx, x0 + 1, y0 + h - 2, w - 2, 1, '#ecdcb8');
-    rect(ctx, x0 + 1, y0 + h, w - 1, 1, 'rgba(29,77,74,0.35)');
-    ctx.fillStyle = O; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    rect(ctx, x0 + 1, y0 + h, w - 1, 1, 'rgba(42,20,8,0.3)');
+    ctx.fillStyle = FK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(label, x0 + w / 2, y0 + h / 2);
     ctx.font = f0; ctx.textAlign = a0; ctx.textBaseline = b0;
   }
