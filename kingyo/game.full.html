@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>きんぎょのさいご（試作）</title>
+<title>bye bye 金魚（試作）</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #20383a; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; }
@@ -38,7 +38,7 @@
 <div>
   <div class="device">
     <div class="top">
-      <div class="brand"><span class="led"></span>KINGYO</div>
+      <div class="brand"><span class="led"></span>bye bye 金魚</div>
       <button id="bgmbtn" class="bgm" aria-label="BGMのオン・オフ">♪ BGM</button>
       <button class="btn net" data-btn="net" aria-label="網"><span class="ic">🥅</span><span class="lb">網</span></button>
     </div>
@@ -11205,11 +11205,10 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       if (t > D * 0.6) for (let i = 0; i < 12; i++) { const a = ((t * 3 + i * 0.37) % 1); if (a < 0.2) { ctx.fillStyle = '#ffffff'; ctx.fillRect((i * 53) % 150 + 5, (i * 97) % 220 + 10, 2, 2); } }
       return;
     }
-    ctx.fillStyle = 'rgba(255,248,224,0.92)'; ctx.fillRect(14, 70, 132, 70);
-    ctx.strokeStyle = UI_O; ctx.strokeRect(14.5, 70.5, 131, 69);
+    uiBox(14, 70, 132, 70, 'rgba(255,248,232,0.94)');
     ctx.fillStyle = UI_O; ctx.textAlign = 'center';
-    ctx.font = 'bold 15px sans-serif'; ctx.fillText('きんぎょの', 80, 96);
-    ctx.fillText('さいご', 80, 116);
+    ctx.font = 'bold 15px sans-serif'; ctx.fillText('bye bye', 80, 96);
+    ctx.fillText('金魚', 80, 116);
     ctx.font = '8px sans-serif';
     if (((T * 1.5) | 0) % 2 === 0) ctx.fillText('どれかボタンでスタート', 80, 132);
     ctx.textAlign = 'left';

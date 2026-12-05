@@ -3775,11 +3775,10 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       if (t > D * 0.6) for (let i = 0; i < 12; i++) { const a = ((t * 3 + i * 0.37) % 1); if (a < 0.2) { ctx.fillStyle = '#ffffff'; ctx.fillRect((i * 53) % 150 + 5, (i * 97) % 220 + 10, 2, 2); } }
       return;
     }
-    ctx.fillStyle = 'rgba(255,248,224,0.92)'; ctx.fillRect(14, 70, 132, 70);
-    ctx.strokeStyle = UI_O; ctx.strokeRect(14.5, 70.5, 131, 69);
+    uiBox(14, 70, 132, 70, 'rgba(255,248,232,0.94)');
     ctx.fillStyle = UI_O; ctx.textAlign = 'center';
-    ctx.font = 'bold 15px sans-serif'; ctx.fillText('きんぎょの', 80, 96);
-    ctx.fillText('さいご', 80, 116);
+    ctx.font = 'bold 15px sans-serif'; ctx.fillText('bye bye', 80, 96);
+    ctx.fillText('金魚', 80, 116);
     ctx.font = '8px sans-serif';
     if (((T * 1.5) | 0) % 2 === 0) ctx.fillText('どれかボタンでスタート', 80, 132);
     ctx.textAlign = 'left';

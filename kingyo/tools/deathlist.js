@@ -18,7 +18,7 @@ const GROUP = id => {
   return 'イベント';
 };
 const W = Object.fromEntries(L.ENDING_RULES.map(r => [r.id, r.w]));
-let out = `# きんぎょのさいご 死因リスト（v22・全${L.CAUSES.length}種）\n\n`;
+let out = `# bye bye 金魚 死因リスト（v22・全${L.CAUSES.length}種）\n\n`;
 out += `- 育成途中の突然死 ${L.CAUSES.filter(c => c.kind === 'sudden').length}種 ＋ 満タン時の結末 ${L.CAUSES.filter(c => c.kind === 'ending').length}種\n`;
 out += `- 番号は図鑑の番号。「きっかけ」はゲーム内の図鑑ヒント。「％」は今の確率\n`;
 out += `- 結末は、当てはまるもの（条件）の中から重みつきの抽選。まだ図鑑にない結末は2倍出やすい\n\n`;
