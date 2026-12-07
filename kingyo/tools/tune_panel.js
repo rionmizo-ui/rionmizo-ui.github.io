@@ -15,6 +15,16 @@ for (const f of fs.readdirSync(dir).filter(f => /^r_\d+\.json$/.test(f))) {
     for (const x of r.fish) if (x.full && x.st) fish.push(x.st);
   } catch (e) {}
 }
+// 2つ目のフォルダ（任意）：tune.js の DUMP で書き出した r_sim.json など。MIX=0.25 なら全体の25%ぶんの重さで混ぜる
+const MIX = +(process.env.MIX || 0), SIMF = process.env.SIM;
+const wt = fish.map(() => 1);
+if (SIMF && MIX > 0) {
+  const sim = JSON.parse(fs.readFileSync(SIMF, 'utf8')).fish.map(x => x.st);
+  const n0 = fish.length, k = MIX / (1 - MIX) * n0 / sim.length;
+  for (const st of sim) { fish.push(st); wt.push(k); }
+  console.log('tune.js の金魚', sim.length, '匹を', Math.round(MIX * 100) + '% ぶん混ぜる');
+}
+const WSUM = wt.reduce((a, b) => a + b, 0);
 const rules = L.ENDING_RULES, W = {};
 for (const r of rules) W[r.id] = r.w;
 const fits = fish.map(st => rules.filter(r => r.test(st)).map(r => {
@@ -26,10 +36,10 @@ const fits = fish.map(st => rules.filter(r => r.test(st)).map(r => {
 }));
 function shares() {
   const p = {}; for (const r of rules) p[r.id] = 0;
-  for (const c of fits) {
+  fits.forEach((c, i) => {
     const sum = c.reduce((a, [id, m]) => a + W[id] * m, 0);
-    for (const [id, m] of c) p[id] += W[id] * m / sum / fits.length;
-  }
+    for (const [id, m] of c) p[id] += W[id] * m / sum * wt[i] / WSUM;
+  });
   return p;
 }
 const show = p => rules.map(r => `${r.id}:${(p[r.id] * 100).toFixed(1)}`).join(' ');
@@ -43,7 +53,7 @@ let p = shares();
 console.log('いまの重み          ', show(p), ' CV', cv(p).toFixed(3));
 const target = 1 / rules.length;
 for (let i = 0; i < ITERS; i++) {
-  for (const r of rules) if (p[r.id] > 0) W[r.id] = Math.min(5000, Math.max(0.001, W[r.id] * Math.pow(target / p[r.id], 0.6)));
+  for (const r of rules) if (p[r.id] > 0) W[r.id] = Math.min(2000, Math.max(0.001, W[r.id] * Math.pow(target / p[r.id], 0.6)));
   p = shares();
 }
 console.log('合わせたあと        ', show(p), ' CV', cv(p).toFixed(3));

@@ -48,11 +48,11 @@ const char* const QUEST_IDS[QUEST_COUNT] = {"want2", "combo", "trick3", "smug", 
 const char* const QUEST_TEXTS[QUEST_COUNT] = {"気分に2回こたえる", "3つの世話を一巡する", "芸を3回見る", "網から3回にげきる", "よごれをそうじする",
   "ストレスを10以下に", "お客さんとなかよし", "イベントをのりきる", "おかわりをあげる", "満タンまで育てる", "ごはんを4回あげる"};
 
-const Params P = {0.02, 0.004, 0.12, 0.012, 0.12, 0.06, 0.18, 0.22};
+const Params P = {0.02, 0.004, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
 
 namespace {
 struct TouchP { double cat, bird, dizzy, bubblegone, floataway, knotted, nowake, star, rocketBird; };
-const TouchP TOUCH_P = {0.053, 0.098, 0.075, 0.09, 0.105, 0.068, 0.09, 0.068, 0.075};
+const TouchP TOUCH_P = {0.035, 0.098, 0.075, 0.09, 0.105, 0.068, 0.09, 0.068, 0.075};
 const CauseId FEED_ACC[5] = {C_POISON, C_FROZEN, C_FLOWER, C_BURNT, C_SHOCK};
 const CauseId TOUCH_ACC[5] = {C_CAT, C_BIRD, C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY};
 const double PERSONA_W[PERSONA_COUNT][3] = {
@@ -77,20 +77,20 @@ CauseId trickAcc(Reaction r) {
 // 結末の条件と重み（JS の ENDING_RULES と同じ順番）
 struct Rule { CauseId id; double w; bool (*test)(const Fish&); };
 const Rule ENDING_RULES[] = {
-  {C_BUG, 0.005, [](const Fish&) { return true; }},
-  {C_DUCK, 6.37, [](const Fish& s) { return s.polishes >= 2 && s.touches <= 1; }},
-  {C_DRAGON, 410, [](const Fish& s) { return s.feeds >= 3 && s.touches >= 2 && s.polishes >= 1 && s.stress <= 25 && s.dirt == 0; }},
-  {C_BABIES, 105, [](const Fish& s) { return (s.combos >= 1 || s.polishes >= 1) && s.feeds >= 2 && s.touches >= 2; }},
-  {C_GOLDEN, 27.7, [](const Fish& s) { return s.goldEaten >= 1 && s.starveTime == 0; }},
-  {C_MOSS, 0.0466, [](const Fish& s) { return s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1); }},
-  {C_STONE, 2000, [](const Fish& s) { return (s.stress >= 28 || s.maxStress >= 40) && !(s.polishes >= 2 && s.touches <= 1); }},
-  {C_SPLIT, 0.784, [](const Fish& s) { return s.touches == 0 && s.feeds <= 3; }},
-  {C_HERMIT, 263, [](const Fish& s) { return s.netCount >= 1; }},
-  {C_SKELETON, 7.21, [](const Fish& s) { return s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08; }},
-  {C_GIANT, 4.85, [](const Fish& s) { return (s.touches >= 3 && s.stress <= 15 && s.wantsMet >= 2) || s.feeds >= 4; }},
-  {C_OVEREAT, 0.246, [](const Fish& s) { return s.feeds >= 3 && s.satiety >= 10; }},
-  {C_FISHMAN, 3.81, [](const Fish& s) { return s.touches >= 4; }},
-  {C_OLDAGE, 0.005, [](const Fish&) { return true; }},
+  {C_BUG, 0.452, [](const Fish&) { return true; }},
+  {C_DUCK, 648, [](const Fish& s) { return s.polishes >= 3 && s.touches <= 2; }},
+  {C_DRAGON, 60.6, [](const Fish& s) { return s.feeds >= 3 && s.touches >= 3 && s.polishes >= 2 && s.wantsMet >= 3 && s.stress <= 25 && s.dirt == 0; }},
+  {C_BABIES, 2.22, [](const Fish& s) { return (s.combos >= 1 || s.polishes >= 2) && s.feeds >= 2 && s.touches >= 2; }},
+  {C_GOLDEN, 6.3, [](const Fish& s) { return s.goldEaten >= 1 && s.starveTime == 0; }},
+  {C_MOSS, 1.66, [](const Fish& s) { return s.polishes == 0 || s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1); }},
+  {C_STONE, 121, [](const Fish& s) { return (s.stress >= 28 || s.maxStress >= 35) && !(s.polishes >= 3 && s.touches <= 2); }},
+  {C_SPLIT, 3.53, [](const Fish& s) { return s.touches <= 1 && s.feeds <= 4; }},
+  {C_HERMIT, 386, [](const Fish& s) { return s.netCount >= 2; }},
+  {C_SKELETON, 3.05, [](const Fish& s) { return s.feeds <= 2 || (s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08); }},
+  {C_GIANT, 2.49, [](const Fish& s) { return s.feeds >= 4 && s.touches >= 4; }},
+  {C_OVEREAT, 5.59, [](const Fish& s) { return s.feeds >= 6 && s.satiety >= 10; }},
+  {C_FISHMAN, 5.48, [](const Fish& s) { return s.touches >= 6; }},
+  {C_OLDAGE, 0.576, [](const Fish&) { return true; }},
 };
 const int RULE_N = sizeof(ENDING_RULES) / sizeof(ENDING_RULES[0]);
 

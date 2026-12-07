@@ -352,7 +352,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     finger = brush = nozzle = net = paw = duck = feather = eyeball = bigBubble = null; fish.rollF = null; fish.die = null; fish.asset = null; fish.assetFrame = null; fish.assetScale = 1;
     babies = []; ufo = chef = meteor = crater = ghost = null; ghostPellets = [];
     xo = {};
-    ev = null; catObj = mpel = glow = null; dark = 0; shakeAmp = 0; evAt = T + rnd(16, 26); restUntil = 0;
+    ev = null; catObj = mpel = glow = null; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;   // v24.2: 16〜26→22〜34秒（イベントの死が全体の3割と多かった）
     crack = soul = bigFace = smear = birdObj = null; scales = []; cracks = []; drainY = 0; fish.hermit = false; hoop = ball = null; visitor = null; visitAt = T + rnd(9, 18);
     Object.assign(fish, { x: 80, y: -30, dir: 1, eyes: 'normal', vis: false, opts: {}, rot: 0, ox: 0, oy: 0, free: true, glitch: false, split: 0, smugUntil: 0, vx: 0, vy: 0, legLen: 0, cruise: false, turn: 3, look: null, wps: [], shakeUntil: 0, splitHead: 0, face: 1, turnP: 0, sq: 0, sx: 1, sy: 1, chewUntil: 0, blinkAt: 2, blinkUntil: 0, ex: {}, swimPh: 0, eatT: -9, surpT: -9, rollF: null });
     gest = null; omenG = 0; omenAt = T + rnd(14, 22); mini = null; mgInvite = null; mgAt = T + rnd(18, 30);   // v24: 寿命半分に合わせて短く（ミニゲームは60〜90→18〜30秒）
@@ -1241,7 +1241,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     startTask(function* () {
       const r = yield* EVENTS[kind](ev);
       ev = null; dark = 0; shakeAmp = 0; catObj = null; mpel = null;
-      evAt = T + rnd(20, 30);
+      evAt = T + rnd(26, 38);   // v24.2: 20〜30→26〜38秒
       if (r === 'dead') return;
       fish.ex = {}; fish.free = true; busy = false;
       try { g.save && g.save(); } catch (e) {}
@@ -3354,8 +3354,8 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     jumpout: '地震で網が間に合わない', abducted: '空から光が…', sushi: '板前さんの手', meteor: '空から燃える石', possessed: 'おばけが来たら',
     haircut: 'カニに近づきすぎると', squashed: 'カメのしっぽを引っぱると', loach: 'ドジョウのまねをすると', catfish: 'ナマズがあくびをしたら', kicked: 'エビを追いかけすぎると',
     fished: '釣り針にミミズ', boiled: '暑い日には', photo: 'カメラを向けられたら', pigeon: '手品師の帽子', star: 'ロケットの芸',
-    bug: 'ボタンをすごく連打', duck: 'よく磨いて、ほとんどかまわない', moss: '汚れをためたまま', stone: 'ピリピリさせたまま', split: 'ほとんどふれあわない',
-    hermit: '網を何度も入れる', skeleton: '腹ぺこのまま', giant: 'ほどよくふれあうか、もっともっと食べさせる', overeat: 'たくさん食べさせる', fishman: 'とにかくふれあいすぎる',
+    bug: 'ボタンをすごく連打', duck: 'よく磨いて、ほとんどかまわない', moss: 'そうじをしないまま', stone: 'ピリピリさせたまま', split: 'ほとんどふれあわない',
+    hermit: '網を何度も入れる', skeleton: '腹ぺこのまま', giant: 'たくさん食べさせて、たくさんふれあう', overeat: 'たくさん食べさせる', fishman: 'とにかくふれあいすぎる',
     oldage: 'ふつうに育てる', dragon: 'バランスよく育てる', golden: '金の粒を食べて、無理をさせない', babies: '3つの世話を順番にそろえる',
   };
   function fitText(t, w) { if (ctx.measureText(t).width <= w) return t; while (t.length > 1 && ctx.measureText(t + '…').width > w) t = t.slice(0, -1); return t + '…'; }

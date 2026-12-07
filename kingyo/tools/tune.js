@@ -16,6 +16,11 @@ const S = {
 // v20: 世話の時間（泳がない）と、次の世話までの放置（泳ぐ＝のんびり成長）を分けて、せっかち・ふつう・のんびりを混ぜる
 const BUSY = { feed: 4.5, clean: 3.4, touch: 5, net: 2 };
 const PACE = [() => 0.5 + Math.random() * 2, () => (Math.random() < 0.8 ? 2 + Math.random() * 5 : 8 + Math.random() * 12), () => (Math.random() < 0.6 ? 3 + Math.random() * 5 : 10 + Math.random() * 25)];
+// v24.2: DUMP=ファイル名 を付けると、満タン時の状態を書き出す（tools/tune_panel.js で100人パネルと混ぜて重みを合わせる）
+const DUMP = process.env.DUMP ? [] : null;
+const snapS = s => ({ feeds: s.feeds, polishes: s.polishes, touches: s.touches, netCount: s.netCount, stress: s.stress, maxStress: Math.max(s.maxStress, s.stress),
+  dirt: s.dirt, combos: s.combos, wantsMet: s.wantsMet, goldEaten: s.goldEaten || 0, starveTime: s.starveTime, swimTime: s.swimTime,
+  satiety: s.satiety, bugPoints: s.bugPoints, qAll: false, last: s.lastEnding || null, zukan: [...s.zukan] });
 function run(zukanFull) {
   const end = {}, sud = {}; let full = 0, total = 0;
   for (const [name, fn] of Object.entries(S)) {
@@ -37,7 +42,7 @@ function run(zukanFull) {
         else if (act === 'net') { const o = g.net(); if (o.caught) { dead = 'netted'; break; } }
       }
       if (dead) { sud[dead] = (sud[dead] || 0) + 1; g.die(dead); g.record(dead); continue; }
-      if (g.isFull()) { full++; const e = g.decideEnding(); end[e] = (end[e] || 0) + 1; g.record(e); }
+      if (g.isFull()) { if (DUMP) DUMP.push(snapS(g.s)); full++; const e = g.decideEnding(); end[e] = (end[e] || 0) + 1; g.record(e); }
     }
   }
   return { end, sud, full, total };
@@ -54,3 +59,4 @@ for (let it = 0; it < iters; it++) {
 console.log('W=' + JSON.stringify(Object.fromEntries(L.ENDING_RULES.map(r => [r.id, +r.w.toPrecision(3)]))));
 const r2 = run(false); console.log('with new-player zukan boost:', fmt(r2.end, r2.full));
 console.log('sudden (logic only):', Object.entries(r2.sud).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+':'+(100*v/r2.total).toFixed(2)).join(' '), ' full', (100*r2.full/r2.total).toFixed(1));
+if (DUMP) { require('fs').writeFileSync(process.env.DUMP, JSON.stringify({ fish: DUMP.map(st => ({ full: true, st })) })); console.log('dump', DUMP.length); }
