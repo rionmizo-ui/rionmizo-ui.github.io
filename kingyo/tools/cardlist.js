@@ -25,10 +25,10 @@ const FLOAT = { float: '浮く', sink: '沈む', gone: '消える', stay: 'と�
       return d.toDataURL('image/png');
     });
   });
-  const items = L.CAUSES.map((c, i) => ({ no: i + 1, id: c.id, name: c.name, kind: c.kind, fl: FLOAT[c.float] || '', how: HOW[c.id] || '', hint: HINTS[c.id] || '', img: imgs[i] }));
+  const items = L.CAUSES.map((c, i) => ({ no: i + 1, id: c.id, name: c.name, kind: c.kind, fl: FLOAT[c.float] || '', how: HOW[c.id] || '', hint: HINTS[c.id] || '', rc: L.recipe(c.id).join('　'), img: imgs[i] }));
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const nS = items.filter(i => i.kind === 'sudden').length, nE = items.length - nS;
-  const card = it => `<li class="card ${it.kind}" data-kind="${it.kind}"><img src="${it.img}" width="284" height="304" alt="${esc(it.name)}のカード"><div class="meta"><p class="no"><span>No.${String(it.no).padStart(2, '0')}</span><span class="tag">${it.kind === 'sudden' ? 'しいん' : 'けつまつ'}・${esc(it.fl)}</span></p><h2>${esc(it.name)}</h2><p class="how">${esc(it.how)}</p><p class="hint">きっかけ：${esc(it.hint)}</p></div></li>`;
+  const card = it => `<li class="card ${it.kind}" data-kind="${it.kind}"><img src="${it.img}" width="284" height="304" alt="${esc(it.name)}のカード"><div class="meta"><p class="no"><span>No.${String(it.no).padStart(2, '0')}</span><span class="tag">${it.kind === 'sudden' ? 'しいん' : 'けつまつ'}・${esc(it.fl)}</span></p><h2>${esc(it.name)}</h2><p class="how">${esc(it.how)}</p><p class="hint">きっかけ：${esc(it.hint)}</p><p class="hint">おしかた：${esc(it.rc)}</p></div></li>`;
   const html = `<title>金魚の死亡カード帳</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>

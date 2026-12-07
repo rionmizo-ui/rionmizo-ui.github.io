@@ -525,6 +525,42 @@ var GoldfishLogic = (function () {
     return g;
   }
 
-  return { QUESTS, GAUGE_MAX, GROW_SEC, P, P_SPEC, SATIETY_MAX, FIELD_MAX, PERSONAS, REACTIONS, create, CAUSES, CAUSE_BY_ID, ENDING_RULES, INITIAL, STORAGE_KEY };
+
+  // v24.2：死亡カードに出す「おしかた」（どのボタンを何回押すと、その死に方になりやすいか）。2行・各18字くらいまで
+  //  結末は ENDING_RULES の条件と同じ内容を手で書く（条件を変えたらここも直す）。突然死は確率から「N回に1回」を計算する
+  const ENDING_HOW = {
+    bug: ['同じボタンを1秒に4回', '連打するほど出やすい'], duck: ['そうじ2回以上', 'ふれあい1回以下'],
+    dragon: ['ごはん3・ふれあい2・そうじ1回', 'ストレス25以下・よごれ0'], babies: ['ごはん2・ふれあい2回', 'そうじ1回（か3つを一巡）'],
+    golden: ['金の粒を食べる', '一度も腹ぺこにしない'], moss: ['よごれ2のまま満タンに', '（そうじ1回以下ならよごれ1）'],
+    stone: ['ストレス28以上で満タン', '（一度でも40以上）'], split: ['ふれあい0回', 'ごはん3回以下'],
+    hermit: ['網を1回以上', ''], skeleton: ['腹ぺこの時間を長く', '（泳いだ時間の8%以上）'],
+    giant: ['ごはん4回以上', 'またはふれあい3・気分2回'], overeat: ['ごはん3回以上', '満タン時もお腹いっぱい'],
+    fishman: ['ふれあい4回以上', ''], oldage: ['いつでも出る（受け皿）', ''],
+  };
+  const SUDDEN_HOW = {
+    instant: ['生まれた瞬間', 'p:instant'], poison: ['ごはん', 'p:feedEach'], frozen: ['ごはん', 'p:feedEach'], flower: ['ごはん', 'p:feedEach'],
+    burnt: ['ごはん', 'p:feedEach'], shock: ['ごはん', 'p:feedEach'], sucked: ['よごれた時のそうじ', 'p:cleanEach'], overpolished: ['きれいな時のそうじ', 'p:overpolish'],
+    cat: ['ふれあいで「撫でる」', 't:cat'], bird: ['ふれあいで「ジャンプ」', 't:bird'], dizzy: ['ふれあいで「回転」', 't:dizzy'],
+    bubblegone: ['ふれあいで「泡」', 't:bubblegone'], floataway: ['ふれあいで「ふくらむ」', 't:floataway'], netted: ['網', 'p:net'],
+    stuck: ['放置→しぐさ「ごつん」', 'p:gesture'], hiccupfly: ['放置→しぐさ「しゃっくり」', 'p:gesture'], knotted: ['しぐさ「しっぽ追い」', 'p:gesture'],
+    flat: ['放置→しぐさ「くしゃみ」', 'p:gesture'], nowake: ['しぐさ「うたた寝」', 'p:gesture'], star: ['ふれあいで「ロケット」', 't:star'],
+    haircut: ['お客さん「カニ」', 'p:visit'], squashed: ['お客さん「カメ」', 'p:visit'], loach: ['お客さん「ドジョウ」', 'p:visit'],
+    catfish: ['お客さん「ナマズ」', 'p:visit'], kicked: ['お客さん「エビ」', 'p:visit'],
+    jumpout: ['地震で', '網を押さない'], abducted: ['UFOで', '網を押さない'], sushi: ['板前の手で', 'そうじを押さない'], meteor: ['隕石で', 'ふれあいを押さない'],
+    possessed: ['おばけで', 'ごはんを押さない'], fished: ['釣り針で', 'ごはんを押さない'], boiled: ['猛暑で', 'そうじを押さない'],
+    photo: ['カメラで', 'ふれあいを押さない'], pigeon: ['手品師で', '網を押さない'],
+  };
+  function recipe(id) {
+    if (ENDING_HOW[id]) return ENDING_HOW[id].filter(Boolean);
+    const h = SUDDEN_HOW[id]; if (!h) return [];
+    const m = /^([pt]):(\w+)$/.exec(h[1]);
+    if (!m) return h;
+    const p = m[1] === 'p' ? P[m[2]] : TOUCH_P[m[2]];
+    const n = Math.max(1, Math.round(1 / p)), unit = id === 'instant' ? '匹に1匹' : '回に1回';
+    const note = m[2] === 'gesture' || m[2] === 'visit' ? '（休み中はなし）' : '';
+    return [h[0], n + unit + note];
+  }
+
+  return { recipe, TOUCH_P, QUESTS, GAUGE_MAX, GROW_SEC, P, P_SPEC, SATIETY_MAX, FIELD_MAX, PERSONAS, REACTIONS, create, CAUSES, CAUSE_BY_ID, ENDING_RULES, INITIAL, STORAGE_KEY };
 })();
 if (typeof module!=='undefined') module.exports = GoldfishLogic;

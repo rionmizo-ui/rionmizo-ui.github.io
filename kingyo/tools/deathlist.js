@@ -25,12 +25,12 @@ out += `- 結末は、当てはまるもの（条件）の中から重みつき�
 out += `## 育成途中の突然死\n\n`;
 L.CAUSES.forEach((c, i) => {
   if (c.kind !== 'sudden') return;
-  out += `${String(i + 1).padStart(2, '0')}. **${c.name}**（${GROUP(c.id)}・${FLOAT[c.float]}）\n    - ${HOW[c.id] || ''}\n    - きっかけ：${HINTS[c.id] || ''}\n`;
+  out += `${String(i + 1).padStart(2, '0')}. **${c.name}**（${GROUP(c.id)}・${FLOAT[c.float]}）\n    - ${HOW[c.id] || ''}\n    - きっかけ：${HINTS[c.id] || ''}\n    - おしかた：${L.recipe(c.id).join('　')}\n`;
 });
 out += `\n## 満タン時の結末\n\n`;
 L.CAUSES.forEach((c, i) => {
   if (c.kind !== 'ending') return;
-  out += `${String(i + 1).padStart(2, '0')}. **${c.name}**（${FLOAT[c.float]}）\n    - 条件：${HOW[c.id] || ''}\n    - きっかけ：${HINTS[c.id] || ''}\n`;
+  out += `${String(i + 1).padStart(2, '0')}. **${c.name}**（${FLOAT[c.float]}）\n    - 条件：${HOW[c.id] || ''}\n    - きっかけ：${HINTS[c.id] || ''}\n    - おしかた：${L.recipe(c.id).join('　')}\n`;
 });
 fs.writeFileSync(path.join(root, 'DEATHS.md'), out);
 console.log(out.split('\n').length, 'lines');

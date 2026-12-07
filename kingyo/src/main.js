@@ -3008,17 +3008,26 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
           const qs = g.quests(), n = qs.filter(q => q.done).length;
           const line = 'お題 ' + qs.map(q => (q.done ? '★' : '☆')).join('') + (n === 3 ? '  ぜんぶクリア！' : '  ' + n + '/3');
           ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
-          ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(line, 80 + dx, 192 + dy);
-          ctx.fillStyle = n === 3 ? '#ffd23a' : '#fff8e0'; ctx.fillText(line, 80, 192); ctx.textAlign = 'left';
+          ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(line, 80 + dx, 191 + dy);
+          ctx.fillStyle = n === 3 ? '#ffd23a' : '#fff8e0'; ctx.fillText(line, 80, 191); ctx.textAlign = 'left';
         }
         if (T - cardT >= 1.5) {
           ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
-          ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(cardHint.s, 80 + dx, 202 + dy);
-          ctx.fillStyle = '#ffd86a'; ctx.fillText(cardHint.s, 80, 202); ctx.textAlign = 'left';
+          ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(cardHint.s, 80 + dx, 200 + dy);
+          ctx.fillStyle = '#ffd86a'; ctx.fillText(cardHint.s, 80, 200); ctx.textAlign = 'left';
+        }
+        if (T - cardT >= 1.0 && L.recipe) {   // v24.2: この死に方の「おしかた」（どのボタンを何回）
+          const rc = L.recipe(causeId);
+          rc.forEach((t, i) => {
+            const line = (i === 0 ? 'おしかた：' : '') + t; let fs = 8;
+            ctx.font = 'bold ' + fs + 'px ' + UI_GOTH; while (fs > 6 && ctx.measureText(line).width > 150) { fs--; ctx.font = 'bold ' + fs + 'px ' + UI_GOTH; }
+            ctx.textAlign = 'center'; ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(line, 80 + dx, 210 + i * 9 + dy);
+            ctx.fillStyle = '#bff0ff'; ctx.fillText(line, 80, 210 + i * 9); ctx.textAlign = 'left';
+          });
         }
         if (T - cardT >= 4 && ((T * 1.5) | 0) % 2 === 0) {
           ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
-          ctx.fillText('網:図鑑  ほか:つぎの魚', 80, 211); ctx.textAlign = 'left';
+          ctx.fillText('網:図鑑  ほか:つぎの魚', 80, 231); ctx.textAlign = 'left';
         }
       } else {
         const z = g.s.zukan; const ids = z ? (z.has ? [...z] : z) : [];
