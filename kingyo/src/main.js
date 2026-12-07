@@ -2,7 +2,10 @@
 var GoldfishGame = (function () {
  const L = GoldfishLogic, S = GoldfishSprites;
  const W = 160, H = 240, WATER = 22, FLOOR = 212, MID = 105, EAT_Y = 30, CHASE_Y = 145;   // 餌は水に入ったらすぐ食べに行く
- const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR を使う。
+ const UI_O = '#2a1408';   // v23: 画面の中のUIの輪郭（金魚と同じこげ茶）
+const UI_GOTH = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';
+const UI_FONT = '"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Rounded Mplus 1c","Zen Maru Gothic","Kosugi Maru","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP","Yu Gothic","Meiryo",sans-serif';   // v23: 画面の文字は丸ゴシック
+const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR を使う。
  // cfg: { main: true } 本体（入力・音・保存あり） / { demo: '死因ID' } 見本再生（無音・保存なし）
  function mount(cv, cfg) {
   cfg = cfg || {};
@@ -10,6 +13,12 @@ var GoldfishGame = (function () {
   const stat = k => { const w = typeof window !== 'undefined' && window.__stats; if (w) w[k] = (w[k] || 0) + 1; };   // 出現回数の記録（bot 用）
   const SPEED = cfg.main ? parseFloat(params.get('speed') || '1') : 1;
   const ctx = cv.getContext('2d');
+  // 案B 試作：GF_HIRES 倍の細かい画面で描く（ドット絵はそのまま、主役の金魚だけ図形で描く）
+  const RES = cfg.main && typeof window !== 'undefined' && window.GF_HIRES > 1 ? window.GF_HIRES : 1;
+  const VEC = RES > 1 && typeof window !== 'undefined' && window.GoldfishVec ? window.GoldfishVec : null;
+  if (RES > 1) { cv.width = W * RES; cv.height = H * RES; }
+  const baseT = (x, y) => ctx.setTransform(RES, 0, 0, RES, (x || 0) * RES, (y || 0) * RES);
+  const drawMainFish = (x, y, o) => { if (!(VEC && VEC.drawFish(ctx, x, y, o))) S.drawFish(ctx, x, y, o); };
   ctx.imageSmoothingEnabled = false;
 
   let storage = null;
@@ -43,6 +52,7 @@ var GoldfishGame = (function () {
   let birdObj = null, evLoop = 0, babies = [];
   let ufo = null, chef = null, meteor = null, crater = null, ghost = null, ghostPellets = [];
   let hoop = null, ball = null, visitor = null, visitAt = 40, forceVisitor = null;
+  let cracks = [], drainY = 0;   // v23: 巨大化で水槽が割れる（ヒビと、下がっていく水面）
   let crack = null, soul = null, bigFace = null, smear = null, scales = [];
   let finger = null, brush = null, nozzle = null, net = null, paw = null, duck = null, feather = null, eyeball = null, bigBubble = null;
   let songCheckAt = 0, lastWant = null;
@@ -342,15 +352,16 @@ var GoldfishGame = (function () {
     finger = brush = nozzle = net = paw = duck = feather = eyeball = bigBubble = null; fish.rollF = null; fish.die = null; fish.asset = null; fish.assetFrame = null; fish.assetScale = 1;
     babies = []; ufo = chef = meteor = crater = ghost = null; ghostPellets = [];
     xo = {};
-    ev = null; catObj = mpel = glow = null; dark = 0; shakeAmp = 0; evAt = T + rnd(35, 60); restUntil = 0;
-    crack = soul = bigFace = smear = birdObj = null; scales = []; fish.hermit = false; hoop = ball = null; visitor = null; visitAt = T + rnd(25, 45);
+    ev = null; catObj = mpel = glow = null; dark = 0; shakeAmp = 0; evAt = T + rnd(16, 26); restUntil = 0;
+    crack = soul = bigFace = smear = birdObj = null; scales = []; cracks = []; drainY = 0; fish.hermit = false; hoop = ball = null; visitor = null; visitAt = T + rnd(9, 18);
     Object.assign(fish, { x: 80, y: -30, dir: 1, eyes: 'normal', vis: false, opts: {}, rot: 0, ox: 0, oy: 0, free: true, glitch: false, split: 0, smugUntil: 0, vx: 0, vy: 0, legLen: 0, cruise: false, turn: 3, look: null, wps: [], shakeUntil: 0, splitHead: 0, face: 1, turnP: 0, sq: 0, sx: 1, sy: 1, chewUntil: 0, blinkAt: 2, blinkUntil: 0, ex: {}, swimPh: 0, eatT: -9, surpT: -9, rollF: null });
-    gest = null; omenG = 0; omenAt = T + rnd(30, 40); mini = null; mgInvite = null; mgAt = T + rnd(20, 35);   // v23 P5：1匹目のうちに会えるよう早めに
+    gest = null; omenG = 0; omenAt = T + rnd(14, 22); mini = null; mgInvite = null; mgAt = T + rnd(18, 30);   // v24: 寿命半分に合わせて短く（ミニゲームは60〜90→18〜30秒）
   }
 
   function nextFish() {
     resetScene(); mode = 'play'; busy = true; A.setSong(null);
     const r = g.newFish();
+    questT0 = T + 1;
     fish.color = FISH_COLORS[Math.random() * FISH_COLORS.length | 0];   // 6色からランダム
     g.s.color = fish.color;   // v17: 体色も保存
     startTask(function* () {
@@ -399,11 +410,11 @@ var GoldfishGame = (function () {
   }
 
   // v20：ひと休み。世話3回ごとに金魚がマイペースに休む（約9秒）。そのあいだに しぐさ・お客さん を見られる
-  let restUntil = 0, restStart = 0;
+  let restUntil = 0, restStart = 0, questT0 = -99, questFlash = -99;   // v24: お題の紹介を出した時刻・達成した時刻
   const REST_EVERY = 3, REST_LEN = 9, REST_MIN = 5;
   // v22：ひと休みのあいだは、しぐさ・お客さんの事故は起きない（休憩は安心して見られる時間）
   { const ga = g.gestureAccident.bind(g), va = g.visitorAccident.bind(g);
-    g.gestureAccident = n => (T < restUntil ? null : ga(n)); g.visitorAccident = k => (T < restUntil ? null : va(k)); }
+    g.gestureAccident = n => (T < restUntil ? null : ga(n)); g.visitorAccident = k => (T < restUntil ? (g.questEvent && g.questEvent('friend'), null) : va(k)); }
   function startRest() {
     if (cfg.demo) return;   // 見本では休まない
     restStart = T; restUntil = T + REST_LEN; queued = null;
@@ -721,13 +732,14 @@ var GoldfishGame = (function () {
         if (acc === 'bird') {
           // 跳びすぎて水の外へ → 横から鳥がさらっていく
           fish.ex = { eyes: 'closed', mouth: 'grin' };
-          yield* tween(0.5, p => { fish.y = 58 - ease(p) * 50; fish.rot = -fish.dir * 0.5 * (1 - p); });
+          yield* tween(0.5, p => { fish.y = 58 - ease(p) * 26; fish.rot = -fish.dir * 0.5 * (1 - p); });
           fish.ex = { eyes: 'surprised', mouth: 'o', mark: '!' }; fish.rot = 0;
           const from = fish.x < 80 ? 1 : -1;
-          birdObj = { x: fish.x + from * 100, y: -10, dir: -from }; sfx('tweet');
-          yield* tween(0.9, p => { birdObj.x = fish.x + from * 100 * (1 - p); birdObj.y = -10 + 14 * Math.sin(p * Math.PI / 2); fish.y = 8 - Math.sin(p * Math.PI) * 3; dieAt('bird', p); });
-          fish.die = null; fish.vis = false; sfx('pop'); fish.ex = {}; birdObj.carry = fish.color;   // v23.2：くちばしに金魚をくわえて飛んでいく
-          yield* tween(0.9, p => { birdObj.x += -from * 2.4; birdObj.y = 4 - p * 34; });
+          // v23: 上の表示に隠れない高さで、鳥が金魚をつかむ瞬間をはっきり見せる
+          birdObj = { x: fish.x + from * 100, y: -6, dir: -from }; sfx('tweet');
+          const fx0 = fish.x, fyTop = fish.y;
+          yield* tween(0.7, p => { birdObj.x = fx0 + from * (100 * (1 - ease(p)) + 4); birdObj.y = -6 + 30 * ease(p); fish.y = fyTop - Math.sin(p * Math.PI) * 2; });
+          yield* birdGrab(fx0, from);
           birdObj = null;
           yield* tween(0.6, p => { finger.x += Math.sin(p * 30) * 0.8; });   // 指もびっくり
           yield* fingerOut(0.3);
@@ -1005,19 +1017,16 @@ var GoldfishGame = (function () {
           fish.rot = -fish.face * Math.PI / 2;
           fish.ex = { eyes: 'closed', mouth: 'grin' }; sfx('jump');
           yield* tween(0.83, p => {
-            fish.y = y0 + (15 - y0) * p * p;
+            fish.y = y0 + (30 - y0) * p * p;
             birdObj.x = entryX + (catchX - entryX) * ease(p);
             if (!crossed && fish.y <= WATER) {
               crossed = true; splash(x0, WATER); splashAt(x0, 55); sfx('tweet');
             }
           });
           fish.rot = 0; fish.ex = { eyes: 'surprised', mouth: 'o' };
-          yield* tween(0.7, p => {
-            birdObj.x = catchX + (exitX - catchX) * ease(p);
-            birdObj.y = 5 - p * 23;
-            fish.x = birdObj.x - from * 12; fish.y = birdObj.y + 10;
-          });
-          fish.vis = false; birdObj = null;
+          yield* tween(0.25, p => { birdObj.x += (x0 + from * 4 - birdObj.x) * p; birdObj.y = 5 + 19 * p; fish.x = x0; fish.y = 30 + 2 * p; });
+          yield* birdGrab(x0, from);
+          birdObj = null;
           feather = { x: x0, y: -10, rot: 0 };
           yield* tween(2.5, p => {
             feather.y = -10 + p * (WATER + 14);
@@ -1131,7 +1140,7 @@ var GoldfishGame = (function () {
     opts = opts || {};
     const tx = target ? clamp(target.x, 30, 130) : clamp(opts.x || 80, 30, 130);
     const ty = target ? clamp(target.y, 30, FLOOR) : clamp(opts.y || 120, 30, FLOOR);
-    const big = opts.big ? 2 : 1;   // v22: 大きくなりすぎた魚は大きな網で
+    const big = opts.big ? (opts.big > 1 ? opts.big : 2) : 1;   // v22: 大きくなりすぎた魚は大きな網で（v23: 魚の大きさに合わせる）
     net = { x: tx + 34 * big, y: -34 * big, tilt: -0.35, sag: 0.3, wet: false, drip: false, scale: big };
     sfx('net');
     // 1) 斜めに水へ入って、獲物の少し下へ
@@ -1232,7 +1241,7 @@ var GoldfishGame = (function () {
     startTask(function* () {
       const r = yield* EVENTS[kind](ev);
       ev = null; dark = 0; shakeAmp = 0; catObj = null; mpel = null;
-      evAt = T + rnd(35, 60);
+      evAt = T + rnd(20, 30);
       if (r === 'dead') return;
       fish.ex = {}; fish.free = true; busy = false;
       try { g.save && g.save(); } catch (e) {}
@@ -1282,7 +1291,7 @@ var GoldfishGame = (function () {
       yield () => { panic(); return !!e.result || T - e.t0 > e.limit; };
       if (!e.result) e.result = 'timeout';
       darting = false;
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         fish.free = false;
         yield* fingerTo(clamp(fish.x, 30, 130), clamp(fish.y - 14, 26, 200), 0.6);
         glow = { t: T };
@@ -1325,7 +1334,7 @@ var GoldfishGame = (function () {
       };
       shakeAmp = 0;
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         net = { x: fish.x + 30, y: fish.y - 30, tilt: -0.3, sag: 0.3, wet: false, drip: false };
         sfx('net');
         const fx0 = fish.x, fy0 = fish.y;
@@ -1357,7 +1366,7 @@ var GoldfishGame = (function () {
       };
       fish.look = null;
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         const t = { x: mpel.x, y: mpel.y, inNet: false };
         mpel.follow = t;
         yield* scoop(t, {});
@@ -1388,7 +1397,7 @@ var GoldfishGame = (function () {
       yield () => { const p = Math.min(1, (T - e.t0) / e.limit); ufo.beam = Math.max(10, fish.y - ufo.y); fish.y = y0 - (y0 - 40) * p * p; fish.ox = Math.round(Math.sin(T * 30)); ufo.x = fx0 + Math.sin(T * 2) * 3; return !!e.result || p >= 1; };
       if (!e.result) e.result = 'timeout';
       fish.ox = 0;
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         net = { x: fish.x + 2, y: -30, tilt: 0, sag: 0.4, wet: true, drip: false }; sfx('net');
         yield* tween(0.3, p => { net.y = -30 + (fish.y - 8 + 30) * p; });
         fish.inNet = true; net.sag = 1;
@@ -1419,7 +1428,7 @@ var GoldfishGame = (function () {
       e.t0 = T;
       yield () => { chef.x = fish.x + 20 + Math.sin(T * 4) * 3; return !!e.result || T - e.t0 > e.limit; };
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         brush = { x: 175, y: 30, a: 0 };
         yield* tween(0.25, p => { brush.x = 175 + (chef.x + 6 - 175) * p; brush.y = 30 + (chef.y - 30) * p; });
         sfx('bonk'); fx.push({ k: 'star', x: chef.x, y: chef.y, t: T, d: 0.6 }); fx.push({ k: 'text', s: 'いてっ', x: chef.x, y: chef.y - 10, t: T, d: 1, c: '#ffffff' });
@@ -1452,7 +1461,7 @@ var GoldfishGame = (function () {
       e.t0 = T;
       yield () => { const p = Math.min(1, (T - e.t0) / e.limit); meteor.x = tx + 90 * (1 - p); meteor.y = -30 + (ty + 30) * p; if (Math.random() < 0.6) fx.push({ k: 'steam', x: meteor.x + 6, y: meteor.y - 6, t: T, d: 0.5 }); return !!e.result || p >= 1; };
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         yield* fingerTo(meteor.x - 6, meteor.y - 10, 0.2);
         sfx('bonk'); fx.push({ k: 'star', x: meteor.x, y: meteor.y, t: T, d: 0.6 });
         const mx = meteor.x, my = meteor.y;
@@ -1479,7 +1488,7 @@ var GoldfishGame = (function () {
       const gx0 = ghost.x; e.t0 = T;
       yield () => { const p = Math.min(1, (T - e.t0) / e.limit); ghost.a = Math.min(0.9, p * 3); ghost.x = gx0 + (fish.x + from * 26 - gx0) * p; return !!e.result || p >= 1; };
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         sfx('drop');
         for (let i = 0; i < 3; i++) ghostPellets.push({ x: ghost.x + rnd(-10, 10), y: WATER - i * 6 });
         yield* tween(1.0, p => { for (const q of ghostPellets) q.y += 1.4; ghost.x += (ghostPellets[0].x - ghost.x) * 0.06; ghost.y += (ghostPellets[0].y - ghost.y) * 0.06; });
@@ -1532,7 +1541,7 @@ var GoldfishGame = (function () {
         return !!e.result || T - e.t0 > e.limit;
       };
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         // 反対がわに餌：ぷいっとそっちへ
         const px = clamp(fish.x - fish.face * 46, 30, 130);
         xo.decoy = [0, 1, 2].map(i => ({ x: px + (i - 1) * 7, y: WATER - 2 - i * 5 })); sfx('drop');
@@ -1599,7 +1608,7 @@ var GoldfishGame = (function () {
         return !!e.result || p >= 1;
       };
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         xo.ices = [0, 1, 2].map(i => ({ x: 44 + i * 36 + rnd(-6, 6), y: -10 - i * 8, vy: 0, s: 5, wet: false }));
         const h0 = xo.heat, th0 = xo.thermo, sy0 = xo.sun.y;
         yield* tween(1.4, p => {
@@ -1638,7 +1647,7 @@ var GoldfishGame = (function () {
         return !!e.result || T - e.t0 > e.limit;
       };
       if (!e.result) e.result = 'timeout';
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         yield* swimTo(80, 120, 70); fish.free = false;
         fish.ex = { front: true, eyes: 'sparkle', mouth: 'grin', blush: true };
         yield* fingerTo(104, 104, 0.4);
@@ -1687,7 +1696,7 @@ var GoldfishGame = (function () {
       };
       if (!e.result) e.result = 'timeout';
       fish.look = null;
-      if (e.result === 'ok') {
+      if (e.result === 'ok') { if (!e.qOk) { e.qOk = true; g.questEvent && g.questEvent('event'); }
         net = { x: xo.hat.x + 40, y: -30, tilt: -0.3, sag: 0.3, wet: false, drip: false }; sfx('net');
         const n0x = net.x, tgtY = xo.hat.y + 4;
         yield* tween(0.3, p => { net.x = n0x + (xo.hat.x + 2 - n0x) * p; net.y = -30 + (tgtY + 30) * p; net.tilt = -0.3 * (1 - p); });
@@ -1736,8 +1745,15 @@ var GoldfishGame = (function () {
       const icon = { feed: 'food', clean: 'clean', touch: 'touch', net: 'net' }[ev.need];
       // v22：文字のヒントはやめて、押すボタンのアイコンだけを大きく（2倍）
       if (S.drawAlert) { ctx.save(); ctx.translate(80, 58); ctx.scale(2, 2); S.drawAlert(ctx, 0, 0, T, icon); ctx.restore(); }
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(39, 100, 82, 5);
+      uiBox(39, 100, 82, 5, '#fff8e8');
       ctx.fillStyle = left < 0.35 ? '#ff5a5a' : '#ffd23a'; ctx.fillRect(40, 101, Math.round(80 * left), 3);
+      hintLabel(BTN_NAME[ev.need] + 'ボタン！', 114);   // v24: どのボタンかを文字でも出す
+    }
+    if (mgInvite && mode === 'play' && !ev) {   // v24: ミニゲームのさそいを大きく（前は吹き出しだけで気づかれにくかった）
+      const left = Math.max(0, (mgInvite.until - T) / 4.5), bob = Math.round(Math.sin(T * 8));
+      if (S.drawAlert) { ctx.save(); ctx.translate(80, 52 + bob); ctx.scale(1.5, 1.5); S.drawAlert(ctx, 0, 0, T, 'touch'); ctx.restore(); }
+      hintLabel('あそぼう！ ふれあいボタン', 84);
+      uiBox(39, 92, 82, 5, '#fff8e8'); ctx.fillStyle = '#8ac8ff'; ctx.fillRect(40, 93, Math.round(80 * left), 3);
     }
   }
 
@@ -1762,34 +1778,34 @@ var GoldfishGame = (function () {
     const v = visitor;
     if (v.kind === 'snail') {
       if (!(v.hideUntil > T)) { v.x += v.vx * dt; v.y += v.vy * dt; }
-      if (v.y > FLOOR - 4 || T - v.t0 > 24) { visitor = null; visitAt = T + rnd(35, 60); }
+      if (v.y > FLOOR - 4 || T - v.t0 > 24) { visitor = null; visitAt = T + rnd(18, 30); }
     } else if (v.kind === 'crab') {
       if (!(v.pauseUntil > T)) v.x += v.vx * dt;
       if (Math.random() < dt * 0.4) v.pauseUntil = T + rnd(0.4, 1.0);
-      if (v.x < -20 || v.x > W + 20) { visitor = null; visitAt = T + rnd(35, 60); }
+      if (v.x < -20 || v.x > W + 20) { visitor = null; visitAt = T + rnd(18, 30); }
     } else if (v.kind === 'turtle') {
       if (!v.falling) v.y = 66 + Math.sin((T - v.t0) * 2) * 8;   // v23 P5c：画面の上のほうを泳ぐ
       if (!(v.pauseUntil > T)) v.x += v.vx * dt * (Math.sin(T * 5) > -0.3 ? 1 : 0.2);
       else v.neck = Math.min(1, (v.neck || 0) + dt * 2);
       if (!(v.pauseUntil > T)) v.neck = Math.max(0, (v.neck || 0) - dt * 2);
       if (!v.ride && Math.random() < dt * 0.25) v.pauseUntil = T + rnd(1, 2);
-      if (v.x < -36 || v.x > W + 36) { visitor = null; visitAt = T + rnd(35, 60); }
+      if (v.x < -36 || v.x > W + 36) { visitor = null; visitAt = T + rnd(18, 30); }
     } else if (v.kind === 'loach') {    // v20 ドジョウ：くねくね進んで、ときどき砂にもぐって ばっと出る
       if (v.digUntil > T) { v.dig = Math.min(1, v.dig + dt * 3); }
       else { v.dig = Math.max(0, v.dig - dt * 4); if (v.dig < 0.05 && !(v.pauseUntil > T)) v.x += v.vx * dt * (0.6 + 0.4 * Math.sin(T * 9)); }
       if (!(v.pauseUntil > T) && Math.abs(v.vx) < 1) v.vx = Math.sign(v.vx || 1) * 22;
       if (!(v.digUntil > T) && Math.random() < dt * 0.25) { v.digUntil = T + rnd(1.2, 2.2); sandPuff(v.x, SAND_Y, 5); }
-      if (v.x < -24 || v.x > W + 24) { visitor = null; visitAt = T + rnd(35, 60); }
+      if (v.x < -24 || v.x > W + 24) { visitor = null; visitAt = T + rnd(18, 30); }
     } else if (v.kind === 'catfish') {  // v20 ナマズ：底のほうを ゆったり。ときどき大あくび
       if (!(v.pauseUntil > T)) { v.x += v.vx * dt; v.y = FLOOR - 16 + Math.sin(T * 1.2) * 2; }
       if (!v.eat) v.open = v.yawnUntil > T ? Math.min(1, v.open + dt * 2) : Math.max(0, v.open - dt * 3);
       if (!v.eat && Math.random() < dt * 0.12) v.yawnUntil = T + 1.2;
-      if (v.x < -48 || v.x > W + 48) { visitor = null; visitAt = T + rnd(35, 60); }
+      if (v.x < -48 || v.x > W + 48) { visitor = null; visitAt = T + rnd(18, 30); }
     } else {
       v.hop += dt; const ph = (v.hop % 0.9) / 0.9;
       v.x += v.vx * dt * (ph < 0.35 ? 2.2 : 0.3); v.y += Math.sin(T * 2) * 4 * dt;
       v.jump = ph < 0.35;
-      if (v.x < -20 || v.x > W + 20) { visitor = null; visitAt = T + rnd(35, 60); }
+      if (v.x < -20 || v.x > W + 20) { visitor = null; visitAt = T + rnd(18, 30); }
     }
   }
   function drawVisitorBack() {   // 砂の上・水中のもの（魚より奥）
@@ -1889,7 +1905,23 @@ var GoldfishGame = (function () {
     busy = true; queued = null; fish.cruise = false; fish.free = false;
     startTask(function* () { yield* GDEATH[id](side); });
   }
+  // v23: 鳥のおやつ。つかんだ瞬間に止めて「ガシッ！」、金魚をぶら下げたまま横へ飛んでいく（画面の上の帯より下を通る）
+  function* birdGrab(x0, from) {
+    const exitX = from > 0 ? -40 : W + 40;
+    sfx('pop'); shakeAmp = 1; dieAt('bird', 1);
+    fish.ex = { eyes: 'surprised', mouth: 'o' };
+    fx.push({ k: 'text', s: 'ガシッ！', x: clamp(x0, 30, 130), y: 52, t: T, d: 1.0, c: '#ffd23a', big: true });
+    fish.x = birdObj.x - from * 2; fish.y = birdObj.y + 11;
+    yield 0.4; shakeAmp = 0;
+    const bx = birdObj.x, by = birdObj.y;
+    yield* tween(1.6, p => {
+      birdObj.x = bx + (exitX - bx) * p; birdObj.y = by - 4 * p + Math.sin(p * 18) * 2;
+      fish.x = birdObj.x - from * 2; fish.y = birdObj.y + 11 + Math.sin(p * 18 + 1) * 1;
+    });
+    fish.die = null; fish.vis = false; fish.ex = {};
+  }
   const VISITORS = ['snail', 'crab', 'shrimp', 'turtle', 'loach', 'catfish'];   // v20: 巻貝・カニ・エビ・ミドリガメ・ドジョウ・ナマズ
+  const SQUASH_TY = 9;   // v23: つぶした金魚の上にカメが座る高さ（v24 の版。今の演出では使っていない）
   const VISIT_OF_CAUSE = { haircut: 'crab', squashed: 'turtle', loach: 'loach', catfish: 'catfish', kicked: 'shrimp' };
   const GDEATH = {
     // ---- v19：お客さんの事故（v = お客さん） ----
@@ -2387,8 +2419,14 @@ var GoldfishGame = (function () {
       else if (duck) target = duck;
       if (causeId === 'squashed' && visitor && visitor.look) { yield 0.4; showCard(causeId); return; }   // v23 P5：カメが乗ったまま札へ
       if (target && target.y < WATER + 4) target.y = WATER + 6;   // 浮いているものも水面ですくう
+      if (causeId === 'squashed' && visitor && visitor.sit) {   // v23: カメがのそのそどいてから、ぺたんこの金魚をすくう
+        const v = visitor, vx0 = v.x, vy0 = v.y, d = fish.x < 80 ? 1 : -1; v.vx = d * 12; v.sit = false;
+        fx.push({ k: 'text', s: 'よいしょ', x: vx0, y: vy0 - 20, t: T, d: 1.0, c: '#ffffff' });
+        yield* tween(1.6, p => { v.x = vx0 + d * 140 * p; v.y = vy0 - 30 * Math.sin(p * Math.PI * 0.5); });
+        yield 0.3;
+      }
       const buried = causeId === 'loach';
-      yield* scoop(target, { x: buried ? fish.x : 80, y: buried ? FLOOR : 130, big: causeId === 'giant' || fish.opts.scale >= 2 });
+      yield* scoop(target, { x: buried ? fish.x : 80, y: buried ? FLOOR : 130, big: causeId === 'giant' || fish.opts.scale >= 2 ? 2.6 : 0 });
       fish.vis = false; eyeball = feather = duck = null; net = null;
       yield 0.3;
       showCard(causeId);
@@ -2574,8 +2612,14 @@ var GoldfishGame = (function () {
       fish.oy = 0; sfx('fanfare');
       const x0 = fish.x, y0 = fish.y;
       for (let i = 0; i < 12; i++) fx.push({ k: 'drop', x: fish.x, y: fish.y, vx: Math.cos(i) * 50, vy: Math.sin(i) * 50 - 20, t: T, d: 0.9 });
-      yield* tween(2.6, p => { fish.y = y0 + (-80 - y0) * ease(p); fish.x = x0 + Math.sin(p * 10) * 14; });
-      fish.vis = false; yield 0.8;
+      // v23: 水槽の中をぐるっと一周泳いでから、らせんを描いて天へ
+      let px0 = fish.x, py0 = fish.y;
+      const follow = () => { const vx = fish.x - px0, vy = fish.y - py0; if (Math.abs(vx) + Math.abs(vy) > 0.3) { fish.face = fish.dir = vx >= 0 ? 1 : -1; fish.rot = clamp(Math.atan2(vy, Math.abs(vx)) * fish.face, -0.9, 0.9); } px0 = fish.x; py0 = fish.y; };
+      yield* tween(2.4, p => { const a = p * Math.PI * 2; fish.x = x0 + Math.sin(a) * 42; fish.y = y0 + (1 - Math.cos(a)) * 30; follow(); if (Math.random() < 0.3) bubbles.push({ x: fish.x, y: fish.y, r: 1, vy: -16 }); });
+      sfx('grow'); fx.push({ k: 'text', s: 'ゴゴゴ…', x: 80, y: 60, t: T, d: 1.0, c: '#ffd23a', big: true });
+      const x1 = fish.x, y1 = fish.y;
+      yield* tween(2.6, p => { fish.y = y1 + (-90 - y1) * ease(p); fish.x = x1 + Math.sin(p * 9) * 26 * (1 - p * 0.5); follow(); if (Math.random() < 0.4) fx.push({ k: 'star', x: fish.x + rnd(-10, 10), y: fish.y + 12, t: T, d: 0.5 }); });
+      fish.rot = 0; fish.vis = false; yield 0.8;
     },
     *golden() {             // 純金になって、ずしん
       fish.eyes = 'closed'; sfx('fanfare');
@@ -2588,9 +2632,25 @@ var GoldfishGame = (function () {
       yield 3.5;
     },
     *giant() {
-      fx.push({ k: 'text', s: 'ミシミシ…', x: 80, y: 40, t: T, d: 1.8, c: '#ffffff' });
-      for (let k = 0; k < 4; k++) { fish.ox = (k % 2) * 2 - 1; sfx('koton'); yield 0.35; }   // ガラスにつかえてもがく
-      fish.ox = 0; yield 1.2;
+      // v24.1：絵で大きくなったあと、ガラスを内側から押す → ミシッ … パリーン！ 水がふき出して抜けていく（v24 の演出）
+      const pts = [[30, 66], [128, 150], [44, 182], [122, 58]];
+      for (let k = 0; k < pts.length; k++) {
+        fish.ox = k % 2 ? 2 : -2; sfx('bonk'); shakeAmp = 1;
+        cracks.push({ x: pts[k][0], y: pts[k][1], size: 0.55 });
+        fx.push({ k: 'text', s: 'ミシッ', x: pts[k][0], y: pts[k][1] - 14, t: T, d: 0.8, c: '#ffffff' });
+        yield 0.5; shakeAmp = 0; fish.ox = 0; yield 0.1;
+      }
+      sfx('zap'); sfx('splash'); shakeAmp = 2; fx.push({ k: 'flash', t: T, d: 0.12 });
+      fx.push({ k: 'text', s: 'パリーン！', x: 80, y: 40, t: T, d: 1.6, c: '#ffd23a' });
+      for (const c of cracks) c.size = 1.25;
+      drainY = WATER;
+      yield* tween(2.6, p => {
+        drainY = WATER + (150 - WATER) * ease(p);
+        if (p > 0.15) shakeAmp = 0;
+        for (const c of cracks) if (c.y > drainY - 4 && Math.random() < 0.9) { const sd = c.x < 80 ? -1 : 1; fx.push({ k: 'drop', x: c.x, y: c.y + rnd(-3, 3), vx: sd * rnd(30, 70), vy: rnd(-30, 5), t: T, d: 0.5 }); }
+      });
+      shakeAmp = 0; fx.push({ k: 'text', s: 'すかすか…', x: 80, y: 168, t: T, d: 1.4, c: '#ffffff' });
+      yield 1.2;
     },
   });
 
@@ -2707,7 +2767,7 @@ var GoldfishGame = (function () {
       leftAt = T + 3; fish.wps = []; gest = { it: gLeftover(), wait: 0, cond: null };
     }
     if (idle && !gest && !mgInvite && T > gestAt && !(fish.wps && fish.wps.length)) {
-      gestAt = T + rnd(10, 18);   // v18: 14〜26→10〜18秒
+      gestAt = T + rnd(6, 11);   // v24: 寿命を約半分にしたので 10〜18→6〜11秒
       if (T < restUntil || Math.random() < 0.65) startGesture();   // v20: ひと休み中は必ず
     }
     if (idle && gest) stepGesture(dt);
@@ -2784,6 +2844,16 @@ var GoldfishGame = (function () {
       }
     }
     try { g.tick(dt, idle); } catch (e) {}
+    if (mode === 'play' && g.checkQuests) {   // v24: お題を達成したら知らせる
+      const got = g.checkQuests();
+      for (const i of got) {
+        const q = g.quests()[i];
+        fx.push({ k: 'text', s: 'お題クリア！', x: 80, y: 58, t: T, d: 1.6, c: '#ffd23a', big: true });
+        fx.push({ k: 'text', s: q.text, x: 80, y: 72, t: T + 0.15, d: 1.6, c: '#ffffff' });
+        questFlash = T; sfx('blink');
+      }
+      if (got.length && g.allQuests()) fx.push({ k: 'text', s: 'ぜんぶクリア！めずらしい結末が出やすい', x: 80, y: 86, t: T + 0.5, d: 2.4, c: '#ffd23a' });
+    }
     if (mode === 'play' && !mini && A.song && A.song !== 'card') {   // 状態で曲を切りかえる（数秒ごとに判定）
       if (!(T < songCheckAt)) {
         songCheckAt = T + 3;
@@ -2825,18 +2895,23 @@ var GoldfishGame = (function () {
     ctx.clip();
   }
   function render() {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    baseT();
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, W, H);
     if (mode === 'title' || mode === 'boot') { renderTitle(); return; }
     const dirt = g.s.dirt | 0;
-    if (shakeAmp > 0) ctx.setTransform(1, 0, 0, 1, Math.round(rnd(-shakeAmp, shakeAmp)), Math.round(rnd(-shakeAmp, shakeAmp)));
+    if (shakeAmp > 0) baseT(Math.round(rnd(-shakeAmp, shakeAmp)), Math.round(rnd(-shakeAmp, shakeAmp)));
     S.drawTank(ctx, T, dirt);
     if (wipes && wipes.length) {
       ctx.save(); clipWipes(); S.drawTank(ctx, T, wipeDirt); ctx.restore();
     }
     if (S.drawDecor) S.drawDecor(ctx, decorLv(), T);   // v19: 図鑑3つごとに豪華に
     drawWaves();
+    if (drainY > WATER) {   // v23: 割れた水槽から水がぬけていく
+      const dy = Math.round(drainY);
+      ctx.fillStyle = '#c4ece3'; ctx.fillRect(0, 0, W, dy);
+      for (let i = 0; i < W; i += 2) { const w = Math.round(Math.sin(i * 0.3 + T * 6)); ctx.fillStyle = '#f4f0d8'; ctx.fillRect(i, dy + w, 2, 1); ctx.fillStyle = '#3fb8ac'; ctx.fillRect(i, dy + w + 1, 2, 1); }
+    }
     if (sparkle) drawSparkles();
     for (const tr of treasures) drawTreasure(tr.kind, Math.round(tr.x), Math.round(tr.y));
     drawAirStone();
@@ -2866,6 +2941,7 @@ var GoldfishGame = (function () {
     if (duck) S.drawDuck(ctx, Math.round(duck.x), Math.round(duck.y + Math.sin(T * 2) * 1), T);
     if (feather) S.drawFeather(ctx, Math.round(feather.x), Math.round(feather.y), feather.rot);
     if (crack && S.drawCrack) S.drawCrack(ctx, crack.x, crack.y, crack.size);
+    if (S.drawCrack) for (const c of cracks) S.drawCrack(ctx, c.x, c.y, c.size);
     if (smear && S.drawSmear) S.drawSmear(ctx, smear.x, smear.y, smear.size);
     for (const sc of scales) if (T >= sc.t && S.drawScale) { const tt = T - sc.t; S.drawScale(ctx, Math.round(sc.x + sc.vx * tt + Math.sin(tt * 4) * 3), Math.round(Math.min(FLOOR + 6, sc.y + sc.vy * tt)), sc.rot + tt * 3); }
     if (soul && S.drawSoul) S.drawSoul(ctx, Math.round(soul.x), Math.round(soul.y), T);
@@ -2889,12 +2965,12 @@ var GoldfishGame = (function () {
     if (ufo) { if (ufo.beam && S.drawBeam) S.drawBeam(ctx, Math.round(ufo.x), Math.round(ufo.y + 8), ufo.beam, T); if (S.drawUFO) S.drawUFO(ctx, Math.round(ufo.x), Math.round(ufo.y), T, {}); }
     if (chef && S.drawChefHand) S.drawChefHand(ctx, Math.round(chef.x), Math.round(chef.y), T, { knife: chef.knife });
     if (meteor && S.drawMeteor) S.drawMeteor(ctx, Math.round(meteor.x), Math.round(meteor.y), T, meteor.size || 10);
-    if (ghost && S.drawGhost) { ctx.globalAlpha = Math.max(0, Math.min(1, ghost.a)); S.drawGhost(ctx, Math.round(ghost.x), Math.round(ghost.y + Math.sin(T * 3) * 2), T, { angry: ghost.angry }); ctx.globalAlpha = 1; }
+    if (ghost && S.drawGhost) { ctx.globalAlpha = Math.max(0, Math.min(1, ghost.a)); S.drawGhost(ctx, Math.round(ghost.x), Math.round(ghost.y + Math.sin(T * 3) * 2), T, { angry: ghost.angry, dir: fish.x > ghost.x ? 1 : -1 }); ctx.globalAlpha = 1; }
     if (catObj && S.drawCatShadow) { ctx.globalAlpha = Math.max(0, Math.min(1, catObj.a)); S.drawCatShadow(ctx, Math.round(catObj.x), Math.round(catObj.y), T, { angry: catObj.angry, flee: catObj.flee }); ctx.globalAlpha = 1; }
     drawEventLayer();
     for (const f of fx) drawFx(f);
     if (mode === 'play') drawMini(ctx);
-    if (puText > T && fish.vis) { ctx.fillStyle = '#1d4d4a'; ctx.font = '10px sans-serif'; ctx.fillText('ぷ', Math.round(fish.x + rnd(14, 22)), Math.round(fish.y - 16)); }
+    if (puText > T && fish.vis) { ctx.fillStyle = UI_O; ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillText('ぷ', Math.round(fish.x + rnd(14, 22)), Math.round(fish.y - 16)); }
     if (thought && thought.until > T && fish.vis && (mode === 'play') && !ev) {   // v22: イベント中は大きなボタンのアイコンと重なるので出さない
       // v19：吹き出しは魚の向いている側の斜め上。しっぽの泡が魚の頭を指す。壁に近いときは反対側、上に余裕がないときは横へ
       let side = fish.face || 1;
@@ -2903,11 +2979,11 @@ var GoldfishGame = (function () {
       const tx = clamp(fish.x + side * (room ? 24 : 38), 22, 138), ty = room ? fish.y - 40 : clamp(fish.y - 12, 34, 200);
       S.drawThought(ctx, Math.round(tx + (thought.urgent ? Math.sin(T * 30) : 0)), Math.round(ty), thought.icon, side < 0);
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    baseT();
     S.drawGauge(ctx, g.s.gauge, L.GAUGE_MAX);
     if (mode !== 'title' && mode !== 'boot') {
-      drawStatus(); drawLamps();
-      if (g.s.fishNo) { ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff8e0'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(g.s.fishNo + '匹目', 63 + dx, 13 + dy); ctx.fillStyle = '#1d4d4a'; ctx.fillText(g.s.fishNo + '匹目', 63, 13); }
+      drawStatus(); drawLamps(); drawQuests();
+      if (g.s.fishNo) { ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'left'; ctx.fillStyle = '#fff8e0'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(g.s.fishNo + '匹目', 63 + dx, 13 + dy); ctx.fillStyle = UI_O; ctx.fillText(g.s.fishNo + '匹目', 63, 13); }
     }
     let icon = null;
     if (mode === 'play' && queued) icon = BTN_ICON[queued];
@@ -2921,20 +2997,27 @@ var GoldfishGame = (function () {
       if (mode === 'card') {
         { const ci = L.CAUSES.findIndex(c => c.id === causeId); S.drawCard(ctx, cause(causeId), cardNew, { no: ci + 1, total: L.CAUSES.length, color: fish.color }); }
         const pe = g.persona && g.persona();
-        ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(g.s.fishNo + '匹目' + (pe ? '　' + pe.name + 'な金魚でした' : ''), 80, 34); ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center'; ctx.fillText(g.s.fishNo + '匹目' + (pe ? '　' + pe.name + 'な金魚でした' : ''), 80, 34); ctx.textAlign = 'left';
         if (cardHint.t !== cardT) {   // まだ見ていない結末への手がかりを1つ
           const z = g.s.zukan, seen = id => z && z.has && z.has(id);
           const rest = L.CAUSES.filter(c => c.kind === 'ending' && c.id !== 'bug' && !seen(c.id));
           const pick = rest.length ? rest[Math.random() * rest.length | 0] : null;
           cardHint = { t: cardT, s: pick ? 'ヒント：' + HINTS[pick.id] + '…？' : '結末をぜんぶ見つけた！' };
         }
+        if (T - cardT >= 0.8 && g.quests && g.quests().length) {   // v24: お題の結果
+          const qs = g.quests(), n = qs.filter(q => q.done).length;
+          const line = 'お題 ' + qs.map(q => (q.done ? '★' : '☆')).join('') + (n === 3 ? '  ぜんぶクリア！' : '  ' + n + '/3');
+          ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
+          ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(line, 80 + dx, 192 + dy);
+          ctx.fillStyle = n === 3 ? '#ffd23a' : '#fff8e0'; ctx.fillText(line, 80, 192); ctx.textAlign = 'left';
+        }
         if (T - cardT >= 1.5) {
-          ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillStyle = '#1d4d4a'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(cardHint.s, 80 + dx, 202 + dy);
+          ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
+          ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(cardHint.s, 80 + dx, 202 + dy);
           ctx.fillStyle = '#ffd86a'; ctx.fillText(cardHint.s, 80, 202); ctx.textAlign = 'left';
         }
         if (T - cardT >= 4 && ((T * 1.5) | 0) % 2 === 0) {
-          ctx.fillStyle = '#fff8e0'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff8e0'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center';
           ctx.fillText('網:図鑑  ほか:つぎの魚', 80, 211); ctx.textAlign = 'left';
         }
       } else {
@@ -2984,7 +3067,7 @@ var GoldfishGame = (function () {
   }
 
   // ---------------- ミニゲーム ----------------
-  const MG_N = 10, MG_Y = 168, PUFF_STOP = 1.2, JUMP_TIME = 0.82;
+  const MG_N = 10, MG_Y = 168, PUFF_STOP = 1.2, JUMP_TIME = 0.95;   // v23: よけろ！網 をやさしく（長く跳ぶ）
   const MINI_GAMES = {
     mini: { title: 'ぱくっとキャッチ', lines: ['口に来たら おす！'] },
     'mini-puff': { title: 'ふくらめ！チキンレース', lines: [
@@ -2995,7 +3078,7 @@ var GoldfishGame = (function () {
     'mini-net': { title: 'よけろ！網', lines: [
       'どのボタンでも ジャンプ！',
       'よこからくる 網を よけよう',
-      '10回きたら おわり。3回つかまっても おわり',
+      '3回 つかまったら おわり（ぜんぶで10回）',
     ] },
   };
   const MINI_KEYS = Object.keys(MINI_GAMES);
@@ -3004,7 +3087,7 @@ var GoldfishGame = (function () {
   function updateMiniInvite() {
     if (mgInvite && T > mgInvite.until) { mgInvite = null; thought = null; }
     if (mode !== 'play' || (cfg.demo && !demoInvite) || busy || ev || gest || visitor || mgInvite || !fish.vis || T < mgAt || g.s.gauge < 2) return;
-    mgAt = T + rnd(35, 50);
+    mgAt = T + rnd(35, 55);
     mgInvite = { kind: demoInvite || MINI_KEYS[Math.random() * MINI_KEYS.length | 0], until: T + MG_WAIT };
     thought = { icon: 'heart', until: T + MG_WAIT }; sfx('hint'); fish.sq = 1;
   }
@@ -3017,7 +3100,7 @@ var GoldfishGame = (function () {
       say(s, c) { this.msg = { s, c, t: T }; } };
     startTask(function* () {
       yield* actMini(m);
-      busy = false; mgAt = T + rnd(45, 60);
+      busy = false; mgAt = T + rnd(40, 60);
       try { g.save && g.save(); } catch (e) {}
       afterAction();
     });
@@ -3131,18 +3214,18 @@ var GoldfishGame = (function () {
 
   function* playMiniNet(m) {
     m.misses = 0; m.jumpAt = -Infinity;
-    const reach = 28;
+    const reach = 20;   // v23: 当たり判定を小さく（28→20）
     for (let i = 0; i < MG_N && m.misses < 3; i++) {
       m.n = i + 1;
       const dir = Math.random() < 0.5 ? 1 : -1;
-      const speed = 125 + i * 18;
+      const speed = 105 + i * 12;   // v23: 遅め（125+18n → 105+12n）
       const sweep = m.sweep = { dir, speed, x: 80 - dir * 108, caught: false };
       const start = T;
       yield () => {
         sweep.x = 80 + dir * ((T - start) * speed - 108);
         const p = clamp((T - m.jumpAt) / JUMP_TIME, 0, 1);
         fish.y = MG_Y - Math.sin(Math.PI * p) * 55;
-        sweep.caught = Math.abs(sweep.x - 80) <= reach && fish.y > MG_Y - 25;
+        sweep.caught = Math.abs(sweep.x - 80) <= reach && fish.y > MG_Y - 16;
         return sweep.caught || (sweep.x - 80) * dir >= 108;
       };
       if (sweep.caught) {
@@ -3181,11 +3264,11 @@ var GoldfishGame = (function () {
     if (mgInvite) {
       const blink = ((T * 3) | 0) % 2 === 0;
       const Y = fish.y < 120 ? 150 : 70;   // 魚と重ならない側に出す
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(19, Y - 1, 122, 28);
-      ctx.fillStyle = blink ? '#ffe9a8' : '#fff8e0'; ctx.fillRect(20, Y, 120, 26);
+      uiBox(18, Y - 2, 124, 30, blink ? '#ffe9a8' : '#fff8e8'); uiBox(19, Y - 1, 122, 28, null, UI_O);
+      ctx.fillStyle = blink ? '#ffe9a8' : '#fff8e8'; ctx.fillRect(20, Y, 120, 26);
       ctx.fillStyle = '#ff7aa8'; ctx.fillRect(20, Y, 120, 10);
-      ctx.textAlign = 'center'; ctx.font = 'bold 8px sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(MINI_GAMES[mgInvite.kind].title, 80, Y + 8);
-      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 8px sans-serif'; ctx.fillText('ふれあい で あそぶ', 80, Y + 21);
+      ctx.textAlign = 'center'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#ffffff'; ctx.fillText(MINI_GAMES[mgInvite.kind].title, 80, Y + 8);
+      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillText('ふれあい で あそぶ', 80, Y + 21);
       const w = Math.max(0, (mgInvite.until - T) / MG_WAIT);
       ctx.fillStyle = '#ff7aa8'; ctx.fillRect(20, Y + 26, Math.round(120 * w), 2);
       ctx.textAlign = 'left';
@@ -3203,11 +3286,11 @@ var GoldfishGame = (function () {
       const game = MINI_GAMES[m.kind];
       ctx.fillStyle = '#2a1408'; ctx.fillRect(5, 55, 150, 26 + game.lines.length * 12);
       ctx.fillStyle = '#fff8e0'; ctx.fillRect(7, 57, 146, 22 + game.lines.length * 12);
-      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(game.title, 80, 70);
-      ctx.font = 'bold 7px sans-serif';
+      ctx.fillStyle = '#5a2e2e'; ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillText(game.title, 80, 70);
+      ctx.font = 'bold 8px ' + UI_GOTH;
       game.lines.forEach((line, i) => ctx.fillText(line, 80, 85 + 12 * i, 138));
     } else if (m.phase === 'play' || m.phase === 'burst' || (m.phase === 'result' && m.kind === 'mini')) {
-      ctx.font = 'bold 8px sans-serif'; ctx.fillStyle = '#1d4d4a'; ctx.fillRect(44, 44, 72, 12);
+      ctx.font = 'bold 8px ' + UI_GOTH; uiBox(43, 43, 74, 14, '#5a3a22');
       ctx.fillStyle = '#fff8e0'; ctx.fillText(m.kind === 'mini-puff' ? 'ふくらみ' : m.kind === 'mini-net'
         ? m.n + ' / ' + MG_N + '　ミス ' + m.misses + ' / 3' : 'キャッチ ' + m.hits + ' / ' + MG_N, 80, 53);
       if (m.kind === 'mini-puff') {
@@ -3221,16 +3304,15 @@ var GoldfishGame = (function () {
     }
     if (m.msg && T - m.msg.t < 0.9) {
       const rise = (T - m.msg.t) * 10;
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillStyle = '#1d4d4a'; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(m.msg.s, 80 + dx, 100 - rise + dy);
+      ctx.font = 'bold 12px ' + UI_FONT;
+      ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(m.msg.s, 80 + dx, 100 - rise + dy);
       ctx.fillStyle = m.msg.c; ctx.fillText(m.msg.s, 80, 100 - rise);
     }
     if (m.phase === 'result') {
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(13, 69, 134, 52);
-      ctx.fillStyle = '#fff8e0'; ctx.fillRect(14, 70, 132, 50);
-      ctx.font = 'bold 8px sans-serif'; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.score || 'けっか ' + m.hits + ' / ' + MG_N + (m.perfect ? '（パーフェクト ' + m.perfect + '）' : ''), 80, 82);
-      ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = { S: '#ffb000', A: '#ff5aa0', B: '#4ab8ff', C: '#8a8a8a' }[m.rank]; ctx.fillText(m.rank, 80, 104);
-      ctx.font = 'bold 8px sans-serif'; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.reward, 80, 116);
+      uiBox(12, 68, 136, 54, null); uiBox(13, 69, 134, 52, '#fff8e8');
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.score || 'けっか ' + m.hits + ' / ' + MG_N + (m.perfect ? '（パーフェクト ' + m.perfect + '）' : ''), 80, 82);
+      ctx.font = 'bold 20px ' + UI_FONT; ctx.fillStyle = { S: '#ffb000', A: '#ff5aa0', B: '#4ab8ff', C: '#8a8a8a' }[m.rank]; ctx.fillText(m.rank, 80, 104);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#5a2e2e'; ctx.fillText(m.reward, 80, 116);
     }
     ctx.textAlign = 'left';
   }
@@ -3248,7 +3330,7 @@ var GoldfishGame = (function () {
     const gg = g.s.gauge;
     if (gg !== omenG) { if (gg > omenG && (gg === 5 || gg === 9 || gg === 12)) omenAt = Math.min(omenAt, T + 1.6); omenG = gg; }
     if (busy || ev || T < omenAt || gg < 4) return;
-    omenAt = T + rnd(35, 50);
+    omenAt = T + rnd(18, 26);
     const id = g.leaning ? g.leaning() : null;
     if (!id || !OMEN[id]) return;
     fx.push({ k: 'omen', s: OMEN[id], t: T, d: 3.2 });
@@ -3274,39 +3356,38 @@ var GoldfishGame = (function () {
     ctx.textAlign = 'center';
     if (zukanDetail && c) {
       ctx.fillStyle = 'rgba(16,40,40,0.55)'; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#fff8e0'; ctx.fillRect(12, 70, 136, 92); ctx.fillStyle = '#1d4d4a'; ctx.fillRect(12, 70, 136, 2); ctx.fillRect(12, 160, 136, 2); ctx.fillRect(12, 70, 2, 92); ctx.fillRect(146, 70, 2, 92);
+      uiBox(12, 70, 136, 92, null); uiBox(13, 71, 134, 90, null); uiBox(14, 72, 132, 88, '#fff8e8');
       const found = has(c.id);
       if (found && S.drawCauseIcon) S.drawCauseIcon(ctx, 80, 100, c.id, 2, T);
-      else { ctx.font = 'bold 26px sans-serif'; ctx.fillStyle = '#c9bfa6'; ctx.fillText('？', 80, 110); }
-      ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#1d4d4a'; ctx.fillText((zukanCur + 1) + '. ' + (found ? c.name : '？？？'), 80, 138);
-      ctx.font = '8px sans-serif'; ctx.fillStyle = '#4b6b68'; ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + '　ヒント：' + (HINTS[c.id] || ''), 80, 152);
+      else { ctx.font = 'bold 26px ' + UI_FONT; ctx.fillStyle = '#c9bfa6'; ctx.fillText('？', 80, 110); }
+      ctx.font = 'bold 10px ' + UI_GOTH; ctx.fillStyle = UI_O; ctx.fillText((zukanCur + 1) + '. ' + (found ? c.name : '？？？'), 80, 138);
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.fillStyle = '#4b6b68'; ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + '　ヒント：' + (HINTS[c.id] || ''), 80, 152);
     }
     // 選んでいる死因のヒント（下の名前の枠の中）
     if (c) {   // 下の枠：見つけた死因は絵（動く）と名前ときっかけ、未発見は？？？とヒント
       const found = has(c.id), Y0 = 194;
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(9, Y0, 142, 34);
-      ctx.fillStyle = '#fff8e0'; ctx.fillRect(10, Y0 + 1, 140, 32);
+      uiBox(9, Y0, 142, 34, '#fff8e8');
       ctx.textAlign = 'left';
       if (found) {
         ctx.fillStyle = '#bfe8df'; ctx.fillRect(12, Y0 + 3, 34, 28);
         ctx.save(); ctx.beginPath(); ctx.rect(12, Y0 + 3, 34, 28); ctx.clip();
         if (S.drawCauseIcon) S.drawCauseIcon(ctx, 29, Y0 + 18, c.id, 1, T); ctx.restore();
-        ctx.font = 'bold 6px sans-serif'; ctx.fillStyle = c.kind === 'ending' ? '#3a8fd0' : '#e0503a';
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = c.kind === 'ending' ? '#3a8fd0' : '#e0503a';
         ctx.fillText((c.kind === 'ending' ? 'けつまつ' : 'しいん') + ' No.' + (zukanCur + 1), 50, Y0 + 9);
-        ctx.font = 'bold 9px sans-serif'; ctx.fillStyle = '#1d4d4a'; ctx.fillText(c.name, 50, Y0 + 20);
-        ctx.font = '6px sans-serif'; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('きっかけ：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
+        ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = UI_O; ctx.fillText(c.name, 50, Y0 + 20);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('きっかけ：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
       } else {
         ctx.fillStyle = '#e4dcc4'; ctx.fillRect(12, Y0 + 3, 34, 28);
-        ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#b8ad90'; ctx.textAlign = 'center'; ctx.fillText('？', 29, Y0 + 23); ctx.textAlign = 'left';
-        ctx.font = 'bold 6px sans-serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText('No.' + (zukanCur + 1) + '　まだ見ていない', 50, Y0 + 9);
-        ctx.font = 'bold 9px sans-serif'; ctx.fillStyle = '#9a8a6a'; ctx.fillText('？？？', 50, Y0 + 20);
-        ctx.font = '6px sans-serif'; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('ヒント：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
+        ctx.font = 'bold 16px ' + UI_FONT; ctx.fillStyle = '#b8ad90'; ctx.textAlign = 'center'; ctx.fillText('？', 29, Y0 + 23); ctx.textAlign = 'left';
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#9a8a6a'; ctx.fillText('No.' + (zukanCur + 1) + '　まだ見ていない', 50, Y0 + 9);
+        ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = '#9a8a6a'; ctx.fillText('？？？', 50, Y0 + 20);
+        ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#6a5a3a'; ctx.fillText(fitText('ヒント：' + (HINTS[c.id] || ''), 98), 50, Y0 + 29);
       }
       ctx.textAlign = 'center';
     }
     // 操作の案内（画面の一番下）
     ctx.fillStyle = 'rgba(29,77,74,0.92)'; ctx.fillRect(0, H - 12, W, 12);
-    ctx.font = 'bold 7px sans-serif'; ctx.fillStyle = '#fff8e0';
+    ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#fff8e0';
     ctx.fillText('餌:◀　ふれあい:▶　掃除:▼　網:もどる', 80, H - 3);
     ctx.textAlign = 'left';
   }
@@ -3330,24 +3411,58 @@ var GoldfishGame = (function () {
   let lampFlash = 0;
   const WANT_ICON = { feed: 'food', clean: 'dirty', touch: 'heart' };
   // 左上の3つのランプ：点灯＝コンボの進み具合、オレンジの枠＝魚がいま欲しい世話
+  // v23: 画面の中のUIは金魚と同じこげ茶の輪郭・角を1ドット丸める
+  function uiBox(x, y, w, h, fill, edge) {
+    ctx.fillStyle = edge || UI_O; ctx.fillRect(x + 1, y, w - 2, h); ctx.fillRect(x, y + 1, w, h - 2);
+    if (fill) { ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); }
+  }
+  // v24: お題。上の欄に3つの小箱（達成で★）、魚が来てすぐの4秒は内容を大きく出す
+  const BTN_NAME = { feed: 'えさ', clean: 'そうじ', touch: 'ふれあい', net: 'あみ' };
+  function hintLabel(str, y) {
+    ctx.font = 'bold 10px ' + UI_GOTH; ctx.textAlign = 'center';
+    ctx.fillStyle = UI_O; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) ctx.fillText(str, 80 + dx, y + dy);
+    ctx.fillStyle = ((T * 4) | 0) % 2 ? '#ffffff' : '#ffd23a'; ctx.fillText(str, 80, y); ctx.textAlign = 'left';
+  }
+  function drawQuests() {
+    if (!g.quests) return;
+    const qs = g.quests(); if (!qs.length) return;
+    for (let i = 0; i < 3; i++) {
+      const x = 96 + i * 11, y = 4, q = qs[i];
+      uiBox(x, y, 9, 9, q && q.done ? '#ffd23a' : '#fff3c4');
+      if (q && q.done) { ctx.fillStyle = UI_O; ctx.fillRect(x + 4, y + 2, 1, 1); ctx.fillRect(x + 3, y + 3, 3, 1); ctx.fillRect(x + 2, y + 4, 5, 1); ctx.fillRect(x + 3, y + 5, 3, 1); ctx.fillRect(x + 2, y + 6, 2, 1); ctx.fillRect(x + 5, y + 6, 2, 1); }
+      else { ctx.fillStyle = '#c8b890'; ctx.fillRect(x + 4, y + 4, 1, 1); }
+    }
+    const k = T - questT0;
+    if (mode === 'play' && k > 0 && k < 4.5 && !ev) {
+      const a = k < 0.3 ? k / 0.3 : k > 4 ? (4.5 - k) / 0.5 : 1;
+      ctx.save(); ctx.globalAlpha = a;
+      uiBox(18, 30, 124, 46, '#fff8e0');
+      ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center'; ctx.fillStyle = '#c0501a'; ctx.fillText('この金魚のお題', 80, 40);
+      ctx.textAlign = 'left'; ctx.fillStyle = UI_O;
+      qs.forEach((q, i) => ctx.fillText((q.done ? '★ ' : '・ ') + q.text, 26, 52 + i * 10));
+      ctx.restore(); ctx.textAlign = 'left';
+    }
+  }
   function drawLamps() {
     const s = g.s, kinds = ['feed', 'clean', 'touch'], icons = { feed: 'food', clean: 'clean', touch: 'touch' };
     if (restUntil > T && mode === 'play') {   // v20: ひと休みの残り
       const k = Math.max(0, (restUntil - T) / REST_LEN), x = 15, y = 19;
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(x - 1, y - 1, 46, 6); ctx.fillStyle = '#fff3c4'; ctx.fillRect(x, y, 44, 4);
+      uiBox(x - 1, y - 1, 46, 6, '#fff3c4');
       ctx.fillStyle = '#8ac8ff'; ctx.fillRect(x, y, Math.round(44 * k), 4);
-      ctx.fillStyle = '#1d4d4a'; for (let i = 0; i < 3; i++) if (((T * 2 | 0) + i) % 3) ctx.fillRect(x + 48 + i * 3, y + 3 - i * 2, 2, 1);
+      ctx.fillStyle = UI_O; for (let i = 0; i < 3; i++) if (((T * 2 | 0) + i) % 3) ctx.fillRect(x + 48 + i * 3, y + 3 - i * 2, 2, 1);
     }
     for (let i = 0; i < 3; i++) {
       const k = kinds[i], x = 16 + i * 15, y = 3;
       const lit = (s.combo || []).includes(k) || T < lampFlash;
       const want = s.want === k;
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(x - 1, y - 1, 15, 15);
-      ctx.fillStyle = lit ? (T < lampFlash && ((T * 8) | 0) % 2 ? '#ffd6ea' : '#fff3c4') : '#9fc9bf'; ctx.fillRect(x, y, 13, 13);
+      uiBox(x - 1, y - 1, 15, 15, lit ? (T < lampFlash && ((T * 8) | 0) % 2 ? '#ffd6ea' : '#fff8e8') : '#b7dcd2');
+      if (lit) { ctx.fillStyle = '#ecdcb8'; ctx.fillRect(x, y + 12, 13, 1); }
       ctx.globalAlpha = lit ? 1 : 0.45;
       if (S.drawIcon) S.drawIcon(ctx, x + 6, y + 6, icons[k]);
       ctx.globalAlpha = 1;
-      if (want && mode === 'play') {
+      const hintK = ev && !ev.result ? ev.need : mgInvite ? 'touch' : null;   // v24: イベント・さそいで押すボタンを点滅
+      if (hintK === k && mode === 'play') { ctx.fillStyle = ((T * 8) | 0) % 2 ? '#ff3a3a' : '#ffffff'; ctx.fillRect(x - 3, y - 3, 19, 3); ctx.fillRect(x - 3, y + 13, 19, 3); ctx.fillRect(x - 3, y, 3, 13); ctx.fillRect(x + 13, y, 3, 13); }
+      else if (want && mode === 'play') {
         { ctx.fillStyle = Math.sin(T * 6) > 0 ? '#ff8a1c' : '#ffcf3a'; ctx.fillRect(x - 2, y - 2, 17, 2); ctx.fillRect(x - 2, y + 13, 17, 2); ctx.fillRect(x - 2, y, 2, 13); ctx.fillRect(x + 13, y, 2, 13); }
       }
     }
@@ -3377,27 +3492,25 @@ var GoldfishGame = (function () {
     const mk = { feed: 32, touch: 85, clean: 139 }[s.want];
     if (mk != null && mode === 'play') {
       const yy = y - 11 + Math.round(Math.sin(T * 6));
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(mk - 4, yy - 1, 9, 1); ctx.fillRect(mk - 4, yy, 1, 1); ctx.fillRect(mk + 4, yy, 1, 1);
+      ctx.fillStyle = UI_O; ctx.fillRect(mk - 4, yy - 1, 9, 1); ctx.fillRect(mk - 4, yy, 1, 1); ctx.fillRect(mk + 4, yy, 1, 1);
       ctx.fillStyle = Math.sin(T * 6) > 0 ? '#ff8a1c' : '#ffcf3a';
       ctx.fillRect(mk - 3, yy, 7, 1); ctx.fillRect(mk - 2, yy + 1, 5, 1); ctx.fillRect(mk - 1, yy + 2, 3, 1); ctx.fillRect(mk, yy + 3, 1, 1);
     }
-    ctx.fillStyle = 'rgba(255,248,224,0.62)'; ctx.fillRect(2, y - 3, 156, 11);
-    ctx.fillStyle = '#1d4d4a'; ctx.fillRect(2, y - 4, 156, 1); ctx.fillRect(2, y + 8, 156, 1);
+    uiBox(1, y - 4, 158, 13, 'rgba(255,248,232,0.82)');
     const blinkOn = ((T * 3) | 0) % 2 === 0;
     const bar = (x, w, v, col, warn) => {
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(x - 1, y, w + 2, 6);
-      ctx.fillStyle = '#d9cfb6'; ctx.fillRect(x, y + 1, w, 4);
+      uiBox(x - 1, y, w + 2, 6, '#e6dcc4');
       ctx.fillStyle = warn && blinkOn ? '#e0453a' : col; ctx.fillRect(x, y + 1, Math.round(w * clamp(v, 0, 1)), 4);
     };
     // v19：おなか＝満タンで色がつき、おなかが減るほど減っていく（少なくなると赤く点滅）
-    ctx.fillStyle = '#1d4d4a'; ctx.fillRect(5, y, 6, 6); ctx.fillStyle = '#c98a3a'; ctx.fillRect(6, y + 1, 4, 4); ctx.fillStyle = '#f2c27a'; ctx.fillRect(6, y + 1, 2, 1);
+    ctx.fillStyle = UI_O; ctx.fillRect(5, y, 6, 6); ctx.fillStyle = '#c98a3a'; ctx.fillRect(6, y + 1, 4, 4); ctx.fillStyle = '#f2c27a'; ctx.fillRect(6, y + 1, 2, 1);
     const full = s.satiety / L.SATIETY_MAX;
     bar(14, 36, full, full > 0.5 ? '#f0a030' : full > 0.2 ? '#f08a30' : '#e0453a', full <= 0.17);
     // v19：ストレス＝たまるほど右へのび、緑→黄→赤。顔も ふつう→むっ→怒り（赤でいっぱい＝怒っている）
     const sx = 56, st = s.stress / 100, lvS = st < 0.4 ? 0 : st < 0.75 ? 1 : 2;
     const face = ['#5bbf5a', '#e8b730', '#e0453a'][lvS];
-    ctx.fillStyle = '#1d4d4a'; ctx.fillRect(sx, y - 1, 8, 8); ctx.fillStyle = face; ctx.fillRect(sx + 1, y, 6, 6);
-    ctx.fillStyle = '#1d4d4a';
+    uiBox(sx, y - 1, 8, 8, face);
+    ctx.fillStyle = UI_O;
     if (lvS === 0) { ctx.fillRect(sx + 2, y + 2, 1, 1); ctx.fillRect(sx + 5, y + 2, 1, 1); ctx.fillRect(sx + 2, y + 4, 1, 1); ctx.fillRect(sx + 5, y + 4, 1, 1); ctx.fillRect(sx + 3, y + 5, 2, 1); }
     else if (lvS === 1) { ctx.fillRect(sx + 2, y + 2, 1, 1); ctx.fillRect(sx + 5, y + 2, 1, 1); ctx.fillRect(sx + 2, y + 4, 4, 1); }
     else { ctx.fillRect(sx + 2, y + 1, 1, 1); ctx.fillRect(sx + 3, y + 2, 1, 1); ctx.fillRect(sx + 5, y + 1, 1, 1); ctx.fillRect(sx + 4, y + 2, 1, 1); ctx.fillRect(sx + 2, y + 5, 4, 1); ctx.fillRect(sx + 2, y + 4, 1, 1); ctx.fillRect(sx + 5, y + 4, 1, 1);
@@ -3405,9 +3518,9 @@ var GoldfishGame = (function () {
     bar(sx + 11, 34, st, ['#5bbf5a', '#e8b730', '#e0453a'][lvS], s.stress >= 85);
     // よごれ：4段のマス
     const dx = 112;
-    ctx.fillStyle = '#1d4d4a'; ctx.fillRect(dx, y, 6, 6); ctx.fillStyle = '#7a9a3a'; ctx.fillRect(dx + 1, y + 1, 4, 4); ctx.fillStyle = '#4f6e22'; ctx.fillRect(dx + 3, y + 3, 2, 2);
+    ctx.fillStyle = UI_O; ctx.fillRect(dx, y, 6, 6); ctx.fillStyle = '#7a9a3a'; ctx.fillRect(dx + 1, y + 1, 4, 4); ctx.fillStyle = '#4f6e22'; ctx.fillRect(dx + 3, y + 3, 2, 2);
     for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(dx + 9 + i * 9, y, 8, 6);
+      uiBox(dx + 9 + i * 9, y, 8, 6, null);
       ctx.fillStyle = i < s.dirt ? (s.dirt >= 3 && blinkOn ? '#e0453a' : '#7a8a3a') : '#d9cfb6'; ctx.fillRect(dx + 10 + i * 9, y + 1, 6, 4);
     }
   }
@@ -3420,7 +3533,7 @@ var GoldfishGame = (function () {
       // v23 P5：ユーザーの絵になった魚は、網の中でもその絵のまま（巨大化は大きな網に大きいまま）
       const na = fish.asset;
       if (na && S.drawAsset && na !== 'dragon') { S.drawAsset(ctx, na, Math.round(fish.x), Math.round(fish.y) - (na === 'giant' ? 14 : na === 'fishman' ? -14 : 4), { color: fish.color, dir: fish.face, scale: na === 'giant' ? 1.3 : 0.6, rot: o2.rot * 0.5 }); return; }
-      if (!fish.opts.dragon) S.drawFish(ctx, Math.round(fish.x), Math.round(fish.y), o2);
+      if (!fish.opts.dragon) drawMainFish(Math.round(fish.x), Math.round(fish.y), o2);
       return;
     }
     const TQ = Math.floor(T * FPS) / FPS;   // 尾などの揺れもコマ単位で
@@ -3470,6 +3583,8 @@ var GoldfishGame = (function () {
       const bx = S.assetBox && S.assetBox(an);
       if (bx) ay = Math.min(ay, SAND_Y + 3 - Math.round((bx.h * (1 - bx.ay)) * sc));   // 砂にめりこまない
       if (fish.opts.flip) base.rot = Math.PI;
+      else if (an === 'dragon') base.rot = fish.rot || 0;   // v24: 竜は進む向きに体を傾け、うねる
+      if (fish.assetFrame == null) base.wave = an === 'dragon' ? { t: T, amp: 3, len: 0.2, speed: 10 } : an === 'possessed_ghost' ? { t: T, amp: 2, len: 0.22, speed: 5 } : null;
       if (fish.assetFrame != null) {   // v23 P5c：変身のコマ。となりのコマへ少し重ねてなめらかに
         const f0 = Math.floor(fish.assetFrame), a = fish.assetFrame - f0;
         S.drawAsset(ctx, an, x, ay, Object.assign({}, base, { frame: f0 }));
@@ -3479,6 +3594,7 @@ var GoldfishGame = (function () {
       S.drawAsset(ctx, an, x, ay, base);
       return;
     }
+    if (VEC) { drawMainFish(fish.x + fish.ox + (T < fish.shakeUntil ? Math.sin(T * 30) * 2 : 0), fish.y + fish.oy, o); return; }   // 図形の金魚は1ドット単位に丸めない
     S.drawFish(ctx, x, y, o);
   }
 
@@ -3488,26 +3604,25 @@ var GoldfishGame = (function () {
     if (f.k === 'drop') { const tt = T - f.t; ctx.fillStyle = '#e8fff8'; ctx.fillRect(Math.round(f.x + f.vx * tt), Math.round(f.y + f.vy * tt + 60 * tt * tt), 1, 1); }
     if (f.k === 'star') { ctx.fillStyle = '#ffe14a'; const r = 3 + a * 6; for (let i = 0; i < 5; i++) { const an = i * 1.26 + a * 3; ctx.fillRect(Math.round(f.x + Math.cos(an) * r), Math.round(f.y + Math.sin(an) * r), 2, 2); } }
     if (f.k === 'text') {
-      const rise = (T - f.t) * 14;
-      ctx.font = (f.big ? 'bold 12px' : 'bold 9px') + ' sans-serif'; ctx.textAlign = 'center';
-      ctx.globalAlpha = Math.max(0, 1 - a * a);
-      ctx.fillStyle = '#1d4d4a';
-      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.fillText(f.s, Math.round(f.x + dx), Math.round(f.y - rise + dy));
+      const rise = Math.min(T - f.t, 0.6) * 12;
+      ctx.font = (f.big ? 'bold 13px ' + UI_FONT : 'bold 10px ' + UI_GOTH); ctx.textAlign = 'center';
+      ctx.globalAlpha = a < 0.7 ? 1 : Math.max(0, 1 - (a - 0.7) / 0.3);
+      ctx.fillStyle = UI_O;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, 2]]) ctx.fillText(f.s, Math.round(f.x + dx), Math.round(f.y - rise + dy));
       ctx.fillStyle = f.c; ctx.fillText(f.s, Math.round(f.x), Math.round(f.y - rise));
       ctx.globalAlpha = 1; ctx.textAlign = 'left';
     }
     if (f.k === 'omen') {   // 予感：上のほうにふわっと出るパネル
       const a2 = Math.min(1, (T - f.t) / 0.3, (f.t + f.d - T) / 0.5);
       ctx.globalAlpha = Math.max(0, a2);
-      ctx.font = 'bold 9px sans-serif'; const w = Math.ceil(ctx.measureText(f.s).width) + 12, x0 = Math.round(80 - w / 2);
+      ctx.font = 'bold 9px ' + UI_GOTH; const w = Math.ceil(ctx.measureText(f.s).width) + 12, x0 = Math.round(80 - w / 2);
       if (f.y0 == null) f.y0 = fish.y < 125 ? 160 : 58;   // 魚・吹き出しと重ならない側
       const y0 = f.y0;
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(x0 - 1, y0 - 1, w + 2, 26);
-      ctx.fillStyle = '#fff8e0'; ctx.fillRect(x0, y0, w, 24);
-      ctx.fillStyle = '#9a6bff'; ctx.fillRect(x0, y0, w, 9);
+      uiBox(x0 - 1, y0 - 1, w + 2, 26, '#fff8e8');
+      ctx.fillStyle = '#9a6bff'; ctx.fillRect(x0 + 1, y0, w - 2, 9); ctx.fillRect(x0, y0 + 1, w, 8);
       ctx.textAlign = 'center';
-      ctx.font = 'bold 7px sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('よかん　このままだと…', 80, y0 + 7);
-      ctx.font = 'bold 9px sans-serif'; ctx.fillStyle = '#5a2ea0'; ctx.fillText(f.s, 80, y0 + 20);
+      ctx.font = 'bold 7px ' + UI_GOTH; ctx.fillStyle = '#ffffff'; ctx.fillText('よかん　このままだと…', 80, y0 + 7);
+      ctx.font = 'bold 9px ' + UI_GOTH; ctx.fillStyle = '#5a2ea0'; ctx.fillText(f.s, 80, y0 + 20);
       ctx.textAlign = 'left'; ctx.globalAlpha = 1;
     }
     if (f.k === 'rainbow') {
@@ -3537,7 +3652,7 @@ var GoldfishGame = (function () {
     if (f.k === 'steam') { const tt = T - f.t; if (tt >= 0) { ctx.globalAlpha = 0.8 * (1 - a); ctx.fillStyle = '#ffffff'; const r = 1 + tt * 4; ctx.fillRect(Math.round(f.x + Math.sin(tt * 6) * 2 - r / 2), Math.round(f.y - tt * 18), Math.round(r), Math.round(r)); ctx.globalAlpha = 1; } }
     if (f.k === 'note') {
       const tt = T - f.t; ctx.globalAlpha = 1 - a; const x = Math.round(f.x + f.vx * tt + Math.sin(tt * 6) * 2), y = Math.round(f.y - tt * 20);
-      ctx.fillStyle = '#1d4d4a'; ctx.fillRect(x, y - 5, 1, 6); ctx.fillRect(x - 2, y, 3, 2); ctx.fillRect(x + 1, y - 5, 2, 1);
+      ctx.fillStyle = UI_O; ctx.fillRect(x, y - 5, 1, 6); ctx.fillRect(x - 2, y, 3, 2); ctx.fillRect(x + 1, y - 5, 2, 1);
       ctx.globalAlpha = 1;
     }
     if (f.k === 'heart') {
@@ -3550,7 +3665,7 @@ var GoldfishGame = (function () {
       const rise = Math.min(1, (T - f.t) * 4);
       ctx.globalAlpha = a > 0.8 ? (1 - a) * 5 : 1;
       if (S.drawBadge) S.drawBadge(ctx, 80, Math.round((f.y || 48) - (1 - rise) * 8), f.s);
-      else { ctx.fillStyle = '#fff8e0'; ctx.fillRect(30, 40, 100, 14); ctx.fillStyle = '#1d4d4a'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(f.s, 80, 50); ctx.textAlign = 'left'; }
+      else { ctx.fillStyle = '#fff8e0'; ctx.fillRect(30, 40, 100, 14); ctx.fillStyle = UI_O; ctx.font = 'bold 8px ' + UI_GOTH; ctx.textAlign = 'center'; ctx.fillText(f.s, 80, 50); ctx.textAlign = 'left'; }
       ctx.globalAlpha = 1;
     }
     if (f.k === 'flash') { ctx.fillStyle = 'rgba(255,255,180,0.7)'; ctx.fillRect(0, 0, W, H); }
@@ -3585,15 +3700,14 @@ var GoldfishGame = (function () {
       if (t > D * 0.6) for (let i = 0; i < 12; i++) { const a = ((t * 3 + i * 0.37) % 1); if (a < 0.2) { ctx.fillStyle = '#ffffff'; ctx.fillRect((i * 53) % 150 + 5, (i * 97) % 220 + 10, 2, 2); } }
       return;
     }
-    ctx.fillStyle = 'rgba(255,248,224,0.92)'; ctx.fillRect(14, 70, 132, 70);
-    ctx.strokeStyle = '#1d4d4a'; ctx.strokeRect(14.5, 70.5, 131, 69);
-    ctx.fillStyle = '#1d4d4a'; ctx.textAlign = 'center';
-    ctx.font = 'bold 15px sans-serif'; ctx.fillText('きんぎょの', 80, 96);
-    ctx.fillText('さいご', 80, 116);
-    ctx.font = '8px sans-serif';
+    uiBox(14, 70, 132, 70, 'rgba(255,248,232,0.94)');
+    ctx.fillStyle = UI_O; ctx.textAlign = 'center';
+    ctx.font = 'bold 15px ' + UI_FONT; ctx.fillText('bye bye', 80, 96);
+    ctx.fillText('金魚', 80, 116);
+    ctx.font = 'bold 8px ' + UI_GOTH;
     if (((T * 1.5) | 0) % 2 === 0) ctx.fillText('どれかボタンでスタート', 80, 132);
     ctx.textAlign = 'left';
-    S.drawFish(ctx, 80 + Math.round(Math.sin(T) * 30), 180, { dir: Math.cos(T) > 0 ? 1 : -1, t: T, mouth: (T * 2 | 0) % 2, eyes: 'normal' });
+    drawMainFish(80 + Math.round(Math.sin(T) * 30), 180, { dir: Math.cos(T) > 0 ? 1 : -1, t: T, mouth: (T * 2 | 0) % 2, eyes: 'normal' });
   }
 
   treasures = initTreasures();

@@ -1,4 +1,4 @@
-# きんぎょのさいご 引き継ぎメモ（v23.3）
+# bye bye 金魚 引き継ぎメモ（v24.1・v23.3 と v24 を統合）
 
 ## 毎回の約束（チャットを移っても続ける）
 作業のたびに次を渡す：
@@ -18,7 +18,9 @@
 | 死亡カード帳 | https://claude.ai/artifact/KQHUD3PsquLuWvjDjhYAKS | CARDS.html（自分だけ見られる設定） |
 | 結末の姿（描き直し用） | https://claude.ai/artifact/Mc1P6CQpyWZNpUNE44WkNr | ENDLOOKS.html（自分だけ見られる設定） |
 
-## 今の中身（v23.3）
+## 今の中身（v24.1）
+- v24（別チャット・ブランチ claude/wizardly-heisenberg-zedzlt）を統合済み。今後はこのブランチ `claude/lucid-babbage-kg3v6a` だけで作業する
+- v24 から：寿命約半分（成長3秒・汚れ38秒・各間隔短め）、お題（11種から3つ）、イベントのヒント文字と枠の点滅、読みやすい文字、ESP32 用 C++ ルール（`esp32/src`、`node tools/logic_difftest.js 300 500` でずれ0を確認）、100人パネル（`tools/panel.js`・`panel/personas.json`・`tools/panel_report.py`）、試作ページ game-vec.html／game-smooth.html（`tools/vec_build.js`・`smooth_build.js`）
 - 死因 **48種**：突然死34・結末14（`DEATHS.md`）。「水槽がせまい」は巨大化に統合、「だるまになった」「潔癖すぎた」は削除、「エビにけられた」を追加
 - お客さん：タニシは背中に乗せてもらう「なかよし」、エビは追いかけすぎると「エビにけられた」
 - 絵柄：こげ茶の太い輪郭・丸い・ポップでまぬけ。金魚6色は自動の色ちがい（描くのはオレンジ1色でよい）
@@ -28,7 +30,8 @@
 - ボタン：道具だけのドット絵（えさ皿・ブラシ・指・網）
 - ふれあいの芸14種、しぐさ16種、ミニゲーム3種（お誘い8秒・20〜35秒後から）
 - 確率（`src/logic.js`）：`P`＝しぐさ18％・お客さん22％・掃除の吸い込み12％、`TOUCH_P`＝v22の0.75倍、結末の重みは tune.js で 4.6〜10.5％
-- 目標：ESP32 に載せても重くならない。game.html は **400KB 以内**（今 384KB、残り約16KB）。実機ではまだ試していない
+- 目標：ESP32 に載せても重くならない。game.html は **400KB 以内**（今 392,673 バイト、残り約7KB）。実機ではまだ試していない
+- 実機の部品：`HARDWARE.md`（ESP32-S3 N16R8・ST7796 4インチ・MAX98357A・ボタン4つ GPIO15〜18）と `firmware/`（配線確認用。PlatformIO のビルドはこの環境では未確認）
 
 ## ファイル
 | パス | 中身 |
@@ -49,11 +52,13 @@
 ## 確かめ方
 1. `TERSER=$PWD/node_modules/terser node tools/build2.js`
 2. `node tools/reach_real.js out/sample.full.html 0 1` → 49/49・errs 空
+2b. `node tools/logic_difftest.js 300 500` → 一致しなかった回 0（logic.js を変えたら esp32/src/logic.cpp も同じに直す）
 3. `node tools/bot.js $PWD/out/game.html random 1500 16` → stuck 0（警告 readback は問題なし）
 4. 絵を変えたら `filmall.js` で通し撮り、`cardlist.js`・`endlooks.js`・`deathlist.js` で一覧を作り直す
 5. Codex のサンドボックスではブラウザが動かないので、確認は Claude 側で
 
 ## 残っていること
+- v24 からの保留：ゲージ上限 15→10（寿命をさらに縮める）、ESP32 の絵の方式（sprites.js を C++ に移す／回転段数を減らして書き出す）、竜の出すぎ（パネルの結果は CHECKS.md）
 - ユーザーが他の死に方の絵を描き直して送ってくる予定（`ENDLOOKS.html` を参考に、12コマで）。取りこむときは置き換えた古い描画コードを消して 400KB 以内を保つ
 - 自動プレイで一度も出ない死因4種（ガラスに刺さった・吸い込まれた・空腹でスケルトン・ナマズにのまれた）を、もっと出やすくするか
 - 魚人の札が小さい（背が高い絵のため）

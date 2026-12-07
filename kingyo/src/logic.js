@@ -90,20 +90,21 @@ var GoldfishLogic = (function () {
   //  ・bug は条件なし（いつでも候補）。重み×(1+連打ポイント)²（最大400倍）。oldage も常に候補（受け皿）。
   //  ・v20：のんびり成長で1匹あたりの世話の回数が減ったので、回数の条件を1〜2回ずつ下げた
   //  ・v18 で「まんまる」（食べすぎと似ている）と「ストレスでハゲた」（緊張で石化と似ている）を削除。
+  // v24：寿命を約半分にしたので、回数の条件を下げて tools/tune.js で重みを合わせ直した（ばらつき CV 0.32、v23 は 0.29）
   const ENDING_RULES = [
     { id: 'bug',      w: 0.005, test: () => true },
-    { id: 'duck',     w: 91.6, test: s => s.polishes >= 3 && s.touches <= 1 },   // v21: ふれあい3→1回以下                                     // よく磨いて、あまりかまわない
-    { id: 'dragon',   w: 8.7, test: s => s.feeds >= 3 && s.touches >= 2 && s.polishes >= 1 && s.stress <= 25 && s.dirt === 0 },   // バランスよく
-    { id: 'babies',   w: 2.98, test: s => (s.combos >= 1 || s.polishes >= 1) && s.feeds >= 2 && s.touches >= 2 },   // 3つの世話をどれもした                       // 3つの世話を一巡
-    { id: 'golden',   w: 6.36, test: s => s.goldEaten >= 1 && s.starveTime === 0 },                                 // 金の粒を食べ、空腹にさせない
-    { id: 'moss',     w: 7.92, test: s => s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1) },                         // 汚れたまま
-    { id: 'stone',    w: 1920, test: s => (s.stress >= 28 || s.maxStress >= 45) && !(s.polishes >= 3 && s.touches <= 1) },   // v21: アヒルの育て方（磨くだけ）とは重ならない                                    // ストレスをためた
-    { id: 'split',    w: 28.6, test: s => s.touches === 0 && s.feeds <= 3 },   // v20: 一度もふれあわず、ごはんも少なめ
-    { id: 'hermit',   w: 75.8, test: s => s.netCount >= 1 },   // v20: 網を1回でも（重みで出やすさを調整）                                                        // 網を何度も入れた
-    { id: 'skeleton', w: 1.14, test: s => s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08 },                    // 腹ぺこの時間が長い
-    { id: 'giant',     w: 0.138, test: s => (s.touches >= 3 && s.stress <= 15 && s.wantsMet >= 2) || s.feeds >= 5 },   // ほどよくふれあい気分に応えた／v23 P5c：とにかくたくさん食べさせた（旧「水槽がせまい」）
-    { id: 'overeat',  w: 0.565, test: s => s.feeds >= 4 && s.satiety >= 10 },                                       // たくさん食べて、満タン時もお腹いっぱい
-    { id: 'fishman',  w: 3.35, test: s => s.touches >= 6 },                                                        // ふれあいすぎ
+    { id: 'duck',     w: 6.37, test: s => s.polishes >= 2 && s.touches <= 1 },   // v24: 磨き3→2回   // v21: ふれあい3→1回以下                                     // よく磨いて、あまりかまわない
+    { id: 'dragon',   w: 410, test: s => s.feeds >= 3 && s.touches >= 2 && s.polishes >= 1 && s.stress <= 25 && s.dirt === 0 },   // バランスよく
+    { id: 'babies',   w: 105, test: s => (s.combos >= 1 || s.polishes >= 1) && s.feeds >= 2 && s.touches >= 2 },   // 3つの世話をどれもした                       // 3つの世話を一巡
+    { id: 'golden',   w: 27.7, test: s => s.goldEaten >= 1 && s.starveTime === 0 },                                 // 金の粒を食べ、空腹にさせない
+    { id: 'moss',     w: 0.0466, test: s => s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1) },                         // 汚れたまま
+    { id: 'stone',    w: 2000, test: s => (s.stress >= 28 || s.maxStress >= 40) && !(s.polishes >= 2 && s.touches <= 1) },   // v21: アヒルの育て方（磨くだけ）とは重ならない                                    // ストレスをためた
+    { id: 'split',    w: 0.784, test: s => s.touches === 0 && s.feeds <= 3 },   // v20: 一度もふれあわず、ごはんも少なめ
+    { id: 'hermit',   w: 263, test: s => s.netCount >= 1 },   // v20: 網を1回でも（重みで出やすさを調整）                                                        // 網を何度も入れた
+    { id: 'skeleton', w: 7.21, test: s => s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08 },                    // 腹ぺこの時間が長い
+    { id: 'giant',     w: 4.85, test: s => (s.touches >= 3 && s.stress <= 15 && s.wantsMet >= 2) || s.feeds >= 4 },   // ほどよくふれあい気分に応えた／v23 P5c：旧「水槽がせまい」（v24 の餌4回以上）
+    { id: 'overeat',  w: 0.246, test: s => s.feeds >= 3 && s.satiety >= 10 },   // v24: 4→3回                                       // たくさん食べて、満タン時もお腹いっぱい
+    { id: 'fishman',  w: 3.81, test: s => s.touches >= 4 },   // v24: 6→4回                                                        // ふれあいすぎ
     { id: 'oldage',   w: 0.005, test: () => true },                                                                 // 受け皿
   ];
 
@@ -116,9 +117,9 @@ var GoldfishLogic = (function () {
   const P = { instant: 0.02, feedEach: 0.004, cleanEach: 0.12, overpolish: 0.012, touch: 0.12, net: 0.06, gesture: 0.18, visit: 0.22 };   // v23 P6：ひと休み中は事故が起きないぶん、しぐさ 8→18%・お客さん 12→22%。掃除の吸い込み 6→12%（一度も出ていなかった）   // v22: お客さん 15→12%（なかよしの出番をふやす）   // v20: しぐさ 20→8%・お客さん 30→15%（出会う回数がふえたぶん下げた。idle_sim2.js と自動プレイで調整）
   const TOUCH_P = { cat: 0.053, bird: 0.098, dizzy: 0.075, bubblegone: 0.09, floataway: 0.105, knotted: 0.068, nowake: 0.09, star: 0.068, rocketBird: 0.075 };   // v23 P6：芸を20→15種に減らしたぶん（死ぬ芸に当たる回数が約1.33倍）、全部を0.75倍に
   const P_SPEC = { instant: 0.05, feedEach: 0.005, cleanEach: 0.0125, touch: 0.025, net: 0.025, gesture: 0.03 };
-  const GROW_SEC = 6;     // v20: のんびり成長。放置で泳いでいると6秒ごとにゲージ+1（idle_sim2.js の最適値）
+  const GROW_SEC = 3;     // v24: 1匹の寿命を約80秒→約40秒に（6→3秒）。v20: のんびり成長。放置で泳いでいると6秒ごとにゲージ+1（idle_sim2.js の最適値）
   const HUNGER_SEC = 5;    // 通常遊泳で腹持ちが1粒分減る秒数（企画書10秒。お腹を空きやすく）
-  const DIRT_SWIM = 75;    // 通常遊泳でよごれ1段（v17: 120→75秒。そうじが役に立つ場面をふやす）。糞2回・食べ残し9粒でも1段（企画書どおり）
+  const DIRT_SWIM = 38;    // 通常遊泳でよごれ1段（v24: 寿命半分に合わせて 75→38秒。v17: 120→75秒。そうじが役に立つ場面をふやす）。糞2回・食べ残し9粒でも1段（企画書どおり）
   const INITIAL = { satiety: 10, stress: 20 };
   const STORAGE_KEY = 'goldfish_v1';
   const GAUGE_MAX = 15,   // 企画書は25。成長に時間がかかりすぎるので15に
@@ -136,6 +137,22 @@ var GoldfishLogic = (function () {
     { id: 'timid', name: 'ビビり' }, { id: 'lazy', name: 'のんびり' }, { id: 'showoff', name: 'おちょうしもの' },
   ];
 
+  // v24：1匹ごとのお題（3つ選ぶ）。test(s) が真になったら達成。3つとも達成すると、満タンの結末で「まだ見ていない結末」がさらに出やすい（×2→×4）
+  const QUESTS = [
+    { id: 'want2',   text: '気分に2回こたえる',   test: s => s.wantsMet >= 2 },
+    { id: 'combo',   text: '3つの世話を一巡する', test: s => s.combos >= 1 },
+    { id: 'trick3',  text: '芸を3回見る',         test: s => s.tricks >= 3 },
+    { id: 'smug',    text: '網から3回にげきる',   test: s => s.smugCount >= 1 },
+    { id: 'clean',   text: 'よごれをそうじする',  test: s => s.cleaned >= 1 },
+    { id: 'calm',    text: 'ストレスを10以下に',  test: s => s.stress <= 10 },
+    { id: 'friend',  text: 'お客さんとなかよし',  test: s => s.friends >= 1 },
+    { id: 'event',   text: 'イベントをのりきる',  test: s => s.evOk >= 1 },
+    { id: 'okawari', text: 'おかわりをあげる',    test: s => s.okawaris >= 1 },
+    { id: 'full',    text: '満タンまで育てる',    test: s => s.reachedFull },
+    { id: 'feed4',   text: 'ごはんを4回あげる',   test: s => s.feeds >= 4 },
+  ];
+  const QUEST_BY_ID = {}; QUESTS.forEach(q => { QUEST_BY_ID[q.id] = q; });
+
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
   function freshFish() {
@@ -145,7 +162,8 @@ var GoldfishLogic = (function () {
       swimTime: 0, starveTime: 0, netEscapes: 0, smugCount: 0, touchStreak: 0, maxStress: 20, netCount: 0, fullTime: 0, sinceTouch: 0, want: 'none', wantScore: 0, wantLeft: 3, wantCool: {}, combo: [], wantsMet: 0, combos: 0,
       totalEaten: 0, poopCount: 0, pelletCount: 0,
       okawariLeft: 0, okawariUsed: false, okawariFed: 0, goldEaten: 0,
-      bugPoints: 0, phase: 'alive', cause: null, persona: null, color: null, growAcc: 0, careN: 0,   // v17: 性格と体色も保存する（読み込み直しで変わらないように）
+      bugPoints: 0, phase: 'alive', cause: null, persona: null, color: null, growAcc: 0, careN: 0,
+      quests: [], qDone: 0, tricks: 0, cleaned: 0, friends: 0, evOk: 0, okawaris: 0, reachedFull: false,   // v24: お題   // v17: 性格と体色も保存する（読み込み直しで変わらないように）
     };
   }
   const FISH_KEYS = Object.keys(freshFish());
@@ -156,7 +174,7 @@ var GoldfishLogic = (function () {
     const aux = opts.aux || Math.random;   // 性格・金の粒など、企画書の確率に関わらない抽選
     const storage = opts.storage || null;
 
-    const s = Object.assign(freshFish(), { lastEnding: null, zukan: new Set(), fishNo: 0 });   // fishNo: 何匹目か（ずっと数える）
+    const s = Object.assign(freshFish(), { lastEnding: null, zukan: new Set(), fishNo: 0, stars: 0 });   // v24: stars お題の達成数（ずっと数える）   // fishNo: 何匹目か（ずっと数える）
     let pendFeed = null, pendClean = null, pendTouch = null;
     let pressLog = {};   // button → [tSec...]
 
@@ -206,6 +224,8 @@ var GoldfishLogic = (function () {
         pressLog = {};
         const instantDeath = rng() < P.instant;
         s.persona = PERSONAS[Math.floor(aux() * PERSONAS.length)].id;
+        const pool = QUESTS.map(q => q.id);
+        for (let i = 0; i < 3; i++) s.quests.push(pool.splice(Math.floor(aux() * pool.length), 1)[0]);
         if (instantDeath) { s.phase = 'dead'; s.cause = 'instant'; }
         return { instantDeath };
       },
@@ -239,7 +259,7 @@ var GoldfishLogic = (function () {
       startFeed(pendingEdible) {
         pendingEdible = pendingEdible || 0;
         s.netEscapes = 0; s.touchStreak = 0;
-        if (s.okawariLeft > 0 && !s.okawariUsed) { s.okawariLeft = 0; s.okawariUsed = true; s.okawariFed = 0; }
+        if (s.okawariLeft > 0 && !s.okawariUsed) { s.okawariLeft = 0; s.okawariUsed = true; s.okawariFed = 0; s.okawaris++; }
         const okaRoom = s.okawariUsed && s.okawariFed + pendingEdible + 3 <= 9;
         const willEat = s.satiety + pendingEdible + 1 <= SATIETY_MAX + EAT_MARGIN || okaRoom;   // 腹いっぱいの少し先まで食べに行く   // 1粒でも入る余地があれば食べに行く（あふれた分は腹持ち上限で止まる）
         let accident = null;
@@ -308,7 +328,7 @@ var GoldfishLogic = (function () {
         const eff = pendClean ? pendClean.effective : s.dirt >= 1;
         pendClean = null;
         if (!alive()) return out;
-        if (eff) { addDirt(-1); s.stress = clamp(s.stress + (s.persona === 'timid' ? 22 : 15), 0, STRESS_MAX); }
+        if (eff) { addDirt(-1); s.cleaned++; s.stress = clamp(s.stress + (s.persona === 'timid' ? 22 : 15), 0, STRESS_MAX); }
         else { s.stress = clamp(s.stress + 5, 0, STRESS_MAX); return out; }   // きれいなガラスを磨いてもゲージは増えない
         out.gaugeUp = gaugeUp();
         return careDone('clean', out);
@@ -337,6 +357,7 @@ var GoldfishLogic = (function () {
         let accident = roll < firstChance ? accId : null;
         if (!accident && reaction === 'rocket' && roll < firstChance + TOUCH_P.rocketBird) accident = 'bird';
         pendTouch = { hungry: false };
+        if (reaction !== 'pet') s.tricks++;
         return { hungry: false, reaction, accident };
       },
 
@@ -386,7 +407,9 @@ var GoldfishLogic = (function () {
       visitorAccident(kind) {
         const id = VISIT_ACC[kind];
         if (!id || !alive()) return null;
-        return rng() < P.visit ? id : null;
+        const acc = rng() < P.visit ? id : null;
+        if (!acc) s.friends++;
+        return acc;
       },
 
       // 金の粒などのボーナス
@@ -400,6 +423,20 @@ var GoldfishLogic = (function () {
 
       isFull() { return s.gauge >= GAUGE_MAX; },
 
+      // v24：お題。checkQuests() は新しく達成したお題の番号（0〜2）の配列を返す（毎フレーム呼んでよい）
+      questEvent(kind) { if (!alive()) return; if (kind === 'event') s.evOk++; else if (kind === 'friend') s.friends++; },
+      checkQuests() {
+        const got = [];
+        if (s.phase !== 'alive' && s.phase !== 'ending') return got;
+        for (let i = 0; i < s.quests.length; i++) {
+          const q = QUEST_BY_ID[s.quests[i]];
+          if (q && !(s.qDone & (1 << i)) && q.test(s)) { s.qDone |= 1 << i; s.stars = (s.stars || 0) + 1; got.push(i); }
+        }
+        return got;
+      },
+      quests() { return s.quests.map((id, i) => ({ id, text: QUEST_BY_ID[id] ? QUEST_BY_ID[id].text : id, done: !!(s.qDone & (1 << i)) })); },
+      allQuests() { return s.quests.length === 3 && s.qDone === 7; },
+
       // 今の育て方のまま満タンまで育てたら、どの結末に向かいそうか（回数は今のペースで満タンまでのばして見積もる）
       // 当てはまる結末とその重み（図鑑・前回・連打を反映）
       candidates(st) {
@@ -407,7 +444,7 @@ var GoldfishLogic = (function () {
         return ENDING_RULES.filter(r => r.test(st)).map(r => {
           let w = r.w;
           if (r.id === 'bug') w *= Math.min(400, Math.pow(1 + (st.bugPoints || 0), 2));   // v20: 連打するほど ぐんと出やすく
-          if (s.zukan && !s.zukan.has(r.id)) w *= 2;
+          if (s.zukan && !s.zukan.has(r.id)) w *= s.quests && s.quests.length === 3 && s.qDone === 7 ? 4 : 2;   // v24: お題を3つとも達成したら ×4
           if (r.id === s.lastEnding) w *= 0.5;
           return { id: r.id, w };
         });
@@ -423,6 +460,7 @@ var GoldfishLogic = (function () {
 
       decideEnding() {
         if (s.stress > s.maxStress) s.maxStress = s.stress;
+        s.reachedFull = true; s.phase = 'ending'; g.checkQuests();
         const c = g.candidates();
         let x = rng() * c.reduce((a, b) => a + b.w, 0), id = c[c.length - 1].id;
         for (const e of c) { if (x < e.w) { id = e.id; break; } x -= e.w; }
@@ -460,7 +498,7 @@ var GoldfishLogic = (function () {
         try {
           const fish = {};
           FISH_KEYS.forEach(k => { fish[k] = s[k]; });
-          storage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, zukan: [...s.zukan], lastEnding: s.lastEnding, fishNo: s.fishNo, fish }));
+          storage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, zukan: [...s.zukan], lastEnding: s.lastEnding, fishNo: s.fishNo, stars: s.stars, fish }));
           return true;
         } catch (e) { return false; }
       },
@@ -476,6 +514,7 @@ var GoldfishLogic = (function () {
           s.zukan = new Set((d.zukan || []).map(currentCause).filter(Boolean));
           s.lastEnding = currentCause(d.lastEnding);
           s.fishNo = d.fishNo || 0;
+          s.stars = d.stars || 0;
           if (d.fish) FISH_KEYS.forEach(k => { if (k in d.fish) s[k] = d.fish[k]; });
           s.cause = currentCause(s.cause);
           pendFeed = pendClean = pendTouch = null;
@@ -486,6 +525,6 @@ var GoldfishLogic = (function () {
     return g;
   }
 
-  return { GAUGE_MAX, GROW_SEC, P, P_SPEC, SATIETY_MAX, FIELD_MAX, PERSONAS, REACTIONS, create, CAUSES, CAUSE_BY_ID, ENDING_RULES, INITIAL, STORAGE_KEY };
+  return { QUESTS, GAUGE_MAX, GROW_SEC, P, P_SPEC, SATIETY_MAX, FIELD_MAX, PERSONAS, REACTIONS, create, CAUSES, CAUSE_BY_ID, ENDING_RULES, INITIAL, STORAGE_KEY };
 })();
 if (typeof module!=='undefined') module.exports = GoldfishLogic;
