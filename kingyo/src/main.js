@@ -295,7 +295,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (mode !== 'play') return; // ending中は入力停止
     if (btn === 'net') { if (!busy) runAction('net'); return; }
     if (btn === 'feed' && feeding) { if (g.canFeed(pellets.length)) dropBatch(); else sfx('nope'); return; }
-    if (T < restUntil) { sfx('nope'); fx.push({ k: 'text', s: 'ひとやすみ中', x: 80, y: 46, t: T, d: 0.8, c: '#ffffff' }); return; }   // v20
+    if (T < restUntil) { restUntil = 0; fx.push({ k: 'text', s: 'おきた！', x: 80, y: 46, t: T, d: 0.8, c: '#ffffff' }); stat('r:wake'); }   // v24.2: ボタンで起こせる（起こしたあとは事故もふつうに起きる）
     if (busy) { queued = btn; return; }
     runAction(btn);
   }
@@ -411,7 +411,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
 
   // v20：ひと休み。世話3回ごとに金魚がマイペースに休む（約9秒）。そのあいだに しぐさ・お客さん を見られる
   let restUntil = 0, restStart = 0, questT0 = -99, questFlash = -99;   // v24: お題の紹介を出した時刻・達成した時刻
-  const REST_EVERY = 3, REST_LEN = 9, REST_MIN = 5;
+  const REST_EVERY = 3, REST_LEN = 5, REST_MIN = 3;   // v24.2: 9→5秒（しぐさが終われば3秒で終わる）
   // v22：ひと休みのあいだは、しぐさ・お客さんの事故は起きない（休憩は安心して見られる時間）
   { const ga = g.gestureAccident.bind(g), va = g.visitorAccident.bind(g);
     g.gestureAccident = n => (T < restUntil ? null : ga(n)); g.visitorAccident = k => (T < restUntil ? (g.questEvent && g.questEvent('friend'), null) : va(k)); }

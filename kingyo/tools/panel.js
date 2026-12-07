@@ -21,17 +21,21 @@ const { chromium } = require('playwright'); const fs = require('fs');
       const w = P.bias, r = R() * (w[0] + w[1] + w[2]);
       return r < w[0] ? 'feed' : r < w[0] + w[1] ? 'clean' : 'touch';
     };
-    const press = k => { gf.press(k); log.presses++; };
+    const press = k => { gf.press(k); log.presses++; if (cur && cur.n && gf.mode === 'play') cur.n[k]++; };
+    // 満タン時（結末を決める直前）の状態。結末の重み合わせ（tools/tune_panel.js）に使う
+    const snap = s => ({ feeds: s.feeds, polishes: s.polishes, touches: s.touches, netCount: s.netCount, stress: s.stress, maxStress: s.maxStress,
+      dirt: s.dirt, combos: s.combos, wantsMet: s.wantsMet, goldEaten: s.goldEaten || 0, starveTime: s.starveTime, swimTime: s.swimTime,
+      satiety: s.satiety, bugPoints: s.bugPoints, qAll: !!(gf.g.allQuests && gf.g.allQuests()), last: s.lastEnding || null, zukan: [...s.zukan] });
     setInterval(() => {
       const m = gf.mode, T = gf.T, s = gf.g.s;
       if (log.quit) return;
       if (gf.gest && !pgst) log.gest++; pgst = gf.gest;
       if (gf.visitor && gf.visitor !== pvis) log.visit++; pvis = gf.visitor;
       if (m !== lastMode) {
-        if (m === 'play' && lastMode !== 'play') cur = { t0: T, z0: s.zukan.size };
+        if (m === 'play' && lastMode !== 'play') cur = { t0: T, z0: s.zukan.size, n: { feed: 0, clean: 0, touch: 0, net: 0 } };
         if (m === 'card' && cur) {
           const isNew = s.zukan.size > cur.z0;
-          log.fish.push({ c: gf.cause, life: Math.round(T - cur.t0), isNew, full: !!cur.full });
+          log.fish.push({ c: gf.cause, life: Math.round(T - cur.t0), isNew, full: !!cur.full, n: cur.n, st: cur.st || snap(s) });
           sinceNew = isNew ? 0 : sinceNew + 1;
           // やめどき：持ち時間・新しいカードが出ない回数・最初の数匹で即死つづき
           if (T > P.budget) { log.quit = '持ち時間'; log.quitT = T; }
@@ -39,7 +43,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
           else if (log.fish.length <= 3 && log.fish.filter(f => f.life < 15).length >= P.frustr) { log.quit = 'すぐ死んでいらいら'; log.quitT = T; }
           cur = null;
         }
-        if (m === 'ending' && cur) cur.full = true;
+        if (m === 'ending' && cur) { cur.full = true; cur.st = snap(s); }
         lastMode = m;
       }
       if (m === 'title') { press('touch'); return; }
