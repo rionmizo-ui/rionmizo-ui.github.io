@@ -77,20 +77,20 @@ CauseId trickAcc(Reaction r) {
 // 結末の条件と重み（JS の ENDING_RULES と同じ順番）
 struct Rule { CauseId id; double w; bool (*test)(const Fish&); };
 const Rule ENDING_RULES[] = {
-  {C_BUG, 0.452, [](const Fish&) { return true; }},
-  {C_DUCK, 648, [](const Fish& s) { return s.polishes >= 3 && s.touches <= 2; }},
-  {C_DRAGON, 60.6, [](const Fish& s) { return s.feeds >= 3 && s.touches >= 3 && s.polishes >= 2 && s.wantsMet >= 3 && s.stress <= 25 && s.dirt == 0; }},
-  {C_BABIES, 2.22, [](const Fish& s) { return (s.combos >= 1 || s.polishes >= 2) && s.feeds >= 2 && s.touches >= 2; }},
-  {C_GOLDEN, 6.3, [](const Fish& s) { return s.goldEaten >= 1 && s.starveTime == 0; }},
-  {C_MOSS, 1.66, [](const Fish& s) { return s.polishes == 0 || s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1); }},
-  {C_STONE, 121, [](const Fish& s) { return (s.stress >= 28 || s.maxStress >= 35) && !(s.polishes >= 3 && s.touches <= 2); }},
-  {C_SPLIT, 3.53, [](const Fish& s) { return s.touches <= 1 && s.feeds <= 4; }},
-  {C_HERMIT, 386, [](const Fish& s) { return s.netCount >= 2; }},
-  {C_SKELETON, 3.05, [](const Fish& s) { return s.feeds <= 2 || (s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08); }},
-  {C_GIANT, 2.49, [](const Fish& s) { return s.feeds >= 4 && s.touches >= 4; }},
-  {C_OVEREAT, 5.59, [](const Fish& s) { return s.feeds >= 6 && s.satiety >= 10; }},
-  {C_FISHMAN, 5.48, [](const Fish& s) { return s.touches >= 6; }},
-  {C_OLDAGE, 0.576, [](const Fish&) { return true; }},
+  {C_BUG, 0.109, [](const Fish&) { return true; }},
+  {C_DUCK, 2000, [](const Fish& s) { return s.polishes >= 3 && s.touches <= 2; }},
+  {C_DRAGON, 60.5, [](const Fish& s) { return s.feeds >= 3 && s.touches >= 3 && s.polishes >= 2 && s.wantsMet >= 3 && s.stress <= 25 && s.dirt == 0; }},
+  {C_BABIES, 0.395, [](const Fish& s) { return (s.combos >= 1 || s.polishes >= 2) && s.feeds >= 2 && s.touches >= 2; }},
+  {C_GOLDEN, 2.44, [](const Fish& s) { return s.goldEaten >= 1 && s.starveTime == 0; }},
+  {C_MOSS, 0.533, [](const Fish& s) { return s.polishes == 0 || s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1); }},
+  {C_STONE, 64.4, [](const Fish& s) { return (s.stress >= 28 || s.maxStress >= 35) && !(s.polishes >= 3 && s.touches <= 2); }},
+  {C_SPLIT, 1.3, [](const Fish& s) { return s.touches <= 1 && s.feeds <= 4; }},
+  {C_HERMIT, 21.5, [](const Fish& s) { return s.netCount >= 2; }},
+  {C_SKELETON, 1.03, [](const Fish& s) { return s.feeds <= 2 || (s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08); }},
+  {C_GIANT, 0.558, [](const Fish& s) { return s.feeds >= 4 && s.touches >= 4; }},
+  {C_OVEREAT, 1.07, [](const Fish& s) { return s.feeds >= 6 && s.satiety >= 10; }},
+  {C_FISHMAN, 1.58, [](const Fish& s) { return s.touches >= 6; }},
+  {C_OLDAGE, 0.139, [](const Fish&) { return true; }},
 };
 const int RULE_N = sizeof(ENDING_RULES) / sizeof(ENDING_RULES[0]);
 

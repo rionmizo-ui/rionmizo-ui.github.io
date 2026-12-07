@@ -92,20 +92,20 @@ var GoldfishLogic = (function () {
   //  ・v18 で「まんまる」（食べすぎと似ている）と「ストレスでハゲた」（緊張で石化と似ている）を削除。
   // v24：寿命を約半分にしたので、回数の条件を下げて tools/tune.js で重みを合わせ直した（ばらつき CV 0.32、v23 は 0.29）
   const ENDING_RULES = [
-    { id: 'bug',      w: 0.452, test: () => true },
-    { id: 'duck',     w: 648, test: s => s.polishes >= 3 && s.touches <= 2 },   // v24: 磨き3→2回   // v21: ふれあい3→1回以下                                     // よく磨いて、あまりかまわない
-    { id: 'dragon',   w: 60.6, test: s => s.feeds >= 3 && s.touches >= 3 && s.polishes >= 2 && s.wantsMet >= 3 && s.stress <= 25 && s.dirt === 0 },   // バランスよく
-    { id: 'babies',   w: 2.22, test: s => (s.combos >= 1 || s.polishes >= 2) && s.feeds >= 2 && s.touches >= 2 },   // 3つの世話をどれもした                       // 3つの世話を一巡
-    { id: 'golden',   w: 6.3, test: s => s.goldEaten >= 1 && s.starveTime === 0 },                                 // 金の粒を食べ、空腹にさせない
-    { id: 'moss',     w: 1.66, test: s => s.polishes === 0 || s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1) },                         // 汚れたまま
-    { id: 'stone',    w: 121, test: s => (s.stress >= 28 || s.maxStress >= 35) && !(s.polishes >= 3 && s.touches <= 2) },   // v21: アヒルの育て方（磨くだけ）とは重ならない                                    // ストレスをためた
-    { id: 'split',    w: 3.53, test: s => s.touches <= 1 && s.feeds <= 4 },   // v20: 一度もふれあわず、ごはんも少なめ
-    { id: 'hermit',   w: 386, test: s => s.netCount >= 2 },   // v20: 網を1回でも（重みで出やすさを調整）                                                        // 網を何度も入れた
-    { id: 'skeleton', w: 3.05, test: s => s.feeds <= 2 || (s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08) },                    // 腹ぺこの時間が長い
-    { id: 'giant',     w: 2.49, test: s => s.feeds >= 4 && s.touches >= 4 },   // ほどよくふれあい気分に応えた／v23 P5c：旧「水槽がせまい」（v24 の餌4回以上）
-    { id: 'overeat',  w: 5.59, test: s => s.feeds >= 6 && s.satiety >= 10 },   // v24: 4→3回                                       // たくさん食べて、満タン時もお腹いっぱい
-    { id: 'fishman',  w: 5.48, test: s => s.touches >= 6 },   // v24: 6→4回                                                        // ふれあいすぎ
-    { id: 'oldage',   w: 0.576, test: () => true },                                                                 // 受け皿
+    { id: 'bug',      w: 0.109, test: () => true },
+    { id: 'duck',     w: 2000, test: s => s.polishes >= 3 && s.touches <= 2 },   // v24: 磨き3→2回   // v21: ふれあい3→1回以下                                     // よく磨いて、あまりかまわない
+    { id: 'dragon',   w: 60.5, test: s => s.feeds >= 3 && s.touches >= 3 && s.polishes >= 2 && s.wantsMet >= 3 && s.stress <= 25 && s.dirt === 0 },   // バランスよく
+    { id: 'babies',   w: 0.395, test: s => (s.combos >= 1 || s.polishes >= 2) && s.feeds >= 2 && s.touches >= 2 },   // 3つの世話をどれもした                       // 3つの世話を一巡
+    { id: 'golden',   w: 2.44, test: s => s.goldEaten >= 1 && s.starveTime === 0 },                                 // 金の粒を食べ、空腹にさせない
+    { id: 'moss',     w: 0.533, test: s => s.polishes === 0 || s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1) },                         // 汚れたまま
+    { id: 'stone',    w: 64.4, test: s => (s.stress >= 28 || s.maxStress >= 35) && !(s.polishes >= 3 && s.touches <= 2) },   // v21: アヒルの育て方（磨くだけ）とは重ならない                                    // ストレスをためた
+    { id: 'split',    w: 1.3, test: s => s.touches <= 1 && s.feeds <= 4 },   // v20: 一度もふれあわず、ごはんも少なめ
+    { id: 'hermit',   w: 21.5, test: s => s.netCount >= 2 },   // v20: 網を1回でも（重みで出やすさを調整）                                                        // 網を何度も入れた
+    { id: 'skeleton', w: 1.03, test: s => s.feeds <= 2 || (s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08) },                    // 腹ぺこの時間が長い
+    { id: 'giant',     w: 0.558, test: s => s.feeds >= 4 && s.touches >= 4 },   // ほどよくふれあい気分に応えた／v23 P5c：旧「水槽がせまい」（v24 の餌4回以上）
+    { id: 'overeat',  w: 1.07, test: s => s.feeds >= 6 && s.satiety >= 10 },   // v24: 4→3回                                       // たくさん食べて、満タン時もお腹いっぱい
+    { id: 'fishman',  w: 1.58, test: s => s.touches >= 6 },   // v24: 6→4回                                                        // ふれあいすぎ
+    { id: 'oldage',   w: 0.139, test: () => true },                                                                 // 受け皿
   ];
 
   const VISIT_ACC = { crab: 'haircut', turtle: 'squashed', loach: 'loach', catfish: 'catfish', shrimp: 'kicked' };   // v22
