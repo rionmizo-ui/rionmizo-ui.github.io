@@ -1,0 +1,93 @@
+#include <Arduino.h>
+#include <ESP_I2S.h>
+#include "lgfx_config.h"
+#include "pins.h"
+
+static LGFX lcd;
+static LGFX_Sprite canvas(&lcd);
+static I2SClass i2s;
+
+static const int SAMPLE_RATE = 22050;
+static const int VOLUME = 2000;   // 最大 32767。最初は小さく
+
+struct Btn {
+  int pin;
+  const char* name;
+  uint16_t color;
+  int freq;
+  bool last;
+  uint32_t changedAt;
+};
+
+static Btn btns[4] = {
+  {PIN_BTN_FEED,  "FEED",  TFT_ORANGE, 523, true, 0},
+  {PIN_BTN_CLEAN, "CLEAN", TFT_CYAN,   659, true, 0},
+  {PIN_BTN_TOUCH, "TOUCH", TFT_PINK,   784, true, 0},
+  {PIN_BTN_NET,   "NET",   TFT_GREEN,  988, true, 0},
+};
+
+static void beep(int freq, int ms) {
+  const int n = SAMPLE_RATE * ms / 1000;
+  static int16_t buf[256];
+  int i = 0;
+  const int half = SAMPLE_RATE / (2 * freq);
+  while (i < n) {
+    int chunk = min(256, n - i);
+    for (int k = 0; k < chunk; k++) {
+      buf[k] = (((i + k) / half) % 2) ? VOLUME : -VOLUME;
+    }
+    i2s.write((uint8_t*)buf, chunk * sizeof(int16_t));
+    i += chunk;
+  }
+}
+
+static void drawScreen(const char* label, uint16_t color) {
+  canvas.fillScreen(0x5E77);                     // 水色っぽい背景
+  canvas.fillRect(0, 212, GAME_W, 28, 0xF58E);   // 砂
+  canvas.fillCircle(80, 120, 20, color);
+  canvas.setTextColor(TFT_BLACK);
+  canvas.setTextDatum(middle_center);
+  canvas.drawString(label, 80, 60);
+  canvas.drawRect(0, 0, GAME_W, GAME_H, TFT_WHITE);  // 160x240 の枠
+  canvas.pushRotateZoom(&lcd, PANEL_W / 2, PANEL_H / 2, 0, GAME_SCALE, GAME_SCALE);
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+  Serial.println("bringup start");
+
+  lcd.init();
+  lcd.setRotation(0);
+  lcd.fillScreen(TFT_BLACK);
+
+  canvas.setColorDepth(16);
+  canvas.createSprite(GAME_W, GAME_H);
+  canvas.setTextSize(2);
+  drawScreen("READY", TFT_WHITE);
+
+  for (auto& b : btns) pinMode(b.pin, INPUT_PULLUP);
+
+  i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
+  if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
+    Serial.println("I2S init failed");
+  } else {
+    beep(880, 120);
+  }
+}
+
+void loop() {
+  const uint32_t now = millis();
+  for (auto& b : btns) {
+    bool v = digitalRead(b.pin);
+    if (v != b.last && now - b.changedAt > 20) {   // 20ms のチャタリング除去
+      b.last = v;
+      b.changedAt = now;
+      if (v == LOW) {
+        Serial.printf("pressed: %s (GPIO %d)\n", b.name, b.pin);
+        drawScreen(b.name, b.color);
+        beep(b.freq, 100);
+      }
+    }
+  }
+}
