@@ -1,6 +1,48 @@
 # LOCAL_LOG — ローカル（ユーザーのパソコン）での作業記録
 
 新しい記録を一番上に追記する。
+## 2026-12-08 15:55 ★BOOT待ち
+
+- ESP32 が書き込みモードに入っていないので、ユーザーに BOOT ボタンの操作を頼んで返事を待っている
+- 頼んだ手順：BOOT を押したまま RST（EN）を押して離し、そのあと BOOT も離す
+
+## 2026-12-08 15:55 ビルド3回目（成功）・ボードの中身の確認（失敗）
+
+- やったこと：git pull で 419de0f / e6826b1（include の順番を入れかえ）を取り込み、再ビルド
+- ビルド結果：**成功**
+
+```
+RAM:   [=         ]   8.3% (used 27180 bytes from 327680 bytes)
+Flash: [=         ]   6.8% (used 444639 bytes from 6553600 bytes)
+========================= [SUCCESS] Took 58.34 seconds =========================
+```
+
+- ポート：`pio device list` → **COM5**（USB VID:PID=303A:4001、ESP32-S3 の内蔵USB）
+- flash_id（TODO 手順3）：**失敗**
+  - 1回目：`pio pkg exec -p tool-esptoolpy -- esptool.py` は、普段の Python に rich_click が無くて動かない
+
+```
+Using tool-esptoolpy@5.6.0 package
+Traceback (most recent call last):
+  File "C:\Users\rionm\.platformio\packages\tool-esptoolpy\esptool.py", line 34, in <module>
+    import esptool
+  File "C:\Users\rionm\.platformio\packages\tool-esptoolpy\esptool\__init__.py", line 49, in <module>
+    import rich_click as click
+ModuleNotFoundError: No module named 'rich_click'
+```
+
+  - 2回目：pioarduino の Python（~/.platformio/penv）で `esptool.py --port COM5 flash-id` → つながらない
+
+```
+WARNING: DEPRECATED: 'esptool.py' is deprecated. Please use 'esptool' instead. The '.py' suffix will be removed in a future major release.
+esptool v5.6.0
+Serial port COM5:
+Connecting......................................
+
+ERROR: A fatal error occurred: Failed to connect to Espressif device: No serial data received.
+For troubleshooting steps visit: https://docs.espressif.com/projects/esptool/en/latest/troubleshooting.html
+```
+
 ## 2026-12-08 15:54 ビルド2回目（pioarduino 取り込み後）
 
 - やったこと：git pull で b08a84b（pioarduino・起動音ドミソ・音量6000）を取り込み、`PLATFORMIO_SRC_DIR=test/bringup` で `pio run -e esp32s3`
