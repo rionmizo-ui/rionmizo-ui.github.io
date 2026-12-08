@@ -1,6 +1,50 @@
 # LOCAL_LOG — ローカル（ユーザーのパソコン）での作業記録
 
 新しい記録を一番上に追記する。
+## 2026-12-08 16:26 ★書き込み完了（その4：ボタン部品・RGB・ラー）
+
+- ユーザーが配線を変えた：ボタンを VCC/OUT/GND の3本ピン部品に交換（VCC→3V3、OUT→GPIO 15/16/17/18）。5V の列は ESP32 の 5V とアンプの VIN だけ
+- ユーザーから聞いた前回の結果：
+  - 押していないのに TOUCH（GPIO17）が反応することがあった（古いボタンの線のゆるみと思われる）
+  - 音がまったく出なかった（ドミソもピッも聞こえない）。シリアルでは I2S ok は出ていた
+  - 画面は映った（TOUCH・NET・CLEAN の文字と丸）。TOUCH のピンクが薄紫に見えた → 赤と青が逆かもしれない
+- やったこと：git pull で 73e5d7f を取り込み → ビルド → 書き込み（COM7、BOOT 操作なしで書けた）→ `esptool --after watchdog-reset` で起動 → シリアルを15秒読んだ
+- 書き込み：**成功**
+
+```
+RAM:   [=         ]   8.3% (used 27196 bytes from 327680 bytes)
+Flash: [=         ]   6.8% (used 444955 bytes from 6553600 bytes)
+Connecting...
+Wrote 20096 bytes (13128 compressed) at 0x00000000 in 0.2 seconds (916.9 kbit/s).
+Hash of data verified.
+Wrote 3072 bytes (146 compressed) at 0x00008000 in 0.0 seconds (855.1 kbit/s).
+Hash of data verified.
+Wrote 8192 bytes (47 compressed) at 0x0000e000 in 0.1 seconds (1011.5 kbit/s).
+Hash of data verified.
+Wrote 454064 bytes (262794 compressed) at 0x00010000 in 2.2 seconds (1683.3 kbit/s).
+Hash of data verified.
+Hard resetting via RTS pin...
+========================= [SUCCESS] Took 40.27 seconds =========================
+```
+
+- シリアル（15秒、ボタンは押していない）：
+
+```
+port: ['COM7']
+button FEED GPIO 15 idle=LOW
+button CLEAN GPIO 16 idle=LOW
+button TOUCH GPIO 17 idle=LOW
+button NET GPIO 18 idle=HIGH
+I2S ok: start melody
+sound test done
+```
+
+- button の idle 4行：FEED・CLEAN・TOUCH は **LOW**、NET だけ **HIGH**。NET だけ違うのは、NET の OUT 線が外れている（内部プルアップで HIGH になる）か、NET の部品だけ種類が違う可能性がある
+- I2S ok：出た。sound test done：出た
+- 押していないのに pressed：**15秒間は出なかった**
+- メモ：`--before no-reset --after watchdog-reset` は、プログラムが動いている時はつながらない。`--after watchdog-reset`（--before は既定のまま）なら、自動で書き込みモードに入ってから起動し直せる
+- ユーザーの確認（ラー・RGB・ボタン）：聞いている途中
+
 ## 2026-12-08 15:59 ★書き込み完了
 
 - BOOT 操作のあと、ポートが COM5（303A:4001）から **COM7（303A:1001、ESP32-S3 の USB-Serial/JTAG）** に変わった
