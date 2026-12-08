@@ -18,13 +18,14 @@ struct Btn {
   int freq;
   bool last;
   uint32_t changedAt;
+  bool idle;   // 押していない時の電圧（起動時に測る）。ボタン部品（VCC/OUT/GND）は押すとHIGHになる物とLOWになる物があるため
 };
 
 static Btn btns[4] = {
-  {PIN_BTN_FEED,  "FEED",  TFT_ORANGE, 523, true, 0},
-  {PIN_BTN_CLEAN, "CLEAN", TFT_CYAN,   659, true, 0},
-  {PIN_BTN_TOUCH, "TOUCH", TFT_PINK,   784, true, 0},
-  {PIN_BTN_NET,   "NET",   TFT_GREEN,  988, true, 0},
+  {PIN_BTN_FEED,  "FEED",  TFT_ORANGE, 523, true, 0, true},
+  {PIN_BTN_CLEAN, "CLEAN", TFT_CYAN,   659, true, 0, true},
+  {PIN_BTN_TOUCH, "TOUCH", TFT_PINK,   784, true, 0, true},
+  {PIN_BTN_NET,   "NET",   TFT_GREEN,  988, true, 0, true},
 };
 
 static void beep(int freq, int ms) {
@@ -49,6 +50,11 @@ static void drawScreen(const char* label, uint16_t color) {
   canvas.setTextColor(TFT_BLACK);
   canvas.setTextDatum(middle_center);
   canvas.drawString(label, 80, 60);
+  // 色の確認用：左から 赤・緑・青 の四角。赤と青が逆なら lgfx_config.h の rgb_order を true に
+  canvas.fillRect(20, 160, 36, 36, TFT_RED);
+  canvas.fillRect(62, 160, 36, 36, TFT_GREEN);
+  canvas.fillRect(104, 160, 36, 36, TFT_BLUE);
+  canvas.drawString("R", 38, 150); canvas.drawString("G", 80, 150); canvas.drawString("B", 122, 150);
   canvas.drawRect(0, 0, GAME_W, GAME_H, TFT_WHITE);  // 160x240 の枠
   canvas.pushRotateZoom(&lcd, PANEL_W / 2, PANEL_H / 2, 0, GAME_SCALE, GAME_SCALE);
 }
@@ -68,6 +74,13 @@ void setup() {
   drawScreen("READY", TFT_WHITE);
 
   for (auto& b : btns) pinMode(b.pin, INPUT_PULLUP);
+  delay(50);
+  for (auto& b : btns) {   // 押していない時の状態を覚える（20回読んで多い方）
+    int hi = 0;
+    for (int k = 0; k < 20; k++) { hi += digitalRead(b.pin); delay(2); }
+    b.idle = hi >= 10; b.last = b.idle;
+    Serial.printf("button %s GPIO %d idle=%s\n", b.name, b.pin, b.idle ? "HIGH" : "LOW");
+  }
 
   i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
   if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
@@ -75,6 +88,9 @@ void setup() {
   } else {
     Serial.println("I2S ok: start melody");
     beep(523, 150); beep(659, 150); beep(784, 250);   // 起動の「ド・ミ・ソ」
+    delay(300);
+    beep(440, 1000);   // 音の確認用：「ラー」を1秒
+    Serial.println("sound test done");
   }
 }
 
@@ -85,7 +101,7 @@ void loop() {
     if (v != b.last && now - b.changedAt > 20) {   // 20ms のチャタリング除去
       b.last = v;
       b.changedAt = now;
-      if (v == LOW) {
+      if (v != b.idle) {   // 押していない時と違う＝押した
         Serial.printf("pressed: %s (GPIO %d)\n", b.name, b.pin);
         drawScreen(b.name, b.color);
         beep(b.freq, 100);
