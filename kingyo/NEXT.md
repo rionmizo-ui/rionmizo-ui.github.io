@@ -1,5 +1,13 @@
 # bye bye 金魚 — 次にやること（新しいチャットにそのまま貼る用）
 
+## 最新の状況（2026-12-08 夕方）
+- ESP32への書き込みは「shellの方」（ユーザーのパソコンのPowerShellで動くClaude Code、デスクトップ\kingyo）で行う。クラウドとは GitHub の `kingyo/firmware/LOCAL_LOG.md`（shell→クラウド）と `TODO_FROM_CLOUD.md`（クラウド→shell）でやりとりする
+- 動作確認プログラム（firmware/test/bringup）は書き込み成功・起動もした（ボタン部品の読み取り、I2S ok まで確認）
+  - 直したこと：pioarduino（Arduino-ESP32 3.x）、LovyanGFX を ESP_I2S.h より先に include、ボタンは起動時の状態との違いで判定、RGB色見本、起動音ドミソ＋ラー1秒
+  - 書き込みのあと動かない時は RST を押す（または esptool --after watchdog-reset）
+- **今の問題**：ボタンを3本ピンの部品（VCC/OUT/GND、VCC→3V3）に付けかえたあと、画面が映らず音も出ない。プログラムは動いているので、15〜18の隣の 4/5/6（アンプ）と 8〜13（画面）の線がずれたと見ている。網（GPIO18）だけ idle=HIGH で、OUT が外れている疑い
+- **次**：ユーザーが 画面→アンプ→ボタン の順に刺し直して、そのつど確かめる。色（赤と青が逆かも）と音を確認したら、本体版（ゲーム画面だけ、本物のボタン）の移植に進む
+
 ## 基本情報
 - リポジトリ：rionmizo-ui/rionmizo-ui.github.io の `kingyo/` フォルダ
 - 作業ブランチ：`claude/lucid-babbage-kg3v6a`（ここにだけpushする。PRは頼まれた時だけ作る）
