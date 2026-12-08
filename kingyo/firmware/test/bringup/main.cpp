@@ -1,6 +1,7 @@
 #include <Arduino.h>
-#include <ESP_I2S.h>
+// LovyanGFX を先に読む。ESP_I2S.h は i2s_port_t を #define するので、後に読まないと LovyanGFX の typedef とぶつかる
 #include "lgfx_config.h"
+#include <ESP_I2S.h>
 #include "pins.h"
 
 static LGFX lcd;
