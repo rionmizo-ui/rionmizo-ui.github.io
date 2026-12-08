@@ -1,6 +1,80 @@
 # LOCAL_LOG — ローカル（ユーザーのパソコン）での作業記録
 
 新しい記録を一番上に追記する。
+## 2026-12-08 15:59 ★書き込み完了
+
+- BOOT 操作のあと、ポートが COM5（303A:4001）から **COM7（303A:1001、ESP32-S3 の USB-Serial/JTAG）** に変わった
+- flash_id（pioarduino の Python で `python -m esptool --port COM7 flash-id`）：**フラッシュ 16MB・PSRAM 8MB**。platformio.ini（qio_opi・16MB）と合っているので直していない
+
+```
+esptool v5.6.0
+Serial port COM7:
+Connecting...
+Detecting chip type... ESP32-S3
+Connected to ESP32-S3 on COM7:
+Chip type:          ESP32-S3 (QFN56) (revision v0.2)
+Features:           Wi-Fi, BT 5 (LE), Dual Core + LP Core, 240MHz, Embedded PSRAM 8MB (AP_3v3)
+Crystal frequency:  40MHz
+USB mode:           USB-Serial/JTAG
+MAC:                7c:e8:b1:a4:85:a4
+
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+
+Flash Memory Information:
+=========================
+Manufacturer: 68
+Device: 4018
+Detected flash size: 16MB
+Flash type set in eFuse: quad (4 data lines)
+Flash voltage set by eFuse: 3.3V
+
+Hard resetting via RTS pin...
+```
+
+- 書き込み：`pio run -e esp32s3 -t upload --upload-port COM7` → **成功**
+
+```
+Uploading .pio\build\esp32s3\firmware.bin
+Serial port COM7:
+Connecting...
+Chip type:          ESP32-S3 (QFN56) (revision v0.2)
+Uploading stub flasher...
+Wrote 20096 bytes (13128 compressed) at 0x00000000 in 0.2 seconds (916.9 kbit/s).
+Hash of data verified.
+Wrote 3072 bytes (146 compressed) at 0x00008000 in 0.0 seconds (839.8 kbit/s).
+Hash of data verified.
+Wrote 8192 bytes (47 compressed) at 0x0000e000 in 0.0 seconds (3870.4 kbit/s).
+Hash of data verified.
+Wrote 453712 bytes (262646 compressed) at 0x00010000 in 2.2 seconds (1663.3 kbit/s).
+Hash of data verified.
+Hard resetting via RTS pin...
+========================= [SUCCESS] Took 16.33 seconds =========================
+```
+
+- 書き込みのあと、まだ書き込みモードのままだった（読み取り用スクリプトの RTS/DTR リセットでも DOWNLOAD に戻った）
+
+```
+ports: ['COM7']
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))
+Saved PC:0x40041a76
+waiting for download
+```
+
+- `esptool --before no-reset --after watchdog-reset` でリセットしたら、プログラムが動いた。シリアル出力（`bringup start` はポートを開く前に出たので取れていない）：
+
+```
+port: ['COM7']
+I2S ok: start melody
+pressed: TOUCH (GPIO 17)
+```
+
+- 画面・ボタン・音：ユーザーに確かめてもらう（まだ聞いていない）
+- メモ：書き込みのあとに自動で起動しない時は、RST ボタンを押すか、上の watchdog-reset を使う
+
 ## 2026-12-08 15:55 ★BOOT待ち
 
 - ESP32 が書き込みモードに入っていないので、ユーザーに BOOT ボタンの操作を頼んで返事を待っている
