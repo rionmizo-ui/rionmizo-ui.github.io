@@ -3730,7 +3730,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
   }
   function fit() {
     const wrap = document.getElementById('screenwrap');
-    const avail = Math.min(wrap.clientWidth / W, (window.innerHeight * 0.62) / H);
+    const avail = Math.min(wrap.clientWidth / W, (window.innerHeight * (wrap.dataset.full ? 0.96 : 0.62)) / H);   // 画面だけのページ（screen.html）は縦いっぱい
     const s = Math.max(1, Math.floor(avail));
     cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
   }
