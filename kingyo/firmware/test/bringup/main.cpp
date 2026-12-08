@@ -8,7 +8,7 @@ static LGFX_Sprite canvas(&lcd);
 static I2SClass i2s;
 
 static const int SAMPLE_RATE = 22050;
-static const int VOLUME = 2000;   // 最大 32767。最初は小さく
+static const int VOLUME = 6000;   // 最大 32767。うるさければ下げる（2000 で小さめ）
 
 struct Btn {
   int pin;
@@ -72,7 +72,8 @@ void setup() {
   if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
     Serial.println("I2S init failed");
   } else {
-    beep(880, 120);
+    Serial.println("I2S ok: start melody");
+    beep(523, 150); beep(659, 150); beep(784, 250);   // 起動の「ド・ミ・ソ」
   }
 }
 
