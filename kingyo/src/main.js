@@ -53,8 +53,8 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
   let ufo = null, chef = null, meteor = null, crater = null, ghost = null, ghostPellets = [];
   let hoop = null, ball = null, visitor = null, visitAt = 40, forceVisitor = null;
   let cracks = [], drainY = 0;   // v23: 巨大化で水槽が割れる（ヒビと、下がっていく水面）
-  let crack = null, soul = null, bigFace = null, smear = null, scales = [];
-  let finger = null, brush = null, nozzle = null, net = null, paw = null, duck = null, feather = null, eyeball = null, bigBubble = null;
+  let crack = null, soul = null, bigFace = null, scales = [];
+  let finger = null, brush = null, net = null, paw = null, duck = null, feather = null, bigBubble = null;
   let songCheckAt = 0, lastWant = null;
   let xo = {};   // v16 の小物（掃除機・釣り針・猛暑・カメラ・写真・手品・星）
   const MG_WAIT = 8;   // v23 P5：お誘いを待つ秒数（4.5→8）
@@ -167,7 +167,6 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       s.connect(f); f.connect(gn); gn.connect(this.sfx); s.start(t);
     },
     duck(sec) { if (!this.ac) return; this.duckUntil = Math.max(this.duckUntil, this.ac.currentTime + sec); },
-    setSong(name) { if (this.song === name) return; this.song = name; this.step = 0; if (this.ac) this.nextT = this.ac.currentTime + 0.05; },
     // BGM：メロディ・ベース・分散和音・軽いリズムのチップチューン（8分音符単位、[音, 長さ]）
     SONGS: (() => {
       const C = [60, 64, 67], Am = [57, 60, 64], F = [53, 57, 60], G = [55, 59, 62], Dm = [50, 53, 57], E = [52, 56, 59], Em = [52, 55, 59];
@@ -349,11 +348,11 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
   function resetScene() {
     pellets = []; poops = []; bubbles = []; fx = []; thought = null; queued = null; busy = false; feeding = false;
     netReady = false; netQueued = false; wipes = null; sparkle = false;
-    finger = brush = nozzle = net = paw = duck = feather = eyeball = bigBubble = null; fish.rollF = null; fish.die = null; fish.asset = null; fish.assetFrame = null; fish.assetScale = 1;
+    finger = brush = net = paw = duck = feather = bigBubble = null; fish.rollF = null; fish.die = null; fish.asset = null; fish.assetFrame = null; fish.assetScale = 1;
     babies = []; ufo = chef = meteor = crater = ghost = null; ghostPellets = [];
     xo = {};
     ev = null; catObj = mpel = glow = null; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;   // v24.2: 16〜26→22〜34秒（イベントの死が全体の3割と多かった）
-    crack = soul = bigFace = smear = birdObj = null; scales = []; cracks = []; drainY = 0; fish.hermit = false; hoop = ball = null; visitor = null; visitAt = T + rnd(9, 18);
+    crack = soul = bigFace = birdObj = null; scales = []; cracks = []; drainY = 0; fish.hermit = false; hoop = ball = null; visitor = null; visitAt = T + rnd(9, 18);
     Object.assign(fish, { x: 80, y: -30, dir: 1, eyes: 'normal', vis: false, opts: {}, rot: 0, ox: 0, oy: 0, free: true, glitch: false, split: 0, smugUntil: 0, vx: 0, vy: 0, legLen: 0, cruise: false, turn: 3, look: null, wps: [], shakeUntil: 0, splitHead: 0, face: 1, turnP: 0, sq: 0, sx: 1, sy: 1, chewUntil: 0, blinkAt: 2, blinkUntil: 0, ex: {}, swimPh: 0, eatT: -9, surpT: -9, rollF: null });
     gest = null; omenG = 0; omenAt = T + rnd(14, 22); mini = null; mgInvite = null; mgAt = T + rnd(18, 30);   // v24: 寿命半分に合わせて短く（ミニゲームは60〜90→18〜30秒）
   }
@@ -1812,7 +1811,6 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     const v = visitor; if (!v) return;
     if (v.kind === 'crab' && S.drawCrab) S.drawCrab(ctx, Math.round(v.x), Math.round(v.y), T, { pinch: v.pinch, angry: v.angry });
     if (v.kind === 'shrimp' && S.drawShrimp) S.drawShrimp(ctx, Math.round(v.x), Math.round(v.y), T, { dir: v.vx > 0 ? 1 : -1, jump: v.jump });
-    if (v.rock && S.drawBaskRock) S.drawBaskRock(ctx, v.rock.x, v.rock.top, v.rock.sun, T);
     if (v.kind === 'turtle' && !v.falling) drawTurtleVisitor(v);
     if (v.kind === 'loach' && S.drawLoach) S.drawLoach(ctx, Math.round(v.x), Math.round(v.y), T, { dir: v.vx >= 0 ? 1 : -1, dig: v.dig, happy: v.happy });
     if (v.kind === 'catfish' && S.drawCatfish) S.drawCatfish(ctx, Math.round(v.x), Math.round(v.y), T, { dir: v.vx >= 0 ? 1 : -1, open: v.open, belly: v.belly, happy: v.happy });
@@ -2394,10 +2392,6 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       fish.rot = 0;
       if (sink) { sfx('koton'); fish.sq = 1.2; sandPuff(fish.x, SAND_Y, 10); yield* tween(0.4, p => { fish.oy = -Math.round(Math.sin(p * Math.PI) * 4); }); fish.oy = 0; }
       else { splashAt(fish.x, 12); for (let k = 0; k < 2; k++) yield* tween(0.5, p => { fish.oy = Math.round(Math.sin(p * Math.PI * 2) * 1.5); }); fish.oy = 0; }
-    } else if (eyeball) {
-      const y0 = eyeball.y;
-      yield* tween(1.5, p => { eyeball.y = y0 + (FLOOR + 2 - y0) * p * p; });
-      sfx('koton');
     } else {
       yield 1.0;
     }
@@ -2414,7 +2408,6 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       let target = null;
       if (fish.vis && fish.hermit) target = { x: fish.x, y: FLOOR + 4 };
       else if (fish.vis && causeId !== 'loach') target = fish;
-      else if (eyeball) target = eyeball;
       else if (feather) target = feather;
       else if (duck) target = duck;
       if (causeId === 'squashed' && visitor && visitor.look) { yield 0.4; showCard(causeId); return; }   // v23 P5：カメが乗ったまま札へ
@@ -2427,7 +2420,7 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
       }
       const buried = causeId === 'loach';
       yield* scoop(target, { x: buried ? fish.x : 80, y: buried ? FLOOR : 130, big: causeId === 'giant' || fish.opts.scale >= 2 ? 2.6 : 0 });
-      fish.vis = false; eyeball = feather = duck = null; net = null;
+      fish.vis = false; feather = duck = null; net = null;
       yield 0.3;
       showCard(causeId);
     });
@@ -2700,7 +2693,6 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     ['finger', () => finger && { x: finger.x, y: finger.y }, 26],
     ['net', () => net && { x: net.x, y: net.y + 10 }, 34],
     ['paw', () => paw && { x: paw.x, y: paw.y }, 30],
-    ['nozzle', () => nozzle && { x: nozzle.x, y: nozzle.y }, 22],
     ['fish', () => fish.vis && !fish.inNet && { x: fish.x, y: fish.y }, 40],
   ];
   const lastY = {};
@@ -2931,7 +2923,6 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (hoop && S.drawFingerHoop) S.drawFingerHoop(ctx, Math.round(hoop.x), Math.round(hoop.y), T);
     if (mini && mini.sweep) drawMiniNet(S.drawNetBack);
     if (net && S.drawNetBack) netDraw(S.drawNetBack);
-    if (eyeball) S.drawEyeball(ctx, Math.round(eyeball.x), Math.round(eyeball.y));
     if (xo.decoy) for (const q of xo.decoy) S.drawPellet(ctx, Math.round(q.x), Math.round(q.y), 'normal', T);
     if (xo.ices) for (const c of xo.ices) S.drawIce(ctx, Math.round(c.x), Math.round(c.y), Math.round(c.s));
     // 掃除ホースの吸い口・手品の帽子用。砂への潜り込みは手前の砂で隠す。
@@ -2942,7 +2933,6 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (feather) S.drawFeather(ctx, Math.round(feather.x), Math.round(feather.y), feather.rot);
     if (crack && S.drawCrack) S.drawCrack(ctx, crack.x, crack.y, crack.size);
     if (S.drawCrack) for (const c of cracks) S.drawCrack(ctx, c.x, c.y, c.size);
-    if (smear && S.drawSmear) S.drawSmear(ctx, smear.x, smear.y, smear.size);
     for (const sc of scales) if (T >= sc.t && S.drawScale) { const tt = T - sc.t; S.drawScale(ctx, Math.round(sc.x + sc.vx * tt + Math.sin(tt * 4) * 3), Math.round(Math.min(FLOOR + 6, sc.y + sc.vy * tt)), sc.rot + tt * 3); }
     if (soul && S.drawSoul) S.drawSoul(ctx, Math.round(soul.x), Math.round(soul.y), T);
     if (carry) drawTreasure(carry, Math.round(mouthX() + fish.face * 2), Math.round(fish.y + 3));
@@ -2955,12 +2945,10 @@ const SAND_Y = 220;   // 波打つ砂面の基準。魚の移動範囲は FLOOR 
     if (ball && S.drawBall) S.drawBall(ctx, Math.round(ball.x), Math.round(ball.y), T);
     if (birdObj && S.drawBird) S.drawBird(ctx, Math.round(birdObj.x), Math.round(birdObj.y), T, birdObj.dir, birdObj.carry);
     if (paw) S.drawCatPaw(ctx, Math.round(paw.x), Math.round(paw.y), { fish: !!paw.fish, t: T });
-    if (nozzle) S.drawNozzle(ctx, Math.round(nozzle.x), Math.round(nozzle.y), { suck: true, tail: !fish.vis, t: T });
     if (brush) { ctx.save(); ctx.translate(Math.round(brush.a), 0); S.drawBrush(ctx, Math.round(brush.x), Math.round(brush.y), T); ctx.restore(); }
     if (mini && mini.sweep) drawMiniNet(S.drawNetFront);
     if (net) {
-      if (S.drawNetFront) netDraw(S.drawNetFront);
-      else S.drawNet(ctx, Math.round(net.x), Math.round(net.y), (net.sag || 0) > 0.5);
+      netDraw(S.drawNetFront);
     }
     if (ufo) { if (ufo.beam && S.drawBeam) S.drawBeam(ctx, Math.round(ufo.x), Math.round(ufo.y + 8), ufo.beam, T); if (S.drawUFO) S.drawUFO(ctx, Math.round(ufo.x), Math.round(ufo.y), T, {}); }
     if (chef && S.drawChefHand) S.drawChefHand(ctx, Math.round(chef.x), Math.round(chef.y), T, { knife: chef.knife });

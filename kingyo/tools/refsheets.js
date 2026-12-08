@@ -56,7 +56,6 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
       put('ナマズ', (a, b) => S.drawCatfish(x, a, b, 0.3, { dir: -1 }));
       put('ナマズあくび', (a, b) => S.drawCatfish(x, a, b, 0.3, { dir: -1, open: 1 }));
       put('ナマズ満腹', (a, b) => S.drawCatfish(x, a, b, 0.3, { dir: -1, belly: true }));
-      put('岩山＋ライト', (a, b) => { x.save(); x.translate(0, -170); S.drawBaskRock(x, a, b + 140, true, 0.3); x.restore(); });
       put('UFO', (a, b) => S.drawUFO(x, a, b, 0.2, {}));
       put('板前の手', (a, b) => S.drawChefHand(x, a, b + 20, 0.2, { knife: true, len: 30 }));
       put('隕石', (a, b) => S.drawMeteor(x, a, b, 0.2, 10));
@@ -65,8 +64,6 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
       put('猫の手', (a, b) => S.drawCatPaw(x, a, b, { t: 0.2 }));
       put('鳥', (a, b) => S.drawBird(x, a, b, 0.2, 1));
       put('アヒル', (a, b) => S.drawDuck(x, a, b));
-      put('網', (a, b) => S.drawNet(x, a, b, false));
-      put('ハト', (a, b) => S.drawPigeon(x, a, b, 0.2, { dir: 1, lips: true }));
       put('竜', (a, b) => S.drawDragon(x, a, b, 0.2, 1, 'orange'));
       put('赤ちゃん', (a, b) => S.drawBaby(x, a, b, 0.2, { color: 'pink' }));
       put('おばけ怒り', (a, b) => S.drawGhost(x, a, b, 0.2, { angry: true }));

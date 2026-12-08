@@ -41,7 +41,6 @@
 //   drawShrimp(ctx,x,y,t,{dir,jump}) 小エビ / drawBall(ctx,x,y,t) ビーチボール(直径9)
 //   drawFingerHoop(ctx,x,y,t) OKサインの指の輪（(x,y)=輪の内側中心、内径22、手首は画面上端まで）
 //   drawBadge(ctx,x,y,label) 名札（8px 文字、幅は文字に合わせる）
-//   drawNozzle(ctx,x,y,{suck,tail,t})  suck=吸い込み線と汚れ、tail=口から金魚の尾がのぞく
 //   drawCatPaw(ctx,x,y,{fish,t})  大きな猫の手（肉球・爪）。fish=爪に金魚
 //   drawSmoke(ctx,x,y,t) 煙 / drawFumes(ctx,x,y,t) 毒の湯気 / drawStars(ctx,x,y,t) 星とひよこ
 //   drawLightning(ctx,x,y,t) 稲妻 / drawSparkles(ctx,x,y,t,r) きらめき / drawDrop(ctx,x,y) 汗
@@ -889,7 +888,6 @@
     if (o.belly && !A.isFront) { g.set(A.fxm + 2, A.my + 3, '#c8903c'); g.set(A.fxm + 1, A.my + 5, '#9a6a2a'); g.set(A.fxm + 3, A.my + 6, '#c8903c'); g.set(A.fxm - 1, A.my + 3, '#c8903c'); }
 
     if (o.frozen) addIce(g);
-    if (o.xray && (o.xray !== 'blink' || ((frame >> 1) & 1) === 0)) xrayGrid(g, o, A.S, A.isFront ? A : null);
     if (o.glitch) glitchGrid(g, frame);
   }
 
@@ -1345,33 +1343,6 @@
     return m;
   }
 
-  function xrayGrid(g, o, S, isFront) {
-    var XK = '#bff4ff', XB = '#1c2c5a', XE = '#3a5a9a', c0 = g.c.slice(), W = g.w, H = g.h;
-    for (var i = 0; i < c0.length; i++) {
-      if (!c0[i]) continue;
-      var x = i % W, y = (i / W) | 0;
-      var edge = x === 0 || y === 0 || x === W - 1 || y === H - 1 || !c0[i - 1] || !c0[i + 1] || !c0[i - W] || !c0[i + W];
-      if (edge) { g.c[i] = XK; continue; }
-      var near = !c0[i - 2] || !c0[i + 2] || (i - 2 * W >= 0 && !c0[i - 2 * W]) || (i + 2 * W < c0.length && !c0[i + 2 * W]);
-      g.c[i] = near ? XE : XB;
-    }
-    if (isFront) { // 正面：背骨・肋骨・目だけ光る
-      var A = isFront, BN = '#ffffff';
-      for (var sy = A.E.ey + Math.ceil(A.E.r) + 2; sy < A.bot - 1; sy++) { g.set(0, sy, BN); g.set(-1, sy, '#cfeeff'); }
-      for (var rb = A.E.ey + Math.ceil(A.E.r) + 3; rb < A.bot - 2; rb += 3) for (var k = 2; k < A.front - 3 - Math.abs(rb) * 0.3; k++) { g.set(k, rb + (k >> 2), BN); g.set(-1 - k, rb + (k >> 2), BN); }
-      drawEyesOnGrid(g, o, { B: XB, D: XB, L: XE, W: XE, K: XK }, A.E, true);
-      g.K = XK; g.keep = ['#060a20']; return;
-    }
-    var bg = new Grid(g.w, g.h, g.ox, g.oy);
-    buildSkeleton(bg, merge(o, { puff: false }), 0, S, null);
-    for (var j = 0; j < bg.c.length; j++) {
-      var c = bg.c[j]; if (!c || !g.c[j]) continue;
-      if (c === '#f4ecd8') g.c[j] = '#ffffff';
-      else if (c === '#d4c8a8') g.c[j] = '#cfeeff';
-      else if (c === '#2a3a38') g.c[j] = '#060a20';
-    }
-    g.K = XK; g.keep = ['#060a20'];
-  }
 
 
   function addIce(g) {
@@ -1716,35 +1687,6 @@
   }
 
   // 分裂：尾の付け根でつながった2匹（外向き）を1枚に合成
-  function p0D(o) { return palOf(o).D; }
-  function buildSplit(o, frame, S, gap) {
-    var ext = Math.max(1, Math.ceil(gap / 2));
-    var one = buildFish(merge(o, { glitch: false, frozen: false }), frame, S, ext);
-    var bb = bbox(one);
-    var shift = Math.floor(S.tb) - ext;    // one の x=shift が合成の x=0 に来る
-    var half = Math.max(bb[2] - shift, 1) + 1;
-    var g = new Grid(half * 2 + 4, one.h, half + 2, one.oy);
-    g.K = one.K; g.keep = one.keep; g.keepSep = one.keepSep;
-    var K = one.K;
-    for (var y = bb[1]; y < bb[3]; y++) for (var x = bb[0]; x < bb[2]; x++) {
-      var c = one.get(x, y); if (!c) continue;
-      var X = x - shift;
-      [X, -1 - X].forEach(function (cx2) {
-        var cur = g.get(cx2, y);
-        if (cur && cur !== K && c === K) return; // 中身が輪郭に勝つ（つなぎ目を消す）
-        g.set(cx2, y, c);
-      });
-    }
-    // のびた胴のしわ・ぴんと張った線（上下）
-    var nh = R(S.ry * 0.5);
-    for (var sx3 = -1; sx3 <= 1; sx3 += 2) for (var k3 = 0; k3 < 3; k3++) {
-      g.set(sx3 * (3 + k3 * 3) - (sx3 < 0 ? 1 : 0), -nh + 2, p0D(o));
-    }
-    [[-1, -nh - 3], [-1, -nh - 4], [-5, -nh - 3], [-6, -nh - 4], [4, -nh - 3], [5, -nh - 4], [-1, nh + 4], [-1, nh + 5], [-5, nh + 4], [-6, nh + 5], [4, nh + 4], [5, nh + 5]].forEach(function (q) { if (!g.get(q[0], q[1])) g.set(q[0], q[1], '#ffffff'); });
-    if (o.frozen) addIce(g);
-    if (o.glitch) glitchGrid(g, frame);
-    return g;
-  }
 
   // ===================== 追加の死因（管で描く体・竜・ステッカーなど） =====================
   var GOLD_S = '#ffd860', GOLD_D = '#e0a828';
@@ -2129,28 +2071,6 @@
     pts.forEach(function (q) { ctx.fillRect(x + q[0], y + q[1], 1, 1); });
     rect(ctx, x - 1, y - 1, 3, 3, '#dff8ff'); rect(ctx, x, y, 1, 1, '#ffffff');
   }
-  function drawSmear(ctx, x, y, size) {
-    size = size || 1; x = R(x); y = R(y);
-    var r = 12 * size, i;
-    ellipse(ctx, x, y, r, r * 0.92, 'rgba(255,255,255,0.16)');
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    for (i = 0; i < 60; i++) { if (hash(i, 4) < 0.3) continue; var a = i / 60 * Math.PI * 2; ctx.fillRect(x + R(Math.cos(a) * r), y + R(Math.sin(a) * r * 0.92), 1, 1); }
-    [-1, 1].forEach(function (s) { // 目のあと（押しつけた丸いにじみ）
-      var ex = x + R(s * r * 0.4), ey = y - R(r * 0.2), er = Math.max(1.5, r * 0.24);
-      ellipse(ctx, ex, ey, er, er, 'rgba(255,255,255,0.3)');
-      ellipse(ctx, ex - R(er * 0.3), ey - R(er * 0.3), Math.max(0.6, er * 0.35), Math.max(0.6, er * 0.35), 'rgba(255,255,255,0.55)');
-    });
-    ellipse(ctx, x - R(r * 0.62), y + R(r * 0.22), Math.max(1, r * 0.12), Math.max(0.6, r * 0.06), 'rgba(255,190,200,0.35)');
-    ellipse(ctx, x + R(r * 0.62), y + R(r * 0.22), Math.max(1, r * 0.12), Math.max(0.6, r * 0.06), 'rgba(255,190,200,0.35)');
-    ellipse(ctx, x, y + R(r * 0.12), Math.max(1.5, r * 0.2), Math.max(1, r * 0.1), 'rgba(255,255,255,0.6)');
-    ellipse(ctx, x, y + R(r * 0.45), Math.max(1.5, r * 0.15), Math.max(1, r * 0.08), 'rgba(255,255,255,0.45)');
-    for (i = 0; i < 5; i++) {
-      if (i === 1 || i === 4) continue;
-      var dx = R((i - 2) * r * 0.32), y0 = y + R(r * (0.78 + 0.1 * (1 - Math.abs(i - 2) / 2))), L = R((2 + hash(i, 8) * 4) * size);
-      ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x + dx, y0, 1, L);
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(x + dx, y0 + L, 2, 2);
-    }
-  }
   // 金魚の大きな顔（R=半径）。ガラスに押しつけた鼻・口
 
   // ---- 小物：抜け落ちるうろこ / 蝶 / ハエ / 浮き輪 ----
@@ -2333,7 +2253,7 @@
   //   draw:'duck'|'eyeball' … 魚の代わりに描く  fx:[[名前, 段階]...] … コマごとの演出（opts.t によらない）
   var DIE = {}, DIE_FRAMES = {};
   var DIE_KEEP = ['color', 'stage', 'dir', 'scale', 'rot', 'sx', 'sy', 't', 'fx', 'legLen', 'wag'];
-  var DIE_PROPS = { hose: 1 }; // コマの中に描く小物（opts.props:false で描かない。main.js が自前で描くとき用）
+  var DIE_PROPS = {}; // コマの中に描く小物（opts.props:false で描かない。main.js が自前で描くとき用）
   var DIE_SPECIAL = { dx: 1, dy: 1, sc: 1, r: 1, a: 1, sx: 1, sy: 1, mix: 1, wipe: 1, beak: 1, wing: 1, spikes: 1, legK: 1, twin: 1, mound: 1, clipT: 1, clipB: 1, draw: 1, fx: 1, roll: 1, flap: 1 };
   var RED_P = { B: '#ff4a3a', D: '#d0281e', L: '#ff9a7a', P: '#ffc4a8', F: '#ff6040', W: '#fffaf0', K: O };
   var DUCK_P = { B: '#ffd83a', D: '#e0a820', L: '#fff27a', P: '#fff4b0', F: '#ffe060', W: '#fffaf0', K: O };
@@ -2584,12 +2504,6 @@
   })();
 
   // ===================== v16 追加：掃除機・新しい芸・イベント・死因の小物 =====================
-  function segD(px, py, ax, ay, bx, by) {
-    var dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, u = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
-    u = u < 0 ? 0 : u > 1 ? 1 : u;
-    var qx = ax + dx * u - px, qy = ay + dy * u - py;
-    return Math.sqrt(qx * qx + qy * qy);
-  }
   var v16Cache = {};
   function v16(key, w, h, fn) { // 形を関数で塗って輪郭をつけたグリッド（キャッシュ）
     if (v16Cache[key]) return v16Cache[key];
@@ -2769,46 +2683,8 @@
     }
   }
   // ---- ハト（lips=金魚のくちびると目のまま） ----
-  function pigeonGrid(fr, lips) {
-    return v16('pg' + fr + (lips ? 'L' : ''), 48, 40, function (g) {
-      var wy = [-14, -4, 6][fr];
-      g.stamp(function (x, y) {
-        var px = x + 0.5, py = y + 0.5;
-        var body = (px + 1) * (px + 1) / 121 + (py - 2) * (py - 2) / 49 < 1;
-        var head = (px - 9) * (px - 9) / 36 + (py + 6) * (py + 6) / 36 < 1;
-        var tail = px < -9 && px > -19 && Math.abs(py - 1 + (px + 9) * 0.35) < 2.5 + (-9 - px) * 0.3;
-        var wing = segD(px, py, -2, -1, -9, wy) < 4.2 || segD(px, py, -9, wy, -16, wy + (fr === 2 ? 3 : -2)) < 3;
-        if (wing) return px < -10 ? '#eee0c8' : '#fff9e9';
-        if (head || body || tail) return py > 5 ? '#eee0c8' : '#fff9e9';
-        if (!lips && px > 14 && px < 18.5 && Math.abs(py + 5.5) < 1.3) return '#ff9a2a';
-        return null;
-      }, O, [-21, -20, 21, 15]);
-      if (lips) { // 金魚の大きな白目と赤いくちびるのまま
-        g.stamp(function (x, y) { var px = x + 0.5, py = y + 0.5; return (px - 10) * (px - 10) + (py + 10) * (py + 10) < 17 ? '#ffffff' : null; }, FK, [4, -16, 16, -4]);
-        g.set(12, -10, '#000000'); g.set(13, -10, '#000000'); g.set(12, -9, '#000000'); g.set(13, -9, '#000000');
-        g.stamp(function (x, y) { var px = x + 0.5, py = y + 0.5; var e = (px - 16) * (px - 16) / 14 + (py + 3) * (py + 3) / 8; return e < 1 ? (py < -4 ? LIP_L : '#ff3a2a') : null; }, FK, [11, -8, 21, 1]);
-        for (var k = 14; k <= 18; k++) g.set(k, -3, SLIT);
-        g.set(6, -3, BLUSH); g.set(7, -3, BLUSH);
-      } else popEye(g, 10, -7, 3.7, 1);
-      g.set(-2, 9, '#ff9a2a'); g.set(-2, 10, '#ff9a2a'); g.set(2, 9, '#ff9a2a'); g.set(2, 10, '#ff9a2a'); // あし
-    });
-  }
-  function drawPigeon(ctx, x, y, t, o) {
-    o = o || {}; var fr = o.flap != null ? o.flap % 3 : Math.floor((+t || 0) * 10) % 3, bo = {};
-    if (o.dir < 0) bo.mirror = true; if (o.scale && o.scale !== 1) bo.scale = o.scale;
-    blit(ctx, pigeonGrid(fr, !!o.lips), x, y, bo);
-  }
   // v23: ハトにされた金魚（ハトそのものではなく、金魚の体に白い羽と赤い足。くちばしの代わりにくちびる）
   var WING_ROT = [-0.75, -0.1, 0.55];
-  function drawFishPigeon(ctx, x, y, o) {
-    var dir = o.dir < 0 ? -1 : 1, sc = o.scale || 1, fr = o.flap != null ? o.flap % 3 : Math.floor(num(o.t, 0) * 10) % 3;
-    var bob = fr === 0 ? -1 : fr === 2 ? 1 : 0, wx = x - dir * R(3 * sc), wy = y - R(5 * sc) + bob;
-    var wsc = 0.95 * sc;
-    var a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.6; blit(ctx, CARD_WING, wx - dir * R(4 * sc), wy - R(2 * sc), { mirror: dir < 0, rot: dir * (WING_ROT[fr] - 0.3), scale: wsc * 0.85 }); ctx.globalAlpha = a0;   // 奥の羽
-    rect(ctx, x - R(3 * sc), y + R(9 * sc) + bob, 1, R(3 * sc), '#ff7a2a'); rect(ctx, x + R(2 * sc), y + R(9 * sc) + bob, 1, R(3 * sc), '#ff7a2a');
-    drawFish(ctx, x, y + bob, { color: o.color, stage: o.stage, dir: dir, scale: 0.82 * sc, eyes: 'surprised', mouth: 'o', swimF8: 0, t: o.t, wag: 0 });
-    blit(ctx, CARD_WING, wx, wy, { mirror: dir < 0, rot: dir * WING_ROT[fr], scale: wsc });
-  }
   // ---- 星（金魚の顔つき）：星になった ----
   var STARF = (function () {
     var g = new Grid(30, 30, 15, 15), pts = [];
@@ -3046,43 +2922,12 @@
   }
   var SKULL = art(['.ooooo.', 'oWWWWWo', 'oWKWKWo', 'oWWWWWo', '.oWKWo.', '..ooo..'], { o: '#2a1a40', W: '#f4f0ff', K: '#2a1a40' });
   // 掃除のホースの吸い口（口が下。回転して魚の尾へ向ける）
-  var HOSE = (function () {
-    var rows = [], i;
-    for (i = 0; i < 30; i++) rows.push(i % 3 === 2 ? '...oDDDDo...' : '...oGhGgo...');
-    rows.push('..oooooooo..', '.oGGhGGGgGo.', '.oGGhGGGggo.', 'oGGGhGGGGggo', 'oggggggggggo', 'oDDDDDDDDDDo', '.oooooooooo.');
-    return art(rows, { o: O, G: '#b8c4d0', g: '#8a98a8', h: '#ffffff', D: '#3a4658' });
-  })();
   var DIE_FX = {
-    sweatpop: function (ctx, A) { drawDrop(ctx, A.top[0] + A.dir * 6, A.top[1] - 2); drawDrop(ctx, A.top[0] - A.dir * 4, A.top[1] - 4); },
     snip: function (ctx, A, k) { // チョキン：はさみの線と、ひらひら落ちるひれのかけら
       var tx = A.tail[0], ty = A.tail[1];
       for (var i = 0; i < 3; i++) rect(ctx, tx - 3 + i * 3, ty - 6 - (i & 1) * 2 - k, 2, 1, '#ffffff');
       rect(ctx, tx - 1, ty - 9 - k, 1, 3, '#ffffff'); rect(ctx, tx + 2, ty - 9 - k, 1, 3, '#ffffff');
       for (var j = 0; j < 2 + k; j++) { var fx = tx + R((hash(j, 31) - 0.5) * 14), fy = ty + 4 + j * 4 + k * 2; rect(ctx, fx, fy, 2, 1, '#ff9512'); rect(ctx, fx + 1, fy + 1, 1, 1, '#e06a00'); }
-    },
-    sunbeam: function (ctx, A, k) { // お日さま（右上）と光の線
-      var sx = A.x + 22, sy = A.y - 26; ellipse(ctx, sx, sy, 5, 5, '#ffd23a'); ellipse(ctx, sx, sy, 3, 3, '#fff27a');
-      for (var i = 0; i < 8; i++) { var an = i / 8 * Math.PI * 2 + k * 0.4; rect(ctx, sx + R(Math.cos(an) * (8 + k)), sy + R(Math.sin(an) * (8 + k)), 1, 1, '#ffe060'); }
-    },
-    dryheat: function (ctx, A, k) { // ゆらゆら湯気（かわいていく）
-      for (var i = 0; i < 3; i++) { var bx = A.x - 8 + i * 8; for (var j = 0; j < 5; j++) rect(ctx, bx + ((j + k + i) & 1), A.top[1] - 3 - j * 2, 1, 1, '#ffffff'); }
-    },
-    salt: function (ctx, A, k) { // 塩のつぶ
-      for (var i = 0; i < 9; i++) { var px = A.x + R((hash(i, 81) - 0.5) * A.w * 1.6), py = A.y + R((hash(i, 83) - 0.5) * A.h * 1.4); rect(ctx, px, py, 1, 1, (i + k) % 3 ? '#ffffff' : '#e8f0f0'); }
-      if (k) star4(ctx, A.x + R(A.w * 0.5), A.y - R(A.h * 0.8), 2, '#ffffff', '#fff6c0');
-    },
-    whiskers: function (ctx, A, k) { // ドジョウのひげ（口のまわりに）
-      var nx = A.nose[0], ny = A.nose[1], d = A.dir, L = 2 + k * 2;
-      for (var i = 0; i < 3; i++) for (var j = 1; j <= L; j++) rect(ctx, nx + d * (1 + j), ny - 2 + i * 2 + R(j * (i - 1) * 0.35), 1, 1, '#6a5020');
-    },
-    hose: function (ctx, A, k) { // 吸い口が尾をのみこんでいく（k 0=少し離れて 7=尾の付け根まで）
-      var a = 0.75, ux = -A.dir * Math.cos(a), uy = -Math.sin(a); // 吸い口→ホースの向き（うしろ上）
-      var dep = [-7, -4, -1, 1, 3, 5, 7, 9][Math.max(0, Math.min(7, k))] * A.sc;
-      var mx = A.tip[0] - ux * dep, my = A.tip[1] - uy * dep;
-      var th = Math.atan2(ux, -uy); // 絵の「上」(0,-1) をホースの向きへ
-      var hh = HOSE.h / 2 - 3;
-      blit(ctx, HOSE, R(mx + ux * hh * A.sc), R(my + uy * hh * A.sc), { rot: th, scale: A.sc });
-      for (var i = 0; i < 3; i++) { var d = 6 + ((i * 4 + k * 3) % 9); rect(ctx, R(mx - ux * d + (i - 1) * 4 * uy), R(my - uy * d - (i - 1) * 4 * ux), 2, 1, '#ffffff'); }
     },
     zap: function (ctx, A, k) { // 上から稲妻が落ちる（k 0=細い 1=直撃・光）
       var x0 = A.top[0] + 5, y0 = A.top[1] - 34, x1 = A.top[0], y1 = A.top[1] - 2, pts = [[x0, y0]];
@@ -3175,12 +3020,6 @@
       for (var j = 0; j < 3; j++) rect(ctx, A.nose[0] + A.dir * (4 + j * 5), A.nose[1] - 5 - j, 1, 3, '#ffffff');
     },
     soul: function (ctx, A, k) { var a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (0.45 + k * 0.3); drawSoul(ctx, A.top[0], A.top[1] - R((2 + k * 8) * A.sc), 0.3 + k * 0.4, (0.45 + k * 0.25) * Math.min(1, A.sc)); ctx.globalAlpha = a0; },
-    poof: function (ctx, A, k) {
-      var n = 7, rr = A.w * (0.55 + k * 0.15);
-      for (var i = 0; i < n; i++) { var an = i / n * Math.PI * 2, px = A.x + R(Math.cos(an) * rr), py = A.y + R(Math.sin(an) * rr * 0.6); ellipse(ctx, px, py, 5 + k, 4 + k, '#3a6a70'); }
-      for (var j = 0; j < n; j++) { var an2 = j / n * Math.PI * 2, qx = A.x + R(Math.cos(an2) * rr), qy = A.y + R(Math.sin(an2) * rr * 0.6); ellipse(ctx, qx, qy, 4 + k, 3 + k, '#ffffff'); ellipse(ctx, qx + 1, qy + 1, 2 + k * 0.5, 1.5, '#dff2f0'); }
-      star4(ctx, A.x + R(rr) + 2, A.y - R(rr * 0.6) - 2, 2, '#fff27a', '#ffffff');
-    },
     skull: function (ctx, A, k) {
       var bx = A.top[0] + A.dir * 2, by = A.top[1] - 6 - k * 6;
       drawBubble(ctx, bx, by, 6); blit(ctx, SKULL, bx, by);
@@ -3191,13 +3030,6 @@
       var gx = A.belly[0], gy = A.belly[1] + 6 + k;
       for (var i = 0; i < 7; i++) rect(ctx, gx - 6 + i * 2, gy + ((i + k) & 1), 2, 1, '#ffffff');
       for (var j = 0; j < 5; j++) rect(ctx, gx - 4 + j * 2, gy + 3 + ((j + k + 1) & 1), 2, 1, '#e8fff8');
-    },
-    burp: function (ctx, A) { drawBubble(ctx, A.nose[0] + A.dir * 6, A.nose[1] - 6, 5); drawBubble(ctx, A.nose[0] + A.dir * 12, A.nose[1] - 14, 2); rect(ctx, A.nose[0] + A.dir * 3, A.nose[1] - 1, 1, 1, '#ffffff'); },
-    aura: function (ctx, A, k) {
-      for (var i = 0; i < 14; i++) {
-        var an = i / 14 * Math.PI * 2, wob = (i + k) & 1 ? 2 + k : 0, px = A.x + R(Math.cos(an) * (A.w * 0.75 + 2 + wob)), py = A.y + R(Math.sin(an) * (A.h + 3 + wob));
-        rect(ctx, px, py, 1, 2, i & 1 ? '#fff27a' : '#ffa020');
-      }
     },
     sparkle: function (ctx, A, k) { drawSparkles(ctx, A.x, A.y, 0.1 + k * 0.3, R(A.w * 0.9)); },
     scales: function (ctx, A, k) { for (var i = 0; i < 2 + k; i++) drawScale(ctx, A.x + R((hash(i, 51) - 0.5) * A.w * 1.2), A.y + R(A.h * 0.6 + i * 4 + k * 3), i + k); },
@@ -3245,7 +3077,6 @@
     }
     if (P.draw === 'duck') blit(ctx, DUCK || (DUCK = buildDuckToy()), X, Y + R(Math.sin((+q.t || 0) * 3)), sc !== 1 ? { scale: sc, mirror: dir < 0 } : { mirror: dir < 0 });
     else if (P.draw === 'eyeball') blit(ctx, EYEBALL, A.eye[0], A.eye[1], sc !== 1 ? { scale: sc } : null);
-    else if (P.draw === 'pigeon') drawFishPigeon(ctx, X, Y, { dir: dir, flap: P.flap, scale: sc, color: col, stage: q.stage, t: q.t });
     else if (P.draw === 'star') drawFishStar(ctx, X, Y, q.t, { scale: sc });
     else {
       drawFish(ctx, X, Y, q);
@@ -3306,7 +3137,6 @@
     if (o.spiky) key += '|sk' + o.spiky;
     if (o.legs) key += '|L';
     if (o.flower) key += '|fs' + (o.flowerStage == null ? 3 : Math.round(+o.flowerStage || 0));
-    if (o.xray) key += '|x' + (o.xray === 'blink' ? ((frame >> 1) & 1) : 0);
     if (tframe !== frame) key += '|w' + tframe;
     if (o.brows) key += '|b' + o.brows;
     if (o.cheeks) key += '|ch' + cheekBob(o);
@@ -3334,17 +3164,6 @@
       if (o.mark) drawFishMark(ctx, x, y, o, sc, S, tt, fxInfo);
       return;
     }
-    if (o.split || o.splitBody) {
-      var spv = o.split || o.splitBody, gap = typeof spv === 'number' ? Math.max(0, Math.round(spv)) : 2;
-      var gs = cached(key + '|split' + gap, function () { return buildSplit(o, frame, S, gap); });
-      if (qx !== 1 || qy !== 1) { var gs0 = gs; gs = cached(key + '|split' + gap + '|q' + qx + ',' + qy, function () { return squeeze(gs0, qx, qy, 0, 0); }); }
-      bo.mirror = false; bo.offx = 0;
-      if (o.glitch) glitchGhosts(ctx, gs, x, y, bo, frame);
-      blit(ctx, gs, x, y, bo);
-      if (o.fx !== false) drawFishFx(ctx, x, y, o, sc, S, tt, fxInfo);
-      if (o.mark) drawFishMark(ctx, x, y, o, sc, S, tt, fxInfo);
-      return;
-    }
     if (o.legs && !o.skeleton) {
       var ll = o.legLen == null ? 24 : Math.max(2, Math.round(+o.legLen || 0));
       var lkey = st + '|legs|' + frame + '|' + ll + '|' + (o.palette || '') + (o.white ? 'w' : '') + (o.frozen ? 'f' : '') + (o.burnt ? 'b' : '') + (o.stone ? 's' : '') + (o.wrinkles ? 'o' : '') + (o.drown ? 'd' : '') + (fcol !== 'orange' ? '|c' + fcol : '') + (o._dk ? '|D' + o._dk : '');
@@ -3357,7 +3176,6 @@
     }
     var g = cached(key, function () {
       var gb = isQ ? buildQuarter(o, frame, S, tframe) : isFront ? buildFront(o, frame, S, tframe) : buildFish(o, frame, S, null, tframe);
-      if (o.ghost) gb = ghostify(gb, o, S, isFront, frame);
       if (o._gm) gb = o._gm(gb, o, S, frame, tframe, isFront);
       return gb;
     });
@@ -3368,7 +3186,6 @@
     if (o.ghost) ctx.globalAlpha = ga0 * (0.78 + 0.08 * Math.sin(tt * 3));
     blit(ctx, g, x, y, bo);
     ctx.globalAlpha = ga0;
-    if (o.zen) drawZenFront(ctx, x, y, o, sc, S, tt, fxInfo);
     if (o.fx !== false) drawFishFx(ctx, x, y, o, sc, S, tt, fxInfo);
     if (o.mark) drawFishMark(ctx, x, y, o, sc, S, tt, fxInfo);
   }
@@ -3430,7 +3247,6 @@
     if (o.balloon) { // ぷかぷか：まわりの小さな泡（v15：風船のひもはなし）
       for (var k = 0; k < 3; k++) { var bp = (t * 0.6 + k / 3) % 1; drawBubble(ctx, x + dir * R((k - 1) * 9 * sc) + R(Math.sin(bp * 6 + k) * 1.5), y - R((10 + bp * 14) * sc), k === 1 ? 2 : 1); }
     }
-    if (o.ghost) drawHitodama(ctx, x, y, o, sc, S, t, info);
     if (o.zen) for (var zk = 0; zk < 5; zk++) { var zp = (t * 0.35 + zk / 5) % 1; rect(ctx, x + R((hash(zk, 7) - 0.5) * 34 * sc + Math.sin(zp * 7 + zk) * 2), y + R((10 - zp * 34) * sc), 1, 1, zk & 1 ? '#fff6b0' : '#ffe14a'); }
     if (o.halo) drawHalo(ctx, headX - dir * R(2 * sc), o.flip ? y + hh + R(5 * sc) : y - hh - R(5 * sc), sc, t);
     if (o.soul) drawSoul(ctx, x + dir * R(4 * sc), y - hh - R(14 * sc), t, sc < 0.9 ? Math.max(0.4, sc) : 1);
@@ -3881,23 +3697,6 @@
   var TAILFIN = art(['...oBBBBBo...', '...oBBBBBo...', '....oBBBo....', '....oFFFo....', '...oFFoFFo...', '..oFFoFoFFo..', '.oFFoFFFoFFo.', '.oFoFFoFFoFo.', 'oFFFFo.oFFFFo', 'oFFFo...oFFFo', 'oFFo.....oFFo', 'ooo.......ooo'],
     { o: FK, F: '#ff9512', B: '#ff8a00' });
   // opts（省略可）: { suck: true で吸い込み線, tail: true で口から金魚の尾がのぞく, t: 秒 }
-  function drawNozzle(ctx, x, y, opts) {
-    x = R(x); y = R(y);
-    var o = opts && typeof opts === 'object' ? opts : {};
-    var t = +o.t || 0;
-    var topY = y - 5;
-    if (topY > 0) { rect(ctx, x - 3, 0, 6, topY, O); rect(ctx, x - 2, 0, 4, topY, '#6aa898'); rect(ctx, x - 1, 0, 1, topY, '#9ccfc0'); }
-    if (o.suck) drawSuctionLines(ctx, x, y + 5, t);
-    if (o.tail) { // 吸われていく尾びれ（ぴちぴち）
-      var w = R(Math.sin(t * 18) * 1);
-      blit(ctx, TAILFIN, x + w, y + 9 + (R(t * 6) & 1));
-    }
-    blit(ctx, NOZZLE, x, y);
-    if (!o.suck) {
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
-      ctx.fillRect(x - 6, y + 8, 1, 2); ctx.fillRect(x + 6, y + 8, 1, 2); ctx.fillRect(x, y + 9, 1, 2);
-    }
-  }
 
   // 旧来の小さな網（死因札アイコン用に残す）
   function drawNetMini(ctx, x, y, full) {
@@ -4088,13 +3887,6 @@
       }
     }
   }
-  // 互換：drawNet(ctx,x,y,full)。full なら中に金魚（驚き顔）＋水＋しずく
-  function drawNet(ctx, x, y, full, t) {
-    var o = full ? { sag: 1, wet: true, drip: true, t: t || 0 } : { sag: 0.45, t: t || 0 };
-    drawNetBack(ctx, x, y, o);
-    if (full) drawFish(ctx, R(x) + 1, R(y) + 14, { scale: 0.8, eyes: 'wide', dir: 1, rot: 0.3 });
-    drawNetFront(ctx, x, y, o);
-  }
 
   // opts（省略可）: { fish: true で爪に引っかけた金魚, t: 秒 }
   function drawCatPaw(ctx, x, y, opts) {   // v23 P5c：ユーザーの絵の猫の手。(x,y)＝肉球
@@ -4142,7 +3934,6 @@
     'oWrWKKWWo',
     '.oWWWrWo.',
     '..ooooo..'], { o: O, W: '#ffffff', K: '#111111', h: '#ffffff', r: '#e06060' });
-  function drawEyeball(ctx, x, y) { blit(ctx, EYEBALL, x, y); }
 
   // ---------- アイコン（吹き出し・右上枠共用、約12x12） ----------
   var ICONS = {
@@ -4750,25 +4541,6 @@
         ctx.fillText('？', x + cw / 2 - 1, iy);
       }
     }
-    // 説明枠（つめた表示のときは main.js が下に自前の枠を描くので描かない）
-    if (compact) { ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; return; }
-    var by = 166;
-    rect(ctx, 10, by, 140, 30, O); rect(ctx, 11, by + 1, 138, 28, '#fff4dc');
-    var cc = causes[cursor];
-    ctx.fillStyle = O;
-    if (cc && has(cc.id)) {
-      ctx.font = 'bold 7px ' + FONT_S; ctx.fillStyle = cc.kind === 'ending' ? '#3a9a8a' : '#d85a4a';
-      ctx.fillText((cc.kind === 'ending' ? 'けつまつ' : 'しいん') + '  No.' + (cursor + 1), 80, by + 8);
-      ctx.fillStyle = O; ctx.font = 'bold 11px ' + FONT_S;
-      ctx.fillText(cc.name, 80, by + 20);
-    } else {
-      ctx.font = 'bold 11px ' + FONT_S; ctx.fillText(cursor != null && cursor >= 0 ? '？？？' : '', 80, by + 16);
-    }
-    if (compact) { ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic'; return; }
-    // 下に金魚の飾り
-    drawFish(ctx, 52, 214, { scale: 0.6, eyes: 'happy', t: 0 });
-    drawBubble(ctx, 70, 206, 2); drawBubble(ctx, 76, 200, 1);
-    drawFish(ctx, 112, 216, { scale: 0.5, dir: -1, t: 0.3 });
     ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
   }
 
@@ -5055,80 +4827,9 @@
     return merge(o, a);
   }
   // 中身の外周（空きに接する所）を輪郭にする
-  function reoutline(G, K) {
-    var c0 = G.c.slice(), W = G.w, N = c0.length;
-    for (var i = 0; i < N; i++) {
-      var c = c0[i]; if (!c || c === K) continue;
-      var x = i % W;
-      if (x === 0 || !c0[i - 1] || x === W - 1 || !c0[i + 1] || i < W || !c0[i - W] || i + W >= N || !c0[i + W]) G.c[i] = K;
-    }
-  }
 
   // ---- おばけ：下半分が煙になって尾のように巻く。三角の天冠・うらめしやの手 ----
   var GH_W = '#eef8fd', GH_S = '#d0e4f0';
-  function ghostify(g, o, S, isFront, frame) {
-    var K = PAL.ghost.K, ph = frame / 8 * Math.PI * 2;
-    var G = new Grid(g.w + 8, g.h + 20, g.ox + 4, g.oy + 4);
-    G.K = K; G.keep = g.keep; G.keepSep = g.keepSep;
-    var ry = S.ry, cutF, ctrl, r0;
-    if (isFront) {
-      var bw = ry * 1.12;
-      cutF = function (x) { return ry * 0.28 + Math.sin(x * 0.8 + ph) * 1.1; };
-      ctrl = [[0, ry * 0.1], [Math.sin(ph) * 1.2, ry * 0.8], [3, ry + 5], [8, ry + 8], [12, ry + 6], [12, ry + 2]];
-      r0 = bw * 0.82;
-    } else {
-      cutF = function (x) { return ry * 0.26 + Math.max(0, x - S.cx) * 0.8 + Math.sin(x * 0.7 + ph) * 1.1; };
-      ctrl = [[S.cx + 1, ry * 0.1], [S.tb + 4, ry * 0.42 + 1], [S.tb - 4, ry * 0.5 + 2 + Math.sin(ph)], [S.tb - 11, ry * 0.25], [S.tb - 13, -3], [S.tb - 10, -6]];
-      r0 = ry * 0.78;
-    }
-    var pts = pathSamples(ctrl, 1), bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
-    pts.forEach(function (q) {
-      q.y += Math.sin(q.f * 9 - ph) * 1.1 * q.f;
-      q.r = Math.max(0.9, r0 * Math.pow(1 - q.f, 1.05));
-      bx0 = Math.min(bx0, q.x - q.r); bx1 = Math.max(bx1, q.x + q.r); by0 = Math.min(by0, q.y - q.r); by1 = Math.max(by1, q.y + q.r);
-    });
-    G.stamp(function (x, y) {
-      var px = x + 0.5, py = y + 0.5;
-      for (var i = 0; i < pts.length; i++) { var q = pts[i], dx = px - q.x, dy = py - q.y; if (dx * dx + dy * dy <= q.r * q.r) return (dy > q.r * 0.3 || (i > pts.length * 0.5 && dy > -q.r * 0.2)) ? GH_S : GH_W; }
-      return null;
-    }, K, [bx0 - 1, by0 - 1, bx1 + 1, by1 + 1]);
-    // 体（尾びれと下半分を消して煙に重ねる）
-    var W = g.w;
-    for (var j = 0; j < g.h; j++) for (var i = 0; i < W; i++) {
-      var c = g.c[j * W + i]; if (!c) continue;
-      var lx = i - g.ox, ly = j - g.oy;
-      if (!isFront && lx < S.tb - 1) continue;
-      if (ly > cutF(lx)) continue;
-      G.set(lx, ly, c);
-    }
-    reoutline(G, K);
-    var E = isFront ? { ex1: 0, ex2: 0 } : eyeCenters(S, o);
-    // 三角の天冠
-    var tx = isFront ? 0 : R((E.ex1 + E.ex2) / 2), ty = -G.oy;
-    while (ty < 0 && !G.get(tx, ty)) ty++;
-    var base = ty + 1;
-    G.stamp(function (x, y) {
-      var d = base - y; if (d < 0 || d > 5) return null;
-      return Math.abs(x + 0.5 - (tx + 0.5)) <= (5 - d) * 0.75 + 0.4 ? (d === 0 ? '#e4ecf2' : '#ffffff') : null;
-    }, K, [tx - 6, base - 7, tx + 6, base + 1]);
-    // うらめしやの手（手首から先がだらんと垂れる）
-    var my = R(ry * 0.16) + 1;
-    var hands = isFront ? [[-R(bw * 0.62), my + 3, -R(bw * 0.3), my + 4, GH_S], [R(bw * 0.62), my + 3, R(bw * 0.3), my + 4, GH_S]]
-      : [[S.cx + S.rx * 0.35 - 3, my + 6, E.front - 1, my + 5, GH_S], [S.cx + S.rx * 0.35, my + 4, E.front + 2, my + 3, GH_W]];
-    hands.forEach(function (h) {
-      var ax0 = h[0], ay0 = h[1], ax1 = h[2], ay1 = h[3], col = h[4];
-      G.stamp(function (x, y) {
-        var px = x + 0.5, py = y + 0.5;
-        if (!isFront && segDist2(px, py, ax0, ay0, ax1, ay1) <= 1.2) return col;
-        var hx = px - (ax1 + 0.5), hy = py - (ay1 + 1.5);
-        if (hx * hx / 3.4 + hy * hy / 3.2 <= 1) return col;
-        if (py > ay1 + 2.5 && py < ay1 + 5 && (x === R(ax1) - 1 || x === R(ax1) + 1)) return col;
-        return null;
-      }, K, [Math.min(ax0, ax1) - 3, Math.min(ay0, ay1) - 3, Math.max(ax0, ax1) + 3, ay1 + 7]);
-    });
-    G._bb = null;
-    return G;
-  }
   // 人魂（青白い炎）
   var HITO = [
     art(['..o..', '.oBo.', 'oBLBo', 'oLWLo', 'oLWLo', '.oLo.', '..o..'], { o: '#3a7ad8', B: '#6ac8ff', L: '#bfefff', W: '#ffffff' }),
@@ -5139,13 +4840,6 @@
     ctx.globalAlpha = a0 * 0.3; ellipse(ctx, R(x), R(y + 1), 4 * s, 4 * s, '#9adcff');
     ctx.globalAlpha = a0 * 0.9; blit(ctx, HITO[fr], x, y, s !== 1 ? { scale: s } : null);
     ctx.globalAlpha = a0;
-  }
-  function drawHitodama(ctx, x, y, o, sc, S, t, info) {
-    var s = sc >= 1.4 ? 2 : 1;
-    for (var k = 0; k < 2; k++) {
-      var an = t * 1.4 + k * Math.PI;
-      drawHitodamaAt(ctx, x + R(Math.cos(an) * 26 * sc), y - R((6 + Math.sin(an) * 6) * sc), t + k * 0.3, s);
-    }
   }
 
   // ---- 寿司：魚がシャリの上に乗ったにぎり（目は×、わさび少々） ----
@@ -5170,38 +4864,6 @@
   }
 
   var lotusG = null;
-  function petal(g, bx, by, tx, ty, w, cols) {
-    var vx = tx - bx, vy = ty - by, L = Math.sqrt(vx * vx + vy * vy), ux = vx / L, uy = vy / L;
-    g.stamp(function (x, y) {
-      var px = x + 0.5 - bx, py = y + 0.5 - by, u = (px * ux + py * uy) / L, v = -px * uy + py * ux;
-      if (u < 0 || u > 1) return null;
-      var hw = w * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.15)), 0.75) * (1 - u * 0.25);
-      if (Math.abs(v) > hw) return null;
-      if (u > 0.55 && Math.abs(v) < hw * 0.45) return cols[0];
-      return u < 0.25 ? cols[2] : cols[1];
-    }, cols[3], [Math.min(bx, tx) - w - 2, Math.min(by, ty) - w - 2, Math.max(bx, tx) + w + 2, Math.max(by, ty) + w + 2]);
-  }
-  function buildLotus() {
-    if (lotusG) return lotusG;
-    var C = ['#ffd8ec', '#ff9ac8', '#e8649e', '#a8306a'];
-    var back = new Grid(56, 30, 28, 20), front = new Grid(56, 30, 28, 20);
-    back.K = front.K = C[3]; back.keep = front.keep = [];
-    // 葉（下の丸い台）
-    back.stamp(function (x, y) { var dx = (x + 0.5) / 23, dy = (y + 0.5 - 7) / 3.2; if (dx * dx + dy * dy > 1) return null; return dy < -0.3 ? '#7ccc5a' : '#4aa040'; }, '#24602a', [-25, 2, 25, 12]);
-    [[-15, -7, 5], [15, -7, 5], [-8, -12, 5.2], [8, -12, 5.2], [0, -14, 5.5]].forEach(function (q) { petal(back, q[0] * 0.3, 5, q[0], q[1], q[2], C); });
-    [[-21, -1, 4.6], [21, -1, 4.6], [-12, -4, 5], [12, -4, 5], [0, -5, 5]].forEach(function (q) { petal(front, q[0] * 0.35, 6, q[0], q[1], q[2], C); });
-    lotusG = [back, front];
-    return lotusG;
-  }
-  function zenSpot(x, y, o, sc, S, info) {
-    var H = headPos(x, y, o, sc, S, info), front = info.front;
-    return { hx: front ? x : H.headX - H.dir * R(2 * sc), hy: y - R((front ? S.ry * 0.38 : S.ry * 0.32) * sc), ly: y + R((S.ry + (front ? 0 : 1)) * sc * (info.fy || 1)), ls: sc * (front ? 1 : 1.2), front: front };
-  }
-  function drawZenFront(ctx, x, y, o, sc, S, t, info) {
-    x = R(x); y = R(y);
-    var Z = zenSpot(x, y, o, sc, S, info);
-    blit(ctx, buildLotus()[1], x, Z.ly, Z.ls !== 1 ? { scale: Z.ls } : null);
-  }
 
   // ---- 子だくさん：ちびの稚魚（幅約10px） ----
   var babyCache = {};
@@ -5405,26 +5067,6 @@
   }
 
   // ---- 水槽に入ってくる大きめのおばけ（幅約30px）。o.angry で怒り顔 ----
-  function buildGhost(angry, fr) {
-    return v16('ghost:' + angry + fr, 44, 50, function (g) {
-      g.stamp(function (x, y) {
-        var ax = Math.abs(x + 0.5), py = y + 0.5;
-        var head = pE(x, y, 0, -8, 10.5, 11);
-        var handY = angry ? -5 : 1;
-        var arms = pSeg(x, y, x < 0 ? -7 : 7, 1, x < 0 ? -14 : 14, handY, 3);
-        var hem = 16 + R(Math.cos(x * 0.62 + fr * Math.PI / 2) * 2);
-        if (head || arms || (py >= -9 && py <= hem && ax < 10 + Math.max(0, py) * 0.19))
-          return py > 8 || (x > 7 && y > 0) ? '#e6d9bf' : '#fff7df';
-        return null;
-      }, O, [-19, -21, 19, 20]);
-      popEye(g, -5, -7, 4, 1); popEye(g, 5, -7, 4, 1);
-      if (angry) {
-        g.line([[-9, -12], [-2, -8]], O);
-        g.line([[9, -12], [2, -8]], O);
-      }
-      friendMouth(g, 0, 0, 3.1, angry ? 2.5 : 1.5);
-    });
-  }
   // (x,y)=頭の中心あたり。o: { angry, scale, dir }
   function drawGhost(ctx, x, y, t, o) {
     o = o && typeof o === 'object' ? o : {};
@@ -5433,10 +5075,10 @@
     var px = x + R(Math.sin(t * 1.3) * 2 * s), py = y + R(Math.sin(t * 2.4) * 2 * s);
     var a0 = ctx.globalAlpha, bo = { mirror: num(o.dir, 1) < 0 }; if (s !== 1) bo.scale = s;
     // v23: やってくるおばけは「前に死んだ金魚のおばけ」。ユーザーの絵を白っぽく・すけさせ、しっぽをゆらゆら
-    if (hasAsset('possessed_ghost')) {
+    {
       ctx.globalAlpha = a0 * (0.72 + 0.12 * Math.sin(t * 4));
       drawAsset(ctx, 'possessed_ghost', px, py + R(4 * s), { dir: num(o.dir, 1) < 0 ? -1 : 1, scale: 0.75 * s, tint: o.angry ? ['#ff6a6a', 0.3] : ['#f4f8ff', 0.45], wave: { t: t, amp: 2.5, len: 0.22, speed: 5 } });
-    } else { ctx.globalAlpha = a0 * 0.94; blit(ctx, buildGhost(!!o.angry, fr), px, py, bo); }
+    }
     ctx.globalAlpha = a0;
     if (o.angry) drawMark(ctx, R(px + 13 * s), R(py - 18 * s), 'anger', t, s);
     drawHitodamaAt(ctx, px + R(Math.cos(t * 1.6) * 20 * s), py + R((Math.sin(t * 1.6) * 5 - 10) * s), t, s >= 1.4 ? 2 : 1);
@@ -5684,40 +5326,6 @@
 
 
   // 甲羅ぼしの岩山。岩の頂点を top に合わせる。
-  function buildBaskRock(top) {
-    return popGet('bask:' + top, function () {
-      var g = new Grid(42, Math.max(224, top + 16) - Math.min(179, top), 21, -Math.min(179, top));
-      var rocks = [[0, 213, 18, 9], [-8, 201, 12, 8], [7, 199, 12, 8],
-        [-2, 187, 13, 8], [3, top + 6, 11, 5]];
-      for (var i = 0; i < rocks.length; i++) {
-        var r = rocks[i];
-        g.stamp(function (x, y) {
-          var dx = x + 0.5 - r[0], dy = y + 0.5 - r[1];
-          if (Math.abs(dy) >= r[3] || Math.abs(dx) > r[2] - Math.abs(dy) * 0.72) return null;
-          return dy > 1 || dx > r[2] * 0.52 ? '#8f7c78' : '#bbaba6';
-        }, PK, pBox(r[0], r[1], r[2], r[3]));
-      }
-      return g;
-    });
-  }
-  function drawBaskRock(ctx, x, top, lamp, t) {
-    x = R(x); top = R(top);
-    blit(ctx, buildBaskRock(top), x, 0);
-    if (!lamp) return;
-    var ly = top - 40;
-    rect(ctx, x + 2, ly - 6, 3, 6, PK);
-    rect(ctx, x - 2, ly - 1, 11, 2, PK);
-    rect(ctx, x - 5, ly + 1, 17, 5, PK);
-    rect(ctx, x - 2, ly + 1, 11, 2, '#4f4b53');
-    rect(ctx, x - 3, ly + 4, 13, 2, '#ffcc48');
-    rect(ctx, x, ly + 6, 7, 1, '#ffcc48');
-    var ray = (Math.floor(num(t, 0) * 3) & 1) ? '#ffe189' : '#ffcc48';
-    rect(ctx, x + 3, ly + 9, 2, 6, ray);
-    rect(ctx, x - 3, ly + 9, 2, 2, ray);
-    rect(ctx, x - 5, ly + 11, 2, 3, ray);
-    rect(ctx, x + 9, ly + 9, 2, 2, ray);
-    rect(ctx, x + 11, ly + 11, 2, 3, ray);
-  }
 
   // ---- ドジョウ（原点＝体の中心、砂に入る境界は y+4） ----
   function buildLoach(fr, dig, happy) {
@@ -6082,22 +5690,20 @@
 
   var GoldfishSprites = {
     drawAsset: drawAsset, hasAsset: hasAsset,
-    zukanCols: zukanCols, drawTurtle: drawTurtle, drawTurtleLook: drawTurtleLook, assetBox: assetBox, drawButtonIcon: drawButtonIcon, drawBaskRock: drawBaskRock, drawLoach: drawLoach, drawCatfish: drawCatfish, drawDecor: drawDecor, DECOR_MAX: DECOR_MAX,
+    zukanCols: zukanCols, drawTurtle: drawTurtle, drawTurtleLook: drawTurtleLook, assetBox: assetBox, drawButtonIcon: drawButtonIcon, drawLoach: drawLoach, drawCatfish: drawCatfish, drawDecor: drawDecor, DECOR_MAX: DECOR_MAX,
     drawTank: drawTank, drawSandFront: drawSandFront,
     drawFish: drawFish,
     drawPellet: drawPellet,
     drawPoop: drawPoop,
     drawBubble: drawBubble,
     drawBrush: drawBrush,
-    drawNozzle: drawNozzle,
-    drawNet: drawNet,
+
     drawNetBack: drawNetBack,
     drawNetFront: drawNetFront,
     drawCatPaw: drawCatPaw,
     drawFeather: drawFeather,
     drawDuck: drawDuck,
-    drawEyeball: drawEyeball,
-    drawThought: drawThought,
+        drawThought: drawThought,
     drawGauge: drawGauge,
     drawIconSlot: drawIconSlot,
     drawCard: drawCard,
@@ -6119,8 +5725,7 @@
     // 追加の死因の小物
     drawCrack: drawCrack,
     drawSoul: drawSoul,
-        drawSmear: drawSmear,
-    drawScale: drawScale,
+            drawScale: drawScale,
     drawHermit: drawHermit,
         // 水槽の仲間・おもちゃ
     drawSnail: drawSnail,
@@ -6145,7 +5750,7 @@
     // v16
     drawVacuum: drawVacuum, drawHook: drawHook, drawSun: drawSun, drawThermo: drawThermo, drawIce: drawIce,
     drawTowel: drawTowel, drawCamera: drawCamera, drawPolaroid: drawPolaroid, drawTopHat: drawTopHat, drawGlove: drawGlove,
-    drawPigeon: drawPigeon, drawFishStar: drawFishStar,
+    drawFishStar: drawFishStar,
     COLORS: ['orange', 'lime', 'pink', 'yellow', 'sky', 'purple'],
     VARIANTS: VARIANTS,
     DEATH_FRAMES: DIE_FRAMES,
