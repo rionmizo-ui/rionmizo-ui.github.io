@@ -1,0 +1,105 @@
+// canvas.h — ブラウザの CanvasRenderingContext2D のうち、ゲームが使う分だけをまねた描画先（160×240）
+// fillRect / globalAlpha / save・restore / translate・scale・rotate / clip（四角・円） / drawImage / fillText
+// 色は 0xRRGGBB。ESP32 では RGB565、パソコンのテストでは RGB888 で持つ（CANVAS_RGB888 を定義）。
+#pragma once
+#include <stdint.h>
+#include <string.h>
+
+namespace kingyo {
+
+#ifdef CANVAS_RGB888
+typedef uint32_t pix_t;
+#else
+typedef uint16_t pix_t;
+#endif
+
+// 色。a=1 が不透明。rgba() 文字列のかわり
+struct Paint {
+  uint32_t rgb; float a;
+};
+inline Paint P_(uint32_t rgb) { return Paint{rgb, 1.f}; }
+inline Paint RGBA(int r, int g, int b, double a) { return Paint{(uint32_t)((r & 255) << 16 | (g & 255) << 8 | (b & 255)), (float)a}; }
+
+// 画像（assets/*.png を変換したもの）。px は 0xAARRGGBB
+struct Image {
+  int w, h;
+  const uint32_t* px;
+};
+
+enum TextAlign : uint8_t { TA_LEFT, TA_CENTER, TA_RIGHT };
+enum TextBase : uint8_t { TB_ALPHABETIC, TB_MIDDLE, TB_TOP, TB_BOTTOM };
+enum FontFace : uint8_t { F_GOTH, F_MARU };
+
+class Canvas;
+// 文字の描き方（ESP32 では LovyanGFX のフォント、パソコンのテストでは描かない）
+struct TextEngine {
+  virtual ~TextEngine() {}
+  // 文字の形を mask(w×h, 1=塗る) に描いて返す。基準点は左上 (0,0)＝文字列の左端・ベースライン-ascent
+  virtual double measure(const char* s, int px, FontFace f, bool bold) = 0;
+  virtual void draw(Canvas& c, const char* s, double x, double y, int px, FontFace f, bool bold) = 0;
+};
+
+class Canvas {
+ public:
+  static const int W = 160, H = 240;
+  pix_t* fb;                 // W*H
+  TextEngine* text = nullptr;
+
+  Canvas();
+  void attach(pix_t* buf) { fb = buf; }
+
+  // 状態
+  double globalAlpha = 1;
+  Paint fill = {0, 1};
+  TextAlign textAlign = TA_LEFT;
+  TextBase textBaseline = TB_ALPHABETIC;
+  int fontPx = 10; FontFace fontFace = F_GOTH; bool fontBold = true;
+
+  void setFill(uint32_t rgb) { fill = Paint{rgb, 1.f}; }
+  void setFill(Paint p) { fill = p; }
+  void font(int px, FontFace f = F_GOTH, bool bold = true) { fontPx = px; fontFace = f; fontBold = bold; }
+
+  void save();
+  void restore();
+  void setTransform(double a, double b, double c, double d, double e, double f);
+  void resetTransform() { setTransform(1, 0, 0, 1, 0, 0); }
+  void translate(double x, double y);
+  void scale(double x, double y);
+  void rotate(double r);
+
+  void clearRect(double x, double y, double w, double h);
+  void fillRect(double x, double y, double w, double h);
+  void rect(double x, double y, double w, double h);     // パスに四角を足す
+  void arc(double cx, double cy, double r);              // パスに円を足す（全周だけ）
+  void beginPath() { npath = 0; }
+  void moveTo(double, double) {}
+  void clip();
+
+  void drawImage(const Image& img, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh);
+  void fillText(const char* s, double x, double y);
+  double measureText(const char* s);
+
+  // 1点を塗る（文字の描画などから使う）。座標は画面のドット
+  void plotDevice(int x, int y, Paint p, double alpha);
+  // 変換（ローカル→画面）
+  double m[6] = {1, 0, 0, 1, 0, 0};
+
+ private:
+  struct State {
+    double m[6]; double alpha; Paint fill; TextAlign ta; TextBase tb; int fpx; FontFace ff; bool fb;
+    int clip;   // clip マスクの番号（-1=なし）
+  };
+  static const int MAXS = 16, MAXCLIP = 6, MAXPATH = 64;
+  State st[MAXS]; int nst = 0;
+  int clipIdx = -1;
+  uint8_t* clipMask[MAXCLIP];   // W*H、1=描ける
+  int clipUsed = 0;
+  struct PathShape { uint8_t kind; double a, b, c, d; double m[6]; };
+  PathShape path[MAXPATH]; int npath = 0;
+
+  inline bool clipOk(int x, int y) const { return clipIdx < 0 || clipMask[clipIdx][y * W + x]; }
+  void blend(int x, int y, uint32_t rgb, double a);
+  void fillSpan(int y, int x0, int x1, uint32_t rgb, double a);
+};
+
+}  // namespace kingyo

@@ -1,0 +1,143 @@
+// logic.h — bye bye 金魚 のルール・確率エンジン（src/logic.js を C++ に移したもの）
+// ESP32-S3（Arduino / ESP-IDF）とパソコン（g++）の両方で使える。描画・タイマー・保存先は持たない。
+// 乱数は Logic を作るときに渡す関数だけを使う（0以上1未満の double を返す）。
+// JS 版と1手ごとに同じ結果になることを tools/logic_difftest.js で確かめている。
+#pragma once
+#include <stdint.h>
+#include <stddef.h>
+
+namespace kingyo {
+
+enum Kind : uint8_t { SUDDEN, ENDING };
+enum FloatType : uint8_t { FLOAT_UP, SINK, GONE, STAY };
+struct Cause { const char* id; const char* name; Kind kind; FloatType fl; };
+// 図鑑の順番（JS の CAUSE_TABLE と同じ並び）。番号が図鑑の No.-1
+enum CauseId : int8_t {
+  C_NONE = -1,
+  C_INSTANT, C_POISON, C_FROZEN, C_FLOWER, C_BURNT, C_SHOCK, C_SUCKED, C_OVERPOLISHED, C_CAT, C_BIRD,
+  C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY, C_NETTED, C_STUCK, C_HICCUPFLY, C_KNOTTED, C_FLAT, C_NOWAKE, C_JUMPOUT,
+  C_ABDUCTED, C_SUSHI, C_METEOR, C_POSSESSED, C_FISHED, C_BOILED, C_PHOTO, C_PIGEON, C_STAR, C_HAIRCUT,
+  C_SQUASHED, C_LOACH, C_CATFISH, C_KICKED, C_BUG, C_DUCK, C_MOSS, C_STONE, C_SPLIT,
+  C_SKELETON, C_OVEREAT, C_FISHMAN, C_OLDAGE, C_DRAGON, C_GOLDEN, C_HERMIT, C_GIANT, C_BABIES,
+  C_COUNT
+};
+extern const Cause CAUSES[C_COUNT];
+CauseId causeById(const char* id);
+
+enum Care : int8_t { CARE_NONE = -1, FEED = 0, CLEAN = 1, TOUCH = 2 };
+enum Persona : int8_t { P_NONE = -1, GLUTTON, CLINGY, NEAT, TIMID, LAZY, SHOWOFF, PERSONA_COUNT };
+extern const char* const PERSONA_IDS[PERSONA_COUNT];
+extern const char* const PERSONA_NAMES[PERSONA_COUNT];
+enum Phase : uint8_t { ALIVE, DEAD, ENDING_PHASE, DONE };
+enum Reaction : int8_t {
+  R_NONE = -1, R_PET, R_JUMP, R_SPIN, R_BUBBLE, R_PUFF, R_HOOP, R_DEADPLAY, R_BALL,
+  R_LIMBO, R_HEARTSWIM, R_SING, R_SUMO, R_ROCKET, R_MOONWALK, REACTION_COUNT
+};
+extern const char* const REACTION_IDS[REACTION_COUNT];
+enum Gesture : uint8_t { G_BONK, G_HICCUP, G_TAIL, G_SNEEZE, G_NAP, G_OTHER };
+enum Visitor : uint8_t { V_CRAB, V_TURTLE, V_LOACH, V_CATFISH, V_SHRIMP, V_OTHER };
+enum Button : uint8_t { B_FEED, B_CLEAN, B_TOUCH, B_NET, BUTTON_COUNT };
+
+// 数字の決まり（logic.js と同じ値）
+struct Params { double instant, feedEach, cleanEach, overpolish, touch, net, gesture, visit; };
+extern const Params P;
+constexpr double GROW_SEC = 3, HUNGER_SEC = 5, DIRT_SWIM = 38;   // v24: 寿命を約半分に
+constexpr int GAUGE_MAX = 15, SATIETY_MAX = 18, FIELD_MAX = 15, EAT_MARGIN = 3, DIRT_MAX = 4;
+constexpr double STRESS_MAX = 100, INIT_SATIETY = 10, INIT_STRESS = 20;
+
+// 1匹ぶんの状態（JS の freshFish と同じ項目）
+struct Fish {
+  double gauge, satiety, dirt, dirtAcc; int poopToDirt, rotToDirt;
+  double stress; int feeds, polishes, touches;
+  double swimTime, starveTime; int netEscapes, smugCount, touchStreak; double maxStress; int netCount; double fullTime, sinceTouch;
+  Care want; double wantScore, wantLeft; double wantCool[3]; int8_t combo[3]; uint8_t comboN; int wantsMet, combos;
+  int totalEaten, poopCount, pelletCount;
+  double okawariLeft; bool okawariUsed; int okawariFed, goldEaten;
+  int bugPoints; Phase phase; CauseId cause; Persona persona; int8_t color; double growAcc; int careN;
+  int8_t quests[3]; uint8_t questN, qDone; int tricks, cleaned, friends, evOk, okawaris; bool reachedFull;   // v24: お題
+};
+
+// v24: お題（JS の QUESTS と同じ並び）
+enum QuestId : int8_t { Q_WANT2, Q_COMBO, Q_TRICK3, Q_SMUG, Q_CLEAN, Q_CALM, Q_FRIEND, Q_EVENT, Q_OKAWARI, Q_FULL, Q_FEED4, QUEST_COUNT };
+extern const char* const QUEST_IDS[QUEST_COUNT];
+extern const char* const QUEST_TEXTS[QUEST_COUNT];
+
+// 結果の受け渡し
+struct FeedResult { bool willEat; CauseId accident; bool gold; int pellets; bool okawari; };
+struct EatResult { bool poop, dirtUp; };
+struct GaugeResult { bool gaugeUp, wantMet, combo, okawari; };
+struct CleanResult { bool effective; CauseId accident; };
+struct TouchResult { bool hungry, refused; Reaction reaction; CauseId accident; };
+struct NetResult { bool caught, smug, ignored; };
+struct TickResult { bool dirtUp, grew, wantChanged; };
+struct Candidate { CauseId id; double w; };
+
+typedef double (*RandFn)(void* ctx);
+
+class Logic {
+ public:
+  Fish s;
+  CauseId lastEnding = C_NONE;
+  uint64_t zukan = 0;      // 図鑑：ビット i が CAUSES[i]
+  int fishNo = 0;
+  int stars = 0;           // v24: お題の達成数（ずっと数える）
+
+  Logic(RandFn rng, void* rngCtx, RandFn aux, void* auxCtx);
+  bool newFish();          // 戻り値：登場即死か
+  TickResult tick(double dt, bool swimming);
+  bool canFeed(int pelletsOnField) const;
+  FeedResult startFeed(int pendingEdible);
+  EatResult eatPellet();
+  bool pelletRotted();
+  GaugeResult finishFeed(bool ateAll3, bool morePending);
+  CleanResult startClean();
+  GaugeResult finishClean();
+  double refuseChance() const;
+  TouchResult startTouch();
+  GaugeResult finishTouch();
+  NetResult net();
+  bool press(Button b, double tSec);   // 戻り値：連打ポイントが入ったか
+  CauseId gestureAccident(Gesture g);
+  CauseId visitorAccident(Visitor v);
+  int ateGold();
+  void addStress(double n);
+  int bonus(int n);
+  Care favorite() const;
+  bool isFull() const { return s.gauge >= GAUGE_MAX; }
+  int candidates(const Fish& st, Candidate* out) const;   // out は 14 以上の長さ
+  CauseId leaning() const;
+  CauseId decideEnding();
+  void die(CauseId id);
+  bool record(CauseId id);  // 戻り値：図鑑に新しく載ったか
+  int thought() const;      // 0なし 1=food 2=dirty 3=angry 4=heart
+  bool inZukan(CauseId id) const { return id >= 0 && (zukan >> id) & 1ULL; }
+  int zukanCount() const;
+  // v24: お題。checkQuests は新しく達成したお題の番号をビットで返す（bit i = i 番目）
+  void questEvent(bool isEvent);   // true=イベントをのりきった false=お客さんとなかよし
+  uint8_t checkQuests();
+  bool allQuests() const { return s.questN == 3 && s.qDone == 7; }
+
+  // 保存（ESP32 では Preferences / NVS に、このバイト列をそのまま書く）
+  static constexpr uint16_t SAVE_VERSION = 3;   // v24.1: 死因の並びが変わった（48種）
+  size_t saveSize() const;
+  size_t save(uint8_t* buf, size_t cap) const;
+  bool load(const uint8_t* buf, size_t len);
+
+ private:
+  RandFn rng_; void* rngCtx_; RandFn aux_; void* auxCtx_;
+  bool pendFeed_ = false, pendFeedOk_ = false;
+  bool pendClean_ = false, pendCleanEff_ = false;
+  bool pendTouch_ = false, pendTouchHungry_ = false, pendTouchRefused_ = false;
+  double pressLog_[BUTTON_COUNT][8]; uint8_t pressN_[BUTTON_COUNT];
+  double rng() { return rng_(rngCtx_); }
+  double aux() { return aux_(auxCtx_); }
+  bool alive() const { return s.phase == ALIVE; }
+  bool addDirt(int n);
+  bool gaugeUp();
+  void needScores(double sc[3]) const;
+  void pickWant();
+  void careDone(Care kind, GaugeResult& out);
+  void freshFish();
+};
+
+}  // namespace kingyo
