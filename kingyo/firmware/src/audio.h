@@ -48,7 +48,7 @@ class Audio {
   };
   Voice v_[96];
   float bgmGain_ = 0, bgmTarget_ = 0; uint32_t duckEnd_ = 0;
-  float ambLp_ = 0, ambB_[5] = {0}, ambS_[4] = {0}; uint32_t ambRnd_ = 12345;
+  float ambLp_ = 0, ambB_[5] = {0}, ambS_[4] = {0}; uint32_t ambRnd_ = 12345; float ambG_ = 0;
   void startVoice(const AudioCmd& c);
 };
 

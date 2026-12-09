@@ -5,6 +5,7 @@
 #pragma once
 #include <stdint.h>
 #include <string.h>
+#include <math.h>
 
 namespace kingyo {
 
@@ -179,6 +180,17 @@ inline double fdpow(double x, double y) {
   if ((j >> 20) <= 0) z = fd_scalbn(z, n);
   else z = fd_sethi(z, j);
   return s * z;
+}
+
+// a^e + b^e <= 1 を fdpow と同じ答えで、速く判定する（a,b >= 0）。
+// 単精度で計算して、1 から十分離れていればその答え、ぎりぎりの時だけ fdpow で確かめる。
+inline bool superIn(double a, double b, double e) {
+  if (a > 1.0 || b > 1.0) return false;
+  float fe = (float)e;
+  float s = powf((float)a, fe) + powf((float)b, fe);
+  if (s < 0.999f) return true;
+  if (s > 1.001f) return false;
+  return fdpow(a, e) + fdpow(b, e) <= 1;
 }
 
 }  // namespace kingyo

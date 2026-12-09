@@ -136,7 +136,7 @@ bool bodyIn(double x, double y, const Stage& S, const Opts& o) {
     double ryy = py > 0 ? S.ry * 1.03 : S.ry;
     if (S.gaunt && py > 0) ryy = S.ry * (1 - 0.45 * jmax(0, 1 - fabs(t + 0.1) * 1.5));
     double v = py / ryy;
-    if (fdpow(fabs(t), 2.05) + fdpow(fabs(v), 2.05) <= 1) return true;
+    if (superIn(fabs(t), fabs(v), 2.05)) return true;
   }
   if (o.b(F_belly)) {
     double bx = (px - S.cx + 1) / (S.rx * 1.02), by = (py - S.ry * 0.7) / (S.ry * 1.45);

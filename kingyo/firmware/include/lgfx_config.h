@@ -13,7 +13,10 @@ public:
       auto cfg = _bus.config();
       cfg.spi_host = SPI2_HOST;
       cfg.spi_mode = 0;
-      cfg.freq_write = 40000000;
+      #ifndef LCD_SPI_HZ
+#define LCD_SPI_HZ 80000000   // 画面へ送る速さ。絵が乱れる・色がおかしいなら 40000000 に戻す
+#endif
+      cfg.freq_write = LCD_SPI_HZ;
       cfg.freq_read = 16000000;
       cfg.spi_3wire = false;
       cfg.use_lock = true;

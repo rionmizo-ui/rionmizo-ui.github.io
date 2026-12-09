@@ -60,6 +60,7 @@ static const int BAND = 4;   // 4 行ずつ比べて送る（画面では 8 行�
 static Canvas canvas;
 static Game* game;
 
+static uint32_t pxSent = 0;
 static void pushScreen(bool all) {
   lcd.startWrite();
   int cur = 0;
@@ -75,6 +76,7 @@ static void pushScreen(bool all) {
     }
     if (xb < 0) continue;
     int w = xb - xa + 1;
+    pxSent += w * BAND;
     uint16_t* out = lineBuf[cur];
     lcd.waitDMA();
     for (int y = 0; y < BAND; y++) {
@@ -137,6 +139,7 @@ void setup() {
 
   i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
   if (!i2s.begin(I2S_MODE_STD, Audio::SR, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) Serial.println("I2S init failed");
+  { static int16_t z[512] = {0}; for (int k = 0; k < 8; k++) i2s.write((uint8_t*)z, sizeof(z)); }   // 最初に無音を流して「プツッ」を防ぐ
   xTaskCreatePinnedToCore(audioTask, "audio", 8192, nullptr, 5, nullptr, 0);
 
   seedRandom(esp_random());
@@ -169,9 +172,9 @@ void loop() {
     nFrames++;
   } else delay(1);
   if (now - statAt >= 5000) {
-    if (nFrames) Serial.printf("fps=%.1f upd=%ums draw=%ums push=%ums heap=%u psram=%u\n", nFrames / ((now - statAt) / 1000.0),
-      (unsigned)(tUpd / nFrames / 1000), (unsigned)(tDraw / nFrames / 1000), (unsigned)(tPush / nFrames / 1000), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
-    statAt = now; nFrames = 0; tUpd = tDraw = tPush = 0;
+    if (nFrames) Serial.printf("fps=%.1f upd=%ums draw=%ums push=%ums sent=%u%% heap=%u psram=%u\n", nFrames / ((now - statAt) / 1000.0),
+      (unsigned)(tUpd / nFrames / 1000), (unsigned)(tDraw / nFrames / 1000), (unsigned)(tPush / nFrames / 1000), (unsigned)(pxSent * 100 / nFrames / (GAME_W * GAME_H)), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
+    statAt = now; nFrames = 0; tUpd = tDraw = tPush = 0; pxSent = 0;
   }
 }
 #endif

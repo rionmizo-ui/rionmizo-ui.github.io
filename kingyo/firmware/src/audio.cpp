@@ -220,13 +220,17 @@ void Audio::render(int16_t* out, int n, int volume) {
   static const float kb = 1 - expf(-1.0f / (SR * 0.1f));
   static double amb[5]; static bool ambInit = false;
   if (!ambInit) { biquad(F_LOWPASS, 350, amb); ambInit = true; }
+  // 水の音：ボタンを押して音が始まってから、1.5秒かけて小さく入れる（電源を入れた直後のサーッを消す）
+  static const float AMB = 0.025f, ka = 1 - expf(-1.0f / (SR * 1.5f));
+  const float ambT = on ? AMB : 0;
   for (int i = 0; i < n; i++) {
     bgmGain_ += (bgmTarget_ - bgmGain_) * kb;
+    ambG_ += (ambT - ambG_) * ka;
     ambRnd_ ^= ambRnd_ << 13; ambRnd_ ^= ambRnd_ >> 17; ambRnd_ ^= ambRnd_ << 5;
     float x = (ambRnd_ & 0xffff) / 32768.0f - 1;
     float y = amb[0] * x + amb[1] * ambS_[0] + amb[2] * ambS_[1] - amb[3] * ambS_[2] - amb[4] * ambS_[3];
     ambS_[1] = ambS_[0]; ambS_[0] = x; ambS_[3] = ambS_[2]; ambS_[2] = y;
-    float m = 0.5f * (sfxBuf[i] * 0.8f + bgmBuf[i] * bgmGain_ + y * 0.05f);
+    float m = 0.5f * (sfxBuf[i] * 0.8f + bgmBuf[i] * bgmGain_ + y * ambG_);
     float o = m * volume;
     out[i] = (int16_t)(o > 32767 ? 32767 : o < -32767 ? -32767 : o);
   }

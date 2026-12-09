@@ -77,6 +77,9 @@ class Canvas {
 
   void drawImage(const Image& img, double sx, double sy, double sw, double sh, double dx, double dy, double dw, double dh);
   void fillText(const char* s, double x, double y);
+  // 160×240 の絵をそのまま写す（clip は守る。変換は無視）
+  void copyFrom(const pix_t* src);
+  bool isIdentity() const { return m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1 && m[4] == 0 && m[5] == 0; }
   double measureText(const char* s);
 
   // 1点を塗る（文字の描画などから使う）。座標は画面のドット

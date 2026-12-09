@@ -221,6 +221,12 @@ void Canvas::drawImage(const Image& img, double sx, double sy, double sw, double
   }
 }
 
+void Canvas::copyFrom(const pix_t* src) {
+  if (clipIdx < 0) { memcpy(fb, src, sizeof(pix_t) * W * H); return; }
+  const uint8_t* mk = clipMask[clipIdx];
+  for (int i = 0; i < W * H; i++) if (mk[i]) fb[i] = src[i];
+}
+
 double Canvas::measureText(const char* s) {
   if (!text) return 0;
   return text->measure(s, fontPx, fontFace, fontBold);

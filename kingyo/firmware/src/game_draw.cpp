@@ -1,4 +1,7 @@
 // game_draw.cpp — main.js の描画（render / drawFishEnt / drawFx / ゲージ・ランプ・お題 / タイトル）
+#ifdef ARDUINO
+#include <Arduino.h>
+#endif
 #include "game.h"
 #include "audio.h"
 #include "sprites.h"
@@ -24,6 +27,32 @@ void Game::textOutline(const char* s, double x, double y, uint32_t col, int n) {
   ctx->setFill(col); ctx->fillText(s, RN(x), RN(y));
 }
 
+// 水槽の背景は時刻と汚れだけで決まるので、1/12 秒ごとに描いて使い回す（ESP32 で一番重い所）
+static const double TANK_FPS = 12;
+struct TankCache { double tq = -1; int dirt = -1; pix_t* px = nullptr; int used = 0; };
+static TankCache tankCache[2]; static int tankUse = 0;
+static void drawTankCached(Canvas& c, double T, int dirt) {
+  double tq = floor(T * TANK_FPS) / TANK_FPS;
+  if (!c.isIdentity()) { drawTank(c, tq, dirt); return; }   // 揺れている時はそのまま描く
+  TankCache* hit = nullptr;
+  for (auto& e : tankCache) if (e.px && e.tq == tq && e.dirt == dirt) hit = &e;
+  if (!hit) {
+    hit = tankCache[0].used <= tankCache[1].used ? &tankCache[0] : &tankCache[1];
+    if (!hit->px) {
+#ifdef ARDUINO
+      hit->px = (pix_t*)ps_malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
+#else
+      hit->px = (pix_t*)malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
+#endif
+      if (!hit->px) { drawTank(c, tq, dirt); return; }
+    }
+    Canvas tmp; tmp.attach(hit->px); drawTank(tmp, tq, dirt);
+    hit->tq = tq; hit->dirt = dirt;
+  }
+  hit->used = ++tankUse;
+  c.copyFrom(hit->px);
+}
+
 void Game::render(Canvas& c) {
   ctx = &c;
   spritesFrameStart();
@@ -32,13 +61,13 @@ void Game::render(Canvas& c) {
   if (mode == M_TITLE || mode == M_BOOT) { renderTitle(); return; }
   int dirt = (int)g->s.dirt;
   if (shakeAmp > 0) c.setTransform(1, 0, 0, 1, RN(rnd(-shakeAmp, shakeAmp)), RN(rnd(-shakeAmp, shakeAmp)));
-  drawTank(c, T, dirt);
+  drawTankCached(c, T, dirt);
   auto clipWipes = [&] {
     c.beginPath();
     for (auto& w : wipes) c.arc(w.x, w.y, jmax(0.1, w.r));
     c.clip();
   };
-  if (hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawTank(c, T, wipeDirt); c.restore(); }
+  if (hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawTankCached(c, T, wipeDirt); c.restore(); }
   drawWaves();
   if (sparkle) drawSparkles();
   for (auto& tr : treasures) drawTreasure(tr.kind, RN(tr.x), RN(tr.y));
@@ -389,7 +418,7 @@ void Game::drawQuests() {
 
 void Game::renderTitle() {
   Canvas& c = *ctx;
-  drawTank(c, T, 0);
+  drawTankCached(c, T, 0);
   if (mode == M_BOOT) {
     double t = T - bootT, D = BOOT_T;
     double fill = t < D * 0.45 ? t / (D * 0.45) : jmax(0.0, 1 - (t - D * 0.55) / (D * 0.45));

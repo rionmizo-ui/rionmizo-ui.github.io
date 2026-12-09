@@ -2,6 +2,20 @@
 
 新しい指示を一番上に書く。終わったら LOCAL_LOG.md に結果を書いて push する。
 
+## 2026-12-09 その6：起動ノイズの修正と高速化 → もう一度書き込んで fps を測る
+
+変えたこと：
+- 電源を入れた直後の「サーッ」（水の環境音が最初から鳴っていた）を、ボタンを押してから1.5秒かけて小さく入れるように。I2S の最初に無音を流してプツッも防ぐ
+- 画面へ送る速さを 40MHz → 80MHz（include/lgfx_config.h の LCD_SPI_HZ）
+- 水槽の背景を 1/12 秒ごとに描いて使い回す。金魚の絵を作る計算を速く（PC で描画 0.48ms → 0.23ms、絵は JS と同じまま）
+- シリアルの fps 行に sent=（画面のうち送った割合 %）を足した
+
+手順：
+1. git pull → `python -m platformio run -e esp32s3` → ★書き込み開始 → upload → ★書き込み完了（PLATFORMIO_SRC_DIR は付けない）
+2. シリアルを 40 秒読み、`kingyo start` `ready` と 5 秒ごとの `fps=... upd= draw= push= sent= heap= psram=` を全部 LOCAL_LOG.md に書いて push
+3. Guru Meditation / 再起動のくり返しが出たら前後 40 行を貼る
+4. ユーザーに聞いてほしいこと：画面が乱れていないか（ノイズ・色ずれ・ちらつき）。乱れていたら include/lgfx_config.h の `#define LCD_SPI_HZ 80000000` を 40000000 に戻して書き直し、その結果も書く
+
 ## 2026-12-09 その5：ゲーム本体版（src/main.cpp）を書き込む
 
 ゲーム本体（タイトル→金魚が泳ぐ→ボタン4つで 餌・掃除・ふれあい・網）を C++ に移した。クラウドで `pio run -e esp32s3` が通ることは確認済み（Flash 2.4MB / RAM 23%）。

@@ -232,7 +232,7 @@ struct FrontBody {
   bool operator()(double x, double y) const {
     double px = (x + 0.5) / bw, py = (y + 0.5) / (y + 0.5 > 0 ? bh * 1.03 : bh);
     if (belly) { double qx = (x + 0.5 + bxo) / (bw * bxk), qy = (y + 0.5 - bh * 0.6) / (bh * 1.1); if (qx * qx + qy * qy <= 1) return true; }
-    return fdpow(fabs(px), 2.2) + fdpow(fabs(py), 2.2) <= 1;
+    return superIn(fabs(px), fabs(py), 2.2);
   }
 };
 
