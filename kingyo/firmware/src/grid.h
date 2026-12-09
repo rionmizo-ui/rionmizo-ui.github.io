@@ -42,6 +42,11 @@ struct Grid {
     if (x < 0 || y < 0 || x >= w || y >= h) return 0;
     return c[y * w + x];
   }
+  // JS の get にそのまま小数を渡したとき（配列の外 → null）
+  inline Col getd(double x, double y) const {
+    if (x != floor(x) || y != floor(y)) return 0;
+    return get((int)x, (int)y);
+  }
   inline void set(double x, double y, Col col) {
     int X = (int)floor(x) + ox, Y = (int)floor(y) + oy;
     if (X < 0 || Y < 0 || X >= w || Y >= h) return;

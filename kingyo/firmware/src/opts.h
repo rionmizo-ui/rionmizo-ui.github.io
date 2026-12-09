@@ -24,6 +24,7 @@ enum F : uint16_t {
   F_ax,
   F_ay,
   F_balloon,
+  F_bald,
   F_belly,
   F_bird,
   F_blink,
