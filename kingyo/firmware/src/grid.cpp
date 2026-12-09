@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #ifdef ARDUINO
-#include <esp32-hal-psram.h>
+#include <Arduino.h>
 #endif
 
 namespace kingyo {

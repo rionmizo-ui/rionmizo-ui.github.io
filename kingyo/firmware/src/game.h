@@ -1,6 +1,8 @@
 // game.h — main.js（GoldfishGame）の C++ 版。状態・入力・更新・描画
 #pragma once
 #include <string>
+#include <climits>
+#include <cmath>
 #include <vector>
 #include <memory>
 #include <functional>
@@ -158,6 +160,7 @@ class Game {
 };
 
 double frand();   // 0..1（Math.random）
+void seedRandom(uint32_t s);
 inline double rnd(double a, double b) { return a + frand() * (b - a); }
 
 }  // namespace kingyo

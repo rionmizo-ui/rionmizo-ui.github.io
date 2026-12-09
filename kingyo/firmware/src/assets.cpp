@@ -1,4 +1,7 @@
 // assets.cpp — ユーザーが描いた画像（assets/*.png）を描く。sprites.js の drawAsset / assetRecolor / tintCanvas
+#ifdef ARDUINO
+#include <Arduino.h>
+#endif
 #include "spr.h"
 #include "sprites.h"
 #include "assets_data.h"
