@@ -19,7 +19,14 @@ int main(int argc, char** argv) {
   Game game; Canvas c; c.attach(fb);
   double now = 0; size_t pi = 0, si = 0; int frames = 0;
   static int16_t abuf[1024];
+  // SIM_CARD="死因番号,秒[,図鑑に先に入れる番号...]"：その時刻にカードを出す（確認用）
+  int cardId = -1; double cardAt = 1e9;
+  if (const char* e = getenv("SIM_CARD")) {
+    std::stringstream ss(e); std::string tk; std::getline(ss, tk, ','); cardId = atoi(tk.c_str()); std::getline(ss, tk, ','); cardAt = atof(tk.c_str());
+    while (std::getline(ss, tk, ',')) game.g->record((CauseId)atoi(tk.c_str()));
+  }
   while (now < end) {
+    if (cardId >= 0 && now >= cardAt) { game.debugCard((CauseId)cardId); cardId = -1; }
     while (pi < presses.size() && presses[pi].first <= now) { game.press((Button)presses[pi].second); pi++; }
     game.frame(1.0 / 30); now += 1.0 / 30; frames++;
     audio.render(abuf, 735, 48000);

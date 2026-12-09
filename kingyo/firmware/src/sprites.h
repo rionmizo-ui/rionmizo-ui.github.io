@@ -62,6 +62,14 @@ struct NetOpt { double t = 0, sag = 0.45, tilt = 0; bool wet = false, drip = fal
 void drawNetBack(Canvas& ctx, double x, double y, const NetOpt& o);
 void drawNetFront(Canvas& ctx, double x, double y, const NetOpt& o);
 
+// 死亡カード・図鑑（card.cpp）。死因の絵は cards_data.h に焼いたもの
+void drawBaked(Canvas& ctx, int img, int x, int y, int w);
+void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const char* color);
+void drawZukan(Canvas& ctx, uint64_t found, int cursor);
+void drawZukanUI(Canvas& ctx, uint64_t found, int cur);
+const char* causeHint(int id);
+const char* causeRecipe(int id, int line);   // 「おしかた」の行（なければ nullptr）
+
 // 水槽・小物（tank.cpp）
 struct Crater { double x, y; };
 void drawTank(Canvas& ctx, double t, int dirt);

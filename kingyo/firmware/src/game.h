@@ -53,6 +53,7 @@ class Game {
   void frame(double dt);          // update を細かく分けて呼ぶ。描き直しが要るなら true
   bool needRender();
   void render(Canvas& c);
+  void debugCard(CauseId id) { causeId = id; showCard(id); }   // パソコンのシミュレータ用
   Logic* g;
   double T = 0;
   Mode mode = M_TITLE;
@@ -69,7 +70,7 @@ class Game {
   void startTask(Co&& c);
   void stepTask(Task& tk, double dt, bool isMain);
   bool netReady = false, netQueued = false;
-  CauseId causeId = C_NONE; double cardT = 0; bool cardNew = false;
+  CauseId causeId = C_NONE; double cardT = 0; bool cardNew = false; double cardHintT = -1; std::string cardHintS;
   std::vector<Wipe> wipes; bool hasWipes = false; int wipeDirt = 0; bool sparkle = false;
   std::vector<Treasure> treasures; const char* carry = nullptr;
   bool hasFinger = false; Finger finger{}; bool hasBrush = false; Brush brush{}; bool hasNet = false; NetObj net{};

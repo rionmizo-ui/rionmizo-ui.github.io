@@ -119,40 +119,47 @@ void Game::render(Canvas& c) {
   if (mode == M_DEAD && netQueued) icon = "net";
   drawIconSlot(c, icon);
 
-  if (mode == M_CARD || mode == M_ZUKAN) {   // TODO: 札（drawCard）と図鑑（drawZukan）の絵
+  if (mode == M_CARD || mode == M_ZUKAN) {
     c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H);
+    auto outlined = [&](const std::string& line, double y, uint32_t col) {   // 4方向にふちどりした文字
+      static const int D[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      c.setFill(UI_O); for (auto& d : D) c.fillText(line.c_str(), 80 + d[0], y + d[1]);
+      c.setFill(col); c.fillText(line.c_str(), 80, y);
+    };
     if (mode == M_CARD) {
-      uiBox(14, 44, 132, 140, P_(0xfff8e8));
-      c.textAlign = TA_CENTER;
-      c.font(8); c.setFill(UI_O);
-      std::string no = "No." + std::to_string(causeId + 1) + " / " + std::to_string(C_COUNT) + (cardNew ? "  NEW!" : "");
-      c.fillText(no.c_str(), 80, 60);
-      c.font(13, F_MARU); c.setFill(0xc0501a); c.fillText(causeId >= 0 ? CAUSES[causeId].name : "", 80, 80);
-      Opts o; o.set(F_dir, 1).set(F_t, T).set(F_eyes, "x").set(F_color, fish.color).setb(F_flip, true);
-      drawFish(c, 80, 130, o);
-      c.font(8); c.setFill(0xfff8e0);
+      drawCard(c, causeId, cardNew, causeId + 1, C_COUNT, fish.color);
+      c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;
       std::string sub = std::to_string(g->fishNo) + "匹目";
       if (g->s.persona >= 0) sub += std::string("　") + PERSONA_NAMES[g->s.persona] + "な金魚でした";
-      c.fillText(sub.c_str(), 80, 34);
-      if (T - cardT >= 4 && ((int)(T * 1.5)) % 2 == 0) c.fillText("網:図鑑  ほか:つぎの魚", 80, 231);
-      c.textAlign = TA_LEFT;
-    } else {
-      int cols = 6;
-      for (int i = 0; i < C_COUNT; i++) {
-        int x = 14 + (i % cols) * 22, y = 30 + (i / cols) * 20;
-        bool has = g->inZukan((CauseId)i);
-        uiBox(x, y, 20, 18, P_(i == zukanCur ? 0xffd23a : has ? 0xfff8e8 : 0xb7dcd2));
-        if (has) { Opts o; o.set(F_dir, 1).set(F_t, 0).set(F_scale, 0.35).set(F_eyes, "x").setb(F_flip, true); drawFish(c, x + 10, y + 9, o); }
+      c.fillText(sub.c_str(), 80, 34); c.textAlign = TA_LEFT;
+      if (cardHintT != cardT) {   // まだ見ていない結末への手がかりを1つ
+        int rest[C_COUNT], nr = 0;
+        for (int i = 0; i < C_COUNT; i++) if (CAUSES[i].kind == ENDING && i != C_BUG && !g->inZukan((CauseId)i)) rest[nr++] = i;
+        cardHintT = cardT;
+        cardHintS = nr ? std::string("ヒント：") + causeHint(rest[(int)(rnd(0, 1) * nr)]) + "…？" : std::string("結末をぜんぶ見つけた！");
       }
-      uiBox(9, 194, 142, 34, P_(0xfff8e8));
-      c.font(9); c.setFill(UI_O); c.textAlign = TA_LEFT;
-      bool has = g->inZukan((CauseId)zukanCur);
-      std::string nm = "No." + std::to_string(zukanCur + 1) + "  " + (has ? CAUSES[zukanCur].name : "？？？");
-      c.fillText(nm.c_str(), 16, 214);
-      c.setFill(RGBA(29, 77, 74, 0.92)); c.fillRect(0, H - 12, W, 12);
-      c.font(7); c.setFill(0xfff8e0); c.textAlign = TA_CENTER;
-      c.fillText("餌:◀　ふれあい:▶　掃除:▼　網:もどる", 80, H - 3);
-      c.textAlign = TA_LEFT;
+      if (T - cardT >= 0.8 && g->s.questN) {   // お題の結果
+        int n = 0; std::string stars;
+        for (int i = 0; i < g->s.questN; i++) { bool d = (g->s.qDone >> i) & 1; n += d; stars += d ? "★" : "☆"; }
+        std::string line = "お題 " + stars + (n == 3 ? "  ぜんぶクリア！" : "  " + std::to_string(n) + "/3");
+        c.font(8); c.textAlign = TA_CENTER; outlined(line, 191, n == 3 ? 0xffd23a : 0xfff8e0); c.textAlign = TA_LEFT;
+      }
+      if (T - cardT >= 1.5) { c.font(8); c.textAlign = TA_CENTER; outlined(cardHintS, 200, 0xffd86a); c.textAlign = TA_LEFT; }
+      if (T - cardT >= 1.0) {   // この死に方の「おしかた」
+        for (int i = 0; i < 3; i++) {
+          const char* t = causeRecipe(causeId, i); if (!t) break;
+          std::string line = (i == 0 ? std::string("おしかた：") : std::string()) + t; int fs = 8;
+          c.font(fs); while (fs > 6 && c.measureText(line.c_str()) > 150) { fs--; c.font(fs); }
+          c.textAlign = TA_CENTER; outlined(line, 210 + i * 9, 0xbff0ff); c.textAlign = TA_LEFT;
+        }
+      }
+      if (T - cardT >= 4 && ((int)(T * 1.5)) % 2 == 0) {
+        c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;
+        c.fillText("網:図鑑  ほか:つぎの魚", 80, 231); c.textAlign = TA_LEFT;
+      }
+    } else {
+      drawZukan(c, g->zukan, zukanCur);
+      drawZukanUI(c, g->zukan, zukanCur);
     }
   }
 }
