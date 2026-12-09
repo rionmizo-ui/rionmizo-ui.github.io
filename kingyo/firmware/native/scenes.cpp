@@ -36,6 +36,11 @@ static void callFn(Canvas& ctx, char* s) {
   else if (nm == "drawPop") drawPop(ctx, a[0], a[1], a[2], a[3]);
   else if (nm == "drawMeteor") drawMeteor(ctx, a[0], a[1], a[2], a[3]);
   else if (nm == "drawCrater") drawCrater(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawThought") drawThought(ctx, a[0], a[1], str[2].c_str(), a[3]);
+  else if (nm == "drawIconSlot") drawIconSlot(ctx, str[0].empty() ? nullptr : str[0].c_str());
+  else if (nm == "drawIcon") drawIcon(ctx, a[0], a[1], str[2].c_str());
+  else if (nm == "drawBadge") drawBadge(ctx, a[0], a[1], str[2].c_str());
+  else if (nm == "drawBrush") drawBrush(ctx, a[0], a[1], a[2]);
   else fprintf(stderr, "unknown fn %s\n", name);
 }
 int main(int argc, char** argv) {

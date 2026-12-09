@@ -94,3 +94,15 @@ call drawFlame 60 80 1 0.3
 call drawPop 80 80 12 0.5
 call drawMeteor 80 80 0.3 1
 call drawCrater 80 220 0.2
+# UI
+call drawThought 80 80 'food' false
+call drawThought 80 80 'heart' true
+call drawThought 60 100 'dirty' false
+call drawIconSlot 'net'
+call drawIconSlot 'duck'
+call drawIcon 80 80 'clean'
+call drawIcon 80 80 'touch'
+call drawIcon 80 80 'zzz'
+call drawBadge 80 48 'abc'
+call drawBrush 80 100 0.3
+call drawBrush 60 120 1.1

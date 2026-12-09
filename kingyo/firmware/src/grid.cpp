@@ -2,16 +2,27 @@
 #include "grid.h"
 #include <stdlib.h>
 #include <string.h>
+#ifdef ARDUINO
+#include <esp32-hal-psram.h>
+#endif
 
 namespace kingyo {
 
 Grid::Grid(int w_, int h_, int ox_, int oy_) : w(w_), h(h_), ox(ox_), oy(oy_) {
   if (w < 1) w = 1;
   if (h < 1) h = 1;
+#ifdef ARDUINO
+  c = (Col*)ps_calloc((size_t)w * h, sizeof(Col));
+  if (!c) c = (Col*)calloc((size_t)w * h, sizeof(Col));
+#else
   c = (Col*)calloc((size_t)w * h, sizeof(Col));
+#endif
+  liveBytes += (size_t)w * h * sizeof(Col);
 }
+size_t Grid::liveBytes = 0;
 Grid::~Grid() {
   clearCaches();
+  liveBytes -= (size_t)w * h * sizeof(Col);
   free(c);
 }
 void Grid::clearCaches() {

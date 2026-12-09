@@ -1,0 +1,457 @@
+// game_core.cpp — main.js の 状態・入力・進行・更新（演出の中身は game_act.cpp、描画は game_draw.cpp）
+#include "game.h"
+#include "audio.h"
+#include "sprites.h"
+#include "jsmath.h"
+#include <algorithm>
+#include <unordered_map>
+
+namespace kingyo {
+
+static const double W = 160, H = 240, WATER = 22, FLOOR = 212, EAT_Y = 30, SAND_Y = 220, AIR_X = 98, BOOT_T = 2.6, COMBO_WIN = 0.12;
+static const double REST_LEN = 5, REST_MIN = 3; static const int REST_EVERY = 3;
+static inline double clampd(double v, double a, double b) { return v < a ? a : v > b ? b : v; }
+static void sfx(const char* n) { audio.play(n); }
+
+// 乱数（Math.random）
+static uint32_t rs = 0x9e3779b9u;
+void seedRandom(uint32_t s) { rs = s ? s : 1; }
+double frand() { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 8) / 16777216.0; }
+static double logicRng(void*) { return frand(); }
+
+// ex の書き方を短く（"eyes=closed mouth=o" → Opts）
+const Opts& EX(const char* spec) {
+  static std::unordered_map<const char*, Opts*> cache;
+  auto it = cache.find(spec); if (it != cache.end()) return *it->second;
+  Opts* o = new Opts(); o->parse(spec); cache[spec] = o; return *o;
+}
+
+static const char* const FISH_COLORS[6] = {"orange", "lime", "pink", "yellow", "sky", "purple"};
+static const char* colorName(const char* c) {
+  if (!strcmp(c, "orange")) return "オレンジ"; if (!strcmp(c, "lime")) return "黄緑"; if (!strcmp(c, "pink")) return "ピンク";
+  if (!strcmp(c, "yellow")) return "黄色"; if (!strcmp(c, "sky")) return "水色"; if (!strcmp(c, "purple")) return "紫"; return "";
+}
+static const char* const PERSONA_DESC[PERSONA_COUNT] = {"すぐおなかがすく", "かまってほしがり", "よごれが苦手", "ストレスに弱い", "なんでもゆっくり", "芸が得意"};
+
+Game::Game() {
+  g = new Logic(logicRng, nullptr, logicRng, nullptr);
+  treasures = {{"pebble", 62, FLOOR + 5}, {"pebble", 116, FLOOR + 6}};
+  for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0;
+  for (int i = 0; i < 400; i++) bootBubbles.push_back({frand() * W, frand() < 0.15 ? 6 + (double)(int)(frand() * 6) : 1 + (double)(int)(frand() * 4), 140 + frand() * 220, frand() * 1.1, 3 + frand() * 4, frand() * 6});
+}
+
+int Game::stageNow() const { double gg = g->s.gauge / GAUGE_MAX; return gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3; }
+
+void Game::pushText(const std::string& s, double x, double y, double d, uint32_t c, bool big, double t) {
+  Fx f; f.k = FX_TEXT; f.s = s; f.x = x; f.y = y; f.t = std::isnan(t) ? T : t; f.d = d; f.c = c; f.big = big; fx.push_back(f);
+}
+
+// ---------------- タスク ----------------
+static std::vector<Co> graveyard;
+void Game::startTask(Co&& c) {
+  if (task.it.valid()) graveyard.push_back(std::move(task.it));   // 動いている最中かもしれないので、消すのはフレームの頭で
+  task.it = std::move(c); task.wait = 0; task.cond = nullptr; task.live = true; task.gen++;
+}
+void Game::stepTask(Task& tk, double dt, bool isMain) {
+  if (!tk.live) return;
+  if (tk.wait > 0) { tk.wait -= dt; if (tk.wait > 0) return; }
+  if (tk.cond) { if (!(*tk.cond)()) return; tk.cond = nullptr; }
+  int gen = tk.gen;
+  for (int guard = 0; guard < (isMain ? 50 : 20); guard++) {
+    Co::Step r = tk.it.next();
+    if (!tk.live || tk.gen != gen) return;
+    if (r.done) {
+      tk.live = false;
+      if (!isMain) endGesture();
+      return;
+    }
+    if (r.kind == 1) { if (r.wait > 0) { tk.wait = r.wait; return; } }
+    else if (r.kind == 2) { if (!(*r.cond)()) { tk.cond = r.cond; return; } }
+  }
+}
+
+// ---------------- 入力 ----------------
+void Game::press(Button btn) {
+  audio.init();
+  if ((mode == M_PLAY || mode == M_DEAD) && (btn == B_FEED || btn == B_NET)) {
+    if (pendingBtn >= 0 && pendingBtn != btn && T - pendingT <= COMBO_WIN) { pendingBtn = -1; pendingId++; openZukan(mode); return; }
+    pendingBtn = btn; pendingT = T; int id = ++pendingId;
+    setTimeoutT([this, btn, id] { if (pendingId == id) { pendingBtn = -1; pressNow(btn); } }, COMBO_WIN);
+    return;
+  }
+  pressNow(btn);
+}
+void Game::openZukan(int from) {
+  zukanFrom = from; mode = M_ZUKAN; zukanDetail = false; zukanCur = causeId >= 0 ? causeId : 0; sfx("card");
+}
+void Game::pressNow(Button btn) {
+  g->press(btn, T);
+  if (mode == M_TITLE) { if (bootT < 0) boot(); return; }
+  if (mode == M_BOOT) return;
+  if (mode == M_CARD) {
+    if (T - cardT < 4) return;
+    if (btn == B_NET) openZukan(M_CARD); else bubbleWipe();
+    return;
+  }
+  if (mode == M_ZUKAN) {
+    int n = C_COUNT;
+    if (btn == B_FEED) { zukanCur = (zukanCur + n - 1) % n; sfx("blink"); }
+    else if (btn == B_TOUCH) { zukanCur = (zukanCur + 1) % n; sfx("blink"); }
+    else if (btn == B_CLEAN) { int Cc = n > 48 ? 7 : 6; zukanCur = zukanCur + Cc < n ? zukanCur + Cc : zukanCur % Cc; sfx("blink"); }
+    else { mode = zukanFrom >= 0 ? (Mode)zukanFrom : M_CARD; zukanFrom = -1; sfx("blink"); }
+    zukanDetail = false;
+    return;
+  }
+  if (mode == M_DEAD) { if (btn == B_NET) { if (netReady) collect(); else netQueued = true; } return; }
+  if (mode != M_PLAY) return;
+  if (btn == B_NET) { if (!busy) runAction(B_NET); return; }
+  if (btn == B_FEED && feeding) { int n = 0; for (auto& p : pellets) (void)p, n++; if (g->canFeed(n)) dropBatch(); else sfx("nope"); return; }
+  if (T < restUntil) { restUntil = 0; pushText("おきた！", 80, 46, 0.8, 0xffffff); }
+  if (busy) { queued = btn; return; }
+  runAction(btn);
+}
+
+// ---------------- 進行 ----------------
+void Game::boot() {
+  mode = M_BOOT; bootT = T; sfx("boot");
+  for (int i = 0; i < 6; i++) setTimeoutT([] { sfx("bubble"); }, 0.15 + i * 0.22);
+  startTask(bootTask());
+}
+Co Game::bootTask() {
+  co_yield BOOT_T;
+  Fish& s = g->s;
+  if (s.phase == ENDING_PHASE && s.cause >= 0) { co_yield endingTask(s.cause); co_return 0; }
+  if (s.phase == ALIVE && s.gauge > 0) { resumeFish(); co_return 0; }
+  if (s.phase == DEAD && s.cause >= 0) g->record(s.cause);
+  nextFish();
+  co_return 0;
+}
+void Game::bubbleWipe() {
+  mode = M_BOOT; bootT = T; audio.setSong(nullptr); sfx("boot");
+  for (int i = 0; i < 6; i++) setTimeoutT([] { sfx("bubble"); }, 0.15 + i * 0.22);
+  startTask(bubbleWipeTask());
+}
+Co Game::bubbleWipeTask() {
+  co_yield BOOT_T * 0.5;
+  resetScene(); for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0;
+  treasures = {{"pebble", 62, FLOOR + 5}, {"pebble", 116, FLOOR + 6}};
+  co_yield BOOT_T * 0.5;
+  nextFish();
+  co_return 0;
+}
+void Game::resetScene() {
+  pellets.clear(); poops.clear(); bubbles.clear(); fx.clear(); hasThought = false; queued = -1; busy = false; feeding = false;
+  netReady = false; netQueued = false; wipes.clear(); hasWipes = false; sparkle = false;
+  hasFinger = hasBrush = hasNet = false;
+  ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
+  fish = FishSt();
+  fish.x = 80; fish.y = -30;
+  if (gest.it.valid()) graveyard.push_back(std::move(gest.it));
+  gest.live = false; gest.gen++;
+  omenAt = T + rnd(14, 22); mgAt = T + rnd(18, 30);
+}
+void Game::nextFish() {
+  resetScene(); mode = M_PLAY; busy = true; audio.setSong(nullptr);
+  bool instant = g->newFish();
+  questT0 = T + 1;
+  fish.color = FISH_COLORS[(int)(frand() * 6)];
+  g->s.color = (int8_t)(std::find_if(FISH_COLORS, FISH_COLORS + 6, [&](const char* c) { return !strcmp(c, fish.color); }) - FISH_COLORS);
+  startTask(nextFishTask(instant));
+}
+Co Game::nextFishTask(bool instant) {
+  fish.vis = true; fish.free = false; fish.x = rnd(60, 100); fish.y = -20; fish.dir = frand() < 0.5 ? 1 : -1;
+  co_yield tween(0.35, [this](double p) { fish.y = -20 + p * 50; });
+  sfx("plop"); splash(fish.x, WATER); splashAt(fish.x, 70);
+  co_yield tween(0.6, [this](double p) { double e = p * p * (3 - 2 * p); fish.y = 30 + e * 50; });
+  fish.free = true; fish.tx = fish.x; fish.ty = fish.y;
+  if (instant) { co_yield 0.5; co_yield suddenDeath(C_INSTANT); co_return 0; }
+  Persona pe = g->s.persona;
+  if (decorNews) {
+    pushText("すいそうが ごうかに なった！", 80, 96, 2.6, 0xffd23a, true, T + 0.1);
+    pushText("かざり Lv." + std::to_string(decorNews), 80, 112, 2.2, 0xffffff, false, T + 0.4);
+    Fx f; f.k = FX_RAINBOW; f.t = T; f.d = 1.2; fx.push_back(f); sfx("fanfare"); decorNews = 0; co_yield 2.2;
+  }
+  {
+    Fx f; f.k = FX_BADGE; f.s = std::to_string(g->fishNo) + "匹目　" + colorName(fish.color) + (pe >= 0 ? std::string("　") + PERSONA_NAMES[pe] : ""); f.t = T + 0.3; f.d = 3.0; f.y = 48; fx.push_back(f);
+    if (pe >= 0) { Fx f2; f2.k = FX_BADGE; f2.s = PERSONA_DESC[pe]; f2.t = T + 0.5; f2.d = 2.8; f2.y = 62; fx.push_back(f2); }
+  }
+  co_yield 2.5;
+  audio.setSong("main");
+  busy = false; afterAction();
+  co_return 0;
+}
+void Game::resumeFish() {
+  resetScene(); mode = M_PLAY; fish.vis = true; fish.x = 80; fish.y = 110; fish.tx = 80; fish.ty = 110;
+  fish.color = g->s.color >= 0 && g->s.color < 6 ? FISH_COLORS[g->s.color] : "orange";
+  audio.setSong("main");
+}
+void Game::runAction(Button b) {
+  if (gest.live) endGesture();
+  busy = true; fish.cruise = false; fish.turn = 3;
+  startTask(actionTask(b));
+}
+Co Game::actionTask(Button b) {
+  int res = 0;
+  if (b == B_FEED) res = co_yield actFeed();
+  else if (b == B_CLEAN) res = co_yield actClean();
+  else if (b == B_TOUCH) res = co_yield actTouch();
+  else res = co_yield actNet();
+  if (res == 1) co_return 1;   // 死んだ
+  busy = false;
+  if (b != B_NET && mode == M_PLAY && !g->isFull()) { g->s.careN++; if (g->s.careN % REST_EVERY == 0) startRest(); }
+  afterAction();
+  co_return 0;
+}
+void Game::startRest() {
+  restStart = T; restUntil = T + REST_LEN; queued = -1;
+  pushText("ひとやすみ…", 80, 46, 1.4, 0xffffff);
+  if (!gest.live && mode == M_PLAY) gestAt = T + 0.6;
+}
+void Game::afterAction() {
+  if (g->isFull()) { startEnding(); return; }
+  if (celebrate && mode == M_PLAY) {
+    celebrate = false; busy = true;
+    struct L { static Co run(Game* G) { co_yield G->gShowOff(); G->fish.ex = Opts(); G->busy = false; G->afterAction(); co_return 0; } };
+    startTask(L::run(this));
+    return;
+  }
+  if (queued >= 0) { int q = queued; queued = -1; runAction((Button)q); }
+}
+void Game::reward(const GaugeResult& out) {
+  if (out.wantMet) {
+    sfx("card"); fish.sq = 1;
+    pushText("きぶん +1", fish.x, fish.y - 22, 1.2, 0xff9a3c);
+    hasThought = true; thought = {"heart", T + 1.2, false};
+  }
+  if (out.combo) {
+    sfx("fanfare"); celebrate = true; hasThought = false;
+    pushText("コンボ！ +1", 80, 60, 1.6, 0xff5aa0, true, T + 0.2);
+    Fx f; f.k = FX_RAINBOW; f.t = T; f.d = 1.0; fx.push_back(f);
+    lampFlash = T + 1.2;
+  }
+}
+void Game::moodFace() {
+  Fish& s = g->s; fish.ex = Opts();
+  fish.eyes = "normal";
+  if (T < fish.smugUntil) { fish.eyes = "smug"; fish.ex = EX("brows=up"); return; }
+  if (s.satiety <= 0.01) { fish.eyes = "teary"; fish.ex = EX("mouth=pout brows=worried"); return; }
+  if (s.stress >= 75) { fish.eyes = "annoyed"; fish.ex = EX("brows=angry mouth=wavy"); return; }
+  if (s.dirt >= 3) { fish.eyes = "side"; fish.ex = EX("brows=down mouth=wavy"); return; }
+  if (s.stress <= 10) fish.ex = EX("blush=true");
+}
+void Game::endGesture() {
+  if (gest.it.valid()) graveyard.push_back(std::move(gest.it));
+  gest.live = false; gest.gen++;
+  fish.ex = Opts(); fish.rot = 0; fish.oy = 0; fish.ox = 0; fish.turn = 3; fish.speed = 30; fish.free = true;
+  if (carry) { treasures.push_back({carry, fish.x, FLOOR + 5}); carry = nullptr; }
+  if (mode == M_PLAY) { fish.hermit = false; fish.opts = Opts(); }
+  wanderAt = 0;
+}
+std::vector<Pellet*> Game::leftovers() {
+  std::vector<Pellet*> r;
+  for (auto& p : pellets) if (!p.mine && p.y >= EAT_Y && p.rot < 4.5) r.push_back(&p);
+  return r;
+}
+
+// ---------------- 波 ----------------
+void Game::splashAt(double x, double power) {
+  x = jround(clampd(x, 0, W));
+  int rings = power >= 30 ? 3 : power >= 15 ? 2 : 1;
+  for (int i = 0; i < rings; i++) { Fx f; f.k = FX_RING; f.x = x; f.t = T + i * 0.18; f.d = 0.9 + power / 80; f.r = 8 + power * 0.5; fx.push_back(f); }
+  power *= 3;
+  int r = (int)jmax(2.0, jround(power / 6));
+  for (int i = -r; i <= r; i++) { int k = (int)x + i; if (k >= 0 && k < WN) waveV[k] += power * (1 - abs(i) / (double)(r + 1)); }
+}
+void Game::stepWaves(double dt) {
+  int n = (int)jmax(1.0, ceil(dt / 0.008)); double h = dt / n;
+  for (int s2 = 0; s2 < n; s2++) {
+    for (int i = 0; i < WN; i++) {
+      float l = waveH[i > 0 ? i - 1 : i], r = waveH[i < WN - 1 ? i + 1 : i];
+      waveV[i] += (-25 * waveH[i] + 500 * (l + r - 2 * waveH[i])) * h;
+      waveV[i] *= exp(-h * 2.2);
+    }
+    for (int i = 0; i < WN; i++) waveH[i] = clampd(waveH[i] + waveV[i] * h, -6, 6);
+  }
+}
+void Game::watchSurface() {
+  struct Cr { bool on; double x, y, pw; };
+  Cr cs[4] = {{hasFinger, finger.x, finger.y, 26}, {hasNet, net.x, net.y + 10, 34}, {false, 0, 0, 30}, {fish.vis && !fish.inNet, fish.x, fish.y, 40}};
+  for (int k = 0; k < 4; k++) {
+    Cr& o = cs[k];
+    if (!o.on) { hasLastY[k] = false; continue; }
+    if (hasLastY[k] && (lastY[k] < WATER) != (o.y < WATER)) {
+      bool down = o.y >= WATER;
+      splashAt(o.x, down ? o.pw : o.pw * 0.7);
+      for (int i = 0; i < (down ? 7 : 5); i++) { Fx f; f.k = FX_DROP; f.x = o.x + rnd(-8, 8); f.y = WATER; f.vx = rnd(-30, 30); f.vy = rnd(-55, -25); f.t = T; f.d = 0.7; fx.push_back(f); }
+      sfx(o.pw >= 30 ? "splash" : "chapon");
+    }
+    lastY[k] = o.y; hasLastY[k] = true;
+  }
+}
+void Game::splash(double x, double y) {
+  splashAt(x, 30);
+  for (int i = 0; i < 6; i++) { Fx f; f.k = FX_DROP; f.x = x + rnd(-6, 6); f.y = y; f.vx = rnd(-20, 20); f.vy = rnd(-40, -20); f.t = T; f.d = 0.6; fx.push_back(f); }
+}
+void Game::sandPuff(double x, double y, int n) {
+  for (int i = 0; i < (n ? n : 8); i++) { Fx f; f.k = FX_SAND; f.x = x + rnd(-6, 6); f.y = y; f.vx = rnd(-25, 25); f.vy = rnd(-35, -12); f.t = T; f.d = 0.8; fx.push_back(f); }
+}
+
+// ---------------- 更新 ----------------
+static const char* wantIcon(int w) { return w == FEED ? "food" : w == CLEAN ? "dirty" : w == TOUCH ? "heart" : nullptr; }
+
+void Game::frame(double dt) {
+  graveyard.clear();
+  dt = jmin(0.1, dt);
+  int n = (int)jmax(1.0, ceil(dt / 0.05));
+  for (int i = 0; i < n; i++) update(dt / n);
+  audio.schedule();
+}
+bool Game::needRender() {
+  double fno = floor(T * 24);
+  if (fno != lastRenderFno || mode == M_TITLE || mode == M_ZUKAN || mode == M_CARD) { lastRenderFno = fno; return true; }
+  return false;
+}
+
+void Game::update(double dt) {
+  if (mode == M_ZUKAN && zukanFrom >= 0 && zukanFrom != M_CARD) return;
+  T += dt;
+  stepTask(task, dt, true);
+
+  if (fish.free && fish.vis) {
+    double dx = fish.tx - fish.x, dy = fish.ty - fish.y, d = hypot(dx, dy);
+    double burst = fish.cruise ? 0.7 + 0.6 * jmax(0.0, sin(T * 3.4)) : 1;
+    double want = d > 0.3 ? fish.speed * burst * jmin(1.0, d / (fish.cruise ? 4 : 14)) : 0;
+    double dvx = d > 0.3 ? dx / d * want : 0, dvy = d > 0.3 ? dy / d * want : 0;
+    double k = jmin(1.0, dt * fish.turn);
+    fish.vx += (dvx - fish.vx) * k; fish.vy += (dvy - fish.vy) * k;
+    if (d < 2.5 && !fish.cruise) { fish.vx *= 0.8; fish.vy *= 0.8; }
+    fish.x += fish.vx * dt; fish.y += fish.vy * dt;
+    fish.x = clampd(fish.x, 22, 138); fish.y = clampd(fish.y, 32, FLOOR + 2);
+    if (fish.vx > 4) fish.dir = 1; else if (fish.vx < -4) fish.dir = -1;
+  }
+  double tdur = fish.cruise ? 0.32 : 0.24;
+  if (fish.dir != fish.face) { fish.turnP += dt / tdur; if (fish.turnP >= 1) { fish.face = fish.dir; fish.turnP = 0; fish.sq = jmax(fish.sq, 0.5); } }
+  else if (fish.turnP > 0) fish.turnP = jmax(0.0, fish.turnP - dt / tdur);
+  double spd = hypot(fish.vx, fish.vy);
+  fish.sq *= exp(-dt * 7);
+  double st = jmin(0.16, spd / 550);
+  double wob = sin(T * 22) * fish.sq;
+  fish.sx = (1 + st - 0.16 * fish.sq + 0.04 * wob) * fish.ex.nor(F_sx, 1);
+  fish.sy = (1 - st * 0.6 + 0.14 * fish.sq - 0.04 * wob) * fish.ex.nor(F_sy, 1);
+  fish.swimPh += dt * (3 + hypot(fish.vx, fish.vy) / 10);
+  if (T > fish.blinkAt) { fish.blinkUntil = T + 0.2; fish.blinkAt = T + rnd(1.8, 4.5) + (frand() < 0.2 ? -1.6 : 0); }
+  for (int i = (int)timers.size() - 1; i >= 0; i--) if (i < (int)timers.size() && T >= timers[i].t) { auto f = std::move(timers[i].f); timers.erase(timers.begin() + i); f(); }
+
+  bool idle = mode == M_PLAY && !busy && fish.vis;
+  if (!idle && gest.live) endGesture();
+  if (!idle) gestAt = jmax(gestAt, T + rnd(3, 6));
+  if (idle && !gest.live && T > leftAt && g->s.satiety + 1 <= SATIETY_MAX && !leftovers().empty()) {
+    leftAt = T + 3; fish.wps.clear(); if (gest.it.valid()) graveyard.push_back(std::move(gest.it)); gest.it = gLeftover(); gest.wait = 0; gest.cond = nullptr; gest.live = true; gest.gen++;
+  }
+  if (idle && !gest.live && T > gestAt && fish.wps.empty()) {
+    gestAt = T + rnd(6, 11);
+    if (T < restUntil || frand() < 0.65) startGesture();
+  }
+  if (idle && gest.live) stepTask(gest, dt, false);
+  if (restUntil > T && T - restStart > REST_MIN && !gest.live) restUntil = 0;
+  if (mode != M_PLAY) restUntil = 0;
+  if (idle && !gest.live) {
+    bool near = hypot(fish.tx - fish.x, fish.ty - fish.y) < 10;
+    if (near && fish.cruise && !fish.wps.empty()) { auto w = fish.wps.front(); fish.wps.erase(fish.wps.begin()); fish.tx = w.first; fish.ty = w.second; }
+    else if (T > wanderAt || (near && fish.cruise)) {
+      fish.cruise = true; fish.turn = 2.6; fish.wps.clear();
+      auto far = [&] { return fish.x < 80 ? rnd(95, 136) : rnd(24, 65); };
+      auto startWps = [&] { auto w = fish.wps.front(); fish.wps.erase(fish.wps.begin()); fish.tx = w.first; fish.ty = w.second; };
+      static const double WT[11] = {4, 3, 2, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1, 1};   // 最後の 0.6 は下で足す
+      double tot = 0.6; for (double w : WT) tot += w;
+      double xr = frand() * tot; int pick = 11;
+      for (int i = 0; i < 11; i++) { if ((xr -= WT[i]) < 0) { pick = i; break; } }
+      switch (pick) {
+        case 0: fish.speed = rnd(45, 70); fish.tx = far(); fish.ty = clampd(fish.y + rnd(-100, 100), 40, 205); wanderAt = T + 3.5; break;
+        case 1: fish.speed = rnd(85, 110); fish.turn = 4.5; fish.tx = far(); fish.ty = rnd(40, 200); wanderAt = T + 2.5; break;
+        case 2: { fish.speed = rnd(55, 70); fish.turn = 5;
+          int dir = fish.x < 80 ? 1 : -1; double y0 = clampd(fish.y, 70, 170);
+          for (int k2 = 1; k2 <= 4; k2++) fish.wps.push_back({clampd(fish.x + dir * k2 * 24, 24, 136), y0 + (k2 % 2 ? -26 : 26)});
+          startWps(); wanderAt = T + 5; break; }
+        case 3: { fish.speed = rnd(50, 65); fish.turn = 5;
+          double cx = clampd(fish.x, 50, 110), cy = clampd(fish.y, 80, 160), rr = 28; int s0 = frand() < 0.5 ? 1 : -1;
+          for (int k2 = 1; k2 <= 8; k2++) { double a = s0 * k2 * JS_PI / 4; fish.wps.push_back({cx + sin(a) * rr, cy - (1 - cos(a)) * rr * 0.8 + rr * 0.4}); }
+          startWps(); wanderAt = T + 6; break; }
+        case 4: { fish.speed = rnd(45, 60); fish.turn = 4.5;
+          double cy = clampd(fish.y, 80, 160);
+          double P8[8][2] = {{50, cy - 22}, {30, cy}, {50, cy + 22}, {80, cy}, {110, cy - 22}, {130, cy}, {110, cy + 22}, {80, cy}};
+          for (auto& q : P8) fish.wps.push_back({q[0], q[1]});
+          startWps(); wanderAt = T + 8; break; }
+        case 5: { double x = fish.x < 80 ? 26 : 134; bool up = fish.y > 120;
+          fish.speed = rnd(40, 55); fish.turn = 4;
+          fish.wps.push_back({x, fish.y}); fish.wps.push_back({x, up ? 50 : 195}); fish.wps.push_back({clampd(x + (x < 80 ? 30 : -30), 24, 136), up ? 60 : 185});
+          startWps(); wanderAt = T + 6; break; }
+        case 6: { fish.speed = 18; fish.turn = 2; double x = fish.x;
+          fish.tx = clampd(x + fish.dir * 10, 24, 136); fish.ty = clampd(fish.y + 50, 40, 190);
+          setTimeoutT([this] { if (fish.cruise && !gest.live && !busy) { fish.speed = 95; fish.turn = 5; fish.wps.clear(); fish.tx = clampd(fish.x + fish.dir * 30, 24, 136); fish.ty = 50; fish.sq = 0.8; } }, 3.2);
+          wanderAt = T + 5; break; }
+        case 7: { fish.cruise = false; fish.speed = 12; fish.tx = fish.x; fish.ty = fish.y; wanderAt = T + 2.2;
+          for (double t : {0.5, 1.2, 1.8}) setTimeoutT([this] { if (!gest.live && !busy && mode == M_PLAY) fish.dir = -fish.dir; }, t);
+          break; }
+        case 8: {
+          Bubble* b = nullptr;
+          for (auto& q : bubbles) if (q.amb && q.y > 80 && (!b || fabs(q.x - fish.x) < fabs(b->x - fish.x))) b = &q;
+          if (!b) { fish.speed = rnd(45, 70); fish.tx = far(); fish.ty = rnd(50, 190); wanderAt = T + 3; break; }
+          fish.speed = 55; fish.turn = 6;
+          for (int k2 = 0; k2 < 4; k2++) fish.wps.push_back({clampd(b->x - fish.dir * 16, 24, 136), clampd(b->y - 20 - k2 * 18, 40, 200)});
+          startWps(); wanderAt = T + 4; break; }
+        case 9: fish.speed = rnd(45, 60); fish.tx = rnd(30, 130); fish.ty = rnd(34, 42); wanderAt = T + 3; break;
+        case 10: fish.speed = rnd(40, 55); fish.tx = rnd(30, 130); fish.ty = rnd(192, FLOOR - 6); wanderAt = T + 3; break;
+        default: fish.cruise = false; fish.speed = 14; fish.tx = clampd(fish.x + rnd(-6, 6), 25, 135); fish.ty = clampd(fish.y + rnd(-4, 4), 40, 200); wanderAt = T + rnd(0.6, 1.2); break;
+      }
+    }
+    fish.mouth = (sin(T * 3) > 0.6) ? 1 : 0; fish.mouthS = nullptr;
+    moodFace();
+  }
+  if (idle) {
+    Fish& s = g->s;
+    if (s.want != lastWant) { lastWant = s.want; hintAt = T; }
+    if (T > hintAt) {
+      bool urgent = s.wantScore >= 0.7;
+      hintAt = T + (urgent ? rnd(2.5, 3.5) : rnd(5, 8));
+      const char* icon = s.want == CARE_NONE ? (frand() < 0.4 ? "note" : nullptr) : wantIcon(s.want);
+      if (icon && !(hasThought && thought.until > T)) { hasThought = true; thought = {icon, T + (urgent ? 2 : 2.5), urgent}; }
+    }
+  }
+  g->tick(dt, idle);
+  if (mode == M_PLAY) {
+    uint8_t got = g->checkQuests();
+    for (int i = 0; i < 3; i++) if (got & (1 << i)) {
+      pushText("お題クリア！", 80, 58, 1.6, 0xffd23a, true);
+      pushText(QUEST_TEXTS[g->s.quests[i]], 80, 72, 1.6, 0xffffff, false, T + 0.15);
+      questFlash = T; sfx("blink");
+    }
+    if (got && g->allQuests()) pushText("ぜんぶクリア！めずらしい結末が出やすい", 80, 86, 2.4, 0xffd23a, false, T + 0.5);
+  }
+  if (mode == M_PLAY && audio.song() && strcmp(audio.song(), "card")) {
+    if (!(T < songCheckAt)) {
+      songCheckAt = T + 3;
+      Fish& s2 = g->s; bool pinch = s2.satiety <= 2 || s2.dirt >= 4 || s2.stress >= 85;
+      bool good = !pinch && s2.stress <= 15 && s2.satiety >= 8 && s2.dirt <= 1;
+      audio.setSong(pinch ? "tense" : good ? "happy" : "main");
+    }
+  }
+  stepWaves(dt); watchSurface();
+
+  for (int i = (int)pellets.size() - 1; i >= 0; i--) {
+    Pellet& p = pellets[i];
+    if (p.y < FLOOR + 4) { double py0 = p.y; p.y += p.vy * dt; if (py0 < WATER && p.y >= WATER) { splashAt(p.x, 5); if (frand() < 0.5) sfx("chapon"); } p.ph += dt * 3; p.x += sin(p.ph) * 4 * dt; if (p.y >= FLOOR + 4) p.y = FLOOR + 4; }
+    else if (!p.mine) { p.rot += dt; if (p.rot >= 5) { pellets.erase(pellets.begin() + i); g->pelletRotted(); } }
+  }
+  for (auto& q : poops) if (q.y < FLOOR + 5) q.y = jmin(FLOOR + 5, q.y + q.vy * dt);
+  for (int i = (int)bubbles.size() - 1; i >= 0; i--) {
+    Bubble& b = bubbles[i]; b.y += b.vy * dt; if (!b.pinned) b.x += sin(T * 3 + i) * 3 * dt;
+    if (b.y < WATER || (b.until && T > b.until)) { if (b.until && b.y >= WATER) { Fx f; f.k = FX_POP; f.x = b.x; f.y = b.y; f.t = T; f.d = 0.25; fx.push_back(f); } bubbles.erase(bubbles.begin() + i); }
+  }
+  if ((mode == M_PLAY || mode == M_DEAD || mode == M_ENDING) && frand() < dt * 7) { Bubble b{AIR_X + rnd(-2, 2), SAND_Y - 1, frand() < 0.3 ? 2.0 : 1.0, rnd(-34, -24)}; b.amb = b.air = true; bubbles.push_back(b); }
+  if (frand() < dt * 0.6 && mode != M_CARD && mode != M_ZUKAN) { Bubble b{rnd(20, 150), FLOOR, frand() < 0.5 ? 1.0 : 2.0, rnd(-12, -6)}; b.amb = true; bubbles.push_back(b); }
+  fx.erase(std::remove_if(fx.begin(), fx.end(), [&](const Fx& f) { return !(T - f.t < f.d + 0.01 || T < f.t); }), fx.end());
+  if (mode == M_DEAD && causeId == C_BUG && fish.vis && frand() < dt * 2) { sfx("pu"); puText = T + 0.4; }
+}
+
+}  // namespace kingyo

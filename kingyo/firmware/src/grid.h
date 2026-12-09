@@ -32,6 +32,7 @@ struct Grid {
   bool hasBB = false; int bb[4];
 
   Grid(int w_, int h_, int ox_, int oy_);
+  static size_t liveBytes;   // いま生きている Grid の画素の合計バイト（キャッシュの上限に使う）
   ~Grid();
   Grid(const Grid&) = delete;
   Grid& operator=(const Grid&) = delete;

@@ -50,7 +50,14 @@ void spritesFrameStart() {
 template <class FN> static Grid* cached(const std::string& key, FN fn) {
   auto it = fishCache.find(key);
   if (it != fishCache.end() && it->second) return it->second;
-  if (fishCacheN > 600) {
+#ifndef FISH_CACHE_BYTES
+#ifdef ARDUINO
+#define FISH_CACHE_BYTES (3u << 20)   // ESP32：3MB（PSRAM 8MB のうち）
+#else
+#define FISH_CACHE_BYTES (64u << 20)
+#endif
+#endif
+  if (fishCacheN > 600 || Grid::liveBytes > FISH_CACHE_BYTES) {
     for (auto& kv : fishCache) graveyard.push_back(kv.second);
     fishCache.clear(); fishCacheN = 0;
   }

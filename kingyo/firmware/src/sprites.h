@@ -50,6 +50,13 @@ bool hasAsset(const char* name);
 bool assetBox(const char* name, double* w, double* h, double* ax, double* ay, int* n);
 bool drawAsset(Canvas& ctx, const char* name, double x, double y, const AssetOpt& o = AssetOpt());
 
+// UI（ui.cpp）
+void drawIcon(Canvas& ctx, double x, double y, const char* icon);
+void drawThought(Canvas& ctx, double x, double y, const char* icon, bool mirror);
+void drawIconSlot(Canvas& ctx, const char* icon);
+void drawBadge(Canvas& ctx, double x, double y, const char* label);
+void drawBrush(Canvas& ctx, double x, double y, double t);
+
 // 水槽・小物（tank.cpp）
 struct Crater { double x, y; };
 void drawTank(Canvas& ctx, double t, int dirt);
