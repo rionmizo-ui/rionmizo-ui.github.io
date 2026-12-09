@@ -3,6 +3,8 @@
 #include "canvas.h"
 #include "grid.h"
 #include "opts.h"
+#include <climits>
+#include <cmath>
 
 namespace kingyo {
 struct Stage;
@@ -37,6 +39,16 @@ Grid* buildKnot(const Opts& o, int frame, const Stage& S, int tframe);
 Grid* buildLegs(const Opts& o, int frame, const Stage& S, double legLen);
 Grid* addBump(Grid* g0, const Stage& S, bool isFront, double offx, double qx);
 bool dieExists(int k);
+
+// 画像（assets.cpp）。frame=INT_MIN は「指定なし」、alpha<0 は「指定なし」、ax/ay=NAN は「絵の基準点」
+struct AssetOpt {
+  const char* color = nullptr; int dir = 0; double scale = 0, sx = 0, sy = 0, rot = 0; int frame = INT_MIN; double alpha = -1;
+  double ax = NAN, ay = NAN; uint32_t tint = 0; double tintA = 0;
+  bool wave = false; double waveT = 0, waveAmp = 2, waveLen = 0.25, waveSpeed = 8;
+};
+bool hasAsset(const char* name);
+bool assetBox(const char* name, double* w, double* h, double* ax, double* ay, int* n);
+bool drawAsset(Canvas& ctx, const char* name, double x, double y, const AssetOpt& o = AssetOpt());
 
 // 水槽・小物（tank.cpp）
 struct Crater { double x, y; };
