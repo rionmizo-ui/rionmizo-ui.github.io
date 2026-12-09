@@ -37,6 +37,25 @@ Grid* buildKnot(const Opts& o, int frame, const Stage& S, int tframe);
 Grid* buildLegs(const Opts& o, int frame, const Stage& S, double legLen);
 Grid* addBump(Grid* g0, const Stage& S, bool isFront, double offx, double qx);
 bool dieExists(int k);
+
+// 水槽・小物（tank.cpp）
+struct Crater { double x, y; };
+void drawTank(Canvas& ctx, double t, int dirt);
+void drawSandFront(Canvas& ctx, double t, int dirt, const Crater* crater);
+double tankSurfaceY(double x, double t);
+double sandY(double x);
+void ellipse(Canvas& ctx, double cx, double cy, double rx, double ry, Col col);
+void ellipseP(Canvas& ctx, double cx, double cy, double rx, double ry, Paint p);
+void drawSuctionLines(Canvas& ctx, double x, double y, double t);
+void drawSplash(Canvas& ctx, double x, double y, double t);
+void drawFlame(Canvas& ctx, double x, double y, int dir, double t);
+void drawPop(Canvas& ctx, double x, double y, double r, double t);
+void drawPellet(Canvas& ctx, double x, double y, const char* type, double t);
+void drawGoldPellet(Canvas& ctx, double x, double y, double t);
+void drawPoop(Canvas& ctx, double x, double y);
+void drawGauge(Canvas& ctx, double value, double max);
+void drawMeteor(Canvas& ctx, double x, double y, double t, double size);
+void drawCrater(Canvas& ctx, double x, double y, double t);
 void drawDie(Canvas& ctx, double x, double y, const Opts& o);
 
 }  // namespace kingyo

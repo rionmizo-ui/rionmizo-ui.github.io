@@ -15,10 +15,10 @@ typedef uint16_t pix_t;
 
 // 色。a=1 が不透明。rgba() 文字列のかわり
 struct Paint {
-  uint32_t rgb; float a;
+  uint32_t rgb; double a;
 };
-inline Paint P_(uint32_t rgb) { return Paint{rgb, 1.f}; }
-inline Paint RGBA(int r, int g, int b, double a) { return Paint{(uint32_t)((r & 255) << 16 | (g & 255) << 8 | (b & 255)), (float)a}; }
+inline Paint P_(uint32_t rgb) { return Paint{rgb, 1.0}; }
+inline Paint RGBA(int r, int g, int b, double a) { return Paint{(uint32_t)((r & 255) << 16 | (g & 255) << 8 | (b & 255)), a}; }
 
 // 画像（assets/*.png を変換したもの）。px は 0xAARRGGBB
 struct Image {
@@ -55,7 +55,7 @@ class Canvas {
   TextBase textBaseline = TB_ALPHABETIC;
   int fontPx = 10; FontFace fontFace = F_GOTH; bool fontBold = true;
 
-  void setFill(uint32_t rgb) { fill = Paint{rgb, 1.f}; }
+  void setFill(uint32_t rgb) { fill = Paint{rgb, 1.0}; }
   void setFill(Paint p) { fill = p; }
   void font(int px, FontFace f = F_GOTH, bool bold = true) { fontPx = px; fontFace = f; fontBold = bold; }
 

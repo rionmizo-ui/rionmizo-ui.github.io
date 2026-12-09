@@ -4,14 +4,6 @@
 
 namespace kingyo {
 
-void drawSmoke(Canvas&, double, double, double) {}
-void drawFumes(Canvas&, double, double, double) {}
-void drawStars(Canvas&, double, double, double) {}
-void drawLightning(Canvas&, double, double, double) {}
-void drawBolt(Canvas&, double, double, double, int, bool) {}
-void drawSparkles(Canvas&, double, double, double, double) {}
-void drawDrop(Canvas&, double, double) {}
-void drawBubble(Canvas&, double, double, double) {}
 void drawHalo(Canvas&, double, double, double, double) {}
 void drawSoul(Canvas&, double, double, double, double) {}
 void drawCrack(Canvas&, double, double, double) {}

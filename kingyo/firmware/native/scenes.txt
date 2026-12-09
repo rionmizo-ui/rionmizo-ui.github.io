@@ -64,3 +64,33 @@ fish 80 120 mark=zzz t=0.5
 fish 80 120 mark=! dir=-1
 fish 80 120 palette=xray
 fish 80 120 wrinkles=true palette=old
+# 水槽・小物
+call drawTank 0 0
+call drawTank 1.37 0
+call drawTank 3.9 1
+call drawTank 7.2 3
+call drawTank 12.5 4
+call drawGauge 0 25
+call drawGauge 13 25
+call drawGauge 25 25
+call drawBubble 40 60 1
+call drawBubble 40 60 3
+call drawBubble 80 100 9
+call drawPellet 50 50 'normal' 0
+call drawPellet 50 50 'poison' 0.7
+call drawPellet 50 50 'spark' 0.15
+call drawPellet 50 50 'gold' 0.05
+call drawPellet 50 50 'gold' 0.5
+call drawPoop 60 70
+call drawSmoke 80 120 0.3
+call drawFumes 80 120 0.6
+call drawStars 80 80 0.4
+call drawLightning 80 80 0.2
+call drawSparkles 80 80 0.3 16
+call drawDrop 50 50
+call drawSuctionLines 80 80 0.33
+call drawSplash 80 80 0.4
+call drawFlame 60 80 1 0.3
+call drawPop 80 80 12 0.5
+call drawMeteor 80 80 0.3 1
+call drawCrater 80 220 0.2

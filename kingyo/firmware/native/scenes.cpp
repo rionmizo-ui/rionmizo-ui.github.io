@@ -4,8 +4,40 @@
 #include <string.h>
 #include <string>
 #include <vector>
+#include <stdlib.h>
 #include "../src/sprites.h"
 using namespace kingyo;
+// call 関数名 引数...
+static void callFn(Canvas& ctx, char* s) {
+  char name[64]; int used = 0; sscanf(s, "%63s %n", name, &used); s += used;
+  double a[8] = {0}; std::string str[8]; int n = 0;
+  char tok[128];
+  while (n < 8 && sscanf(s, "%127s %n", tok, &used) == 1) {
+    s += used;
+    if (tok[0] == '\'') { str[n] = std::string(tok + 1, strlen(tok) - 2); }
+    else if (!strcmp(tok, "true")) a[n] = 1; else if (!strcmp(tok, "false")) a[n] = 0; else a[n] = atof(tok);
+    n++;
+  }
+  std::string nm = name;
+  if (nm == "drawTank") drawTank(ctx, a[0], (int)a[1]);
+  else if (nm == "drawGauge") drawGauge(ctx, a[0], a[1]);
+  else if (nm == "drawBubble") drawBubble(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawPellet") drawPellet(ctx, a[0], a[1], str[2].empty() ? nullptr : str[2].c_str(), a[3]);
+  else if (nm == "drawPoop") drawPoop(ctx, a[0], a[1]);
+  else if (nm == "drawSmoke") drawSmoke(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawFumes") drawFumes(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawStars") drawStars(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawLightning") drawLightning(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawSparkles") drawSparkles(ctx, a[0], a[1], a[2], a[3]);
+  else if (nm == "drawDrop") drawDrop(ctx, a[0], a[1]);
+  else if (nm == "drawSuctionLines") drawSuctionLines(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawSplash") drawSplash(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawFlame") drawFlame(ctx, a[0], a[1], (int)a[2], a[3]);
+  else if (nm == "drawPop") drawPop(ctx, a[0], a[1], a[2], a[3]);
+  else if (nm == "drawMeteor") drawMeteor(ctx, a[0], a[1], a[2], a[3]);
+  else if (nm == "drawCrater") drawCrater(ctx, a[0], a[1], a[2]);
+  else fprintf(stderr, "unknown fn %s\n", name);
+}
 int main(int argc, char** argv) {
   FILE* f = fopen(argv[1], "r");
   FILE* out = fopen(argv[2], "wb");
@@ -22,6 +54,7 @@ int main(int argc, char** argv) {
     ctx.setFill(0x5fcfb8); ctx.fillRect(0, 0, 160, 240);
     spritesFrameStart();
     if (!strcmp(cmd, "fish")) { Opts o; o.parse(s + used); drawFish(ctx, x, y, o); }
+    else if (!strcmp(cmd, "call")) callFn(ctx, s + 5);
     static uint8_t buf[160 * 240 * 3];
     for (int i = 0; i < 160 * 240; i++) { buf[i * 3] = fb[i] >> 16; buf[i * 3 + 1] = (fb[i] >> 8) & 255; buf[i * 3 + 2] = fb[i] & 255; }
     fwrite(buf, 1, sizeof buf, out); n++;
