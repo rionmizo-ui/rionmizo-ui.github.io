@@ -106,3 +106,15 @@ call drawIcon 80 80 'zzz'
 call drawBadge 80 48 'abc'
 call drawBrush 80 100 0.3
 call drawBrush 60 120 1.1
+# 網（x y t sag tilt wet drip）
+call drawNetBack 80 120 0.3 0.45 0 false false
+call drawNetFront 80 120 0.3 0.45 0 false false
+call drawNet 80 120 0 0 0 false false
+call drawNet 70 140 1.7 1 0.3 true true
+call drawNet 90 100 2.9 0.8 -0.5 true false
+call drawNet 60 160 0.1 1 1.2 false true
+call drawNet 80 200 5.3 0.6 -1.4 true true
+call drawNet 80 120 987.3 1 0.1 true true
+call drawNet 75 110 3600.7 0.3 -0.8 true false
+call drawNet 85 130 12345.6 1 1.5 true true
+call drawNet 80 150 0.55 0 -1.0 false false

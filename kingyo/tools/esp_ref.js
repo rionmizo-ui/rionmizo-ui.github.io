@@ -22,7 +22,12 @@ for (const ln of lines) {
   if (parts[0] === 'fish') S.drawFish(ctx, +parts[1], +parts[2], parseSpec(parts.slice(3)));
   else if (parts[0] === 'call') {   // call 関数名 引数...（数・'文字'・true/false）
     const args = parts.slice(2).map(v => v === 'true' ? true : v === 'false' ? false : v[0] === "'" ? v.slice(1, -1) : +v);
-    S[parts[1]](ctx, ...args);
+    const fn = parts[1];
+    if (fn === 'drawNetBack' || fn === 'drawNetFront' || fn === 'drawNet') {   // x y t sag tilt wet drip
+      const o = { t: args[2], sag: args[3], tilt: args[4], wet: !!args[5], drip: !!args[6] };
+      if (fn !== 'drawNetFront') S.drawNetBack(ctx, args[0], args[1], o);
+      if (fn !== 'drawNetBack') S.drawNetFront(ctx, args[0], args[1], o);
+    } else S[fn](ctx, ...args);
   }
   const b = Buffer.alloc(W * H * 3);
   for (let i = 0; i < W * H; i++) { const c = ctx.fb[i]; b[i * 3] = c >> 16; b[i * 3 + 1] = (c >> 8) & 255; b[i * 3 + 2] = c & 255; }

@@ -41,6 +41,14 @@ static void callFn(Canvas& ctx, char* s) {
   else if (nm == "drawIcon") drawIcon(ctx, a[0], a[1], str[2].c_str());
   else if (nm == "drawBadge") drawBadge(ctx, a[0], a[1], str[2].c_str());
   else if (nm == "drawBrush") drawBrush(ctx, a[0], a[1], a[2]);
+  else if (nm == "drawNetBack" || nm == "drawNetFront") {   // call drawNetBack x y t sag tilt wet drip
+    NetOpt o; o.t = a[2]; o.sag = a[3]; o.tilt = a[4]; o.wet = a[5] != 0; o.drip = a[6] != 0;
+    (nm == "drawNetBack" ? drawNetBack : drawNetFront)(ctx, a[0], a[1], o);
+  }
+  else if (nm == "drawNet") {   // Back と Front を重ねる
+    NetOpt o; o.t = a[2]; o.sag = a[3]; o.tilt = a[4]; o.wet = a[5] != 0; o.drip = a[6] != 0;
+    drawNetBack(ctx, a[0], a[1], o); drawNetFront(ctx, a[0], a[1], o);
+  }
   else fprintf(stderr, "unknown fn %s\n", name);
 }
 int main(int argc, char** argv) {

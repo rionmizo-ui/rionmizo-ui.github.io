@@ -62,6 +62,11 @@ void Game::render(Canvas& c) {
   int dirt = (int)g->s.dirt;
   if (shakeAmp > 0) c.setTransform(1, 0, 0, 1, RN(rnd(-shakeAmp, shakeAmp)), RN(rnd(-shakeAmp, shakeAmp)));
   drawTankCached(c, T, dirt);
+  auto netDraw = [&](void (*fn)(Canvas&, double, double, const NetOpt&)) {   // net.scale=2 で大きな網
+    NetOpt o; o.t = T; o.tilt = net.tilt; o.sag = net.sag; o.wet = net.wet; o.drip = net.drip;
+    if (net.scale == 1) { fn(c, RN(net.x), RN(net.y), o); return; }
+    c.save(); c.translate(RN(net.x), RN(net.y)); c.scale(net.scale, net.scale); fn(c, 0, 0, o); c.restore();
+  };
   auto clipWipes = [&] {
     c.beginPath();
     for (auto& w : wipes) c.arc(w.x, w.y, jmax(0.1, w.r));
@@ -80,23 +85,14 @@ void Game::render(Canvas& c) {
     c.globalAlpha = 1;
   }
   for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
-  if (hasNet) {   // TODO: sprites.js の網（drawNetBack）。いまは輪の奥側
-    double x = RN(net.x), y = RN(net.y);
-    for (double th = JS_PI; th <= JS_PI * 2; th += 0.06) rectc(c, x + RN(cos(th) * 16), y + RN(sin(th) * 5), 1, 1, C(0x7f939c));
-  }
+  if (hasNet) netDraw(drawNetBack);
   drawFishEnt();
   if (hasFinger) {}
   drawSandFront(c, T, dirt, nullptr);
   if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
-  if (hasNet) {   // TODO: drawNetFront。いまは手前の輪・袋・柄
-    double x = RN(net.x), y = RN(net.y);
-    for (double th = 0; th <= JS_PI; th += 0.05) { rectc(c, x + RN(cos(th) * 16) - 1, y + RN(sin(th) * 5) - 1, 3, 3, C(0x1d4d4a)); }
-    for (double th = 0; th <= JS_PI; th += 0.05) rectc(c, x + RN(cos(th) * 16), y + RN(sin(th) * 5), 1, 1, C(0xbccbd2));
-    for (int k = 0; k < 14; k++) for (int j = -12; j <= 12; j += 4) if (abs(j) < 16 - k) rectp(c, x + j * (1 - k / 18.0), y + 4 + k, 1, 1, RGBA(190, 225, 222, 0.6));
-    for (int s = 0; s < 50; s++) { rectc(c, x + 16 + s * 0.55 - 1, y - s * 0.85, 3, 1, C(0x1d4d4a)); rectc(c, x + 16 + s * 0.55, y - s * 0.85, 1, 1, s > 24 && s < 46 ? C(0xe8504a) : C(0xe8a860)); }
-  }
+  if (hasNet) netDraw(drawNetFront);
   for (auto& f : fx) drawFx(f);
   if (puText > T && fish.vis) { c.setFill(UI_O); c.font(10); c.fillText("ぷ", RN(fish.x + rnd(14, 22)), RN(fish.y - 16)); }
   if (hasThought && thought.until > T && fish.vis && mode == M_PLAY && !ev) {

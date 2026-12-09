@@ -57,6 +57,11 @@ void drawIconSlot(Canvas& ctx, const char* icon);
 void drawBadge(Canvas& ctx, double x, double y, const char* label);
 void drawBrush(Canvas& ctx, double x, double y, double t);
 
+// 金魚すくいの網（net.cpp）。(x,y)＝輪の中心。Back → 中身 → Front の順に描く
+struct NetOpt { double t = 0, sag = 0.45, tilt = 0; bool wet = false, drip = false; double handle = 0; };
+void drawNetBack(Canvas& ctx, double x, double y, const NetOpt& o);
+void drawNetFront(Canvas& ctx, double x, double y, const NetOpt& o);
+
 // 水槽・小物（tank.cpp）
 struct Crater { double x, y; };
 void drawTank(Canvas& ctx, double t, int dirt);
