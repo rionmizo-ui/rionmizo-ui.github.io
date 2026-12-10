@@ -29,6 +29,8 @@ void drawBubble(Canvas& ctx, real x, real y, real r);
 void drawHalo(Canvas& ctx, real x, real y, real s, real t);
 void drawSoul(Canvas& ctx, real x, real y, real t, real s);
 void drawCrack(Canvas& ctx, real x, real y, real size);
+void drawDuck(Canvas& ctx, real x, real y, real t);                                   // 結末：アヒルのおもちゃ
+void drawBaby(Canvas& ctx, real x, real y, real t, const char* color, int dir, real phase);   // 結末：稚魚
 void drawButterfly(Canvas& ctx, real x, real y, real t);
 void drawFly(Canvas& ctx, real x, real y, real t);
 void drawPolaroid(Canvas& ctx, real x, real y, const Opts& o);

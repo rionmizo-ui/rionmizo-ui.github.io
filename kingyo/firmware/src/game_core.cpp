@@ -154,6 +154,7 @@ void Game::resetScene() {
   netReady = false; netQueued = false; wipes.clear(); hasWipes = false; sparkle = false;
   hasFinger = hasBrush = hasNet = false;
   hasCrack = hasSoul = false;
+  babies.clear(); hasDuck = false; cracks.clear(); drainY = 0; lastStage = 0;
   ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
   fish = FishSt();
   fish.x = 80; fish.y = -30;
@@ -464,6 +465,19 @@ void Game::update(real dt) {
   if (frand() < dt * 0.6 && mode != M_CARD && mode != M_ZUKAN) { Bubble b{rnd(20, 150), FLOOR, frand() < 0.5 ? 1.0 : 2.0, rnd(-12, -6)}; b.amb = true; bubbles.push_back(b); }
   fx.erase(std::remove_if(fx.begin(), fx.end(), [&](const Fx& f) { return !(T - f.t < f.d + 0.01 || T < f.t); }), fx.end());
   if (mode == M_DEAD && causeId == C_BUG && fish.vis && frand() < dt * 2) { sfx("pu"); puText = T + 0.4; }
+  for (auto& b : babies) {   // 結末（赤ちゃん）：水槽じゅうを泳ぎまわる
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.x < 14 || b.x > 146) b.vx *= -1;
+    if (b.y < 34 || b.y > FLOOR - 4) b.vy *= -1;
+    if (frand() < dt * 0.8) { b.vx = rnd(-40, 40); b.vy = rnd(-25, 25); }
+    b.dir = b.vx >= 0 ? 1 : -1;
+  }
+  // 成長の演出（本体版だけ）：遊んでいる間に大きさの段階が上がったら
+  if (mode == M_PLAY && fish.vis) {
+    real gg = g->s.gauge / GAUGE_MAX; int st = gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3;
+    if (lastStage && st > lastStage && !busy) growFx(st);
+    if (st != lastStage && (!busy || !lastStage)) lastStage = st;
+  }
 }
 
 }  // namespace kingyo

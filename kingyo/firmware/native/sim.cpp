@@ -27,8 +27,12 @@ int main(int argc, char** argv) {
   }
   // SIM_DEATH="死因番号,秒"：その時刻に突然死させる（確認用）
   int deathId = -1; double deathAt = 1e9;
+  // SIM_END="結末の番号,秒"：その時刻に結末を始める（確認用）
+  int endId = -1; double endAt = 1e9;
+  if (const char* e = getenv("SIM_END")) sscanf(e, "%d,%lf", &endId, &endAt);
   if (const char* e = getenv("SIM_DEATH")) sscanf(e, "%d,%lf", &deathId, &deathAt);
   while (now < end) {
+    if (endId >= 0 && now >= endAt) { game.debugEnding((CauseId)endId); endId = -1; }
     if (deathId >= 0 && now >= deathAt) { game.debugDeath((CauseId)deathId); deathId = -1; }
     if (cardId >= 0 && now >= cardAt) { game.debugCard((CauseId)cardId); cardId = -1; }
     while (pi < presses.size() && presses[pi].first <= now) { game.press((Button)presses[pi].second); pi++; }

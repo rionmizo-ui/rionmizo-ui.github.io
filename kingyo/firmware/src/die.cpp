@@ -473,3 +473,38 @@ void drawDie(Canvas& ctx, real x, real y, const Opts& o) {
 }
 
 }  // namespace kingyo
+
+namespace kingyo {
+// ---------- 結末で使う小物（main.js の drawDuck / drawBaby） ----------
+void drawDuck(Canvas& ctx, real x, real y, real t) {
+  real by = R(sin(t * 3) * 1);
+  BlitOpt bo; blit(ctx, duckToy(), x, y + by, bo);
+}
+static Grid* buildBaby(int col, int fr) {   // 稚魚：まんまるの体・大きな目2つ・赤いくちびる・二股の尾
+  static Grid* cache[CO_COUNT][2] = {};
+  if (cache[col][fr]) return cache[col][fr];
+  static const PalId PID[CO_COUNT] = {PL_normal, PL_lime, PL_pink, PL_yellow, PL_sky, PL_purple};
+  const Pal& p = PAL[PID[col]]; real wv = fr ? 0.7 : -0.3;
+  Grid* g = new Grid(16, 13, 8, 6);
+  real b[4] = {-7, -5, 6, 5};
+  g->stamp([&](int x, int y) -> Col {
+    real px = x + 0.5, py = y + 0.5, bx = (px - 1) / 3.3, byy = py / 3.1;
+    if (bx * bx + byy * byy <= 1) return py > 1.4 ? p.P : p.B;
+    real t1 = py + 1.3 - wv, t2 = py - 1.3 - wv;
+    if (px < -1.6 && px > -5.6 && (fabs(t1) < 1.2 || fabs(t2) < 1.2)) return p.F;
+    return 0;
+  }, FK, b);
+  g->set(3, -2, C(0xffffff)); g->set(4, -2, C(0xffffff)); g->set(4, -1, PUPIL); g->set(3, -1, C(0xffffff));
+  g->set(0, -1, C(0xffffff)); g->set(1, -1, PUPIL);
+  g->set(3, 1, LIP); g->set(4, 1, LIP); g->set(4, 2, FK);
+  g->K = FK; g->keep[0] = PUPIL; g->nkeep = 1;
+  return cache[col][fr] = g;
+}
+void drawBaby(Canvas& ctx, real x, real y, real t, const char* color, int dir, real phase) {
+  int col = 0; for (int i = 0; i < CO_COUNT; i++) if (color && !strcmp(color, COLOR_NAMES[i])) col = i;
+  int fr = ((int)floor(t * 6 + phase * 3)) & 1;
+  real hop = -R(fabs(sin(t * 5 + phase)) * 2);
+  BlitOpt bo; bo.mirror = dir < 0;
+  blit(ctx, buildBaby(col, fr), x, y + hop, bo);
+}
+}  // namespace kingyo

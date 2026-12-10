@@ -55,6 +55,7 @@ class Game {
   bool needRender();
   void render(Canvas& c);
   void debugCard(CauseId id) { causeId = id; showCard(id); }   // パソコンのシミュレータ用
+  void debugEnding(CauseId id) { busy = true; queued = -1; mode = M_ENDING; hasThought = false; startTask(endingTask(id)); }
   void debugDeath(CauseId id) { busy = true; queued = -1; startTask(suddenDeath(id)); }   // パソコンのシミュレータ用
   Logic* g;
   void (*onSave)(const Logic& g) = nullptr;   // 図鑑・匹数が変わったら呼ぶ（本体は NVS に書く）
@@ -85,6 +86,11 @@ class Game {
   int pendingBtn = -1; real pendingT = 0; int pendingId = 0;
   int decorNews = 0; real lastRenderFno = -1;
   // 死に際の小物（ガラスのひび・抜けていく魂）
+  // 結末（main.js playEnding / ENDINGS）
+  struct Baby { real x, y, vx, vy; const char* color; int dir; };
+  std::vector<Baby> babies; bool hasDuck = false; real duckX = 0, duckY = 0;
+  struct CrackP { real x, y, size; }; std::vector<CrackP> cracks; real drainY = 0;
+  int lastStage = 0; real stageAt = 0;   // 成長の演出（本体版だけ）
   bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false; real soulX = 0, soulY = 0;
   // 波
   static const int WN = 161; float waveH[WN], waveV[WN];
@@ -137,6 +143,11 @@ class Game {
   Co bootTask();
   Co bubbleWipeTask();
   Co endingTask(CauseId id);
+  Co endingAnim(CauseId id);
+  Co settleY(real ty, real dur);
+  Co playSeq(const char* name, real d, real sc, real yTo);
+  void applyLook(CauseId id, bool on);
+  void growFx(int stage);
   Co gShowOff();
   Co gLeftover();
   Co gesture(int k);

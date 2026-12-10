@@ -74,6 +74,11 @@ void Game::render(Canvas& c) {
   };
   if (hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawTankCached(c, T, wipeDirt); c.restore(); }
   drawWaves();
+  if (drainY > WATER) {   // 割れた水槽から水がぬけていく（結末：巨大化）
+    int dy = (int)RN(drainY);
+    c.setFill(0xc4ece3); c.fillRect(0, 0, W, dy);
+    for (int i = 0; i < W; i += 2) { int w = (int)RN(sin(i * 0.3 + T * 6)); c.setFill(0xf4f0d8); c.fillRect(i, dy + w, 2, 1); c.setFill(0x3fb8ac); c.fillRect(i, dy + w + 1, 2, 1); }
+  }
   if (sparkle) drawSparkles();
   for (auto& tr : treasures) drawTreasure(tr.kind, RN(tr.x), RN(tr.y));
   drawAirStone();
@@ -86,7 +91,10 @@ void Game::render(Canvas& c) {
   }
   for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
   if (hasNet) netDraw(drawNetBack);
+  for (auto& b : babies) drawBaby(c, RN(b.x), RN(b.y), T, b.color, b.dir, 0);
   drawFishEnt();
+  if (hasDuck) drawDuck(c, RN(duckX), RN(duckY + sin(T * 2) * 1), T);
+  for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
   if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
   if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
   drawSandFront(c, T, dirt, nullptr);
@@ -234,6 +242,7 @@ void Game::drawFishEnt() {
     drawAsset(*ctx, fish.asset, x, ay, base);
     return;
   }
+  if (fish.hermit && fish.dieK < 0) { drawHermit(*ctx, x, SAND_Y + 2, T); return; }
   if (fish.glitch) {
     int j = ((int)(T * 8)) % 3; static const int JX[3] = {0, 3, -2};
     x += JX[j];
