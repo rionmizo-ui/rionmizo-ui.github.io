@@ -56,6 +56,7 @@ class Game {
   void debugCard(CauseId id) { causeId = id; showCard(id); }   // パソコンのシミュレータ用
   void debugDeath(CauseId id) { busy = true; queued = -1; startTask(suddenDeath(id)); }   // パソコンのシミュレータ用
   Logic* g;
+  void (*onSave)(const Logic& g) = nullptr;   // 図鑑・匹数が変わったら呼ぶ（本体は NVS に書く）
   double T = 0;
   Mode mode = M_TITLE;
 

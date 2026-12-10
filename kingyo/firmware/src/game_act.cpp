@@ -501,6 +501,7 @@ void Game::showCard(CauseId id) {
   cardNew = !g->inZukan(id);
   int lv0 = g->zukanCount() / 3;
   g->record(id);
+  if (onSave) onSave(*g);
   if (g->zukanCount() / 3 > lv0) decorNews = g->zukanCount() / 3;
   sfx("card"); audio.setSong("card");
 }

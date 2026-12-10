@@ -154,6 +154,7 @@ void Game::resetScene() {
 void Game::nextFish() {
   resetScene(); mode = M_PLAY; busy = true; audio.setSong(nullptr);
   bool instant = g->newFish();
+  if (onSave) onSave(*g);
   questT0 = T + 1;
   fish.color = FISH_COLORS[(int)(frand() * 6)];
   g->s.color = (int8_t)(std::find_if(FISH_COLORS, FISH_COLORS + 6, [&](const char* c) { return !strcmp(c, fish.color); }) - FISH_COLORS);

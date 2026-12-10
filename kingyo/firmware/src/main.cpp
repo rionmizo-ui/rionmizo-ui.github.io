@@ -4,6 +4,7 @@
 // LovyanGFX を先に読む（ESP_I2S.h の #define i2s_port_t とぶつかるため）
 #include "lgfx_config.h"
 #include <ESP_I2S.h>
+#include <Preferences.h>
 #include "pins.h"
 #include "game.h"
 #include "audio.h"
@@ -112,6 +113,26 @@ static Btn btns[4] = {
   {PIN_BTN_NET, B_NET, true, true, 0},
 };
 
+static Preferences prefs;
+static void saveGame(const Logic& g) {
+  // 変わったときだけ書く（フラッシュの書き込み回数を減らす）
+  if (prefs.getULong64("zukan", 0) != g.zukan) prefs.putULong64("zukan", g.zukan);
+  if (prefs.getInt("fishNo", 0) != g.fishNo) prefs.putInt("fishNo", g.fishNo);
+  Serial.printf("saved  zukan=%d fishNo=%d\n", g.zukanCount(), g.fishNo);
+}
+// シリアルで "kingyo-reset" と送るとセーブを消して再起動（確認用）
+static void serialCommand() {
+  static char line[32]; static int n = 0;
+  while (Serial.available()) {
+    char ch = Serial.read();
+    if (ch == '\n' || ch == '\r') {
+      line[n] = 0;
+      if (!strcmp(line, "kingyo-reset")) { prefs.clear(); Serial.println("save cleared, restart"); delay(100); ESP.restart(); }
+      n = 0;
+    } else if (n < 31) line[n++] = ch;
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   delay(200);
@@ -144,6 +165,12 @@ void setup() {
 
   seedRandom(esp_random());
   game = new Game();
+  // セーブ：図鑑と匹数だけ（NVS の "kingyo"）。電源を切っても残る
+  prefs.begin("kingyo", false);
+  game->g->zukan = prefs.getULong64("zukan", 0) & ((1ULL << C_COUNT) - 1);
+  game->g->fishNo = prefs.getInt("fishNo", 0);
+  game->onSave = saveGame;
+  Serial.printf("save loaded  zukan=%d fishNo=%d\n", game->g->zukanCount(), game->g->fishNo);
   game->render(canvas);
   pushScreen(true);
   Serial.printf("ready  free=%u psram_free=%u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
@@ -153,6 +180,7 @@ static uint32_t lastUs = 0, statAt = 0; static int nFrames = 0; static uint32_t 
 
 void loop() {
   uint32_t now = millis();
+  serialCommand();
   for (auto& b : btns) {
     bool v = digitalRead(b.pin);
     if (v != b.last && now - b.changedAt > 20) {   // 20ms のチャタリング除去
