@@ -5,6 +5,8 @@
 #include "lgfx_config.h"
 #include <ESP_I2S.h>
 #include <Preferences.h>
+#include <vector>
+#include <string>
 #include "pins.h"
 #include "game.h"
 #include "audio.h"
@@ -16,39 +18,104 @@ SET_LOOP_TASK_STACK_SIZE(48 * 1024);   // 金魚の絵を作る処理が深い�
 
 static LGFX lcd;
 static I2SClass i2s;
-static const int VOLUME = 48000;   // 合成の出力が小さいので大きめ（中で 16bit に丸める）
+static const int VOLUME = 32000;   // 合成の出力が小さいので大きめ（中で 16bit に丸める）。48000 だと大きい音で電源が下がり画面が暗くなることがあるので下げた
 
-// ---------- 文字（LovyanGFX の日本語フォントで形を作って、Canvas に 1 ドットずつ置く） ----------
+// ---------- 文字 ----------
+// ゲームの絵は 160×240 を 2 倍にして出すので、8 ドットの字は漢字がつぶれて読めない。
+// そこで文字だけは Canvas に描かず「どこに何を書くか」をためておき、画面へ送るときに
+// 320×480 の本当の細かさ（2 倍の大きさのフォント）で上に重ねる。
+struct TextGlyph { std::string key; int w, h; uint8_t* px; uint32_t used; };   // px: w*h、1=塗る
+struct TextItem { TextGlyph* g; int x, y, h; uint16_t col; uint8_t a; };          // x, y は画面（320×480）のドット
 struct LgfxText : TextEngine {
   LGFX_Sprite spr;
+  std::vector<TextGlyph*> cache;    // 同じ文字列は作り直さない
+  std::vector<TextItem> items, prevItems;
+  uint32_t frame = 0;
+  void beginFrame() { items.clear(); frame++; }
   LgfxText() : spr(&lcd) {}
-  void begin() { spr.setColorDepth(1); spr.createSprite(200, 20); }
-  static const lgfx::IFont* pick(int px) {
-    if (px <= 8) return &fonts::lgfxJapanGothic_8;
-    if (px <= 11) return &fonts::efontJA_10;
-    if (px <= 14) return &fonts::lgfxJapanGothic_12;
-    return &fonts::lgfxJapanGothic_16;
+  void begin() { spr.setColorDepth(1); spr.setPsram(true); spr.createSprite(320, 44); }
+  static int screenPx(int px, real sc) {
+    int f = (int)(2 * px * sc / 4) * 4;
+    return f < 12 ? 12 : f > 32 ? 32 : f;
   }
+  static const lgfx::IFont* font(int f) {
+    switch (f) {
+      case 12: return &fonts::lgfxJapanGothic_12; case 16: return &fonts::lgfxJapanGothic_16;
+      case 20: return &fonts::lgfxJapanGothic_20; case 24: return &fonts::lgfxJapanGothic_24;
+      case 28: return &fonts::lgfxJapanGothic_28; default: return &fonts::lgfxJapanGothic_32;
+    }
+  }
+  // 戻り値はゲームのドット（画面の半分）
   real measure(const char* s, int px, FontFace, bool) override {
-    spr.setFont(pick(px));
-    return spr.textWidth(s);
+    spr.setFont(font(screenPx(px, 1)));
+    return spr.textWidth(s) * 0.5f;
+  }
+  TextGlyph* glyph(const char* s, int f) {
+    std::string key = std::to_string(f) + ":" + s;
+    for (auto* g : cache) if (g->key == key) { g->used = frame; return g; }
+    spr.setFont(font(f));
+    int w = spr.textWidth(s), h = spr.fontHeight();
+    if (w <= 0 || h <= 0) return nullptr;
+    if (w > spr.width() || h > spr.height()) { spr.deleteSprite(); spr.createSprite(max(w, (int)spr.width()), max(h, (int)spr.height())); spr.setFont(font(f)); }
+    spr.fillSprite(0); spr.setTextColor(1); spr.setTextDatum(lgfx::top_left);
+    spr.drawString(s, 0, 0);
+    if (cache.size() >= 48) {   // いちばん長く使っていないものを捨てる（このコマで使っているものは捨てない）
+      size_t k = 0; for (size_t i = 1; i < cache.size(); i++) if (cache[i]->used < cache[k]->used) k = i;
+      if (cache[k]->used < frame) { free(cache[k]->px); delete cache[k]; cache.erase(cache.begin() + k); }
+    }
+    TextGlyph* g = new TextGlyph{key, w, h, (uint8_t*)ps_malloc(w * h), frame};
+    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->px[j * w + i] = spr.readPixel(i, j) ? 1 : 0;
+    cache.push_back(g);
+    return g;
   }
   void draw(Canvas& c, const char* s, real x, real y, int px, FontFace, bool) override {
-    const lgfx::IFont* f = pick(px);
-    spr.setFont(f);
-    int w = spr.textWidth(s), h = spr.fontHeight();
-    if (w <= 0) return;
-    if (w > spr.width() || h > spr.height()) { spr.deleteSprite(); spr.createSprite(max(w, (int)spr.width()), max(h, (int)spr.height())); spr.setFont(f); }
-    spr.fillSprite(0);
-    spr.setTextColor(1);
-    spr.setTextDatum(lgfx::top_left);
-    spr.drawString(s, 0, 0);
-    // 文字の高さをゲームの px に合わせて上下中央に置く
-    real oy = y + (px - h) * 0.5;
-    int bx = (int)floor(x + 0.5), by = (int)floor(oy + 0.5);
-    for (int j = 0; j < h; j++)
-      for (int i = 0; i < w; i++)
-        if (spr.readPixel(i, j)) c.fillRect(bx + i, by + j, 1, 1);
+    real a = c.fill.a * c.globalAlpha;
+    if (a < 0.05f || !*s) return;
+    real sc = fabsf(c.m[0]) > 0.01f ? fabsf(c.m[0]) : 1;
+    int f = screenPx(px, sc);
+    TextGlyph* g = glyph(s, f);
+    if (!g) return;
+    // ゲームの座標 → 画面のドット（変換の平行移動と拡大を使う）。文字の高さを px*sc に合わせて上下中央に置く
+    real gx = c.m[0] * x + c.m[2] * y + c.m[4], gy = c.m[1] * x + c.m[3] * y + c.m[5];
+    int X = (int)floorf(gx * 2 + 0.5f), Y = (int)floorf(gy * 2 + (2 * px * sc - g->h) * 0.5f + 0.5f);
+    uint32_t rgb = c.fill.rgb;
+    uint16_t col = (uint16_t)(((rgb >> 8) & 0xf800) | ((rgb >> 5) & 0x07e0) | ((rgb >> 3) & 0x001f));
+    items.push_back(TextItem{g, X, Y, g->h, col, (uint8_t)(a >= 1 ? 255 : a * 255)});
+  }
+  // 画面の行 [sy0, sy1) に重なる文字の目印（前のコマと違えば、その帯を送り直す）
+  static uint32_t sig(const std::vector<TextItem>& v, int sy0, int sy1) {
+    uint32_t h = 2166136261u;
+    for (auto& t : v) {
+      if (t.y >= sy1 || t.y + t.h <= sy0) continue;   // g は捨てられているかもしれないので h は自分で持つ
+      uint32_t k[5] = {(uint32_t)(uintptr_t)t.g, (uint32_t)t.x, (uint32_t)t.y, t.col, t.a};
+      for (uint32_t q : k) { h ^= q; h *= 16777619u; }
+    }
+    return h;
+  }
+  // 送る直前の帯（画面の x0〜x0+w、y0〜y0+hh。中身は上位下位を入れ替えた RGB565）に重ねる
+  void overlay(uint16_t* out, int x0, int y0, int w, int hh) {
+    for (auto& t : items) {
+      TextGlyph* g = t.g;
+      int ja = max(0, y0 - t.y), jb = min(g->h, y0 + hh - t.y);
+      int ia = max(0, x0 - t.x), ib = min(g->w, x0 + w - t.x);
+      if (ja >= jb || ia >= ib) continue;
+      uint16_t cs = (uint16_t)((t.col << 8) | (t.col >> 8));
+      for (int j = ja; j < jb; j++) {
+        const uint8_t* src = g->px + j * g->w;
+        uint16_t* d = out + (t.y + j - y0) * w + (t.x - x0);
+        for (int i = ia; i < ib; i++) {
+          if (!src[i]) continue;
+          if (t.a == 255) { d[i] = cs; continue; }
+          uint16_t p = (uint16_t)((d[i] << 8) | (d[i] >> 8));
+          int A = t.a, IA = 255 - A;
+          int r = (((t.col >> 11) & 31) * A + ((p >> 11) & 31) * IA) / 255;
+          int gg = (((t.col >> 5) & 63) * A + ((p >> 5) & 63) * IA) / 255;
+          int b = ((t.col & 31) * A + (p & 31) * IA) / 255;
+          uint16_t q = (uint16_t)(r << 11 | gg << 5 | b);
+          d[i] = (uint16_t)((q << 8) | (q >> 8));
+        }
+      }
+    }
   }
 };
 static LgfxText textEng;
@@ -75,6 +142,8 @@ static void pushScreen(bool all) {
       int r = GAME_W - 1; while (a[r] == b[r]) r--;
       if (l < xa) xa = l; if (r > xb) xb = r;
     }
+    // 文字が変わった帯は横いっぱい送り直す（文字は fb に入っていないので）
+    if (LgfxText::sig(textEng.items, y0 * 2, (y0 + BAND) * 2) != LgfxText::sig(textEng.prevItems, y0 * 2, (y0 + BAND) * 2)) { xa = 0; xb = GAME_W - 1; }
     if (xb < 0) continue;
     int w = xb - xa + 1;
     pxSent += w * BAND;
@@ -87,12 +156,14 @@ static void pushScreen(bool all) {
       memcpy(d0 + w * 2, d0, w * 2 * 2);
       memcpy(prevFb + (y0 + y) * GAME_W + xa, src, w * 2);
     }
+    textEng.overlay(out, xa * 2, y0 * 2, w * 2, BAND * 2);
     lcd.setAddrWindow(xa * 2, y0 * 2, w * 2, BAND * 2);
     lcd.writePixelsDMA((lgfx::swap565_t*)out, w * 2 * BAND * 2);
     cur ^= 1;
   }
   lcd.waitDMA();
   lcd.endWrite();
+  textEng.prevItems = textEng.items;
 }
 
 // ---------- 音（コア 0 で回す） ----------
@@ -172,6 +243,7 @@ void setup() {
   game->g->fishNo = prefs.getInt("fishNo", 0);
   game->onSave = saveGame;
   Serial.printf("save loaded  zukan=%d fishNo=%d\n", game->g->zukanCount(), game->g->fishNo);
+  textEng.beginFrame();
   game->render(canvas);
   pushScreen(true);
   Serial.printf("ready  free=%u psram_free=%u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
@@ -194,6 +266,7 @@ void loop() {
   game->frame(dt);
   uint32_t u1 = micros(); tUpd += u1 - us;
   if (game->needRender()) {
+    textEng.beginFrame();
     game->render(canvas);
     uint32_t u2 = micros(); tDraw += u2 - u1;
     pushScreen(false);

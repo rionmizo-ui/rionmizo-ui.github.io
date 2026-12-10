@@ -27,6 +27,11 @@ const Opts& EX(const char* spec) {
 }
 
 static const char* const FISH_COLORS[6] = {"orange", "lime", "pink", "yellow", "sky", "purple"};
+#ifdef KINGYO_FLOAT
+static const real AIR_RATE = 3.5;   // 本体：エアストーンの泡は毎秒 7 → 3.5（軽くするため）
+#else
+static const real AIR_RATE = 7;
+#endif
 static const char* colorName(const char* c) {
   if (!strcmp(c, "orange")) return "オレンジ"; if (!strcmp(c, "lime")) return "黄緑"; if (!strcmp(c, "pink")) return "ピンク";
   if (!strcmp(c, "yellow")) return "黄色"; if (!strcmp(c, "sky")) return "水色"; if (!strcmp(c, "purple")) return "紫"; return "";
@@ -37,7 +42,12 @@ Game::Game() {
   g = new Logic(logicRng, nullptr, logicRng, nullptr);
   treasures = {{"pebble", 62, FLOOR + 5}, {"pebble", 116, FLOOR + 6}};
   for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0;
-  for (int i = 0; i < 400; i++) bootBubbles.push_back({frand() * W, frand() < 0.15 ? 6 + (real)(int)(frand() * 6) : 1 + (real)(int)(frand() * 4), 140 + frand() * 220, frand() * 1.1, 3 + frand() * 4, frand() * 6});
+#ifdef KINGYO_FLOAT
+  const int NBOOT = 140;   // 本体：起動の泡は 400 → 140（画面ぜんぶが毎コマ変わるので重い）
+#else
+  const int NBOOT = 400;
+#endif
+  for (int i = 0; i < NBOOT; i++) bootBubbles.push_back({frand() * W, frand() < 0.15 ? 6 + (real)(int)(frand() * 6) : 1 + (real)(int)(frand() * 4), 140 + frand() * 220, frand() * 1.1, 3 + frand() * 4, frand() * 6});
 }
 
 int Game::stageNow() const { real gg = g->s.gauge / GAUGE_MAX; return gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3; }
@@ -450,7 +460,7 @@ void Game::update(real dt) {
     Bubble& b = bubbles[i]; b.y += b.vy * dt; if (!b.pinned) b.x += sin(T * 3 + i) * 3 * dt;
     if (b.y < WATER || (b.until && T > b.until)) { if (b.until && b.y >= WATER) { Fx f; f.k = FX_POP; f.x = b.x; f.y = b.y; f.t = T; f.d = 0.25; fx.push_back(f); } bubbles.erase(bubbles.begin() + i); }
   }
-  if ((mode == M_PLAY || mode == M_DEAD || mode == M_ENDING) && frand() < dt * 7) { Bubble b{AIR_X + rnd(-2, 2), SAND_Y - 1, frand() < 0.3 ? 2.0 : 1.0, rnd(-34, -24)}; b.amb = b.air = true; bubbles.push_back(b); }
+  if ((mode == M_PLAY || mode == M_DEAD || mode == M_ENDING) && frand() < dt * AIR_RATE) { Bubble b{AIR_X + rnd(-2, 2), SAND_Y - 1, frand() < 0.3 ? 2.0 : 1.0, rnd(-34, -24)}; b.amb = b.air = true; bubbles.push_back(b); }
   if (frand() < dt * 0.6 && mode != M_CARD && mode != M_ZUKAN) { Bubble b{rnd(20, 150), FLOOR, frand() < 0.5 ? 1.0 : 2.0, rnd(-12, -6)}; b.amb = true; bubbles.push_back(b); }
   fx.erase(std::remove_if(fx.begin(), fx.end(), [&](const Fx& f) { return !(T - f.t < f.d + 0.01 || T < f.t); }), fx.end());
   if (mode == M_DEAD && causeId == C_BUG && fish.vis && frand() < dt * 2) { sfx("pu"); puText = T + 0.4; }
