@@ -1,13 +1,14 @@
 // die_data.h — tools/die_export.js が sprites.js の DIE（死に際のコマ、中割り後）から作る表（手で書きかえない）
 #pragma once
+#include "real.h"
 #include <math.h>
 #include <stdint.h>
 namespace kingyo {
 struct DieFxRef { uint8_t id; int8_t k; };
 struct DiePose {
   const char* opts;   // 魚の opts（Opts::parse の形）
-  double dx, dy, sc, r, a, sx, sy, roll, twin, legK, clipT, clipB;   // NAN＝なし
-  const char* mix; double mixK; const char* wipe; double wipeK;
+  real dx, dy, sc, r, a, sx, sy, roll, twin, legK, clipT, clipB;   // NAN＝なし
+  const char* mix; real mixK; const char* wipe; real wipeK;
   int8_t beak, wing, spikes, mound, draw, hasT; uint16_t pid;
   DieFxRef fx[3];   // id 255＝なし
 };

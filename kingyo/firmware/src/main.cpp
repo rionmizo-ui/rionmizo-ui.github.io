@@ -29,11 +29,11 @@ struct LgfxText : TextEngine {
     if (px <= 14) return &fonts::lgfxJapanGothic_12;
     return &fonts::lgfxJapanGothic_16;
   }
-  double measure(const char* s, int px, FontFace, bool) override {
+  real measure(const char* s, int px, FontFace, bool) override {
     spr.setFont(pick(px));
     return spr.textWidth(s);
   }
-  void draw(Canvas& c, const char* s, double x, double y, int px, FontFace, bool) override {
+  void draw(Canvas& c, const char* s, real x, real y, int px, FontFace, bool) override {
     const lgfx::IFont* f = pick(px);
     spr.setFont(f);
     int w = spr.textWidth(s), h = spr.fontHeight();
@@ -44,7 +44,7 @@ struct LgfxText : TextEngine {
     spr.setTextDatum(lgfx::top_left);
     spr.drawString(s, 0, 0);
     // 文字の高さをゲームの px に合わせて上下中央に置く
-    double oy = y + (px - h) * 0.5;
+    real oy = y + (px - h) * 0.5;
     int bx = (int)floor(x + 0.5), by = (int)floor(oy + 0.5);
     for (int j = 0; j < h; j++)
       for (int i = 0; i < w; i++)
@@ -136,7 +136,8 @@ static void serialCommand() {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.printf("kingyo start  psram=%u free=%u\n", (unsigned)ESP.getPsramSize(), (unsigned)ESP.getFreeHeap());
+  // reset= は前回止まった理由（1=電源 3=ソフト 4/5/6/7=落ちた・番犬 9=電圧低下 など。esp_reset_reason_t の番号）
+  Serial.printf("kingyo start  psram=%u free=%u reset=%d float=%d\n", (unsigned)ESP.getPsramSize(), (unsigned)ESP.getFreeHeap(), (int)esp_reset_reason(), (int)(sizeof(kingyo::real) == 4));
 
   lcd.init();
   lcd.setRotation(0);
@@ -200,8 +201,8 @@ void loop() {
     nFrames++;
   } else delay(1);
   if (now - statAt >= 5000) {
-    if (nFrames) Serial.printf("fps=%.1f upd=%ums draw=%ums push=%ums sent=%u%% heap=%u psram=%u\n", nFrames / ((now - statAt) / 1000.0),
-      (unsigned)(tUpd / nFrames / 1000), (unsigned)(tDraw / nFrames / 1000), (unsigned)(tPush / nFrames / 1000), (unsigned)(pxSent * 100 / nFrames / (GAME_W * GAME_H)), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
+    if (nFrames) Serial.printf("fps=%.1f upd=%ums draw=%ums push=%ums sent=%u%% heap=%u min=%u psram=%u\n", nFrames / ((now - statAt) / 1000.0),
+      (unsigned)(tUpd / nFrames / 1000), (unsigned)(tDraw / nFrames / 1000), (unsigned)(tPush / nFrames / 1000), (unsigned)(pxSent * 100 / nFrames / (GAME_W * GAME_H)), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getFreePsram());
     statAt = now; nFrames = 0; tUpd = tDraw = tPush = 0; pxSent = 0;
   }
 }

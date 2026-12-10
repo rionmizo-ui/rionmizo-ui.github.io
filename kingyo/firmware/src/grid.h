@@ -1,5 +1,6 @@
 // grid.h — sprites.js の Grid（ローカル座標のドット集合）と、縮小・回転・描画（minify / xform / blit）
 #pragma once
+#include "real.h"
 #include <stdint.h>
 #include <math.h>
 #include <vector>
@@ -11,7 +12,7 @@ namespace kingyo {
 // 色：0xAARRGGBB。0 = 塗らない（JS の null）
 typedef uint32_t Col;
 constexpr Col C(uint32_t rgb) { return 0xFF000000u | rgb; }
-inline Col CA(int r, int g, int b, double a) { int a8 = (int)floor(a * 255 + 0.5); if (a8 < 1) a8 = 1; return (Col)a8 << 24 | (Col)(r & 255) << 16 | (Col)(g & 255) << 8 | (Col)(b & 255); }
+inline Col CA(int r, int g, int b, real a) { int a8 = (int)floor(a * 255 + 0.5); if (a8 < 1) a8 = 1; return (Col)a8 << 24 | (Col)(r & 255) << 16 | (Col)(g & 255) << 8 | (Col)(b & 255); }
 inline Paint paintOf(Col c) { return Paint{c & 0xffffff, (c >> 24) == 255 ? 1.f : (float)((c >> 24) / 255.0)}; }
 
 static const Col O_ = C(0x1d4d4a);   // 濃い縁（sprites.js の O）
@@ -27,7 +28,7 @@ struct Grid {
   struct Mini { int s20; Grid* g; };
   std::vector<Mini> mini;
   Grid* up = nullptr;
-  struct Xf { int rq, s20; uint8_t mf; double offx, offy; Grid* g; };
+  struct Xf { int rq, s20; uint8_t mf; real offx, offy; Grid* g; };
   std::vector<Xf> xf;
   bool hasBB = false; int bb[4];
 
@@ -44,11 +45,11 @@ struct Grid {
     return c[y * w + x];
   }
   // JS の get にそのまま小数を渡したとき（配列の外 → null）
-  inline Col getd(double x, double y) const {
+  inline Col getd(real x, real y) const {
     if (x != floor(x) || y != floor(y)) return 0;
     return get((int)x, (int)y);
   }
-  inline void set(double x, double y, Col col) {
+  inline void set(real x, real y, Col col) {
     int X = (int)floor(x) + ox, Y = (int)floor(y) + oy;
     if (X < 0 || Y < 0 || X >= w || Y >= h) return;
     c[Y * w + X] = col;
@@ -59,33 +60,33 @@ struct Grid {
     c[y * w + x] = col;
   }
   // fn(x,y) が色を返すセルを塗り、外周（4近傍）に輪郭。box=[x0,y0,x1,y1]（両端含む）
-  template <class F> void stamp(F fn, Col outline = OL_DEFAULT, const double* box = nullptr);
+  template <class F> void stamp(F fn, Col outline = OL_DEFAULT, const real* box = nullptr);
   int keepIndex(Col col) const { for (int i = 0; i < nkeep; i++) if (keep[i] == col) return i; return -1; }
 };
 
 // ASCII アート → Grid。legend は文字→色の表（256 個）
 Grid* art(const char* const* rows, int nrows, const Col* legend256);
-Grid* minify(Grid* g, double s);
+Grid* minify(Grid* g, real s);
 Grid* scale2x(const Grid* g);
 const int* bbox(Grid* g);
 Grid* crop(const Grid* g, const int* bb);
-Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, double offx, double offy);
+Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, real offx, real offy);
 
 struct BlitOpt {
-  double scale = 1, rot = 0; bool mirror = false, flip = false; double offx = 0, offy = 0;
+  real scale = 1, rot = 0; bool mirror = false, flip = false; real offx = 0, offy = 0;
 };
-void blit(Canvas& ctx, Grid* g, double cx, double cy, const BlitOpt& o = BlitOpt());
+void blit(Canvas& ctx, Grid* g, real cx, real cy, const BlitOpt& o = BlitOpt());
 // rect(ctx,x,y,w,h,c)：fillStyle を c にして fillRect(x|0, y|0, w, h)
-inline void rectc(Canvas& ctx, double x, double y, double w, double h, Col c) {
+inline void rectc(Canvas& ctx, real x, real y, real w, real h, Col c) {
   ctx.setFill(paintOf(c));
-  ctx.fillRect((double)toInt32(x), (double)toInt32(y), w, h);
+  ctx.fillRect((real)toInt32(x), (real)toInt32(y), w, h);
 }
-inline void rectp(Canvas& ctx, double x, double y, double w, double h, Paint p) {
+inline void rectp(Canvas& ctx, real x, real y, real w, real h, Paint p) {
   ctx.setFill(p);
-  ctx.fillRect((double)toInt32(x), (double)toInt32(y), w, h);
+  ctx.fillRect((real)toInt32(x), (real)toInt32(y), w, h);
 }
 
-template <class F> void Grid::stamp(F fn, Col outline, const double* box) {
+template <class F> void Grid::stamp(F fn, Col outline, const real* box) {
   int X0 = 0, Y0 = 0, X1 = w - 1, Y1 = h - 1;
   if (box) {
     X0 = (int)floor(box[0]) + ox; if (X0 < 0) X0 = 0;

@@ -1,7 +1,7 @@
 // net.cpp — sprites.js の金魚すくいの網（drawNetBack / drawNetFront、3729〜3888行）
 // drawNetBack → 中身（魚など）→ drawNetFront の順に描くと、中身が網に入って見える。
 //
-// 速さのため計算は単精度（float）。ESP32-S3 の FPU は float だけで、double の sin や sqrt は
+// 速さのため計算は単精度（float）。ESP32-S3 の FPU は float だけで、real の sin や sqrt は
 // ソフトで1回数µsかかる（網1コマで sin 約1万回・水の判定 約1万ドット）。
 // そのため JS と数ドットずれることがある（ずれ方は native/scenes.txt の網の場面で確かめる）。
 #include "spr.h"
@@ -19,12 +19,12 @@ inline int RI(nf v) { return (int)floorf(v + 0.5f); }   // Math.round
 struct N {
   nf sag, tilt; bool wet, drip; nf c, s, D, handle;
   nf A, B;      // t*2.6 と t*2.1 を 2π で割った余り（t が大きくても float の sin が狂わないように）
-  double t;
+  real t;
 };
 N netOpts(const NetOpt& o) {
   N n;
-  double sag = std::isfinite(o.sag) ? o.sag : 0.45; sag = jmax(0, jmin(1, sag));
-  double tilt = std::isfinite(o.tilt) ? o.tilt : 0; tilt = jmax(-1.5, jmin(1.5, tilt));
+  real sag = std::isfinite(o.sag) ? o.sag : 0.45; sag = jmax(0, jmin(1, sag));
+  real tilt = std::isfinite(o.tilt) ? o.tilt : 0; tilt = jmax(-1.5, jmin(1.5, tilt));
   n.t = std::isfinite(o.t) ? o.t : 0;
   n.sag = (nf)sag; n.tilt = (nf)tilt; n.wet = o.wet; n.drip = o.drip;
   n.c = cosf(n.tilt); n.s = sinf(n.tilt); n.D = 17.f + 12.f * n.sag; n.handle = o.handle ? (nf)o.handle : 290.f;
@@ -61,8 +61,8 @@ void plot(Canvas& ctx, const Pts& p, Paint col) {
   ctx.setFill(col);
   for (size_t i = 0; i < p.v.size(); i += 2) ctx.fillRect(p.v[i], p.v[i + 1], 1, 1);
 }
-// JS の for (v = a; v <= b; v += d) の回数（double で数えて、毎回同じ）
-int steps(double a, double b, double d) { int k = 0; for (double v = a; v <= b; v += d) k++; return k; }
+// JS の for (v = a; v <= b; v += d) の回数（real で数えて、毎回同じ）
+int steps(real a, real b, real d) { int k = 0; for (real v = a; v <= b; v += d) k++; return k; }
 
 void netMesh(nf x, nf y, const N& n, bool front, Pts& out) {
   Seen seen((int)x, (int)y);
@@ -117,7 +117,7 @@ void netHandle(Canvas& ctx, nf x, nf y, const N& n, bool wood) {
   int i0 = wood ? 14 : 0, i1 = (int)floorf((wood ? n.handle : 9.f) * 2.f);   // sv = i/2
   nf qx, qy;
   // 画面の外の柄は描かない。中心がはみ出し幅より外なら、その段の7点も全部外
-  const double* m = ctx.m;
+  const real* m = ctx.m;
   nf mg = (nf)(6 * (fabs(m[0]) + fabs(m[1]) + fabs(m[2]) + fabs(m[3])) + 2);
   for (int pass = 0; pass < 2; pass++) for (int i = i0; i <= i1; i++) {
     nf sv = i * 0.5f;
@@ -189,7 +189,7 @@ void netWater(Canvas& ctx, nf x, nf y, const N& n) {
 }
 }  // namespace
 
-void drawNetBack(Canvas& ctx, double x0, double y0, const NetOpt& o) {
+void drawNetBack(Canvas& ctx, real x0, real y0, const NetOpt& o) {
   nf x = (nf)R(x0), y = (nf)R(y0);
   N n = netOpts(o);
   netHandle(ctx, x, y, n, true);
@@ -199,7 +199,7 @@ void drawNetBack(Canvas& ctx, double x0, double y0, const NetOpt& o) {
   if (n.wet) netWater(ctx, x, y, n);
 }
 
-void drawNetFront(Canvas& ctx, double x0, double y0, const NetOpt& o) {
+void drawNetFront(Canvas& ctx, real x0, real y0, const NetOpt& o) {
   nf x = (nf)R(x0), y = (nf)R(y0);
   N n = netOpts(o);
   Pts pts; pts.v.reserve(512); Seen seen((int)x, (int)y);
@@ -216,15 +216,15 @@ void drawNetFront(Canvas& ctx, double x0, double y0, const NetOpt& o) {
   netRim(ctx, x, y, n, true);
   netHandle(ctx, x, y, n, false);
   if (n.drip) {
-    static const nf OX[3] = {-4, 1, 5}; static const double PH[3] = {0, 0.41, 0.73};
+    static const nf OX[3] = {-4, 1, 5}; static const real PH[3] = {0, 0.41, 0.73};
     for (int i = 0; i < 3; i++) {
-      nf ox = OX[i]; double ph = fmod(n.t * 0.9 + PH[i], 1);
+      nf ox = OX[i]; real ph = fmod(n.t * 0.9 + PH[i], 1);
       netPt(PI_F / 2 + ox * 0.04f, 0.93f, n, px, py); netTo(x, y, n, px + ox * 0.6f, py, qx, qy);
       int dx = RI(qx), dy = RI(qy) + 1;
       if (ph < 0.25) {   // ふくらみかけ
         rectc(ctx, dx - 1, dy, 3, 2, O); rectc(ctx, dx, dy, 1, 1, C(0x8ad0ff));
       } else {
-        double f = (ph - 0.25) / 0.75;
+        real f = (ph - 0.25) / 0.75;
         dy += (int)R(3 + f * f * 34);
         rectc(ctx, dx - 1, dy - 1, 3, 1, O); rectc(ctx, dx - 2, dy, 5, 3, O); rectc(ctx, dx - 1, dy + 3, 3, 1, O);
         rectc(ctx, dx, dy - 1, 1, 1, C(0xbfe8ff)); rectc(ctx, dx - 1, dy, 3, 3, C(0x8ad0ff)); rectc(ctx, dx - 1, dy, 1, 1, C(0xffffff)); rectc(ctx, dx + 1, dy + 2, 1, 1, C(0x4aa0d8));

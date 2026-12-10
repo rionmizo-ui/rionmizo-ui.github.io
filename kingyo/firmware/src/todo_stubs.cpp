@@ -4,6 +4,6 @@
 
 namespace kingyo {
 
-Grid* buildLegs(const Opts&, int, const Stage&, double) { return new Grid(1, 1, 0, 0); }
+Grid* buildLegs(const Opts&, int, const Stage&, real) { return new Grid(1, 1, 0, 0); }
 
 }  // namespace kingyo

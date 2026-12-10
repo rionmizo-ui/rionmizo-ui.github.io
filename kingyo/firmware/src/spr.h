@@ -1,5 +1,6 @@
 // spr.h — sprites.js の移植で共通に使う色・パレット・段階・小道具
 #pragma once
+#include "real.h"
 #include <vector>
 #include "grid.h"
 #include "opts.h"
@@ -34,16 +35,27 @@ const Pal* fishPal(const char* name);  // FISH_PALETTES[name]（normal/lime/...�
 int colorOf(const Opts& o);            // ColorId（既定 orange）
 
 // ---------- 段階 ----------
-struct Stage { double cx, rx, ry, tb, hp, tl, th, er, vc, ft; bool gaunt; };
+struct Stage { real cx, rx, ry, tb, hp, tl, th, er, vc, ft; bool gaunt; };
 extern const Stage STAGES[4];   // 1..3
 int stageOf(const Opts& o);
 const Pal* palOf(const Opts& o);
 
 // ---------- 小道具 ----------
-struct Pt { double x, y; };
-bool inPoly(double x, double y, const Pt* pts, int n);
-inline double R(double v) { return jround(v); }
-inline double hash(double a, double b) { return jhash(a, b); }
+struct Pt { real x, y; };
+bool inPoly(real x, real y, const Pt* pts, int n);
+inline real R(real v) { return jround(v); }
+#ifndef KINGYO_FLOAT
+inline real hash(real a, real b) { return jhash(a, b); }
+#else
+// 本体用：jhash と同じ形の混ぜ方を整数だけで行う（模様は JS 版と少し変わる）。a, b は 1/256 単位まで見る
+inline real hash(real a, real b) {
+  int64_t A = (int64_t)(a * 256.0f), B = (int64_t)(b * 256.0f);
+  uint32_t h = (uint32_t)((A * 374761393LL + B * 668265263LL) >> 8);
+  uint32_t t = h ^ (h >> 13);
+  uint32_t h2 = t * 1274126177u;
+  return (real)((h2 ^ (h2 >> 16)) >> 8) * (1.0f / 16777216.0f);
+}
+#endif
 // 文字の表（legend）。'.' と ' ' は透明
 struct Legend {
   Col c[128];
@@ -54,19 +66,19 @@ Grid* artL(std::initializer_list<const char*> rows, const Legend& lg);
 void stampArt(Grid* g, const char* const* rows, int n, int x0, int y0, const Legend& lg);
 
 // 目
-struct Eyes { double ex1, ex2, ey, ey2, r, front; bool hasEy2; double r1 = 0; bool q = false; };
+struct Eyes { real ex1, ex2, ey, ey2, r, front; bool hasEy2; real r1 = 0; bool q = false; };
 Eyes eyeCenters(const Stage& S, const Opts& o);
-struct Lips { double x, y; };
+struct Lips { real x, y; };
 Lips lipsAt(const Stage& S, const Opts& o);
 // decorate / drawFace の位置の手がかり
 struct Anchor {
-  double cx, top, bot, front, back, fxm, mx, my, ry, tb, cw; bool isFront, q; Eyes E; const Stage* S;
+  real cx, top, bot, front, back, fxm, mx, my, ry, tb, cw; bool isFront, q; Eyes E; const Stage* S;
 };
 
-bool bodyIn(double x, double y, const Stage& S, const Opts& o);
-double bellyY(double x, const Stage& S, const Opts& o);
+bool bodyIn(real x, real y, const Stage& S, const Opts& o);
+real bellyY(real x, const Stage& S, const Opts& o);
 // 胴の色（輪郭 2px・お腹・尾側の影）。inBody(x,y) は体の内外
-template <class IB> Col fishBodyColor(IB inBody, double x, double y, const Pal* p, bool thick, bool belly, bool tailSide) {
+template <class IB> Col fishBodyColor(IB inBody, real x, real y, const Pal* p, bool thick, bool belly, bool tailSide) {
   bool edge = !inBody(x - 1, y) || !inBody(x + 1, y) || !inBody(x, y - 1) || !inBody(x, y + 1);
   if (thick && edge) return p->K;
   if (belly) return p->P;
@@ -74,34 +86,34 @@ template <class IB> Col fishBodyColor(IB inBody, double x, double y, const Pal* 
   return p->B;
 }
 const char* mouthOf(const Opts& o);
-double cheekBob(const Opts& o);
-void putMouth(Grid* g, const char* key, double mcx, double mcy, bool front, const Pal* p, Col K, bool fishFace);
+real cheekBob(const Opts& o);
+void putMouth(Grid* g, const char* key, real mcx, real mcy, bool front, const Pal* p, Col K, bool fishFace);
 void thicken(Grid* g, Col K);
-void puffCheek(Grid* g, double cx0, double cy0, double r, const Pal* p, Col K);
+void puffCheek(Grid* g, real cx0, real cy0, real r, const Pal* p, Col K);
 void drawBrows(Grid* g, const char* type, const Eyes& E, Col K, bool front);
 Grid* markArt(const char* name);
-void drawMark(Canvas& ctx, double x, double y, const char* name, double t, double sc);
-void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, double ph);
+void drawMark(Canvas& ctx, real x, real y, const char* name, real t, real sc);
+void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, real ph);
 void drawFace(Grid* g, const Opts& o, const Pal* p, const Anchor& A);
-void stampTailV15(Grid* g, double tb, double ty0, double L, double H, double hp, double bend, double ty, const Pal* p, Col K, bool tucked);
-void stampDorsalV15(Grid* g, double bx, double top, double w, double dh, double dl, const Pal* p, Col K);
-struct Foot { double x, y, len, off; };
+void stampTailV15(Grid* g, real tb, real ty0, real L, real H, real hp, real bend, real ty, const Pal* p, Col K, bool tucked);
+void stampDorsalV15(Grid* g, real bx, real top, real w, real dh, real dl, const Pal* p, Col K);
+struct Foot { real x, y, len, off; };
 void stampFeetV15(Grid* g, const Foot* feet, int n, const Pal* p, Col K);
-double colTop(double x, const Stage& S, const Opts& o, double lim);
-double colBot(double x, const Stage& S, const Opts& o, double lim);
-void gillLine(Grid* g, double x0, double y0, double y1, const Pal* p, Col K);
-void stampFan(Grid* g, double ox, double oy, double a0, double a1, int n, double len, double bw, Col fill, Col K, bool jag, double r0);
+real colTop(real x, const Stage& S, const Opts& o, real lim);
+real colBot(real x, const Stage& S, const Opts& o, real lim);
+void gillLine(Grid* g, real x0, real y0, real y1, const Pal* p, Col K);
+void stampFan(Grid* g, real ox, real oy, real a0, real a1, int n, real len, real bw, Col fill, Col K, bool jag, real r0);
 // 目（fish_eyes.cpp）
-void drawEye(Grid* g, double ex, double ey, double r, const char* type, const Pal* p, const char* look, bool smallPupil);
+void drawEye(Grid* g, real ex, real ey, real r, const char* type, const Pal* p, const char* look, bool smallPupil);
 void drawEyesOnGrid(Grid* g, const Opts& o, const Pal* p, const Eyes& E, bool isFront);
 void addIce(Grid* g);
-Grid* squeeze(Grid* g, double fx, double fy, double cxp, double cyp);
-Grid* buildFish(const Opts& o, int frame, Stage S, const double* splitExt, int tframe);
+Grid* squeeze(Grid* g, real fx, real fy, real cxp, real cyp);
+Grid* buildFish(const Opts& o, int frame, Stage S, const real* splitExt, int tframe);
 Grid* buildFront(const Opts& o, int frame, const Stage& S, int tframe);
 Grid* buildQuarter(const Opts& o, int frame, const Stage& S, int tframe);
-Grid* buildSkeleton(Grid* g, const Opts& o, double ph, const Stage& S, const double* splitExt);
+Grid* buildSkeleton(Grid* g, const Opts& o, real ph, const Stage& S, const real* splitExt);
 void stuckCut(Grid* g, const Stage& S, const Pal* p, Col K);
-struct LookV { double x, y; };
+struct LookV { real x, y; };
 LookV lookOf(const char* look);
 void glitchGrid(Grid* g, int frame);
 

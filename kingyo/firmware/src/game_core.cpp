@@ -8,15 +8,15 @@
 
 namespace kingyo {
 
-static const double W = 160, H = 240, WATER = 22, FLOOR = 212, EAT_Y = 30, SAND_Y = 220, AIR_X = 98, BOOT_T = 2.6, COMBO_WIN = 0.12;
-static const double REST_LEN = 5, REST_MIN = 3; static const int REST_EVERY = 3;
-static inline double clampd(double v, double a, double b) { return v < a ? a : v > b ? b : v; }
+static const real W = 160, H = 240, WATER = 22, FLOOR = 212, EAT_Y = 30, SAND_Y = 220, AIR_X = 98, BOOT_T = 2.6, COMBO_WIN = 0.12;
+static const real REST_LEN = 5, REST_MIN = 3; static const int REST_EVERY = 3;
+static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
 static void sfx(const char* n) { audio.play(n); }
 
 // 乱数（Math.random）
 static uint32_t rs = 0x9e3779b9u;
 void seedRandom(uint32_t s) { rs = s ? s : 1; }
-double frand() { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 8) / 16777216.0; }
+real frand() { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs >> 8) / 16777216.0; }
 static double logicRng(void*) { return frand(); }
 
 // ex の書き方を短く（"eyes=closed mouth=o" → Opts）
@@ -37,12 +37,12 @@ Game::Game() {
   g = new Logic(logicRng, nullptr, logicRng, nullptr);
   treasures = {{"pebble", 62, FLOOR + 5}, {"pebble", 116, FLOOR + 6}};
   for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0;
-  for (int i = 0; i < 400; i++) bootBubbles.push_back({frand() * W, frand() < 0.15 ? 6 + (double)(int)(frand() * 6) : 1 + (double)(int)(frand() * 4), 140 + frand() * 220, frand() * 1.1, 3 + frand() * 4, frand() * 6});
+  for (int i = 0; i < 400; i++) bootBubbles.push_back({frand() * W, frand() < 0.15 ? 6 + (real)(int)(frand() * 6) : 1 + (real)(int)(frand() * 4), 140 + frand() * 220, frand() * 1.1, 3 + frand() * 4, frand() * 6});
 }
 
-int Game::stageNow() const { double gg = g->s.gauge / GAUGE_MAX; return gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3; }
+int Game::stageNow() const { real gg = g->s.gauge / GAUGE_MAX; return gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3; }
 
-void Game::pushText(const std::string& s, double x, double y, double d, uint32_t c, bool big, double t) {
+void Game::pushText(const std::string& s, real x, real y, real d, uint32_t c, bool big, real t) {
   Fx f; f.k = FX_TEXT; f.s = s; f.x = x; f.y = y; f.t = std::isnan(t) ? T : t; f.d = d; f.c = c; f.big = big; fx.push_back(f);
 }
 
@@ -52,7 +52,7 @@ void Game::startTask(Co&& c) {
   if (task.it.valid()) graveyard.push_back(std::move(task.it));   // 動いている最中かもしれないので、消すのはフレームの頭で
   task.it = std::move(c); task.wait = 0; task.cond = nullptr; task.live = true; task.gen++;
 }
-void Game::stepTask(Task& tk, double dt, bool isMain) {
+void Game::stepTask(Task& tk, real dt, bool isMain) {
   if (!tk.live) return;
   if (tk.wait > 0) { tk.wait -= dt; if (tk.wait > 0) return; }
   if (tk.cond) { if (!(*tk.cond)()) return; tk.cond = nullptr; }
@@ -162,9 +162,9 @@ void Game::nextFish() {
 }
 Co Game::nextFishTask(bool instant) {
   fish.vis = true; fish.free = false; fish.x = rnd(60, 100); fish.y = -20; fish.dir = frand() < 0.5 ? 1 : -1;
-  co_yield tween(0.35, [this](double p) { fish.y = -20 + p * 50; });
+  co_yield tween(0.35, [this](real p) { fish.y = -20 + p * 50; });
   sfx("plop"); splash(fish.x, WATER); splashAt(fish.x, 70);
-  co_yield tween(0.6, [this](double p) { double e = p * p * (3 - 2 * p); fish.y = 30 + e * 50; });
+  co_yield tween(0.6, [this](real p) { real e = p * p * (3 - 2 * p); fish.y = 30 + e * 50; });
   fish.free = true; fish.tx = fish.x; fish.ty = fish.y;
   if (instant) { co_yield 0.5; co_yield suddenDeath(C_INSTANT); co_return 0; }
   Persona pe = g->s.persona;
@@ -256,16 +256,16 @@ std::vector<Pellet*> Game::leftovers() {
 }
 
 // ---------------- 波 ----------------
-void Game::splashAt(double x, double power) {
+void Game::splashAt(real x, real power) {
   x = jround(clampd(x, 0, W));
   int rings = power >= 30 ? 3 : power >= 15 ? 2 : 1;
   for (int i = 0; i < rings; i++) { Fx f; f.k = FX_RING; f.x = x; f.t = T + i * 0.18; f.d = 0.9 + power / 80; f.r = 8 + power * 0.5; fx.push_back(f); }
   power *= 3;
   int r = (int)jmax(2.0, jround(power / 6));
-  for (int i = -r; i <= r; i++) { int k = (int)x + i; if (k >= 0 && k < WN) waveV[k] += power * (1 - abs(i) / (double)(r + 1)); }
+  for (int i = -r; i <= r; i++) { int k = (int)x + i; if (k >= 0 && k < WN) waveV[k] += power * (1 - abs(i) / (real)(r + 1)); }
 }
-void Game::stepWaves(double dt) {
-  int n = (int)jmax(1.0, ceil(dt / 0.008)); double h = dt / n;
+void Game::stepWaves(real dt) {
+  int n = (int)jmax(1.0, ceil(dt / 0.008)); real h = dt / n;
   for (int s2 = 0; s2 < n; s2++) {
     for (int i = 0; i < WN; i++) {
       float l = waveH[i > 0 ? i - 1 : i], r = waveH[i < WN - 1 ? i + 1 : i];
@@ -276,7 +276,7 @@ void Game::stepWaves(double dt) {
   }
 }
 void Game::watchSurface() {
-  struct Cr { bool on; double x, y, pw; };
+  struct Cr { bool on; real x, y, pw; };
   Cr cs[4] = {{hasFinger, finger.x, finger.y, 26}, {hasNet, net.x, net.y + 10, 34}, {false, 0, 0, 30}, {fish.vis && !fish.inNet, fish.x, fish.y, 40}};
   for (int k = 0; k < 4; k++) {
     Cr& o = cs[k];
@@ -290,18 +290,18 @@ void Game::watchSurface() {
     lastY[k] = o.y; hasLastY[k] = true;
   }
 }
-void Game::splash(double x, double y) {
+void Game::splash(real x, real y) {
   splashAt(x, 30);
   for (int i = 0; i < 6; i++) { Fx f; f.k = FX_DROP; f.x = x + rnd(-6, 6); f.y = y; f.vx = rnd(-20, 20); f.vy = rnd(-40, -20); f.t = T; f.d = 0.6; fx.push_back(f); }
 }
-void Game::sandPuff(double x, double y, int n) {
+void Game::sandPuff(real x, real y, int n) {
   for (int i = 0; i < (n ? n : 8); i++) { Fx f; f.k = FX_SAND; f.x = x + rnd(-6, 6); f.y = y; f.vx = rnd(-25, 25); f.vy = rnd(-35, -12); f.t = T; f.d = 0.8; fx.push_back(f); }
 }
 
 // ---------------- 更新 ----------------
 static const char* wantIcon(int w) { return w == FEED ? "food" : w == CLEAN ? "dirty" : w == TOUCH ? "heart" : nullptr; }
 
-void Game::frame(double dt) {
+void Game::frame(real dt) {
   graveyard.clear();
   dt = jmin(0.1, dt);
   int n = (int)jmax(1.0, ceil(dt / 0.05));
@@ -309,35 +309,35 @@ void Game::frame(double dt) {
   audio.schedule();
 }
 bool Game::needRender() {
-  double fno = floor(T * 24);
+  real fno = floor(T * 24);
   if (fno != lastRenderFno || mode == M_TITLE || mode == M_ZUKAN || mode == M_CARD) { lastRenderFno = fno; return true; }
   return false;
 }
 
-void Game::update(double dt) {
+void Game::update(real dt) {
   if (mode == M_ZUKAN && zukanFrom >= 0 && zukanFrom != M_CARD) return;
-  T += dt;
+  Tacc += dt; T = (real)Tacc;
   stepTask(task, dt, true);
 
   if (fish.free && fish.vis) {
-    double dx = fish.tx - fish.x, dy = fish.ty - fish.y, d = hypot(dx, dy);
-    double burst = fish.cruise ? 0.7 + 0.6 * jmax(0.0, sin(T * 3.4)) : 1;
-    double want = d > 0.3 ? fish.speed * burst * jmin(1.0, d / (fish.cruise ? 4 : 14)) : 0;
-    double dvx = d > 0.3 ? dx / d * want : 0, dvy = d > 0.3 ? dy / d * want : 0;
-    double k = jmin(1.0, dt * fish.turn);
+    real dx = fish.tx - fish.x, dy = fish.ty - fish.y, d = hypot(dx, dy);
+    real burst = fish.cruise ? 0.7 + 0.6 * jmax(0.0, sin(T * 3.4)) : 1;
+    real want = d > 0.3 ? fish.speed * burst * jmin(1.0, d / (fish.cruise ? 4 : 14)) : 0;
+    real dvx = d > 0.3 ? dx / d * want : 0, dvy = d > 0.3 ? dy / d * want : 0;
+    real k = jmin(1.0, dt * fish.turn);
     fish.vx += (dvx - fish.vx) * k; fish.vy += (dvy - fish.vy) * k;
     if (d < 2.5 && !fish.cruise) { fish.vx *= 0.8; fish.vy *= 0.8; }
     fish.x += fish.vx * dt; fish.y += fish.vy * dt;
     fish.x = clampd(fish.x, 22, 138); fish.y = clampd(fish.y, 32, FLOOR + 2);
     if (fish.vx > 4) fish.dir = 1; else if (fish.vx < -4) fish.dir = -1;
   }
-  double tdur = fish.cruise ? 0.32 : 0.24;
+  real tdur = fish.cruise ? 0.32 : 0.24;
   if (fish.dir != fish.face) { fish.turnP += dt / tdur; if (fish.turnP >= 1) { fish.face = fish.dir; fish.turnP = 0; fish.sq = jmax(fish.sq, 0.5); } }
   else if (fish.turnP > 0) fish.turnP = jmax(0.0, fish.turnP - dt / tdur);
-  double spd = hypot(fish.vx, fish.vy);
+  real spd = hypot(fish.vx, fish.vy);
   fish.sq *= exp(-dt * 7);
-  double st = jmin(0.16, spd / 550);
-  double wob = sin(T * 22) * fish.sq;
+  real st = jmin(0.16, spd / 550);
+  real wob = sin(T * 22) * fish.sq;
   fish.sx = (1 + st - 0.16 * fish.sq + 0.04 * wob) * fish.ex.nor(F_sx, 1);
   fish.sy = (1 - st * 0.6 + 0.14 * fish.sq - 0.04 * wob) * fish.ex.nor(F_sy, 1);
   fish.swimPh += dt * (3 + hypot(fish.vx, fish.vy) / 10);
@@ -364,36 +364,36 @@ void Game::update(double dt) {
       fish.cruise = true; fish.turn = 2.6; fish.wps.clear();
       auto far = [&] { return fish.x < 80 ? rnd(95, 136) : rnd(24, 65); };
       auto startWps = [&] { auto w = fish.wps.front(); fish.wps.erase(fish.wps.begin()); fish.tx = w.first; fish.ty = w.second; };
-      static const double WT[11] = {4, 3, 2, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1, 1};   // 最後の 0.6 は下で足す
-      double tot = 0.6; for (double w : WT) tot += w;
-      double xr = frand() * tot; int pick = 11;
+      static const real WT[11] = {4, 3, 2, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1, 1};   // 最後の 0.6 は下で足す
+      real tot = 0.6; for (real w : WT) tot += w;
+      real xr = frand() * tot; int pick = 11;
       for (int i = 0; i < 11; i++) { if ((xr -= WT[i]) < 0) { pick = i; break; } }
       switch (pick) {
         case 0: fish.speed = rnd(45, 70); fish.tx = far(); fish.ty = clampd(fish.y + rnd(-100, 100), 40, 205); wanderAt = T + 3.5; break;
         case 1: fish.speed = rnd(85, 110); fish.turn = 4.5; fish.tx = far(); fish.ty = rnd(40, 200); wanderAt = T + 2.5; break;
         case 2: { fish.speed = rnd(55, 70); fish.turn = 5;
-          int dir = fish.x < 80 ? 1 : -1; double y0 = clampd(fish.y, 70, 170);
+          int dir = fish.x < 80 ? 1 : -1; real y0 = clampd(fish.y, 70, 170);
           for (int k2 = 1; k2 <= 4; k2++) fish.wps.push_back({clampd(fish.x + dir * k2 * 24, 24, 136), y0 + (k2 % 2 ? -26 : 26)});
           startWps(); wanderAt = T + 5; break; }
         case 3: { fish.speed = rnd(50, 65); fish.turn = 5;
-          double cx = clampd(fish.x, 50, 110), cy = clampd(fish.y, 80, 160), rr = 28; int s0 = frand() < 0.5 ? 1 : -1;
-          for (int k2 = 1; k2 <= 8; k2++) { double a = s0 * k2 * JS_PI / 4; fish.wps.push_back({cx + sin(a) * rr, cy - (1 - cos(a)) * rr * 0.8 + rr * 0.4}); }
+          real cx = clampd(fish.x, 50, 110), cy = clampd(fish.y, 80, 160), rr = 28; int s0 = frand() < 0.5 ? 1 : -1;
+          for (int k2 = 1; k2 <= 8; k2++) { real a = s0 * k2 * JS_PI / 4; fish.wps.push_back({cx + sin(a) * rr, cy - (1 - cos(a)) * rr * 0.8 + rr * 0.4}); }
           startWps(); wanderAt = T + 6; break; }
         case 4: { fish.speed = rnd(45, 60); fish.turn = 4.5;
-          double cy = clampd(fish.y, 80, 160);
-          double P8[8][2] = {{50, cy - 22}, {30, cy}, {50, cy + 22}, {80, cy}, {110, cy - 22}, {130, cy}, {110, cy + 22}, {80, cy}};
+          real cy = clampd(fish.y, 80, 160);
+          real P8[8][2] = {{50, cy - 22}, {30, cy}, {50, cy + 22}, {80, cy}, {110, cy - 22}, {130, cy}, {110, cy + 22}, {80, cy}};
           for (auto& q : P8) fish.wps.push_back({q[0], q[1]});
           startWps(); wanderAt = T + 8; break; }
-        case 5: { double x = fish.x < 80 ? 26 : 134; bool up = fish.y > 120;
+        case 5: { real x = fish.x < 80 ? 26 : 134; bool up = fish.y > 120;
           fish.speed = rnd(40, 55); fish.turn = 4;
           fish.wps.push_back({x, fish.y}); fish.wps.push_back({x, up ? 50 : 195}); fish.wps.push_back({clampd(x + (x < 80 ? 30 : -30), 24, 136), up ? 60 : 185});
           startWps(); wanderAt = T + 6; break; }
-        case 6: { fish.speed = 18; fish.turn = 2; double x = fish.x;
+        case 6: { fish.speed = 18; fish.turn = 2; real x = fish.x;
           fish.tx = clampd(x + fish.dir * 10, 24, 136); fish.ty = clampd(fish.y + 50, 40, 190);
           setTimeoutT([this] { if (fish.cruise && !gest.live && !busy) { fish.speed = 95; fish.turn = 5; fish.wps.clear(); fish.tx = clampd(fish.x + fish.dir * 30, 24, 136); fish.ty = 50; fish.sq = 0.8; } }, 3.2);
           wanderAt = T + 5; break; }
         case 7: { fish.cruise = false; fish.speed = 12; fish.tx = fish.x; fish.ty = fish.y; wanderAt = T + 2.2;
-          for (double t : {0.5, 1.2, 1.8}) setTimeoutT([this] { if (!gest.live && !busy && mode == M_PLAY) fish.dir = -fish.dir; }, t);
+          for (real t : {0.5, 1.2, 1.8}) setTimeoutT([this] { if (!gest.live && !busy && mode == M_PLAY) fish.dir = -fish.dir; }, t);
           break; }
         case 8: {
           Bubble* b = nullptr;
@@ -442,7 +442,7 @@ void Game::update(double dt) {
 
   for (int i = (int)pellets.size() - 1; i >= 0; i--) {
     Pellet& p = pellets[i];
-    if (p.y < FLOOR + 4) { double py0 = p.y; p.y += p.vy * dt; if (py0 < WATER && p.y >= WATER) { splashAt(p.x, 5); if (frand() < 0.5) sfx("chapon"); } p.ph += dt * 3; p.x += sin(p.ph) * 4 * dt; if (p.y >= FLOOR + 4) p.y = FLOOR + 4; }
+    if (p.y < FLOOR + 4) { real py0 = p.y; p.y += p.vy * dt; if (py0 < WATER && p.y >= WATER) { splashAt(p.x, 5); if (frand() < 0.5) sfx("chapon"); } p.ph += dt * 3; p.x += sin(p.ph) * 4 * dt; if (p.y >= FLOOR + 4) p.y = FLOOR + 4; }
     else if (!p.mine) { p.rot += dt; if (p.rot >= 5) { pellets.erase(pellets.begin() + i); g->pelletRotted(); } }
   }
   for (auto& q : poops) if (q.y < FLOOR + 5) q.y = jmin(FLOOR + 5, q.y + q.vy * dt);

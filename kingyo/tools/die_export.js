@@ -50,14 +50,15 @@ for (const k of Object.keys(DIE)) {
 const L = [];
 L.push('// die_data.h — tools/die_export.js が sprites.js の DIE（死に際のコマ、中割り後）から作る表（手で書きかえない）');
 L.push('#pragma once');
+L.push('#include "real.h"');
 L.push('#include <math.h>');
 L.push('#include <stdint.h>');
 L.push('namespace kingyo {');
 L.push('struct DieFxRef { uint8_t id; int8_t k; };');
 L.push('struct DiePose {');
 L.push('  const char* opts;   // 魚の opts（Opts::parse の形）');
-L.push('  double dx, dy, sc, r, a, sx, sy, roll, twin, legK, clipT, clipB;   // NAN＝なし');
-L.push('  const char* mix; double mixK; const char* wipe; double wipeK;');
+L.push('  real dx, dy, sc, r, a, sx, sy, roll, twin, legK, clipT, clipB;   // NAN＝なし');
+L.push('  const char* mix; real mixK; const char* wipe; real wipeK;');
 L.push('  int8_t beak, wing, spikes, mound, draw, hasT; uint16_t pid;');
 L.push('  DieFxRef fx[3];   // id 255＝なし');
 L.push('};');

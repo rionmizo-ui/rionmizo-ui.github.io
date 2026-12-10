@@ -37,7 +37,7 @@ Opts& Opts::parse(const char* spec) {
     else if (!strcmp(vb, "false")) setb(f, false);
     else if (!strcmp(vb, "null")) setNull(f);
     else if (vb[0] == '\'') set(f, intern(vb + 1, vl - 2));
-    else { char* e; double d = strtod(vb, &e); if (*e || e == vb) set(f, intern(vb, vl)); else set(f, d); }
+    else { char* e; real d = strtod(vb, &e); if (*e || e == vb) set(f, intern(vb, vl)); else set(f, d); }
   }
   return *this;
 }

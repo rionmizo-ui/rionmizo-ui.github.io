@@ -1,5 +1,6 @@
 // assets_data.h — tools/asset2h.py が assets/*.png から作る。手で直さない
 #pragma once
+#include "real.h"
 #include <stdint.h>
 namespace kingyo {
 static const uint32_t A_cat[2376] = {

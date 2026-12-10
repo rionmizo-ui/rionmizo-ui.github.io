@@ -9,6 +9,7 @@
 
 namespace kingyo {
 
+#ifndef KINGYO_FLOAT
 inline int32_t fd_hi(double x) { uint64_t u; memcpy(&u, &x, 8); return (int32_t)(u >> 32); }
 inline uint32_t fd_lo(double x) { uint64_t u; memcpy(&u, &x, 8); return (uint32_t)u; }
 inline double fd_make(int32_t hi, uint32_t lo) { uint64_t u = ((uint64_t)(uint32_t)hi << 32) | lo; double d; memcpy(&d, &u, 8); return d; }
@@ -192,5 +193,13 @@ inline bool superIn(double a, double b, double e) {
   if (s > 1.001f) return false;
   return fdpow(a, e) + fdpow(b, e) <= 1;
 }
+#else
+// 本体（float 版）：JS と最後の1桁までそろえるのはあきらめて速さをとる
+inline double fdpow(double x, double y) { return pow(x, y); }
+inline bool superIn(float a, float b, float e) {
+  if (a > 1.0f || b > 1.0f) return false;
+  return powf(a, e) + powf(b, e) <= 1.0f;
+}
+#endif
 
 }  // namespace kingyo

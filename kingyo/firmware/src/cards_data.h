@@ -1,6 +1,7 @@
 // cards_data.h — tools/bake_cards.js / bake_cards.py で作った絵（手で書きかえない）
 // 死亡カードの絵の窓と図鑑のアイコン。ブラウザ版 game.full.html で描いたもの
 #pragma once
+#include "real.h"
 #include <stdint.h>
 namespace kingyo {
 static const int CARD_WX = 17, CARD_WY = 65, CARD_WW = 126, CARD_WH = 83;

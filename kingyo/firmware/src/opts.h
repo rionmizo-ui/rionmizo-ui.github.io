@@ -1,6 +1,7 @@
 // opts.h — JS の opts（自由な項目のオブジェクト）を C++ でまねる。項目は sprites.js で使う名前すべて（自動生成）
 // 値は「なし(undefined) / null / 真偽 / 数 / 文字列」。merge は JS の merge(a, b) と同じ（b の undefined 以外で上書き）
 #pragma once
+#include "real.h"
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
@@ -184,12 +185,12 @@ extern const char* const F_NAMES[F_COUNT];
 F fieldByName(const char* name);   // 見つからなければ F_COUNT
 
 enum VT : uint8_t { V_UNDEF = 0, V_NULL, V_BOOL, V_NUM, V_STR };
-struct V { double n; const char* s; uint8_t t; };
+struct V { real n; const char* s; uint8_t t; };
 
 // 金魚のパレット（B 体 D 影 L 明るい P お腹 F ひれ W 白目 K 輪郭 M ML MS くちびる VF 足びれ）。0 = なし
 struct Pal { Col B, D, L, P, F, W, K, M, ML, MS, VF; };
 // ひれのポーズ（keyframes の _fp）。has は tl が指定されたか
-struct FP { double bend, ts, tr, tl, ty, dl, dh, pa, ps, fw, sway, dy; bool hasTl; };
+struct FP { real bend, ts, tr, tl, ty, dl, dh, pa, ps, fw, sway, dy; bool hasTl; };
 struct Grid;
 struct Opts;
 struct Stage;
@@ -201,10 +202,10 @@ struct Opts {
   FP fp;                  // _fp
   const Pal* pal = nullptr;   // _pal
   GmFn gm = nullptr;      // _gm
-  double shrink[2] = {1, 1};  // _shrink
+  real shrink[2] = {1, 1};  // _shrink
   int dieK = -1, dieF = 0;    // die: {k, f}
-  double waveAmp = 2, waveLen = 0.25, waveT = 0, waveSpeed = 8;   // wave
-  Col tintCol = 0; double tintK = 0;   // tint
+  real waveAmp = 2, waveLen = 0.25, waveT = 0, waveSpeed = 8;   // wave
+  Col tintCol = 0; real tintK = 0;   // tint
 
   Opts() { memset(v, 0, sizeof(v)); memset(&fp, 0, sizeof(fp)); }
   // 読む
@@ -216,19 +217,22 @@ struct Opts {
     const V& x = v[f];
     switch (x.t) { case V_BOOL: return x.n != 0; case V_NUM: return x.n != 0 && x.n == x.n; case V_STR: return x.s && x.s[0]; default: return false; }
   }
-  inline double num(F f) const {   // +o.x
+  inline real num(F f) const {   // +o.x
     const V& x = v[f];
     switch (x.t) { case V_UNDEF: return NAN; case V_NULL: return 0; case V_BOOL: case V_NUM: return x.n;
-      default: { if (!x.s || !x.s[0]) return 0; char* e; double d = strtod(x.s, &e); return *e ? NAN : d; } }
+      default: { if (!x.s || !x.s[0]) return 0; char* e; real d = strtod(x.s, &e); return *e ? NAN : d; } }
   }
-  inline double nor(F f, double d) const { double x = num(f); return (x != 0 && x == x) ? x : d; }   // +o.x || d
+  inline real nor(F f, real d) const { real x = num(f); return (x != 0 && x == x) ? x : d; }   // +o.x || d
   inline const char* str(F f) const { return v[f].t == V_STR ? v[f].s : nullptr; }
   inline bool is(F f, const char* lit) const { return v[f].t == V_STR && v[f].s && !strcmp(v[f].s, lit); }
   inline bool isTrue(F f) const { return v[f].t == V_BOOL && v[f].n != 0; }
   inline bool isFalse(F f) const { return v[f].t == V_BOOL && v[f].n == 0; }
   // 書く
-  inline Opts& set(F f, double n) { v[f].t = V_NUM; v[f].n = n; v[f].s = nullptr; return *this; }
-  inline Opts& set(F f, int n) { return set(f, (double)n); }
+  inline Opts& set(F f, real n) { v[f].t = V_NUM; v[f].n = n; v[f].s = nullptr; return *this; }
+  inline Opts& set(F f, int n) { return set(f, (real)n); }
+#ifdef KINGYO_FLOAT
+  inline Opts& set(F f, double n) { return set(f, (real)n); }
+#endif
   inline Opts& setb(F f, bool b) { v[f].t = V_BOOL; v[f].n = b ? 1 : 0; v[f].s = nullptr; return *this; }
   inline Opts& set(F f, const char* s) { if (!s) { v[f].t = V_NULL; v[f].s = nullptr; } else { v[f].t = V_STR; v[f].s = s; } v[f].n = 0; return *this; }
   inline Opts& setNull(F f) { v[f].t = V_NULL; v[f].s = nullptr; v[f].n = 0; return *this; }

@@ -35,22 +35,22 @@ static Grid* iconGrid(const char* icon) {
   if (!strcmp(icon, "duck")) return duck;
   return nullptr;
 }
-void drawIcon(Canvas& ctx, double x, double y, const char* icon) { Grid* g = iconGrid(icon); if (g) blit(ctx, g, x, y); }
+void drawIcon(Canvas& ctx, real x, real y, const char* icon) { Grid* g = iconGrid(icon); if (g) blit(ctx, g, x, y); }
 
 static Grid* CLOUD() {
   static Grid* g = nullptr;
   if (g) return g;
   g = new Grid(46, 38, 21, 15);
-  static const double circ[8][3] = {{-9, 1, 6.5}, {-2, -4, 7.5}, {7, -2, 7}, {11, 3, 5.5}, {3, 5, 6.5}, {-6, 6, 5.5}, {-13, 15, 2.4}, {-17, 19, 1.5}};
-  auto inside = [](double x, double y, double grow) {
-    for (auto& c : circ) { double dx = x + 0.5 - c[0], dy = y + 0.5 - c[1], r = c[2] + grow; if (dx * dx + dy * dy <= r * r) return true; }
+  static const real circ[8][3] = {{-9, 1, 6.5}, {-2, -4, 7.5}, {7, -2, 7}, {11, 3, 5.5}, {3, 5, 6.5}, {-6, 6, 5.5}, {-13, 15, 2.4}, {-17, 19, 1.5}};
+  auto inside = [](real x, real y, real grow) {
+    for (auto& c : circ) { real dx = x + 0.5 - c[0], dy = y + 0.5 - c[1], r = c[2] + grow; if (dx * dx + dy * dy <= r * r) return true; }
     return false;
   };
   g->stamp([&](int x, int y) -> Col { return inside(x, y, 1) ? FK : 0; }, FK);
   g->stamp([&](int x, int y) -> Col { return inside(x, y, 0) ? CREAM : 0; }, OL_NONE);
   return g;
 }
-void drawThought(Canvas& ctx, double x, double y, const char* icon, bool mirror) {
+void drawThought(Canvas& ctx, real x, real y, const char* icon, bool mirror) {
   BlitOpt bo; bo.mirror = mirror;
   blit(ctx, CLOUD(), x, y, bo);
   if (icon && !strcmp(icon, "food")) {
@@ -64,18 +64,18 @@ void drawThought(Canvas& ctx, double x, double y, const char* icon, bool mirror)
   drawIcon(ctx, x, y, icon);
 }
 void drawIconSlot(Canvas& ctx, const char* icon) {
-  double x = 136, y = 4, w = 20, h = 20;
+  real x = 136, y = 4, w = 20, h = 20;
   rectc(ctx, x + 1, y, w - 2, h, FK); rectc(ctx, x, y + 1, w, h - 2, FK);
   rectc(ctx, x + 1, y + 1, w - 2, h - 2, CREAM);
   rectc(ctx, x + 2, y + h - 2, w - 4, 1, C(0xe8dcc0));
   if (icon) drawIcon(ctx, x + 10, y + 10, icon);
 }
-void drawBadge(Canvas& ctx, double x, double y, const char* label) {
+void drawBadge(Canvas& ctx, real x, real y, const char* label) {
   if (!label) label = "";
   int f0 = ctx.fontPx; FontFace ff = ctx.fontFace; bool fb = ctx.fontBold; TextAlign a0 = ctx.textAlign; TextBase b0 = ctx.textBaseline;
   ctx.font(8, F_GOTH, true);
-  double tw = ceil(ctx.measureText(label));
-  double w = jmax(8.0, tw + 6), h = 11, x0 = R(x - w / 2), y0 = R(y - h / 2);
+  real tw = ceil(ctx.measureText(label));
+  real w = jmax(8.0, tw + 6), h = 11, x0 = R(x - w / 2), y0 = R(y - h / 2);
   rectc(ctx, x0 + 1, y0, w - 2, 1, FK); rectc(ctx, x0 + 1, y0 + h - 1, w - 2, 1, FK);
   rectc(ctx, x0, y0 + 1, 1, h - 2, FK); rectc(ctx, x0 + w - 1, y0 + 1, 1, h - 2, FK);
   rectc(ctx, x0 + 1, y0 + 1, w - 2, h - 2, CREAM);
@@ -115,8 +115,8 @@ static Grid* BRUSH() {
   g->set(-5, -19, O); g->set(-5, -20, O); g->set(4, -19, O); g->set(4, -20, O);
   return g;
 }
-void drawBrush(Canvas& ctx, double x, double y, double t) {
-  double dx = R(sin(t * 18) * 3);
+void drawBrush(Canvas& ctx, real x, real y, real t) {
+  real dx = R(sin(t * 18) * 3);
   BlitOpt bo; bo.rot = 0.55;
   blit(ctx, BRUSH(), x + dx, y, bo);
 }

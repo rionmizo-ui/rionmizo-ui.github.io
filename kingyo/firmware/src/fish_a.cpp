@@ -73,8 +73,8 @@ const Stage STAGES[4] = {
   {2, 15.5, 13.8, -12, 4.5, 12.5, 0.83, 4.1, -3, 4.5, false},
   {3, 17, 14.4, -12.5, 4.8, 14, 1.02, 4.3, -3, 5, false}};
 int stageOf(const Opts& o) {
-  double v = o.num(F_stage);
-  double s = jround((v != 0 && v == v) ? v : 2);
+  real v = o.num(F_stage);
+  real s = jround((v != 0 && v == v) ? v : 2);
   return s < 1 ? 1 : s > 3 ? 3 : (int)s;
 }
 const Pal* palOf(const Opts& o) {
@@ -92,10 +92,10 @@ const Pal* palOf(const Opts& o) {
   return &FISH_PALETTES[colorOf(o)];
 }
 
-bool inPoly(double x, double y, const Pt* pts, int n) {
+bool inPoly(real x, real y, const Pt* pts, int n) {
   bool c = false;
   for (int i = 0, j = n - 1; i < n; j = i++) {
-    double xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+    real xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
     if (((yi > y) != (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c;
   }
   return c;
@@ -128,34 +128,34 @@ void stampArt(Grid* g, const char* const* rows, int n, int x0, int y0, const Leg
 }
 
 // ---------- 体の形 ----------
-bool bodyIn(double x, double y, const Stage& S, const Opts& o) {
-  double px = x + 0.5, py = y + 0.5;
-  if (o.b(F_puff)) { double qx = px - (S.cx - 1); return qx * qx + py * py <= 15.2 * 15.2; }
-  double t = (px - S.cx) / S.rx;
+bool bodyIn(real x, real y, const Stage& S, const Opts& o) {
+  real px = x + 0.5, py = y + 0.5;
+  if (o.b(F_puff)) { real qx = px - (S.cx - 1); return qx * qx + py * py <= 15.2 * 15.2; }
+  real t = (px - S.cx) / S.rx;
   if (t >= -1 && t <= 1) {
-    double ryy = py > 0 ? S.ry * 1.03 : S.ry;
+    real ryy = py > 0 ? S.ry * 1.03 : S.ry;
     if (S.gaunt && py > 0) ryy = S.ry * (1 - 0.45 * jmax(0, 1 - fabs(t + 0.1) * 1.5));
-    double v = py / ryy;
+    real v = py / ryy;
     if (superIn(fabs(t), fabs(v), 2.05)) return true;
   }
   if (o.b(F_belly)) {
-    double bx = (px - S.cx + 1) / (S.rx * 1.02), by = (py - S.ry * 0.7) / (S.ry * 1.45);
+    real bx = (px - S.cx + 1) / (S.rx * 1.02), by = (py - S.ry * 0.7) / (S.ry * 1.45);
     if (bx * bx + by * by <= 1) return true;
   }
   return false;
 }
-double bellyY(double x, const Stage& S, const Opts& o) {
+real bellyY(real x, const Stage& S, const Opts& o) {
   bool puff = o.b(F_puff);
-  double R0 = puff ? 15 : S.rx, H0 = puff ? 15 : S.ry;
-  double tt = (x + 0.5 - S.cx) / R0;
+  real R0 = puff ? 15 : S.rx, H0 = puff ? 15 : S.ry;
+  real tt = (x + 0.5 - S.cx) / R0;
   return H0 * (0.26 + 0.23 * (1 - tt * tt));
 }
 Eyes eyeCenters(const Stage& S, const Opts& o) {
   bool puff = o.b(F_puff);
-  double r = S.er, front = puff ? S.cx + 14 : S.cx + S.rx;
-  double ex1 = R(front - r - 0.4);
-  double ex2 = ex1 - R(2 * r + 0.22 * (puff ? 14 : S.rx));
-  double ey = R(puff ? -6 : -S.ry * 0.39);
+  real r = S.er, front = puff ? S.cx + 14 : S.cx + S.rx;
+  real ex1 = R(front - r - 0.4);
+  real ex2 = ex1 - R(2 * r + 0.22 * (puff ? 14 : S.rx));
+  real ey = R(puff ? -6 : -S.ry * 0.39);
   return Eyes{ex1, ex2, ey, ey + R(S.ry * 0.17), r, R(front), true};
 }
 Lips lipsAt(const Stage& S, const Opts& o) {
@@ -192,7 +192,7 @@ static const MouthArt* mouthArt(const char* k) {
 const char* mouthOf(const Opts& o) {
   if (o.b(F__mouth)) return o.str(F__mouth);
   if (!o.isNull(F_chew) && !o.isFalse(F_chew) && std::isfinite(o.num(F_chew))) {
-    double cp = fmod(fmod(o.num(F_chew), 1) + 1, 1), op = 0.5 - 0.5 * cos(cp * JS_PI * 2);
+    real cp = fmod(fmod(o.num(F_chew), 1) + 1, 1), op = 0.5 - 0.5 * cos(cp * JS_PI * 2);
     return op < 0.3 ? "c0" : op < 0.75 ? "c1" : "c2";
   }
   const char* m = o.str(F_mouth);
@@ -202,19 +202,19 @@ const char* mouthOf(const Opts& o) {
   if (o.is(F_eyes, "annoyed") && !o.b(F_wrinkles)) return "frown";
   return "0";
 }
-double cheekBob(const Opts& o) {
+real cheekBob(const Opts& o) {
   if (!o.isNull(F__bob)) return o.num(F__bob);
   if (!o.b(F_cheeks) || o.isNull(F_chew) || !std::isfinite(o.num(F_chew))) return 0;
   return R(sin(fmod(fmod(o.num(F_chew), 1) + 1, 1) * JS_PI * 2) * 1);
 }
-void putMouth(Grid* g, const char* key, double mcx, double mcy, bool front, const Pal* p, Col K, bool fishFace) {
+void putMouth(Grid* g, const char* key, real mcx, real mcy, bool front, const Pal* p, Col K, bool fishFace) {
   const MouthArt* M = mouthArt(key);
   if (!M) M = &MOUTHS[0];
   int w = (int)strlen(M->a[0]), h = M->n;
   Legend lg;
   lg('K', K)('d', MOUTH_IN)('r', p == &PAL[PL_poison] ? C(0x7cf04a) : (p->M ? p->D : TONGUE))('w', TOOTH)
     ('p', p->M ? p->M : (fishFace ? C(0xe8452c) : LIP))('l', p->ML ? p->ML : (fishFace ? C(0xf36444) : LIP_L))('g', p->MS ? p->MS : (fishFace ? C(0x45251b) : SLIT));
-  double x0 = mcx - (w >> 1) + (front ? 0 : M->ax), y0 = mcy - (h >> 1) + M->dy;
+  real x0 = mcx - (w >> 1) + (front ? 0 : M->ax), y0 = mcy - (h >> 1) + M->dy;
   stampArt(g, M->a, h, (int)x0, (int)y0, lg);
 }
 
@@ -228,14 +228,14 @@ void thicken(Grid* g, Col K) {
   }
 }
 
-void puffCheek(Grid* g, double cx0, double cy0, double r, const Pal* p, Col K) {
-  double box[4] = {cx0 - r - 2, cy0 - r - 2, cx0 + r + 2, cy0 + r + 2};
+void puffCheek(Grid* g, real cx0, real cy0, real r, const Pal* p, Col K) {
+  real box[4] = {cx0 - r - 2, cy0 - r - 2, cx0 + r + 2, cy0 + r + 2};
   struct BC { int x, y; Col c; };
   std::vector<BC> before;
   for (int y = (int)floor(box[1]); y <= box[3]; y++)
     for (int x = (int)floor(box[0]); x <= box[2]; x++) before.push_back(BC{x, y, g->get(x, y)});
   g->stamp([&](int x, int y) -> Col {
-    double dx = x + 0.5 - cx0, dy = y + 0.5 - cy0, d2 = dx * dx + dy * dy;
+    real dx = x + 0.5 - cx0, dy = y + 0.5 - cy0, d2 = dx * dx + dy * dy;
     if (d2 > r * r) return 0;
     if (dy > -1 && dy < 1.5 && dx > -2 && dx < 1.5) return BLUSH;
     if (dx < -r * 0.3 && dy < -r * 0.3 && d2 > r * r * 0.35) return p->L;
@@ -250,14 +250,14 @@ void puffCheek(Grid* g, double cx0, double cy0, double r, const Pal* p, Col K) {
 void drawBrows(Grid* g, const char* type, const Eyes& E, Col K, bool front) {
   (void)front;
   if (!type || !type[0] || !strcmp(type, "none")) return;
-  double rt = ceil(E.r);
-  double ey2 = E.hasEy2 ? E.ey2 : E.ey;
-  double ees[2][3] = {{E.ex2, 1, ey2}, {E.ex1, -1, E.ey}};
+  real rt = ceil(E.r);
+  real ey2 = E.hasEy2 ? E.ey2 : E.ey;
+  real ees[2][3] = {{E.ex2, 1, ey2}, {E.ex1, -1, E.ey}};
   for (auto& ee : ees) {
-    double ex = ee[0], inward = ee[1], ey = ee[2];
+    real ex = ee[0], inward = ee[1], ey = ee[2];
     for (int dx = -3; dx <= 2; dx++) {
       int din = inward > 0 ? dx + 3 : 2 - dx;
-      double y0; int thick = 2;
+      real y0; int thick = 2;
       if (!strcmp(type, "up")) { y0 = ey - rt - 4 + ((din == 0 || din == 5) ? 1 : 0); thick = 1; }
       else if (!strcmp(type, "down")) y0 = ey - rt + 1;
       else if (!strcmp(type, "worried")) y0 = ey - rt + 2 - R(din * 0.5);
@@ -296,14 +296,14 @@ Grid* markArt(const char* name) {
   return a;
 }
 // name が true のときは "!"（呼ぶ側で変換）
-void drawMark(Canvas& ctx, double x, double y, const char* name, double t, double sc) {
+void drawMark(Canvas& ctx, real x, real y, const char* name, real t, real sc) {
   name = markAlias(name);
   if (!name) return;
-  double s = sc > 1.4 ? 2 : 1, bob = R(sin(t * 5) * 1);
+  real s = sc > 1.4 ? 2 : 1, bob = R(sin(t * 5) * 1);
   if (!strcmp(name, "zzz")) {
     for (int i = 0; i < 3; i++) {
-      double ph = fmod(t * 0.7 + i / 3.0, 1);
-      double zx = x + R((i * 4 + ph * 4) * s), zy = y - R((ph * 10 + i * 2) * s);
+      real ph = fmod(t * 0.7 + i / 3.0, 1);
+      real zx = x + R((i * 4 + ph * 4) * s), zy = y - R((ph * 10 + i * 2) * s);
       Grid* z = markArt(ph > 0.45 ? "z2" : "z1");
       BlitOpt bo; if (s > 1) bo.scale = s;
       blit(ctx, z, zx, zy, bo);
@@ -324,8 +324,8 @@ void drawMark(Canvas& ctx, double x, double y, const char* name, double t, doubl
 }
 
 // ---------- 飾り ----------
-void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, double ph) {
-  Col K = p->K; const Eyes& E = A.E; double cx = A.cx, ry = A.ry;
+void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, real ph) {
+  Col K = p->K; const Eyes& E = A.E; real cx = A.cx, ry = A.ry;
   // 毒
   if (p == &PAL[PL_poison]) {
     for (int py2 = -20; py2 < 26; py2++)
@@ -333,7 +333,7 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
         Col pc = g->get(px2, py2);
         if ((pc == p->B || pc == p->D || pc == p->L) && hash(px2 >> 1, (py2 >> 1) + 50) > 0.93) g->seti(px2, py2, hash(px2, py2) > 0.5 ? C(0x7cf04a) : C(0x4ab02a));
       }
-    double dx0 = A.isFront ? 1 : A.fxm - 2;
+    real dx0 = A.isFront ? 1 : A.fxm - 2;
     g->set(dx0, A.my + 3, C(0x7cf04a)); g->set(dx0, A.my + 4, C(0x7cf04a)); g->set(dx0, A.my + 5, C(0x4ab02a)); g->set(dx0 - 1, A.my + 6, C(0x7cf04a));
   }
   // 苔
@@ -345,27 +345,27 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
         Col col = cells[(my2 + g->oy) * g->w + mx2 + g->ox];
         if (!col || col == p->W || col == PUPIL || col == MOUTH_IN || col == TONGUE) continue;
         if (col == K) { g->seti(mx2, my2, MO); continue; }
-        double n = hash(mx2 >> 1, my2 >> 1) * 0.6 + hash(mx2, my2) * 0.4;
+        real n = hash(mx2 >> 1, my2 >> 1) * 0.6 + hash(mx2, my2) * 0.4;
         g->seti(mx2, my2, n > 0.82 ? MD : n > 0.42 ? WEED : n > 0.2 ? WEED_L : C(0xa8d860));
       }
     std::vector<Pt> tufts;
     for (int ti = 0; ti < (int)cells.size(); ti++) {
       if (cells[ti] != K) continue;
       int tx3 = (ti % g->w) - g->ox, ty3 = (ti / g->w) - g->oy;
-      if (hash(tx3 * 7, ty3 * 13) > 0.88) tufts.push_back(Pt{(double)tx3, (double)ty3});
+      if (hash(tx3 * 7, ty3 * 13) > 0.88) tufts.push_back(Pt{(real)tx3, (real)ty3});
     }
     for (auto& tp : tufts) {
-      double dxe = tp.x - E.ex1, dye = tp.y - E.ey, dxe2 = tp.x - E.ex2;
+      real dxe = tp.x - E.ex1, dye = tp.y - E.ey, dxe2 = tp.x - E.ex2;
       if ((dxe * dxe + dye * dye < 40) || (dxe2 * dxe2 + dye * dye < 40)) continue;
-      double rr = 1.3 + hash(tp.x, tp.y) * 1.2;
-      double box[4] = {tp.x - 3, tp.y - 3, tp.x + 3, tp.y + 3};
+      real rr = 1.3 + hash(tp.x, tp.y) * 1.2;
+      real box[4] = {tp.x - 3, tp.y - 3, tp.x + 3, tp.y + 3};
       g->stamp([&](int x, int y) -> Col {
-        double dx = x + 0.5 - tp.x, dy = y + 0.5 - tp.y;
+        real dx = x + 0.5 - tp.x, dy = y + 0.5 - tp.y;
         if (dx * dx + dy * dy > rr * rr) return 0;
         return dy < -0.5 ? WEED_L : WEED;
       }, MO, box);
     }
-    double s2s[4][2] = {{cx - 8, R(ry * 0.8)}, {cx - 2, R(ry) - 1}, {cx + 5, R(ry * 0.85)}, {A.tb - 3, 2}};
+    real s2s[4][2] = {{cx - 8, R(ry * 0.8)}, {cx - 2, R(ry) - 1}, {cx + 5, R(ry * 0.85)}, {A.tb - 3, 2}};
     for (int i = 0; i < 4; i++)
       for (int k = 1; k <= 3 + i; k++) g->set(s2s[i][0] + ((k & 1) ? 0 : 1), s2s[i][1] + k + 1, (k & 1) ? WEED : WEED_L);
     static Pal mossEye;
@@ -376,24 +376,24 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
         Col fc8 = g->get(fx8, fy8);
         if ((fc8 == WEED || fc8 == WEED_L) && hash(fx8 * 11, fy8 * 17) > 0.975) g->seti(fx8, fy8, hash(fx8, fy8 * 3) > 0.5 ? C(0xffd84a) : C(0xffffff));
       }
-    double fqs[4][2]; int nfq;
-    if (A.isFront) { double t[3][2] = {{-8, 0}, {2, 1}, {8, 0}}; memcpy(fqs, t, sizeof(t)); nfq = 3; }
-    else { double t[4][2] = {{cx - 9, 0}, {cx - 2, 1}, {A.tb, 0}, {cx + 6, 0}}; memcpy(fqs, t, sizeof(t)); nfq = 4; }
+    real fqs[4][2]; int nfq;
+    if (A.isFront) { real t[3][2] = {{-8, 0}, {2, 1}, {8, 0}}; memcpy(fqs, t, sizeof(t)); nfq = 3; }
+    else { real t[4][2] = {{cx - 9, 0}, {cx - 2, 1}, {A.tb, 0}, {cx + 6, 0}}; memcpy(fqs, t, sizeof(t)); nfq = 4; }
     for (int i = 0; i < nfq; i++) {
-      double fx9 = fqs[i][0]; double ty9 = -g->oy;
+      real fx9 = fqs[i][0]; real ty9 = -g->oy;
       while (ty9 < 24 && !g->getd(fx9, ty9)) ty9++;   // 小数の x は JS では配列の外（null）
       if (ty9 >= 20) continue;
       if (fqs[i][1]) {
-        double box[4] = {fx9 - 4, ty9 - 7, fx9 + 5, ty9 + 1};
+        real box[4] = {fx9 - 4, ty9 - 7, fx9 + 5, ty9 + 1};
         g->stamp([&](int x, int y) -> Col {
-          double dx = x + 0.5 - (fx9 + 0.5), dy = y + 0.5 - (ty9 - 3);
+          real dx = x + 0.5 - (fx9 + 0.5), dy = y + 0.5 - (ty9 - 3);
           if (dy <= 0.5 && dx * dx / 12 + dy * dy / 5 <= 1) return ((x == fx9 - 1 && y == ty9 - 4) || (x == fx9 + 2 && y == ty9 - 3)) ? C(0xffffff) : C(0xe84a3a);
           if (dy > 0.5 && dy < 3.5 && fabs(dx) < 1.2) return C(0xf4ecd8);
           return 0;
         }, MO, box);
       } else {
         Col col9 = i == 0 ? C(0xffffff) : i == 2 ? C(0xff9ac8) : C(0xc8a0ff);
-        double fyy = ty9 - 3;
+        real fyy = ty9 - 3;
         g->set(fx9, fyy + 1, WEED); g->set(fx9, fyy + 2, WEED);
         static const int D4[4][2] = {{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
         for (auto& d : D4) g->set(fx9 + d[0], fyy + d[1], col9);
@@ -424,20 +424,20 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
   // 頭の花
   if (o.b(F_flower)) {
     int fsg = o.isNull(F_flowerStage) ? 3 : (int)jmax(0, jmin(3, R(o.nor(F_flowerStage, 0))));
-    double sw = R(sin(ph) * 1);
-    double stx = A.isFront ? 0 : E.ex2 + 2, st0 = jmin(E.ey - ceil(E.r) - 1, A.top + 1);
+    real sw = R(sin(ph) * 1);
+    real stx = A.isFront ? 0 : E.ex2 + 2, st0 = jmin(E.ey - ceil(E.r) - 1, A.top + 1);
     static const int SH[4] = {3, 7, 11, 12};
-    double stemH = SH[fsg];
-    double hy = st0 - stemH;
+    real stemH = SH[fsg];
+    real hy = st0 - stemH;
     Col STEM = C(0x2a8a2a), LEAF_O = C(0x1f6a2a);
-    for (double k2 = st0; k2 >= hy; k2--) { double sx4 = stx + (k2 < hy + 4 ? sw : 0); g->set(sx4, k2, STEM); g->set(sx4 + 1, k2, LEAF_O); g->set(sx4 - 1, k2, LEAF_O); }
+    for (real k2 = st0; k2 >= hy; k2--) { real sx4 = stx + (k2 < hy + 4 ? sw : 0); g->set(sx4, k2, STEM); g->set(sx4 + 1, k2, LEAF_O); g->set(sx4 - 1, k2, LEAF_O); }
     g->set(stx - 2, st0 + 1, C(0x8a5a30)); g->set(stx + 2, st0 + 1, C(0x8a5a30)); g->set(stx - 1, st0 + 1, C(0x6a3a20)); g->set(stx + 1, st0 + 1, C(0x6a3a20));
-    auto lf = [&](double lx, double ly, double dir2, double len) {
-      double box[4] = {lx - len - 2, ly - len - 2, lx + len + 2, ly + 3};
+    auto lf = [&](real lx, real ly, real dir2, real len) {
+      real box[4] = {lx - len - 2, ly - len - 2, lx + len + 2, ly + 3};
       g->stamp([&](int x, int y) -> Col {
-        double dx = (x - lx) * dir2, dy = y - ly;
+        real dx = (x - lx) * dir2, dy = y - ly;
         if (dx < 0 || dx > len) return 0;
-        double hw = sin(dx / len * JS_PI) * (len * 0.32);
+        real hw = sin(dx / len * JS_PI) * (len * 0.32);
         return fabs(dy + dx * 0.35 + 0.5) <= hw + 0.3 ? ((dy + dx * 0.35 < 0) ? WEED_L : WEED) : 0;
       }, LEAF_O, box);
     };
@@ -447,24 +447,24 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
       lf(stx - 1, hy + R(stemH * 0.35), -1, fsg >= 2 ? 5 : 4);
       if (fsg == 1) { lf(stx, hy, 1, 3); lf(stx, hy, -1, 3); }
     }
-    double fx = stx + sw, fy = hy - (fsg == 3 ? 3 : 2);
+    real fx = stx + sw, fy = hy - (fsg == 3 ? 3 : 2);
     if (fsg == 2) {
-      double box[4] = {fx - 4, fy - 6, fx + 4, fy + 3};
+      real box[4] = {fx - 4, fy - 6, fx + 4, fy + 3};
       g->stamp([&](int x, int y) -> Col {
-        double dx = x + 0.5 - (fx + 0.5), dy = y + 0.5 - fy;
-        double w2 = dy < 0 ? 2.2 * (1 + dy / 4.5) : 2.2 * sqrt(jmax(0, 1 - dy * dy / 4));
+        real dx = x + 0.5 - (fx + 0.5), dy = y + 0.5 - fy;
+        real w2 = dy < 0 ? 2.2 * (1 + dy / 4.5) : 2.2 * sqrt(jmax(0, 1 - dy * dy / 4));
         if (dy < -4.5 || dy > 2 || fabs(dx) > w2) return 0;
         if (dy > 0.5) return WEED;
         return dx < 0 ? C(0xffb0c8) : C(0xff6a9a);
       }, C(0xa02a5a), box);
       g->set(fx, fy + 1, WEED_L);
     } else if (fsg == 3) {
-      double box[4] = {fx - 6, fy - 6, fx + 6, fy + 6};
+      real box[4] = {fx - 6, fy - 6, fx + 6, fy + 6};
       g->stamp([&](int x, int y) -> Col {
-        double dx = x - fx, dy = y - fy, d2 = dx * dx + dy * dy;
+        real dx = x - fx, dy = y - fy, d2 = dx * dx + dy * dy;
         if (d2 <= 2) return C(0xffd84a);
         if (d2 <= 22) {
-          double a = atan2(dy, dx), pet = cos(a * 5 + 0.3);
+          real a = atan2(dy, dx), pet = cos(a * 5 + 0.3);
           if (d2 <= 8 || pet > -0.35 + (d2 - 8) / 30) return pet > 0.55 && d2 > 6 ? C(0xffd0e0) : C(0xff7aa8);
         }
         return 0;
@@ -474,7 +474,7 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
   }
   // 感電スパーク
   if (o.b(F_spark)) {
-    Col sp = C(0xfff27a), sp2 = C(0xffd000); double T0 = A.top, B0 = A.bot; int fl2 = frame & 1;
+    Col sp = C(0xfff27a), sp2 = C(0xffd000); real T0 = A.top, B0 = A.bot; int fl2 = frame & 1;
     auto zig = [&](std::initializer_list<Pt> pts) {
       for (auto& q : pts) g->set(q.x, q.y, fl2 ? sp : sp2);
       for (auto& q : pts) g->set(q.x + 1, q.y, fl2 ? sp2 : sp);
@@ -490,15 +490,15 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
     Col sh2 = gold ? C(0xffffff) : C(0xbfeaff);
     g->set(cx - 7, -1, sh2); g->set(cx - 6, -2, sh2); g->set(cx - 5, -3, sh2); g->set(cx - 4, -4, sh2);
     g->set(cx - 5, 0, sh2); g->set(cx - 4, -1, sh2);
-    for (double bsx = A.back + 2; bsx < cx + 6; bsx += 4) { Col c = gold ? C(0xfff27a) : C(0xd8e8f0); g->set(bsx, 4, c); g->set(bsx + 1, 3, c); g->set(bsx + 2, 2, c); }
-    double wx9 = A.isFront ? -6 : cx - 9, wy9 = A.isFront ? 2 : -6;
+    for (real bsx = A.back + 2; bsx < cx + 6; bsx += 4) { Col c = gold ? C(0xfff27a) : C(0xd8e8f0); g->set(bsx, 4, c); g->set(bsx + 1, 3, c); g->set(bsx + 2, 2, c); }
+    real wx9 = A.isFront ? -6 : cx - 9, wy9 = A.isFront ? 2 : -6;
     static const int DD[4][2] = {{0, 0}, {3, 0}, {0, 3}, {3, 3}};
     for (auto& d : DD) { g->set(wx9 + d[0], wy9 + d[1], C(0xffffff)); g->set(wx9 + d[0] + 1, wy9 + d[1], C(0xffffff)); g->set(wx9 + d[0], wy9 + d[1] + 1, C(0xffffff)); g->set(wx9 + d[0] + 1, wy9 + d[1] + 1, p->L); }
   }
   // 風船
   if (o.b(F_balloon)) {
-    double gx0 = A.isFront ? -2 : cx;
-    double L1[5][2] = {{gx0 - 9, -9}, {gx0 - 8, -10}, {gx0 - 7, -11}, {gx0 - 6, -11}, {gx0 - 5, -12}};
+    real gx0 = A.isFront ? -2 : cx;
+    real L1[5][2] = {{gx0 - 9, -9}, {gx0 - 8, -10}, {gx0 - 7, -11}, {gx0 - 6, -11}, {gx0 - 5, -12}};
     for (auto& q : L1) g->set(q[0], q[1], C(0xffffff));
     g->set(gx0 - 10, -7, C(0xffffff)); g->set(gx0 - 10, -6, C(0xffffff));
     g->set(gx0 - 3, -12, C(0xfff4e0));
@@ -506,9 +506,9 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
   // 河豚のトゲ
   if ((o.b(F_puff) || o.b(F_balloon)) && !o.b(F_balloon) && !o.b(F_round)) {
     for (int a2 = 0; a2 < 16; a2++) {
-      double ang = a2 / 16.0 * JS_PI * 2 + 0.2;
+      real ang = a2 / 16.0 * JS_PI * 2 + 0.2;
       if (!A.isFront && cos(ang) < -0.8) continue;
-      double bx = cos(ang), by = sin(ang), c0x = A.isFront ? 0 : cx - 1;
+      real bx = cos(ang), by = sin(ang), c0x = A.isFront ? 0 : cx - 1;
       for (int rr = 17; rr <= 20; rr++) g->set(c0x + R(bx * rr), R(by * rr), K);
       g->set(c0x + R(bx * 17 - by), R(by * 17 + bx), K); g->set(c0x + R(bx * 17 + by), R(by * 17 - bx), K);
     }
@@ -519,7 +519,7 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
       for (int gx5 = -45; gx5 <= 30; gx5++) {
         Col gc5 = g->get(gx5, gy5);
         if (gc5 != p->B && gc5 != p->F && gc5 != p->P && gc5 != p->D) continue;
-        double dg = fmod(gx5 - gy5 - cx + 400, 13);
+        real dg = fmod(gx5 - gy5 - cx + 400, 13);
         if (dg == 0) g->seti(gx5, gy5, C(0xfffbe0));
         else if (dg == 1 || dg == 6) g->seti(gx5, gy5, p->L);
         else if (dg == 9 && gc5 == p->B) g->seti(gx5, gy5, C(0xe0a820));
@@ -543,9 +543,9 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
 void drawFace(Grid* g, const Opts& o, const Pal* p, const Anchor& A) {
   Col K = p->K; const Eyes& E = A.E;
   bool cheeks = (o.b(F_cheeks) || o.b(F__cheeks)) && !o.b(F_stone);
-  double bob = cheekBob(o);
+  real bob = cheekBob(o);
   const char* mk = mouthOf(o);
-  double cr = jmax(3, E.r * 0.95);
+  real cr = jmax(3, E.r * 0.95);
   if (cheeks) {
     if (A.q) { puffCheek(g, A.mx + 5, A.my + 1 + bob, cr * 0.9, p, K); puffCheek(g, A.mx - 6, A.my + 1 + bob, cr, p, K); }
     else if (A.isFront) { puffCheek(g, -A.cw, A.my + bob, cr, p, K); puffCheek(g, A.cw, A.my + bob, cr, p, K); }
@@ -554,13 +554,13 @@ void drawFace(Grid* g, const Opts& o, const Pal* p, const Anchor& A) {
   drawEyesOnGrid(g, o, p, E, A.isFront);
   bool strong = (o.b(F_blush) || o.is(F_eyes, "happy") || o.b(F_split) || o.is(F_eyes, "love")) && !o.b(F_stone) && !o.b(F_burnt) && !o.b(F_frozen);
   if (!cheeks && strong) {
-    double e2y = E.hasEy2 ? E.ey2 : E.ey;
-    double spots[2][2]; int ns;
+    real e2y = E.hasEy2 ? E.ey2 : E.ey;
+    real spots[2][2]; int ns;
     if (A.isFront) { spots[0][0] = E.ex2 - 2; spots[0][1] = E.ey + ceil(E.r) + 2; spots[1][0] = E.ex1 - 1; spots[1][1] = E.ey + ceil(E.r) + 2; ns = 2; }
     else if (A.q) { spots[0][0] = E.ex2 - 2; spots[0][1] = e2y + ceil(E.r) + 2; ns = 1; }
     else { spots[0][0] = E.ex2 - 1; spots[0][1] = e2y + ceil(E.r) + 2; ns = 1; }
     for (int i = 0; i < ns; i++) {
-      double sx = spots[i][0], sy = spots[i][1];
+      real sx = spots[i][0], sy = spots[i][1];
       for (int dx = -1; dx <= 2; dx++) {
         if (g->get((int)floor(sx + dx), (int)floor(sy)) != K) g->set(sx + dx, sy, BLUSH);
         if (dx >= 0 && dx <= 1 && g->get((int)floor(sx + dx), (int)floor(sy + 1)) != K) g->set(sx + dx, sy + 1, BLUSH);
@@ -574,25 +574,25 @@ void drawFace(Grid* g, const Opts& o, const Pal* p, const Anchor& A) {
 // ---------- 尾・背びれ・足びれ ----------
 static const Pt TAIL_PTS[] = {{0.21, -0.55}, {0.49, -0.9}, {0.73, -1}, {0.92, -0.9}, {1, -0.65}, {0.97, -0.28}, {0.77, 0}, {0.98, 0.27}, {1, 0.59}, {0.89, 0.83}, {0.68, 0.91}, {0.45, 0.79}, {0.2, 0.53}};
 static const Pt TUCKED_TAIL[] = {{0.29, -0.62}, {0.66, -0.94}, {0.9, -0.96}, {1, -0.69}, {0.95, 0}, {1, 0.66}, {0.91, 0.88}, {0.64, 0.88}, {0.26, 0.57}};
-static const double TAIL_RAYS[] = {-1.03, 0, 0.93}, TUCKED_TAIL_RAYS[] = {-0.55, 0.5};
-void stampTailV15(Grid* g, double tb, double ty0, double L, double H, double hp, double bend, double ty, const Pal* p, Col K, bool tucked) {
+static const real TAIL_RAYS[] = {-1.03, 0, 0.93}, TUCKED_TAIL_RAYS[] = {-0.55, 0.5};
+void stampTailV15(Grid* g, real tb, real ty0, real L, real H, real hp, real bend, real ty, const Pal* p, Col K, bool tucked) {
   Pt poly[16]; int np = 0;
   poly[np++] = Pt{-2, -hp};
   const Pt* pts = tucked ? TUCKED_TAIL : TAIL_PTS;
   int n = tucked ? 9 : 13;
   for (int i = 0; i < n; i++) poly[np++] = Pt{pts[i].x * L, pts[i].y * H};
   poly[np++] = Pt{-2, hp};
-  auto off = [&](double d) { double k = jmax(0, d) / jmax(1, L); return bend * k * k + ty * k; };
-  auto inside = [&](double x, double y) { double d = tb - (x + 0.5); if (d < -2 || d > L + 1) return false; return inPoly(d, y + 0.5 - ty0 - off(d), poly, np); };
-  double box[4] = {tb - L - 3, ty0 - H - 8, tb + 3, ty0 + H + 8};
+  auto off = [&](real d) { real k = jmax(0, d) / jmax(1, L); return bend * k * k + ty * k; };
+  auto inside = [&](real x, real y) { real d = tb - (x + 0.5); if (d < -2 || d > L + 1) return false; return inPoly(d, y + 0.5 - ty0 - off(d), poly, np); };
+  real box[4] = {tb - L - 3, ty0 - H - 8, tb + 3, ty0 + H + 8};
   g->stamp([&](int x, int y) -> Col { return inside(x, y) ? p->F : 0; }, K, box);
-  const double* rays = tucked ? TUCKED_TAIL_RAYS : TAIL_RAYS;
+  const real* rays = tucked ? TUCKED_TAIL_RAYS : TAIL_RAYS;
   int nr = tucked ? 2 : 3;
   if (L >= 5 && H >= 4.5)
     for (int r = 0; r < nr; r++) {
-      double s = rays[r]; long long last = LLONG_MIN;
-      for (double d = L * 0.3; d <= L * 0.86; d += 0.25) {
-        double x = floor(tb - d), y = floor(ty0 + s * (d + 1) * (H / L) * 0.62 + off(d));
+      real s = rays[r]; long long last = LLONG_MIN;
+      for (real d = L * 0.3; d <= L * 0.86; d += 0.25) {
+        real x = floor(tb - d), y = floor(ty0 + s * (d + 1) * (H / L) * 0.62 + off(d));
         long long key = (long long)x * 100000 + (long long)y;
         if (key == last) continue;
         last = key;
@@ -601,40 +601,40 @@ void stampTailV15(Grid* g, double tb, double ty0, double L, double H, double hp,
       }
     }
 }
-void stampDorsalV15(Grid* g, double bx, double top, double w, double dh, double dl, const Pal* p, Col K) {
-  double hw = w / 2;
+void stampDorsalV15(Grid* g, real bx, real top, real w, real dh, real dl, const Pal* p, Col K) {
+  real hw = w / 2;
   Pt poly[8] = {{bx + hw + 0.5, top + 2.5}, {bx + hw - 0.5, top - 1.6 * dh}, {bx + hw * 0.45 + dl * 0.2, top - 2.8 * dh}, {bx + hw * 0.1 + dl * 0.4, top - 4.6 * dh},
     {bx - hw * 0.35 + dl * 0.7, top - 4.5 * dh}, {bx - hw * 0.6 + dl, top - 3.2 * dh}, {bx - hw + dl, top - 1.6 * dh}, {bx - hw - 0.5, top + 2.5}};
-  double box[4] = {bx - hw - 4, top - 8, bx + hw + 4, top + 4};
+  real box[4] = {bx - hw - 4, top - 8, bx + hw + 4, top + 4};
   g->stamp([&](int x, int y) -> Col { return inPoly(x + 0.5, y + 0.5, poly, 8) ? p->F : 0; }, K, box);
-  double qs[2][3] = {{bx + hw * 0.35, 0.2, 2.6}, {bx - hw * 0.25, 0.55, 3.4}};
+  real qs[2][3] = {{bx + hw * 0.35, 0.2, 2.6}, {bx - hw * 0.25, 0.55, 3.4}};
   for (auto& q : qs)
-    for (double k = 0; k <= q[2] * dh; k += 0.5) {
-      double x = floor(q[0] + dl * q[1] * k / 4), y = floor(top - k + 0.5);
+    for (real k = 0; k <= q[2] * dh; k += 0.5) {
+      real x = floor(q[0] + dl * q[1] * k / 4), y = floor(top - k + 0.5);
       if (g->get((int)x, (int)y - 1) == p->F && g->get((int)x, (int)y) == p->F) g->set(x, y, K);
     }
 }
 void stampFeetV15(Grid* g, const Foot* feet, int n, const Pal* p, Col K) {
   Col finColor = p->VF ? p->VF : p->F;
-  double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  real x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (int i = 0; i < n; i++) { const Foot& f = feet[i]; x0 = jmin(x0, f.x - 4); x1 = jmax(x1, f.x + 4); y0 = jmin(y0, f.y - 1); y1 = jmax(y1, f.y + f.len + 2); }
-  double box[4] = {x0 - 2, y0, x1 + 2, y1};
+  real box[4] = {x0 - 2, y0, x1 + 2, y1};
   g->stamp([&](int x, int y) -> Col {
     for (int i = 0; i < n; i++) {
-      const Foot& f = feet[i]; double v = y + 0.5 - f.y;
+      const Foot& f = feet[i]; real v = y + 0.5 - f.y;
       if (v < 0 || v > f.len) continue;
-      double c = f.x + f.off * v / f.len, w = v > f.len - 1 ? 1 : 1.65;
+      real c = f.x + f.off * v / f.len, w = v > f.len - 1 ? 1 : 1.65;
       if (fabs(x + 0.5 - c) <= w) return finColor;
     }
     return 0;
   }, K, box);
 }
-double colTop(double x, const Stage& S, const Opts& o, double lim) { for (double y = -lim; y < lim; y++) if (bodyIn(x, y, S, o)) return y; return 0; }
-double colBot(double x, const Stage& S, const Opts& o, double lim) { for (double y = lim; y > -lim; y--) if (bodyIn(x, y, S, o)) return y; return 0; }
-void gillLine(Grid* g, double x0, double y0, double y1, const Pal* p, Col K) {
+real colTop(real x, const Stage& S, const Opts& o, real lim) { for (real y = -lim; y < lim; y++) if (bodyIn(x, y, S, o)) return y; return 0; }
+real colBot(real x, const Stage& S, const Opts& o, real lim) { for (real y = lim; y > -lim; y--) if (bodyIn(x, y, S, o)) return y; return 0; }
+void gillLine(Grid* g, real x0, real y0, real y1, const Pal* p, Col K) {
   long long last = LLONG_MIN;
-  for (double s = 0; s <= 1.0001; s += 0.02) {
-    double x = floor(x0 - 1.3 * sin(s * JS_PI * 0.85) + 2.6 * s * s), y = floor(y0 + (y1 - y0) * s);
+  for (real s = 0; s <= 1.0001; s += 0.02) {
+    real x = floor(x0 - 1.3 * sin(s * JS_PI * 0.85) + 2.6 * s * s), y = floor(y0 + (y1 - y0) * s);
     long long key = (long long)x * 100000 + (long long)y;
     if (key == last) continue;
     last = key;
@@ -642,18 +642,18 @@ void gillLine(Grid* g, double x0, double y0, double y1, const Pal* p, Col K) {
     if (c == p->B || c == p->P) g->set(x, y, K);
   }
 }
-void stampFan(Grid* g, double ox, double oy, double a0, double a1, int n, double len, double bw, Col fill, Col K, bool jag, double r0) {
+void stampFan(Grid* g, real ox, real oy, real a0, real a1, int n, real len, real bw, Col fill, Col K, bool jag, real r0) {
   std::vector<Pt> tris;
   if (!r0) r0 = 1;
   for (int i = 0; i < n; i++) {
-    double a = n > 1 ? a0 + (a1 - a0) * i / (n - 1) : a0, ca = cos(a), sa = sin(a);
-    double L = r0 + (len - r0) * (jag && (i & 1) ? 0.72 : 1), w1 = bw * 0.75, m = L - 2.6;
+    real a = n > 1 ? a0 + (a1 - a0) * i / (n - 1) : a0, ca = cos(a), sa = sin(a);
+    real L = r0 + (len - r0) * (jag && (i & 1) ? 0.72 : 1), w1 = bw * 0.75, m = L - 2.6;
     tris.push_back(Pt{ox + ca * r0 - sa * bw, oy + sa * r0 + ca * bw}); tris.push_back(Pt{ox + ca * m - sa * w1, oy + sa * m + ca * w1});
     tris.push_back(Pt{ox + ca * L, oy + sa * L}); tris.push_back(Pt{ox + ca * m + sa * w1, oy + sa * m - ca * w1});
     tris.push_back(Pt{ox + ca * r0 + sa * bw, oy + sa * r0 - ca * bw});
   }
-  double r = len + 2;
-  double box[4] = {ox - r, oy - r, ox + r, oy + r};
+  real r = len + 2;
+  real box[4] = {ox - r, oy - r, ox + r, oy + r};
   int nt = n;
   g->stamp([&](int x, int y) -> Col { for (int j = 0; j < nt; j++) if (inPoly(x + 0.5, y + 0.5, &tris[j * 5], 5)) return fill; return 0; }, K, box);
 }

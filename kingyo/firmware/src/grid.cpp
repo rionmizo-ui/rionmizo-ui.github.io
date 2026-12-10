@@ -47,7 +47,7 @@ Grid* art(const char* const* rows, int nrows, const Col* legend) {
   return g;
 }
 
-Grid* minify(Grid* g, double s) {
+Grid* minify(Grid* g, real s) {
   int s20 = iround(s * 20);
   for (auto& m : g->mini) if (m.s20 == s20) return m.g;
   Col K = g->K ? g->K : O_;
@@ -144,13 +144,13 @@ Grid* crop(const Grid* g, const int* bb) {
   return c;
 }
 
-Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, double offx, double offy) {
+Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, real offx, real offy) {
   uint8_t mf = (mirror ? 1 : 0) | (flip ? 2 : 0);
   if (g->xf.size() > 24) { for (auto& x : g->xf) delete x.g; g->xf.clear(); }
   for (auto& x : g->xf)
     if (x.rq == rq && x.s20 == s20 && x.mf == mf && x.offx == offx && x.offy == offy) return x.g;
-  double rot = rq / 256.0 * JS_TAU;
-  double s = s20 / 20.0;
+  real rot = rq / 256.0 * JS_TAU;
+  real s = s20 / 20.0;
   if (s < 0.05) s = 0.05;
   const int* bb = bbox(g);
   if (!g->up) {
@@ -160,15 +160,15 @@ Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, double offx, doubl
     delete cr; delete u1;
   }
   Grid* up = g->up;
-  double cs = cos(rot), sn = sin(rot);
-  double minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
-  double pts[4][2] = {{(double)bb[0], (double)bb[1]}, {(double)bb[2], (double)bb[1]}, {(double)bb[0], (double)bb[3]}, {(double)bb[2], (double)bb[3]}};
+  real cs = cos(rot), sn = sin(rot);
+  real minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
+  real pts[4][2] = {{(real)bb[0], (real)bb[1]}, {(real)bb[2], (real)bb[1]}, {(real)bb[0], (real)bb[3]}, {(real)bb[2], (real)bb[3]}};
   for (int k = 0; k < 4; k++) {
-    double ux = pts[k][0] - offx, uy = pts[k][1] - offy;
+    real ux = pts[k][0] - offx, uy = pts[k][1] - offy;
     if (mirror) ux = -ux;
     if (flip) uy = -uy;
     ux *= s; uy *= s;
-    double X = cs * ux - sn * uy, Y = sn * ux + cs * uy;
+    real X = cs * ux - sn * uy, Y = sn * ux + cs * uy;
     if (X < minx) minx = X;
     if (X > maxx) maxx = X;
     if (Y < miny) miny = Y;
@@ -178,12 +178,12 @@ Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, double offx, doubl
   Grid* out = new Grid(X1 - X0, Y1 - Y0, -X0, -Y0);
   Col* oc = out->c; int W = out->w;
   int uw = up->w, uh = up->h, uox = up->ox, uoy = up->oy; const Col* uc = up->c;
-  double k4 = 4 / s;
+  real k4 = 4 / s;
   for (int oy = Y0; oy < Y1; oy++) {
-    double py = oy + 0.5;
+    real py = oy + 0.5;
     for (int ox = X0; ox < X1; ox++) {
-      double px = ox + 0.5;
-      double ux2 = (cs * px + sn * py) * k4, uy2 = (-sn * px + cs * py) * k4;
+      real px = ox + 0.5;
+      real ux2 = (cs * px + sn * py) * k4, uy2 = (-sn * px + cs * py) * k4;
       int sx = (int)floor(offx * 4 + (mirror ? -ux2 : ux2)) + uox;
       int sy = (int)floor(offy * 4 + (flip ? -uy2 : uy2)) + uoy;
       if (sx < 0 || sy < 0 || sx >= uw || sy >= uh) continue;
@@ -195,21 +195,21 @@ Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, double offx, doubl
   return out;
 }
 
-void blit(Canvas& ctx, Grid* g, double cx, double cy, const BlitOpt& o) {
-  double s0 = o.scale ? o.scale : 1, rot0 = o.rot;
+void blit(Canvas& ctx, Grid* g, real cx, real cy, const BlitOpt& o) {
+  real s0 = o.scale ? o.scale : 1, rot0 = o.rot;
   if (s0 < 1 && !rot0) {
-    double sc = jround(s0 * 20) / 20;
+    real sc = jround(s0 * 20) / 20;
     BlitOpt q; q.mirror = o.mirror; q.flip = o.flip; q.offx = jround(o.offx * sc); q.offy = jround(o.offy * sc);
     blit(ctx, minify(g, sc), cx, cy, q);
     return;
   }
   bool mirror = o.mirror, flip = o.flip;
-  double offx = o.offx, offy = o.offy;
+  real offx = o.offx, offy = o.offy;
   cx = jround(cx); cy = jround(cy);
   if (rot0 || s0 != 1) {
-    double TAU = JS_TAU;
+    real TAU = JS_TAU;
     int rq = (int)jround(fmod(fmod(rot0, TAU) + TAU, TAU) / TAU * 256) % 256;
-    double sq = jmax(0.05, jround(s0 * 20) / 20);
+    real sq = jmax(0.05, jround(s0 * 20) / 20);
     if (rq == 0 && sq == 1) {
       BlitOpt q; q.mirror = mirror; q.flip = flip; q.offx = offx; q.offy = offy;
       blit(ctx, g, cx, cy, q);
@@ -220,14 +220,14 @@ void blit(Canvas& ctx, Grid* g, double cx, double cy, const BlitOpt& o) {
   }
   for (int y = 0; y < g->h; y++) {
     int ly = y - g->oy;
-    double sy = flip ? -ly - 1 + 2 * offy : ly;
+    real sy = flip ? -ly - 1 + 2 * offy : ly;
     Col run = 0; int rs = 0, row = y * g->w;
     for (int x = 0; x <= g->w; x++) {
       Col col = x < g->w ? g->c[row + x] : 0;
       if (col != run) {
         if (run) {
           int lx0 = rs - g->ox, lx1 = x - 1 - g->ox;
-          double a = mirror ? -lx1 - 1 + 2 * offx : lx0;
+          real a = mirror ? -lx1 - 1 + 2 * offx : lx0;
           rectc(ctx, cx + a - offx, cy + sy - offy, x - rs, 1, run);
         }
         run = col; rs = x;

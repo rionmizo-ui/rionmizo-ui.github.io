@@ -4,6 +4,7 @@
 //   JS: yield* sub()       → co_yield sub();             （別の演出を最後まで流す。int r = co_yield sub(); で戻り値）
 //   JS: return x           → co_return x;                （戻り値は int。0=ふつう）
 #pragma once
+#include "real.h"
 #include <coroutine>
 #include <functional>
 #include <utility>
@@ -18,7 +19,7 @@ class Co {
   using H = std::coroutine_handle<promise_type>;
   struct promise_type {
     int kind = 0;               // 0=なし 1=待つ 2=条件 3=子
-    double wait = 0;
+    real wait = 0;
     std::function<bool()> cond;
     H child = nullptr;
     int ret = 0, ret_child = 0;
@@ -26,7 +27,7 @@ class Co {
     Co get_return_object() { return Co(H::from_promise(*this)); }
     std::suspend_always initial_suspend() noexcept { return {}; }
     std::suspend_always final_suspend() noexcept { return {}; }
-    std::suspend_always yield_value(double w) { kind = 1; wait = w; return {}; }
+    std::suspend_always yield_value(real w) { kind = 1; wait = w; return {}; }
     std::suspend_always yield_value(int w) { kind = 1; wait = w; return {}; }
     std::suspend_always yield_value(Until u) { kind = 2; cond = std::move(u.f); return {}; }
     ChildAw yield_value(Co&& c) { kind = 3; child = c.h_; c.h_ = nullptr; return ChildAw{this}; }
@@ -45,7 +46,7 @@ class Co {
   int result() const { return h_ ? h_.promise().ret : 0; }
 
   // JS の it.next() にあたる。戻り：done か、待ち（数）か、条件か
-  struct Step { bool done; int kind; double wait; std::function<bool()>* cond; int ret; };
+  struct Step { bool done; int kind; real wait; std::function<bool()>* cond; int ret; };
   Step next() { return step(h_); }
 
  private:

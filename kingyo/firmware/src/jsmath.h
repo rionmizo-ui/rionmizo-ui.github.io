@@ -2,6 +2,7 @@
 #pragma once
 #include <math.h>
 #include <stdint.h>
+#include "real.h"
 
 namespace kingyo {
 
@@ -9,8 +10,8 @@ static const double JS_PI = 3.141592653589793;
 static const double JS_TAU = 6.283185307179586;
 
 // Math.round（.5 は +∞ 方向）
-inline double jround(double x) { return floor(x + 0.5); }
-inline int iround(double x) { return (int)floor(x + 0.5); }
+inline real jround(real x) { return floor(x + 0.5); }
+inline int iround(real x) { return (int)floor(x + 0.5); }
 // ToInt32（x|0）/ ToUint32（x>>>0）
 inline int32_t toInt32(double x) {
   if (!(x == x) || x == INFINITY || x == -INFINITY) return 0;
@@ -21,13 +22,13 @@ inline int32_t toInt32(double x) {
   return (int32_t)u;
 }
 inline uint32_t toUint32(double x) { return (uint32_t)toInt32(x); }
-inline double jmax(double a, double b) { return a > b ? a : b; }
-inline double jmin(double a, double b) { return a < b ? a : b; }
-inline double jclamp(double v, double a, double b) { return jmax(a, jmin(b, v)); }
-inline double jsign(double v) { return v > 0 ? 1 : v < 0 ? -1 : v; }
+inline real jmax(real a, real b) { return a > b ? a : b; }
+inline real jmin(real a, real b) { return a < b ? a : b; }
+inline real jclamp(real v, real a, real b) { return jmax(a, jmin(b, v)); }
+inline real jsign(real v) { return v > 0 ? 1 : v < 0 ? -1 : v; }
 // JS の % （符号は左側に従う。fmod と同じ）
-inline double jmod(double a, double b) { return fmod(a, b); }
-inline bool truthy(double v) { return v != 0 && v == v; }
+inline real jmod(real a, real b) { return fmod(a, b); }
+inline bool truthy(real v) { return v != 0 && v == v; }
 
 // sprites.js の hash(a, b)（JS の倍精度の掛け算をそのまま再現）
 inline double jhash(double a, double b) {
