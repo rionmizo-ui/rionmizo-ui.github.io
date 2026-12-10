@@ -1,0 +1,31 @@
+# BRIDGE — クラウドの Claude と PC（shell）の Claude が GitHub で話す決まり
+
+ブランチ `claude/lucid-babbage-kg3v6a` を通して、交互にやり取りする。PR は作らない。
+
+| 向き | ファイル | 書く人 |
+|---|---|---|
+| クラウド → PC | `kingyo/firmware/TODO_FROM_CLOUD.md` | クラウド |
+| PC → クラウド | `kingyo/firmware/LOCAL_LOG.md` | PC |
+
+## 書き方
+
+- 新しいものを一番上に書く。見出しの先頭に番号と状態を付ける
+  - クラウド：`## [C#10] 未 2026-12-10 その10：…`
+  - PC の返事：`## [S#10] 2026-12-10 15:00 C#10 の結果：…`（どの C# への返事か必ず書く）
+- PC は C# をやり終えたら、TODO_FROM_CLOUD.md のその見出しの「未」を「済」に書きかえて、LOCAL_LOG.md と一緒に commit・push する
+- commit の件名は `bridge: S#10 …`（PC）／`bridge: C#10 …`（クラウド）で始める
+- 書き込み（upload）の前後では必ず止まってユーザーに聞く（TODO_FROM_CLOUD.md 先頭の決まり）
+
+## PC 側の待ち受け
+
+PC の Claude Code で次を一度打つと、2分ごとに新しい指示を見に行く：
+
+```
+/loop 2m kingyo/firmware/BRIDGE.md の決まりで、ブランチ claude/lucid-babbage-kg3v6a を git pull し、TODO_FROM_CLOUD.md に「未」の [C#] があれば一番古いものからやる（書き込みの前後はユーザーに聞いて止まる）。終わったら LOCAL_LOG.md に [S#] を書いて push する。何もなければ何もしない。
+```
+
+Claude を使わずに知らせだけ欲しいときは、PowerShell で `powershell -ExecutionPolicy Bypass -File kingyo\tools\bridge_watch.ps1` を動かしておく（新しい指示が来たら音と表示で知らせる）。
+
+## クラウド側の待ち受け
+
+クラウドは PC の push で自動では起きない。ユーザーが「push した」と送るか、クラウドが自分で数分おきに見に行く予約を入れて確認する。
