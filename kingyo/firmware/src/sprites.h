@@ -1,0 +1,98 @@
+// sprites.h — sprites.js（GoldfishSprites）の C++ 版の入口
+#pragma once
+#include "real.h"
+#include "canvas.h"
+#include "grid.h"
+#include "opts.h"
+#include <climits>
+#include <cmath>
+
+namespace kingyo {
+struct Stage;
+
+// 毎フレームの最初に呼ぶ（捨てたキャッシュの後片付け）
+void spritesFrameStart();
+const Opts* variantOf(const char* id);
+
+// 金魚
+void drawFish(Canvas& ctx, real x, real y, const Opts& o);
+
+// まわりの演出・小物（fx.cpp ほか）
+void drawSmoke(Canvas& ctx, real x, real y, real t);
+void drawFumes(Canvas& ctx, real x, real y, real t);
+void drawStars(Canvas& ctx, real x, real y, real t);
+void drawLightning(Canvas& ctx, real x, real y, real t);
+void drawBolt(Canvas& ctx, real x, real y, real sc, int ph, bool flip);
+void drawSparkles(Canvas& ctx, real x, real y, real t, real r);
+void drawDrop(Canvas& ctx, real x, real y);
+void drawBubble(Canvas& ctx, real x, real y, real r);
+void drawHalo(Canvas& ctx, real x, real y, real s, real t);
+void drawSoul(Canvas& ctx, real x, real y, real t, real s);
+void drawCrack(Canvas& ctx, real x, real y, real size);
+void drawDuck(Canvas& ctx, real x, real y, real t);                                   // 結末：アヒルのおもちゃ
+void drawBaby(Canvas& ctx, real x, real y, real t, const char* color, int dir, real phase);   // 結末：稚魚
+void drawButterfly(Canvas& ctx, real x, real y, real t);
+void drawFly(Canvas& ctx, real x, real y, real t);
+void drawPolaroid(Canvas& ctx, real x, real y, const Opts& o);
+void drawBoiled(Canvas& ctx, real x, real y, const Opts& o);
+void drawHermit(Canvas& ctx, real x, real y, real t);
+void drawWings(Canvas& ctx, real x, real y, const Opts& o, real sc, const Stage& S, real t, bool front, real fx, real fy, bool mirror);
+Grid* buildFlat(const Opts& o, const Stage& S);
+Grid* buildKnot(const Opts& o, int frame, const Stage& S, int tframe);
+Grid* buildLegs(const Opts& o, int frame, const Stage& S, real legLen);
+Grid* addBump(Grid* g0, const Stage& S, bool isFront, real offx, real qx);
+bool dieExists(int k);
+int dieSeqIndex(const char* k);   // 死に方の名前 → 表の番号（なければ -1）
+int dieHold(int k); int dieFps(int k); int dieSub(int k);
+
+// 画像（assets.cpp）。frame=INT_MIN は「指定なし」、alpha<0 は「指定なし」、ax/ay=NAN は「絵の基準点」
+struct AssetOpt {
+  const char* color = nullptr; int dir = 0; real scale = 0, sx = 0, sy = 0, rot = 0; int frame = INT_MIN; real alpha = -1;
+  real ax = NAN, ay = NAN; uint32_t tint = 0; real tintA = 0;
+  bool wave = false; real waveT = 0, waveAmp = 2, waveLen = 0.25, waveSpeed = 8;
+};
+bool hasAsset(const char* name);
+bool assetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n);
+bool drawAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& o = AssetOpt());
+
+// UI（ui.cpp）
+void drawIcon(Canvas& ctx, real x, real y, const char* icon);
+void drawThought(Canvas& ctx, real x, real y, const char* icon, bool mirror);
+void drawIconSlot(Canvas& ctx, const char* icon);
+void drawBadge(Canvas& ctx, real x, real y, const char* label);
+void drawBrush(Canvas& ctx, real x, real y, real t);
+
+// 金魚すくいの網（net.cpp）。(x,y)＝輪の中心。Back → 中身 → Front の順に描く
+struct NetOpt { real t = 0, sag = 0.45, tilt = 0; bool wet = false, drip = false; real handle = 0; };
+void drawNetBack(Canvas& ctx, real x, real y, const NetOpt& o);
+void drawNetFront(Canvas& ctx, real x, real y, const NetOpt& o);
+
+// 死亡カード・図鑑（card.cpp）。死因の絵は cards_data.h に焼いたもの
+void drawBaked(Canvas& ctx, int img, int x, int y, int w);
+void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const char* color);
+void drawZukan(Canvas& ctx, uint64_t found, int cursor);
+void drawZukanUI(Canvas& ctx, uint64_t found, int cur);
+const char* causeHint(int id);
+const char* causeRecipe(int id, int line);   // 「おしかた」の行（なければ nullptr）
+
+// 水槽・小物（tank.cpp）
+struct Crater { real x, y; };
+void drawTank(Canvas& ctx, real t, int dirt);
+void drawSandFront(Canvas& ctx, real t, int dirt, const Crater* crater);
+real tankSurfaceY(real x, real t);
+real sandY(real x);
+void ellipse(Canvas& ctx, real cx, real cy, real rx, real ry, Col col);
+void ellipseP(Canvas& ctx, real cx, real cy, real rx, real ry, Paint p);
+void drawSuctionLines(Canvas& ctx, real x, real y, real t);
+void drawSplash(Canvas& ctx, real x, real y, real t);
+void drawFlame(Canvas& ctx, real x, real y, int dir, real t);
+void drawPop(Canvas& ctx, real x, real y, real r, real t);
+void drawPellet(Canvas& ctx, real x, real y, const char* type, real t);
+void drawGoldPellet(Canvas& ctx, real x, real y, real t);
+void drawPoop(Canvas& ctx, real x, real y);
+void drawGauge(Canvas& ctx, real value, real max);
+void drawMeteor(Canvas& ctx, real x, real y, real t, real size);
+void drawCrater(Canvas& ctx, real x, real y, real t);
+void drawDie(Canvas& ctx, real x, real y, const Opts& o);
+
+}  // namespace kingyo

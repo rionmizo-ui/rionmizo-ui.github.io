@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>bye bye 金魚（画面だけ）</title>
+<style>
+  /* 本物のボタンで遊ぶとき用：ゲーム画面（160×240）だけを出す。ボタン・外わく・説明は出さない */
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none; }
+  #screenwrap { width: 100vw; display: flex; justify-content: center; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; background: #5fcfb8; }
+</style>
+</head>
+<body>
+<div id="screenwrap" data-full="1"><canvas id="screen" width="160" height="240"></canvas></div>
+<!-- キー：1/Z=餌 2/X=掃除 3/C=ふれあい 4/V/スペース=網 -->
+<!--SCRIPTS-->
+</body>
+</html>

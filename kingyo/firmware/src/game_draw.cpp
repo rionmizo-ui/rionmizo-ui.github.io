@@ -1,0 +1,469 @@
+// game_draw.cpp — main.js の描画（render / drawFishEnt / drawFx / ゲージ・ランプ・お題 / タイトル）
+#ifdef ARDUINO
+#include <Arduino.h>
+#endif
+#include "game.h"
+#include "audio.h"
+#include "sprites.h"
+#include "jsmath.h"
+#include <algorithm>
+
+namespace kingyo {
+
+static const real W = 160, H = 240, WATER = 22, FLOOR = 212, SAND_Y = 220, AIR_X = 98, BOOT_T = 2.6, REST_LEN = 5;
+static const uint32_t UI_O = 0x2a1408;
+static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
+#define RN(v) jround(v)
+
+void Game::uiBox(real x, real y, real w, real h, Paint fill, bool hasFill) {
+  ctx->setFill(UI_O); ctx->fillRect(x + 1, y, w - 2, h); ctx->fillRect(x, y + 1, w, h - 2);
+  if (hasFill) { ctx->setFill(fill); ctx->fillRect(x + 1, y + 1, w - 2, h - 2); }
+}
+// こげ茶の縁どり文字（n=4：上下左右、8：斜めも、9：さらに下2）
+void Game::textOutline(const char* s, real x, real y, uint32_t col, int n) {
+  static const int D[9][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}, {0, 2}};
+  ctx->setFill(UI_O);
+  for (int i = 0; i < n; i++) ctx->fillText(s, RN(x + D[i][0]), RN(y + D[i][1]));
+  ctx->setFill(col); ctx->fillText(s, RN(x), RN(y));
+}
+
+// 水槽の背景は時刻と汚れだけで決まるので、1/12 秒ごとに描いて使い回す（ESP32 で一番重い所）
+static const real TANK_FPS = 12;
+struct TankCache { real tq = -1; int dirt = -1; pix_t* px = nullptr; int used = 0; };
+static TankCache tankCache[2]; static int tankUse = 0;
+static void drawTankCached(Canvas& c, real T, int dirt) {
+  real tq = floor(T * TANK_FPS) / TANK_FPS;
+  if (!c.isIdentity()) { drawTank(c, tq, dirt); return; }   // 揺れている時はそのまま描く
+  TankCache* hit = nullptr;
+  for (auto& e : tankCache) if (e.px && e.tq == tq && e.dirt == dirt) hit = &e;
+  if (!hit) {
+    hit = tankCache[0].used <= tankCache[1].used ? &tankCache[0] : &tankCache[1];
+    if (!hit->px) {
+#ifdef ARDUINO
+      hit->px = (pix_t*)ps_malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
+#else
+      hit->px = (pix_t*)malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
+#endif
+      if (!hit->px) { drawTank(c, tq, dirt); return; }
+    }
+    Canvas tmp; tmp.attach(hit->px); drawTank(tmp, tq, dirt);
+    hit->tq = tq; hit->dirt = dirt;
+  }
+  hit->used = ++tankUse;
+  c.copyFrom(hit->px);
+}
+
+void Game::render(Canvas& c) {
+  ctx = &c;
+  spritesFrameStart();
+  c.resetTransform(); c.globalAlpha = 1;
+  c.clearRect(0, 0, W, H);
+  if (mode == M_TITLE || mode == M_BOOT) { renderTitle(); return; }
+  int dirt = (int)g->s.dirt;
+  if (shakeAmp > 0) c.setTransform(1, 0, 0, 1, RN(rnd(-shakeAmp, shakeAmp)), RN(rnd(-shakeAmp, shakeAmp)));
+  drawTankCached(c, T, dirt);
+  auto netDraw = [&](void (*fn)(Canvas&, real, real, const NetOpt&)) {   // net.scale=2 で大きな網
+    NetOpt o; o.t = T; o.tilt = net.tilt; o.sag = net.sag; o.wet = net.wet; o.drip = net.drip;
+    if (net.scale == 1) { fn(c, RN(net.x), RN(net.y), o); return; }
+    c.save(); c.translate(RN(net.x), RN(net.y)); c.scale(net.scale, net.scale); fn(c, 0, 0, o); c.restore();
+  };
+  auto clipWipes = [&] {
+    c.beginPath();
+    for (auto& w : wipes) c.arc(w.x, w.y, jmax(0.1, w.r));
+    c.clip();
+  };
+  if (hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawTankCached(c, T, wipeDirt); c.restore(); }
+  drawWaves();
+  if (drainY > WATER) {   // 割れた水槽から水がぬけていく（結末：巨大化）
+    int dy = (int)RN(drainY);
+    c.setFill(0xc4ece3); c.fillRect(0, 0, W, dy);
+    for (int i = 0; i < W; i += 2) { int w = (int)RN(sin(i * 0.3 + T * 6)); c.setFill(0xf4f0d8); c.fillRect(i, dy + w, 2, 1); c.setFill(0x3fb8ac); c.fillRect(i, dy + w + 1, 2, 1); }
+  }
+  if (sparkle) drawSparkles();
+  for (auto& tr : treasures) drawTreasure(tr.kind, RN(tr.x), RN(tr.y));
+  drawAirStone();
+  for (auto& q : poops) drawPoop(c, RN(q.x), RN(q.y));
+  for (auto& p : pellets) {
+    if (p.rot > 0 && ((int)(p.rot * 4)) % 2 == 1 && p.rot > 3) continue;
+    c.globalAlpha = 1 - jmin(1.0, p.rot / 5) * 0.6;
+    drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
+    c.globalAlpha = 1;
+  }
+  for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
+  if (hasNet) netDraw(drawNetBack);
+  for (auto& b : babies) drawBaby(c, RN(b.x), RN(b.y), T, b.color, b.dir, 0);
+  drawFishEnt();
+  if (hasDuck) drawDuck(c, RN(duckX), RN(duckY + sin(T * 2) * 1), T);
+  for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
+  if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
+  if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
+  drawSandFront(c, T, dirt, nullptr);
+  if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
+  if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
+  if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
+  if (hasNet) netDraw(drawNetFront);
+  for (auto& f : fx) drawFx(f);
+  if (puText > T && fish.vis) { c.setFill(UI_O); c.font(10); c.fillText("ぷ", RN(fish.x + rnd(14, 22)), RN(fish.y - 16)); }
+  if (hasThought && thought.until > T && fish.vis && mode == M_PLAY && !ev) {
+    int side = fish.face ? fish.face : 1;
+    if (fish.x + side * 26 > 138 || fish.x + side * 26 < 22) side = -side;
+    bool room = fish.y - 40 >= 34;
+    real tx = clampd(fish.x + side * (room ? 24 : 38), 22, 138), ty = room ? fish.y - 40 : clampd(fish.y - 12, 34, 200);
+    drawThought(c, RN(tx + (thought.urgent ? sin(T * 30) : 0)), RN(ty), thought.icon, side < 0);
+  }
+  c.resetTransform();
+  drawGauge(c, g->s.gauge, GAUGE_MAX);
+  drawStatus(); drawLamps(); drawQuests();
+  if (g->fishNo) {
+    std::string s = std::to_string(g->fishNo) + "匹目";
+    c.font(8); c.textAlign = TA_LEFT;
+    static const int D[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    c.setFill(0xfff8e0); for (auto& d : D) c.fillText(s.c_str(), 63 + d[0], 13 + d[1]);
+    c.setFill(UI_O); c.fillText(s.c_str(), 63, 13);
+  }
+  const char* icon = nullptr;
+  static const char* BTN_ICON[4] = {"food", "clean", "touch", nullptr};
+  if (mode == M_PLAY && queued >= 0) icon = BTN_ICON[queued];
+  if (mode == M_DEAD && (netReady || netQueued) && ((int)(T * 2)) % 2 == 0) icon = "net";
+  if (mode == M_DEAD && netQueued) icon = "net";
+  drawIconSlot(c, icon);
+
+  if (mode == M_CARD || mode == M_ZUKAN) {
+    c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H);
+    auto outlined = [&](const std::string& line, real y, uint32_t col) {   // 4方向にふちどりした文字
+      static const int D[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      c.setFill(UI_O); for (auto& d : D) c.fillText(line.c_str(), 80 + d[0], y + d[1]);
+      c.setFill(col); c.fillText(line.c_str(), 80, y);
+    };
+    if (mode == M_CARD) {
+      drawCard(c, causeId, cardNew, causeId + 1, C_COUNT, fish.color);
+      c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;
+      std::string sub = std::to_string(g->fishNo) + "匹目";
+      if (g->s.persona >= 0) sub += std::string("　") + PERSONA_NAMES[g->s.persona] + "な金魚でした";
+      c.fillText(sub.c_str(), 80, 34); c.textAlign = TA_LEFT;
+      if (cardHintT != cardT) {   // まだ見ていない結末への手がかりを1つ
+        int rest[C_COUNT], nr = 0;
+        for (int i = 0; i < C_COUNT; i++) if (CAUSES[i].kind == ENDING && i != C_BUG && !g->inZukan((CauseId)i)) rest[nr++] = i;
+        cardHintT = cardT;
+        cardHintS = nr ? std::string("ヒント：") + causeHint(rest[(int)(rnd(0, 1) * nr)]) + "…？" : std::string("結末をぜんぶ見つけた！");
+      }
+      if (T - cardT >= 0.8 && g->s.questN) {   // お題の結果
+        int n = 0; std::string stars;
+        for (int i = 0; i < g->s.questN; i++) { bool d = (g->s.qDone >> i) & 1; n += d; stars += d ? "★" : "☆"; }
+        std::string line = "お題 " + stars + (n == 3 ? "  ぜんぶクリア！" : "  " + std::to_string(n) + "/3");
+        c.font(8); c.textAlign = TA_CENTER; outlined(line, 191, n == 3 ? 0xffd23a : 0xfff8e0); c.textAlign = TA_LEFT;
+      }
+      if (T - cardT >= 1.5) { c.font(8); c.textAlign = TA_CENTER; outlined(cardHintS, 200, 0xffd86a); c.textAlign = TA_LEFT; }
+      if (T - cardT >= 1.0) {   // この死に方の「おしかた」
+        for (int i = 0; i < 3; i++) {
+          const char* t = causeRecipe(causeId, i); if (!t) break;
+          std::string line = (i == 0 ? std::string("おしかた：") : std::string()) + t; int fs = 8;
+          c.font(fs); while (fs > 6 && c.measureText(line.c_str()) > 150) { fs--; c.font(fs); }
+          c.textAlign = TA_CENTER; outlined(line, 210 + i * 9, 0xbff0ff); c.textAlign = TA_LEFT;
+        }
+      }
+      if (T - cardT >= 4 && ((int)(T * 1.5)) % 2 == 0) {
+        c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;
+        c.fillText("網:図鑑  ほか:つぎの魚", 80, 231); c.textAlign = TA_LEFT;
+      }
+    } else {
+      drawZukan(c, g->zukan, zukanCur);
+      drawZukanUI(c, g->zukan, zukanCur);
+    }
+  }
+}
+
+void Game::drawWaves() {
+  static const uint32_t skyCol = 0xa6e6d6, waterCol = 0x5fcfb8;
+  for (int x = 0; x < W; x++) {
+    int hh = (int)RN(waveH[x]);
+    if (hh == 0) continue;
+    if (hh > 0) { ctx->setFill(skyCol); ctx->fillRect(x, WATER - 1, 1, hh + 1); }
+    else { ctx->setFill(waterCol); ctx->fillRect(x, WATER + hh, 1, -hh + 1); }
+    ctx->setFill(0xeafff9); ctx->fillRect(x, WATER + hh, 1, 1);
+    if (abs(hh) >= 3) { ctx->setFill(RGBA(234, 255, 249, 0.6)); ctx->fillRect(x, WATER + hh + 2, 1, 1); }
+  }
+}
+
+void Game::drawFishEnt() {
+  if (!fish.vis) return;
+  real gg = g->s.gauge / GAUGE_MAX; int stage = gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3;
+  if (fish.inNet) {
+    Opts o2; o2.set(F_dir, fish.face).set(F_t, T).set(F_eyes, fish.eyes).set(F_mouth, "o").set(F_stage, stage).set(F_color, fish.color);
+    o2.over(fish.opts);
+    o2.set(F_scale, 0.8).set(F_rot, fish.face * 0.3 + net.tilt + sin(T * 9) * 0.06);
+    drawFish(*ctx, RN(fish.x), RN(fish.y), o2);
+    return;
+  }
+  real TQ = floor(T * 24) / 24;
+  if (fish.dieK >= 0) {   // 死に際のコマ（目・口・飾りはコマ側が決める）
+    Opts od; od.dieK = fish.dieK; od.dieF = fish.dieF; od.v[F_die].t = V_NUM;
+    od.set(F_color, fish.color).set(F_stage, stage).set(F_dir, fish.face).set(F_t, TQ);
+    if (fish.opts.b(F_scale)) od.copyField(fish.opts, F_scale);
+    if (fish.legLen) od.set(F_legLen, fish.legLen);
+    drawFish(*ctx, RN(fish.x + fish.ox), RN(fish.y + fish.oy), od);
+    return;
+  }
+  Opts o; o.set(F_dir, fish.face).set(F_t, TQ).set(F_eyes, fish.eyes).set(F_stage, stage).set(F_color, fish.color);
+  if (fish.mouthS) o.set(F_mouth, fish.mouthS); else o.set(F_mouth, fish.mouth);
+  o.over(fish.opts);
+  int swimF8 = fish.opts.isNull(F_swimF) ? ((int)floor(fish.swimPh * 2)) % 8 : (int)fish.opts.num(F_swimF) * 2;
+  o.set(F_swimF8, swimF8); o.set(F_swimF, swimF8 >> 1);
+  bool hasEat = false, hasSurp = false;
+  if (fish.turnP > 0) { int tf = (int)jmin(4.0, RN(fish.turnP * 4)); o.set(F_turnF, tf); o.set(F_turn, tf / 4.0); }
+  if (T - fish.eatT < 0.25) { o.set(F_eatF, jmin(2.0, floor((T - fish.eatT) / 0.25 * 3))); hasEat = true; }
+  if (T - fish.surpT < 0.3) { o.set(F_surpF, jmin(2.0, floor((T - fish.surpT) / 0.3 * 3))); hasSurp = true; }
+  if (fish.rollF != INT_MIN) o.set(F_rollF, fish.rollF);
+  if (!fish.opts.b(F_scale) && !fish.rot && !hasEat && !hasSurp) { o.set(F_sx, RN(fish.sx * 20) / 20); o.set(F_sy, RN(fish.sy * 20) / 20); }
+  if (!fish.opts.b(F_variant) && mode != M_DEAD) {
+    const Opts& ex = fish.ex;
+    static const F keys[9] = {F_eyes, F_mouth, F_brows, F_mark, F_front, F_wag, F_cheeks, F_blush, F_sweat};
+    for (F k : keys) if (ex.has(k)) o.copyField(ex, k);
+    if (T < fish.chewUntil) { o.setb(F_cheeks, true); int cf = ((int)floor(T * 8)) % 4; o.set(F_chewF, cf); o.set(F_chew, cf / 4.0); o.set(F_mouth, 0); }
+    if (o.is(F_eyes, "normal") && T < fish.blinkUntil) { real bp = 1 - (fish.blinkUntil - T) / 0.2; static const int BF[4] = {1, 2, 2, 1}; int bi = (int)jmin(3.0, floor(bp * 4)); if (bi >= 0) o.set(F_blinkF, BF[bi]); }
+  }
+  if (fish.rot) o.set(F_rot, RN(fish.rot / (JS_PI / 16)) * (JS_PI / 16));
+  if (fish.legLen) o.set(F_legLen, fish.legLen);
+  if (fish.look) o.set(F_look, fish.look);
+  real x = RN(fish.x + fish.ox + (T < fish.shakeUntil ? sin(T * 30) * 2 : 0)), y = RN(fish.y + fish.oy);
+  if (fish.asset) {
+    real bob = !std::isnan(fish.assetFrame) ? 0 : RN(sin(T * 3) * 1), sc = fish.assetScale ? fish.assetScale : 1;
+    AssetOpt base; base.color = fish.color; base.dir = (int)o.num(F_dir); base.scale = sc;
+    real ay = y + (o.is(F_eyes, "x") ? 0 : bob);
+    real bw, bh, bax, bay; int bn;
+    if (assetBox(fish.asset, &bw, &bh, &bax, &bay, &bn)) ay = jmin(ay, SAND_Y + 3 - RN((bh * (1 - bay)) * sc));
+    if (fish.opts.b(F_flip)) base.rot = JS_PI;
+    if (!std::isnan(fish.assetFrame)) {
+      int f0 = (int)floor(fish.assetFrame); real a = fish.assetFrame - f0;
+      AssetOpt o1 = base; o1.frame = f0; drawAsset(*ctx, fish.asset, x, ay, o1);
+      if (a > 0.01) { AssetOpt o2 = base; o2.frame = f0 + 1; o2.alpha = a; drawAsset(*ctx, fish.asset, x, ay, o2); }
+      return;
+    }
+    drawAsset(*ctx, fish.asset, x, ay, base);
+    return;
+  }
+  if (fish.hermit && fish.dieK < 0) { drawHermit(*ctx, x, SAND_Y + 2, T); return; }
+  if (fish.glitch) {
+    int j = ((int)(T * 8)) % 3; static const int JX[3] = {0, 3, -2};
+    x += JX[j];
+    ctx->save(); ctx->beginPath(); ctx->rect(0, y - 4, W, 5); ctx->clip(); drawFish(*ctx, x + 6, y, o); ctx->restore();
+    ctx->save(); ctx->beginPath(); ctx->rect(0, 0, W, y - 4); ctx->rect(0, y + 1, W, H); ctx->clip(); drawFish(*ctx, x, y, o); ctx->restore();
+    return;
+  }
+  drawFish(*ctx, x, y, o);
+}
+
+void Game::drawFx(Fx& f) {
+  Canvas& c = *ctx;
+  if (f.k == FX_POP) { real q = jmin(1.0, (T - f.t) / f.d); drawPop(c, RN(f.x), RN(f.y), 3, q); return; }
+  real a = (T - f.t) / f.d; if (a < 0) return;
+  switch (f.k) {
+    case FX_DROP: { real tt = T - f.t; c.setFill(0xe8fff8); c.fillRect(RN(f.x + f.vx * tt), RN(f.y + f.vy * tt + 60 * tt * tt), 1, 1); break; }
+    case FX_STAR: { c.setFill(0xffe14a); real r = 3 + a * 6; for (int i = 0; i < 5; i++) { real an = i * 1.26 + a * 3; c.fillRect(RN(f.x + cos(an) * r), RN(f.y + sin(an) * r), 2, 2); } break; }
+    case FX_TEXT: {
+      real rise = jmin(T - f.t, 0.6) * 12;
+      if (f.big) c.font(13, F_MARU); else c.font(10);
+      c.textAlign = TA_CENTER;
+      c.globalAlpha = a < 0.7 ? 1 : jmax(0.0, 1 - (a - 0.7) / 0.3);
+      textOutline(f.s.c_str(), f.x, f.y - rise, f.c, 9);
+      c.globalAlpha = 1; c.textAlign = TA_LEFT;
+      break; }
+    case FX_RAINBOW: {
+      static const uint32_t cols[6] = {0xff5a5a, 0xffa23c, 0xffe14a, 0x5bd36a, 0x4ab8ff, 0x9a6bff};
+      c.globalAlpha = 0.28 * (1 - a);
+      for (int i = 0; i < 6; i++) { c.setFill(cols[i]); c.fillRect(0, 24 + i * 32 + RN(sin(T * 6 + i) * 4), W, 32); }
+      c.globalAlpha = 1; break; }
+    case FX_SAND: { real tt = T - f.t; c.globalAlpha = 1 - a; c.setFill(a < 0.5 ? 0xe9b37a : 0xc98a50); c.fillRect(RN(f.x + f.vx * tt), RN(f.y + f.vy * tt + 50 * tt * tt), 2, 2); c.globalAlpha = 1; break; }
+    case FX_RING: {
+      real rr = 3 + a * f.r, ry = jmax(1.0, rr * 0.22);
+      c.globalAlpha = 0.85 * (1 - a); c.setFill(0xf4fffb);
+      for (int k = 0; k < 40; k++) { real an = k / 40.0 * JS_PI * 2; c.fillRect(RN(f.x + cos(an) * rr), RN(WATER + 2 + sin(an) * ry), 2, 1); }
+      c.globalAlpha = 1; break; }
+    case FX_SKULL: { real tt = T - f.t; if (tt >= 0) { c.globalAlpha = 1 - a; real x = RN(f.x + sin(tt * 5) * 3), y = RN(f.y - tt * 14); c.setFill(0xb06bd8); c.fillRect(x - 2, y - 2, 5, 4); c.setFill(0x1d4d4a); c.fillRect(x - 1, y - 1, 1, 1); c.fillRect(x + 1, y - 1, 1, 1); c.fillRect(x - 1, y + 2, 3, 1); c.globalAlpha = 1; } break; }
+    case FX_FROST: { c.globalAlpha = 1 - a; c.setFill(0xe8fbff); real x = RN(f.x), y = RN(f.y); c.fillRect(x, y - 1, 1, 3); c.fillRect(x - 1, y, 3, 1); c.globalAlpha = 1; break; }
+    case FX_HEART: {
+      real tt = T - f.t; c.globalAlpha = 1 - a; c.setFill(0xff5a86);
+      real x = RN(f.x + f.vx * tt), y = RN(f.y - tt * 18);
+      c.fillRect(x - 2, y, 2, 2); c.fillRect(x + 1, y, 2, 2); c.fillRect(x - 2, y + 1, 5, 2); c.fillRect(x - 1, y + 3, 3, 1); c.fillRect(x, y + 4, 1, 1);
+      c.globalAlpha = 1; break; }
+    case FX_NOTE: {
+      real tt = T - f.t; c.globalAlpha = 1 - a; real x = RN(f.x + f.vx * tt + sin(tt * 6) * 2), y = RN(f.y - tt * 20);
+      c.setFill(UI_O); c.fillRect(x, y - 5, 1, 6); c.fillRect(x - 2, y, 3, 2); c.fillRect(x + 1, y - 5, 2, 1);
+      c.globalAlpha = 1; break; }
+    case FX_BADGE: {
+      real rise = jmin(1.0, (T - f.t) * 4);
+      c.globalAlpha = a > 0.8 ? (1 - a) * 5 : 1;
+      drawBadge(c, 80, RN((f.y ? f.y : 48) - (1 - rise) * 8), f.s.c_str());
+      c.globalAlpha = 1; break; }
+    case FX_FLASH: c.setFill(RGBA(255, 255, 180, 0.7)); c.fillRect(0, 0, W, H); break;
+    case FX_FIRE: drawFlame(c, RN(f.x), RN(f.y), f.dir, T); break;
+    case FX_STEAM: { real tt = T - f.t; if (tt >= 0) { c.globalAlpha = 0.8 * (1 - a); c.setFill(0xffffff); real r = 1 + tt * 4; c.fillRect(RN(f.x + sin(tt * 6) * 2 - r / 2), RN(f.y - tt * 18), RN(r), RN(r)); c.globalAlpha = 1; } break; }
+    case FX_PETAL: { real tt = T - f.t; if (tt >= 0) { c.globalAlpha = 1 - a; c.setFill(0xff9fc4); c.fillRect(RN(f.x + f.vx * tt + sin(tt * 4) * 4), RN(f.y + tt * 10 - 8 * sin(tt * 3)), 2, 2); c.globalAlpha = 1; } break; }
+    case FX_SPORE: { real tt = T - f.t; if (tt >= 0) { c.globalAlpha = 1 - a; c.setFill(0x7cc24a); c.fillRect(RN(f.x + sin(tt * 5) * 2), RN(f.y - tt * 6), 2, 2); c.globalAlpha = 1; } break; }
+    default: break;
+  }
+}
+
+void Game::drawSparkles() {
+  ctx->setFill(0xfffbe8);
+  for (int i = 0; i < 6; i++) {
+    int x = (i * 53 + 20) % 140 + 10, y = (i * 37 + 40) % 180 + 30; bool on = ((int)(T * 3 + i)) % 3 == 0;
+    if (!on) continue;
+    ctx->fillRect(x, y - 2, 1, 5); ctx->fillRect(x - 2, y, 5, 1);
+  }
+}
+
+static void px(Canvas& c, real x, real y, uint32_t col, real w = 1, real h = 1) { c.setFill(col); c.fillRect(x, y, w, h); }
+void Game::drawTreasure(const char* kind, int x, int y) {
+  Canvas& c = *ctx;
+  const uint32_t line = 0x1d4d4a, gold = 0xffd23a, goldD = 0xc9961a, pink = 0xff9fb8, pinkD = 0xd86a88, gray = 0x9aa3a0, orange = 0xff8a3c, white = 0xffffff;
+  if (!strcmp(kind, "pebble")) { px(c, x - 3, y - 3, line, 7, 4); px(c, x - 2, y - 2, gray, 5, 2); px(c, x - 1, y - 2, 0xc4ccc9, 2, 1); }
+  else if (!strcmp(kind, "coin")) { px(c, x - 3, y - 3, line, 6, 6); px(c, x - 2, y - 2, gold, 4, 4); px(c, x - 1, y - 2, white, 1, 2); px(c, x + 1, y, goldD); if (((int)(T * 2)) % 3 == 0) px(c, x + 2, y - 4, white); }
+  else if (!strcmp(kind, "shell")) { px(c, x - 4, y - 4, line, 9, 5); px(c, x - 3, y - 3, pink, 7, 3); px(c, x - 2, y - 3, pinkD, 1, 3); px(c, x, y - 3, pinkD, 1, 3); px(c, x + 2, y - 3, pinkD, 1, 3); px(c, x - 1, y + 1, line, 3, 1); }
+  else if (!strcmp(kind, "crown")) { px(c, x - 4, y - 5, line, 9, 6); px(c, x - 3, y - 2, gold, 7, 2); px(c, x - 3, y - 4, gold, 1, 2); px(c, x, y - 4, gold, 1, 2); px(c, x + 3, y - 4, gold, 1, 2); px(c, x, y - 2, 0xff5a6a); if (((int)(T * 2)) % 3 == 0) px(c, x - 3, y - 6, white); }
+  else if (!strcmp(kind, "star")) { px(c, x - 1, y - 4, orange, 3, 7); px(c, x - 4, y - 1, orange, 9, 2); px(c, x - 2, y + 1, orange, 1, 2); px(c, x + 2, y + 1, orange, 1, 2); px(c, x, y - 1, 0xffd0a0); }
+}
+void Game::drawAirStone() {
+  Canvas& c = *ctx; real x = AIR_X, y = SAND_Y + 1;
+  px(c, x - 5, y - 3, 0x1d4d4a, 11, 5); px(c, x - 4, y - 2, 0x5a6e78, 9, 3); px(c, x - 3, y - 2, 0x8fa2ab, 3, 1);
+  px(c, x + 5, y, 0x1d4d4a, 14, 1);
+}
+
+static uint32_t mixc(uint32_t a, uint32_t b, real t) {
+  auto ch = [&](int sh) { return (uint32_t)jround(((a >> sh) & 255) * (1 - t) + ((b >> sh) & 255) * t); };
+  return ch(16) << 16 | ch(8) << 8 | ch(0);
+}
+void Game::drawFinger(int x, int tip) {
+  struct FC { uint32_t skin, shade, nail, nailEdge, crease, line; };
+  static const FC F0 = {0xf7c6a3, 0xe0a07a, 0xffe8de, 0xe9b7a4, 0xc98466, 0x1d4d4a};
+  static const FC FW = {mixc(0xf7c6a3, 0x5fcfb8, 0.2), mixc(0xe0a07a, 0x5fcfb8, 0.2), mixc(0xffe8de, 0x5fcfb8, 0.2), mixc(0xe9b7a4, 0x5fcfb8, 0.2), mixc(0xc98466, 0x5fcfb8, 0.2), 0x1d4d4a};
+  Canvas& c = *ctx;
+  for (int y = jmax(-2, tip - 90); y <= tip + 1; y++) {
+    if (y < 0) continue;
+    const FC& f = y > WATER ? FW : F0;
+    int d = tip - y;
+    if (d < 0) { px(c, x - 3, y, f.line, 7, 1); continue; }
+    int w = d <= 0 ? 4 : d <= 1 ? 5 : d <= 3 ? 6 : 7;
+    px(c, x - w - 1, y, f.line, 2 * w + 3, 1);
+    px(c, x - w, y, f.skin, 2 * w + 1, 1);
+    px(c, x + w - 2, y, f.shade, 3, 1);
+    if (d >= 3 && d <= 12) { px(c, x - 4, y, d == 12 ? f.nailEdge : f.nail, 8, 1); px(c, x - 5, y, f.nailEdge); px(c, x + 4, y, f.nailEdge); }
+    if (d == 22 || d == 40) px(c, x - 4, y, f.crease, 8, 1);
+    if (d == 23 || d == 41) px(c, x - 3, y, f.crease, 6, 1);
+  }
+  if (tip > WATER) { px(c, x - 10, WATER, 0xe8fff8, 3, 1); px(c, x + 8, WATER, 0xe8fff8, 3, 1); }
+}
+
+void Game::drawStatus() {
+  Canvas& c = *ctx; Fish& s = g->s; real y = 230;
+  int mk = s.want == FEED ? 32 : s.want == TOUCH ? 85 : s.want == CLEAN ? 139 : -1;
+  if (mk >= 0 && mode == M_PLAY) {
+    real yy = y - 11 + RN(sin(T * 6));
+    c.setFill(UI_O); c.fillRect(mk - 4, yy - 1, 9, 1); c.fillRect(mk - 4, yy, 1, 1); c.fillRect(mk + 4, yy, 1, 1);
+    c.setFill(sin(T * 6) > 0 ? 0xff8a1c : 0xffcf3a);
+    c.fillRect(mk - 3, yy, 7, 1); c.fillRect(mk - 2, yy + 1, 5, 1); c.fillRect(mk - 1, yy + 2, 3, 1); c.fillRect(mk, yy + 3, 1, 1);
+  }
+  uiBox(1, y - 4, 158, 13, RGBA(255, 248, 232, 0.82));
+  bool blinkOn = ((int)(T * 3)) % 2 == 0;
+  auto bar = [&](real x, real w, real v, uint32_t col, bool warn) {
+    uiBox(x - 1, y, w + 2, 6, P_(0xe6dcc4));
+    c.setFill(warn && blinkOn ? 0xe0453a : col); c.fillRect(x, y + 1, RN(w * clampd(v, 0, 1)), 4);
+  };
+  c.setFill(UI_O); c.fillRect(5, y, 6, 6); c.setFill(0xc98a3a); c.fillRect(6, y + 1, 4, 4); c.setFill(0xf2c27a); c.fillRect(6, y + 1, 2, 1);
+  real full = s.satiety / SATIETY_MAX;
+  bar(14, 36, full, full > 0.5 ? 0xf0a030 : full > 0.2 ? 0xf08a30 : 0xe0453a, full <= 0.17);
+  real sx = 56, st = s.stress / 100; int lvS = st < 0.4 ? 0 : st < 0.75 ? 1 : 2;
+  static const uint32_t FACE[3] = {0x5bbf5a, 0xe8b730, 0xe0453a};
+  uiBox(sx, y - 1, 8, 8, P_(FACE[lvS]));
+  c.setFill(UI_O);
+  if (lvS == 0) { c.fillRect(sx + 2, y + 2, 1, 1); c.fillRect(sx + 5, y + 2, 1, 1); c.fillRect(sx + 2, y + 4, 1, 1); c.fillRect(sx + 5, y + 4, 1, 1); c.fillRect(sx + 3, y + 5, 2, 1); }
+  else if (lvS == 1) { c.fillRect(sx + 2, y + 2, 1, 1); c.fillRect(sx + 5, y + 2, 1, 1); c.fillRect(sx + 2, y + 4, 4, 1); }
+  else {
+    c.fillRect(sx + 2, y + 1, 1, 1); c.fillRect(sx + 3, y + 2, 1, 1); c.fillRect(sx + 5, y + 1, 1, 1); c.fillRect(sx + 4, y + 2, 1, 1); c.fillRect(sx + 2, y + 5, 4, 1); c.fillRect(sx + 2, y + 4, 1, 1); c.fillRect(sx + 5, y + 4, 1, 1);
+    if (blinkOn) { c.setFill(0xe0453a); c.fillRect(sx + 7, y - 3, 1, 2); c.fillRect(sx + 6, y - 2, 3, 1); }
+  }
+  bar(sx + 11, 34, st, FACE[lvS], s.stress >= 85);
+  real dx = 112;
+  c.setFill(UI_O); c.fillRect(dx, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(dx + 1, y + 1, 4, 4); c.setFill(0x4f6e22); c.fillRect(dx + 3, y + 3, 2, 2);
+  for (int i = 0; i < 4; i++) {
+    uiBox(dx + 9 + i * 9, y, 8, 6, P_(0), false);
+    c.setFill(i < s.dirt ? (s.dirt >= 3 && blinkOn ? 0xe0453a : 0x7a8a3a) : 0xd9cfb6); c.fillRect(dx + 10 + i * 9, y + 1, 6, 4);
+  }
+}
+
+void Game::drawLamps() {
+  Canvas& c = *ctx; Fish& s = g->s;
+  static const char* icons[3] = {"food", "clean", "touch"};
+  if (restUntil > T && mode == M_PLAY) {
+    real k = jmax(0.0, (restUntil - T) / REST_LEN), x = 15, y = 19;
+    uiBox(x - 1, y - 1, 46, 6, P_(0xfff3c4));
+    c.setFill(0x8ac8ff); c.fillRect(x, y, RN(44 * k), 4);
+    c.setFill(UI_O); for (int i = 0; i < 3; i++) if ((((int)(T * 2)) + i) % 3) c.fillRect(x + 48 + i * 3, y + 3 - i * 2, 2, 1);
+  }
+  for (int i = 0; i < 3; i++) {
+    real x = 16 + i * 15, y = 3;
+    bool lit = T < lampFlash; for (int j = 0; j < s.comboN; j++) if (s.combo[j] == i) lit = true;
+    bool want = s.want == i;
+    uiBox(x - 1, y - 1, 15, 15, P_(lit ? (T < lampFlash && ((int)(T * 8)) % 2 ? 0xffd6ea : 0xfff8e8) : 0xb7dcd2));
+    if (lit) { c.setFill(0xecdcb8); c.fillRect(x, y + 12, 13, 1); }
+    c.globalAlpha = lit ? 1 : 0.45;
+    drawIcon(c, x + 6, y + 6, icons[i]);
+    c.globalAlpha = 1;
+    if (want && mode == M_PLAY) {
+      c.setFill(sin(T * 6) > 0 ? 0xff8a1c : 0xffcf3a);
+      c.fillRect(x - 2, y - 2, 17, 2); c.fillRect(x - 2, y + 13, 17, 2); c.fillRect(x - 2, y, 2, 13); c.fillRect(x + 13, y, 2, 13);
+    }
+  }
+}
+
+void Game::drawQuests() {
+  Canvas& c = *ctx; Fish& s = g->s;
+  if (!s.questN) return;
+  for (int i = 0; i < 3; i++) {
+    real x = 96 + i * 11, y = 4; bool done = i < s.questN && (s.qDone >> i) & 1;
+    uiBox(x, y, 9, 9, P_(done ? 0xffd23a : 0xfff3c4));
+    if (done) { c.setFill(UI_O); c.fillRect(x + 4, y + 2, 1, 1); c.fillRect(x + 3, y + 3, 3, 1); c.fillRect(x + 2, y + 4, 5, 1); c.fillRect(x + 3, y + 5, 3, 1); c.fillRect(x + 2, y + 6, 2, 1); c.fillRect(x + 5, y + 6, 2, 1); }
+    else { c.setFill(0xc8b890); c.fillRect(x + 4, y + 4, 1, 1); }
+  }
+  real k = T - questT0;
+  if (mode == M_PLAY && k > 0 && k < 4.5 && !ev) {
+    real a = k < 0.3 ? k / 0.3 : k > 4 ? (4.5 - k) / 0.5 : 1;
+    c.save(); c.globalAlpha = a;
+    uiBox(18, 30, 124, 46, P_(0xfff8e0));
+    c.font(8); c.textAlign = TA_CENTER; c.setFill(0xc0501a); c.fillText("この金魚のお題", 80, 40);
+    c.textAlign = TA_LEFT; c.setFill(UI_O);
+    for (int i = 0; i < s.questN; i++) { std::string t = std::string((s.qDone >> i) & 1 ? "★ " : "・ ") + QUEST_TEXTS[s.quests[i]]; c.fillText(t.c_str(), 26, 52 + i * 10); }
+    c.restore(); c.textAlign = TA_LEFT;
+  }
+}
+
+void Game::renderTitle() {
+  Canvas& c = *ctx;
+  drawTankCached(c, T, 0);
+  if (mode == M_BOOT) {
+    real t = T - bootT, D = BOOT_T;
+    real fill = t < D * 0.45 ? t / (D * 0.45) : jmax(0.0, 1 - (t - D * 0.55) / (D * 0.45));
+    c.setFill(RGBA(236, 255, 250, floor(0.85 * jmin(1.0, fill * 1.2) * 1000 + 0.5) / 1000));
+    real top = RN(H - H * jmin(1.0, (t / (D * 0.45)) * 1.1));
+    c.fillRect(0, jmax(0.0, top), W, H);
+    for (auto& b : bootBubbles) {
+      real tt = t - b.d; if (tt < 0) continue;
+      real y = H + 12 - tt * b.v; if (y < -12) continue;
+      real x = b.x + sin(tt * b.w + b.ph) * 3;
+      drawBubble(c, RN(x), RN(y), b.r);
+    }
+    if (t > D * 0.6) for (int i = 0; i < 12; i++) { real a = fmod(t * 3 + i * 0.37, 1); if (a < 0.2) { c.setFill(0xffffff); c.fillRect((i * 53) % 150 + 5, (i * 97) % 220 + 10, 2, 2); } }
+    return;
+  }
+  uiBox(14, 70, 132, 70, RGBA(255, 248, 232, 0.94));
+  c.setFill(UI_O); c.textAlign = TA_CENTER;
+  c.font(15, F_MARU); c.fillText("bye bye", 80, 96);
+  c.fillText("金魚", 80, 116);
+  c.font(8);
+  if (((int)(T * 1.5)) % 2 == 0) c.fillText("どれかボタンでスタート", 80, 132);
+  c.textAlign = TA_LEFT;
+  Opts o; o.set(F_dir, cos(T) > 0 ? 1 : -1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
+  drawFish(c, 80 + RN(sin(T) * 30), 180, o);
+}
+
+}  // namespace kingyo
