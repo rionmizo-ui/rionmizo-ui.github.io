@@ -25,7 +25,11 @@ int main(int argc, char** argv) {
     std::stringstream ss(e); std::string tk; std::getline(ss, tk, ','); cardId = atoi(tk.c_str()); std::getline(ss, tk, ','); cardAt = atof(tk.c_str());
     while (std::getline(ss, tk, ',')) game.g->record((CauseId)atoi(tk.c_str()));
   }
+  // SIM_DEATH="死因番号,秒"：その時刻に突然死させる（確認用）
+  int deathId = -1; double deathAt = 1e9;
+  if (const char* e = getenv("SIM_DEATH")) sscanf(e, "%d,%lf", &deathId, &deathAt);
   while (now < end) {
+    if (deathId >= 0 && now >= deathAt) { game.debugDeath((CauseId)deathId); deathId = -1; }
     if (cardId >= 0 && now >= cardAt) { game.debugCard((CauseId)cardId); cardId = -1; }
     while (pi < presses.size() && presses[pi].first <= now) { game.press((Button)presses[pi].second); pi++; }
     game.frame(1.0 / 30); now += 1.0 / 30; frames++;

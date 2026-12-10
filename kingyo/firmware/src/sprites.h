@@ -39,6 +39,8 @@ Grid* buildKnot(const Opts& o, int frame, const Stage& S, int tframe);
 Grid* buildLegs(const Opts& o, int frame, const Stage& S, double legLen);
 Grid* addBump(Grid* g0, const Stage& S, bool isFront, double offx, double qx);
 bool dieExists(int k);
+int dieSeqIndex(const char* k);   // 死に方の名前 → 表の番号（なければ -1）
+int dieHold(int k); int dieFps(int k); int dieSub(int k);
 
 // 画像（assets.cpp）。frame=INT_MIN は「指定なし」、alpha<0 は「指定なし」、ax/ay=NAN は「絵の基準点」
 struct AssetOpt {

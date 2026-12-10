@@ -20,6 +20,7 @@ for (const ln of lines) {
   const ctx = new FakeCtx();
   ctx.fillStyle = '#5fcfb8'; ctx.fillRect(0, 0, W, H);
   if (parts[0] === 'fish') S.drawFish(ctx, +parts[1], +parts[2], parseSpec(parts.slice(3)));
+  else if (parts[0] === 'die') S.drawFish(ctx, +parts[1], +parts[2], Object.assign(parseSpec(parts.slice(5)), { die: { k: parts[3], f: +parts[4] } }));
   else if (parts[0] === 'call') {   // call 関数名 引数...（数・'文字'・true/false）
     const args = parts.slice(2).map(v => v === 'true' ? true : v === 'false' ? false : v[0] === "'" ? v.slice(1, -1) : +v);
     const fn = parts[1];

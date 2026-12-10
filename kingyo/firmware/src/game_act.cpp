@@ -293,20 +293,157 @@ Co Game::actNet() {
   co_return 0;
 }
 
-// ---------------- 途中死（いまは どれも「目が×で裏返る」） ----------------
+// ---------------- 途中死（main.js 2294〜2378行：dieTo・DEATH_ANIM、1900行 gestDeath・GDEATH） ----------------
+// 死に際のコマを0から最後のポーズまで送る（溜めの3コマはゆっくり）
+Co Game::dieTo(CauseId id, double slow) {
+  int k = dieSeqIndex(CAUSES[id].id);
+  if (k < 0 || !fish.vis) co_return 0;
+  fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0;
+  int sub = dieSub(k), hold = dieHold(k);
+  for (int f = 0; f <= hold; f++) {
+    fish.dieK = k; fish.dieF = f;
+    co_yield ((f / sub) < 3 ? 0.2 : 0.125) / sub * slow;
+  }
+  fish.dieK = -1;
+  co_return 0;
+}
+void Game::dieAt(CauseId id, double p) {
+  int k = dieSeqIndex(CAUSES[id].id); if (k < 0) return;
+  int hold = dieHold(k);
+  fish.ex = Opts(); fish.rollF = INT_MIN; fish.dieK = k; fish.dieF = std::max(0, std::min(hold, (int)floor(p * (hold + 1))));
+}
+static Fx mkFx(FxK k, double x, double y, double t, double d) { Fx f; f.k = k; f.x = x; f.y = y; f.t = t; f.d = d; return f; }
+// 死んだあとの見た目（DEATH_LOOK）
+static void deathLook(FishSt& fish, CauseId id) {
+  fish.opts = Opts(); fish.opts.set(F_variant, CAUSES[id].id);
+  switch (id) {
+    case C_POISON: fish.opts.parse("flip=true palette=poison"); break;
+    case C_FROZEN: fish.opts.parse("frozen=true"); break;
+    case C_FLOWER: fish.opts.parse("flower=true"); break;
+    case C_BURNT: fish.opts.parse("burnt=true"); break;
+    case C_SHOCK: fish.opts.parse("flip=true spark=true"); break;
+    case C_OVERPOLISHED: fish.opts.parse("white=true flip=true"); break;
+    default: fish.opts.setb(F_flip, true); break;
+  }
+}
 Co Game::suddenDeath(CauseId id, bool already) {
   mode = M_DEAD; audio.setSong(nullptr); queued = -1;
   fish.free = false; fish.vx = fish.vy = 0;
-  if (!already) { sfx("death"); fish.ex = Opts(); co_yield shake(0.6); }
-  fish.eyes = "x";
-  fish.opts = Opts(); fish.opts.set(F_variant, CAUSES[id].id);
-  if (id == C_POISON) fish.opts.parse("flip=true palette=poison fumes=true");
-  else if (id == C_FROZEN) fish.opts.parse("frozen=true");
-  else if (id == C_FLOWER) fish.opts.parse("flower=true");
-  else if (id == C_BURNT) fish.opts.parse("burnt=true smoke=true");
-  else if (id == C_SHOCK) fish.opts.parse("flip=true spark=true smoke=true");
-  else if (id != C_OVERPOLISHED) fish.opts.setb(F_flip, true);
+  switch (id) {
+    case C_INSTANT:   // ぽちゃん→きょとん→裏返る→ぷくっと泡
+      fish.ex = EX("eyes=normal mouth=smile"); co_yield 0.35;
+      fish.blinkUntil = T + 0.15; co_yield 0.3;
+      setTimeoutT([] { sfx("death"); }, 0.85);
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=instant flip=true"); fish.eyes = "x";
+      bubbles.push_back({mouthX(), fish.y, 3, -12}); sfx("bubble");
+      break;
+    case C_POISON:    // ごっくん→色がじわじわ変わる→ぶるぶる→ドクロ→裏返る
+      sfx("gulp");
+      setTimeoutT([this] { for (int i = 0; i < 6; i++) fx.push_back(mkFx(FX_SKULL, fish.x + rnd(-10, 10), fish.y - 10, T + i * 0.12, 1.2)); sfx("death"); }, 1.475);
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=poison flip=true palette=poison fumes=true"); fish.eyes = "x";
+      break;
+    case C_FROZEN:    // ぶるぶる震え、霜がまとわりついて、ピキーン
+      sfx("blink");
+      for (int i = 0; i < 10; i++) fx.push_back(mkFx(FX_FROST, fish.x + rnd(-20, 20), fish.y + rnd(-10, 10), T + i * 0.08, 0.6));
+      setTimeoutT([this] { fx.push_back(mkFx(FX_FLASH, 0, 0, T, 0.12)); sfx("pop"); audio.tone(2400, 0.4, W_SINE, 0.2, 0, 0.5); }, 1.475);
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=frozen frozen=true"); fish.eyes = "wide"; fish.sq = 1.2;
+      co_yield 0.4;
+      break;
+    case C_FLOWER:    // ほっぺの中で芽が出て、頭から花が咲く
+      sfx("gulp");
+      for (int k = 0; k < 4; k++) setTimeoutT([] { sfx("blink"); }, 0.6 + k * 0.25);
+      setTimeoutT([this] { for (int i = 0; i < 8; i++) { Fx f = mkFx(FX_PETAL, fish.x + rnd(-6, 6), fish.y - 16, T + i * 0.08, 1.6); f.vx = rnd(-14, 14); fx.push_back(f); } sfx("pet"); }, 1.475);
+      co_yield dieTo(id);
+      fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=flower flower=true");
+      break;
+    case C_BURNT: {   // ほっぺが真っ赤→湯気→火を吹いて反動で後ろへ→黒焦げ
+      sfx("gulp");
+      for (int i = 0; i < 6; i++) fx.push_back(mkFx(FX_STEAM, fish.x - fish.face * 6, fish.y - 14, T + 0.3 + i * 0.1, 0.8));
+      setTimeoutT([this] { sfx("zap"); Fx f = mkFx(FX_FIRE, mouthX(), mouthY(), T, 1.0); f.dir = fish.face; fx.push_back(f); }, 0.975);
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=burnt burnt=true smoke=true"); fish.eyes = "x"; sfx("death");
+      double x0 = fish.x; co_yield tween(0.4, [this, x0](double p) { fish.x = x0 - fish.face * 12 * ease(p); });
+      break; }
+    case C_SHOCK:     // ビリビリ：骨が透けて点滅、画面もピカピカ
+      sfx("zap");
+      for (double tt : {0.725, 0.8, 0.975, 1.05}) setTimeoutT([this] { fx.push_back(mkFx(FX_FLASH, 0, 0, T, 0.04)); sfx("zap"); }, tt);
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=shock flip=true spark=true smoke=true"); fish.eyes = "x"; sfx("death");
+      break;
+    case C_OVERPOLISHED:   // 真っ白になったら、ピカーッ
+      for (int i = 0; i < 10; i++) fx.push_back(mkFx(FX_STAR, fish.x + rnd(-20, 20), fish.y + rnd(-12, 12), T + i * 0.06, 0.5));
+      pushText("ピカーッ", 80, jmax(40.0, fish.y - 30), 1.4, 0xfff27a, true); fx.push_back(mkFx(FX_FLASH, 0, 0, T, 0.1)); audio.tone(2200, 0.5, W_SINE, 0.15, 0, 1.2);
+      if (!already) deathLook(fish, id);
+      co_yield 1.0; fish.eyes = "x";
+      break;
+    case C_DIZZY:
+      co_yield dieTo(id); fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=dizzy flip=true");
+      break;
+    case C_STUCK: case C_HICCUPFLY: case C_KNOTTED: case C_FLAT: case C_NOWAKE: {
+      int r = co_yield gestureDeath(id, 0); co_return r; }
+    default:
+      if (!already) { co_yield dieTo(id); sfx("death"); }
+      fish.eyes = "x"; deathLook(fish, id);
+      break;
+  }
   int r = co_yield deathSettle(id); co_return r;
+}
+// しぐさ中の突然死（GDEATH）
+Co Game::gestureDeath(CauseId id, int side) {
+  fish.ex = Opts(); fish.rot = 0; fish.oy = 0; fish.ox = 0;
+  busy = true; queued = -1; fish.cruise = false; fish.free = false;
+  mode = M_DEAD; audio.setSong(nullptr);
+  switch (id) {
+    case C_STUCK: {   // 勢いあまってガラスに刺さる
+      if (!side) side = fish.x < 80 ? -1 : 1;
+      sfx("bonk"); sfx("zap"); fish.dir = fish.face = side; fish.turnP = 0;
+      hasCrack = true; crackX = side < 0 ? 17 : 143; crackY = jround(fish.y); crackSize = 16;
+      fish.x = side < 0 ? 30 : 130;
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=stuck stuck=true"); fish.eyes = "x";
+      fx.push_back(mkFx(FX_STAR, crackX, crackY, T, 0.8));
+      co_yield 0.8;
+      int r = co_yield deathSettle(id, true); co_return r; }
+    case C_HICCUPFLY: {   // 最後のしゃっくりで昇天
+      sfx("hic"); sfx("boing"); fish.sq = 1.4; fish.eyes = "closed";
+      co_yield tween(0.3, [this](double p) { fish.oy = -jround(sin(p * JS_PI) * 10); });
+      co_yield dieTo(id);
+      fish.oy = 0; fish.opts = Opts(); fish.opts.parse("variant=hiccupfly halo=true wings=true"); sfx("fanfare");
+      double x0 = fish.x, y0 = fish.y;
+      co_yield tween(3.2, [this, x0, y0](double p) { fish.y = y0 + (-40 - y0) * p; fish.x = x0 + sin(p * 9) * 6; });
+      fish.vis = false;
+      int r = co_yield deathSettle(id); co_return r; }
+    case C_KNOTTED: {   // しっぽを追いすぎて結んじゃう
+      sfx("spin"); fish.free = false;
+      co_yield tween(0.6, [this](double p) { fish.rot = fish.face * p * JS_PI * 4; });
+      fish.rot = 0; sfx("koton"); fish.sq = 1.2;
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=knotted knot=true"); fish.eyes = "x";
+      co_yield 0.8;
+      int r = co_yield deathSettle(id); co_return r; }
+    case C_FLAT: {   // くしゃみの反動でガラスにぺたん
+      int sd = -fish.face; double wx = sd < 0 ? 26 : 134, x0 = fish.x;
+      co_yield tween(0.22, [this, x0, wx](double p) { fish.x = x0 + (wx - x0) * p * p; });
+      sfx("bonk"); sfx("splash"); fish.sq = 0;
+      co_yield dieTo(id);
+      fish.opts = Opts(); fish.opts.parse("variant=flat flat=true"); fish.eyes = "x";
+      co_yield 0.6;
+      double y0 = fish.y; co_yield tween(3, [this, y0](double p) { fish.y = y0 + 40 * p; });   // ずるずる滑り落ちる
+      int r = co_yield deathSettle(id, true); co_return r; }
+    case C_NOWAKE: {   // うたた寝のまま、魂が抜ける
+      co_yield dieTo(id, 1.2);
+      fish.eyes = "closed"; fish.opts = Opts(); fish.opts.parse("variant=nowake soul=false");
+      co_yield 0.6; sfx("yawn");
+      hasSoul = true; soulX = fish.x; soulY = fish.y - 6;
+      double x0 = soulX, y0 = soulY;
+      co_yield tween(3.5, [this, x0, y0](double p) { soulY = y0 + (-30 - y0) * p; soulX = x0 + sin(p * 8) * 6; });
+      hasSoul = false;
+      int r = co_yield deathSettle(id, true); co_return r; }
+    default: { int r = co_yield suddenDeath(id); co_return r; }
+  }
 }
 Co Game::deathSettle(CauseId id, bool stay) {
   feeding = false; mode = M_DEAD; audio.setSong(nullptr); queued = -1; causeId = id;

@@ -1,3 +1,5 @@
+#include <stdio.h>
+#include <stdlib.h>
 // tank.cpp — sprites.js の水槽・小物・演出（drawTank / drawBubble / drawPellet / drawGauge ほか）
 #include "spr.h"
 #include "sprites.h"
@@ -5,7 +7,12 @@
 
 namespace kingyo {
 
-static inline double fix2(double a) { return floor(a * 100 + 0.5) / 100; }   // toFixed(2) 相当
+// toFixed(2) 相当（2進の値そのものを10進に丸める。a*100 の丸め誤差で 0.005 境界がずれないよう printf を使う）
+static inline double fix2(double a) {
+  char b[32]; snprintf(b, sizeof b, "%.2f", a); double r = strtod(b, nullptr);
+  double up = r + 0.01; if (fabs((long double)a - ((long double)r + 0.005L)) == 0) r = up;   // ちょうど半分は JS では大きいほう
+  return r;
+}
 
 void ellipse(Canvas& ctx, double cx, double cy, double rx, double ry, Col col) {
   for (int y = -(int)ceil(ry); y <= (int)ceil(ry); y++) {

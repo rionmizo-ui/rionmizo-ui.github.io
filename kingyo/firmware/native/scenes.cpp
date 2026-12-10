@@ -68,6 +68,10 @@ int main(int argc, char** argv) {
     spritesFrameStart();
     if (!strcmp(cmd, "fish")) { Opts o; o.parse(s + used); drawFish(ctx, x, y, o); }
     else if (!strcmp(cmd, "call")) callFn(ctx, s + 5);
+    else if (!strcmp(cmd, "die")) {   // die x y 死に方 コマ 項目=値...
+      char k[32]; int f = 0, u2 = 0; sscanf(s + used, "%31s %d %n", k, &f, &u2);
+      Opts o; o.parse(s + used + u2); o.dieK = dieSeqIndex(k); o.dieF = f; o.v[F_die].t = V_NUM; drawFish(ctx, x, y, o);
+    }
     static uint8_t buf[160 * 240 * 3];
     for (int i = 0; i < 160 * 240; i++) { buf[i * 3] = fb[i] >> 16; buf[i * 3 + 1] = (fb[i] >> 8) & 255; buf[i * 3 + 2] = fb[i] & 255; }
     fwrite(buf, 1, sizeof buf, out); n++;

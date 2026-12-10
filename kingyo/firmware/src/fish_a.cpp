@@ -381,7 +381,7 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
     else { double t[4][2] = {{cx - 9, 0}, {cx - 2, 1}, {A.tb, 0}, {cx + 6, 0}}; memcpy(fqs, t, sizeof(t)); nfq = 4; }
     for (int i = 0; i < nfq; i++) {
       double fx9 = fqs[i][0]; double ty9 = -g->oy;
-      while (ty9 < 24 && !g->get((int)fx9, (int)ty9)) ty9++;
+      while (ty9 < 24 && !g->getd(fx9, ty9)) ty9++;   // 小数の x は JS では配列の外（null）
       if (ty9 >= 20) continue;
       if (fqs[i][1]) {
         double box[4] = {fx9 - 4, ty9 - 7, fx9 + 5, ty9 + 1};
@@ -398,7 +398,7 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
         static const int D4[4][2] = {{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
         for (auto& d : D4) g->set(fx9 + d[0], fyy + d[1], col9);
         static const int D7[7][2] = {{0, -2}, {-2, 0}, {2, 0}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
-        for (auto& d : D7) if (!g->get((int)fx9 + d[0], (int)fyy + d[1])) g->set(fx9 + d[0], fyy + d[1], MO);
+        for (auto& d : D7) if (!g->getd(fx9 + d[0], fyy + d[1])) g->set(fx9 + d[0], fyy + d[1], MO);
         g->set(fx9, fyy, C(0xffd84a));
       }
     }

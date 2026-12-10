@@ -54,6 +54,7 @@ class Game {
   bool needRender();
   void render(Canvas& c);
   void debugCard(CauseId id) { causeId = id; showCard(id); }   // パソコンのシミュレータ用
+  void debugDeath(CauseId id) { busy = true; queued = -1; startTask(suddenDeath(id)); }   // パソコンのシミュレータ用
   Logic* g;
   double T = 0;
   Mode mode = M_TITLE;
@@ -81,6 +82,8 @@ class Game {
   int zukanFrom = -1, zukanCur = 0; bool zukanDetail = false;
   int pendingBtn = -1; double pendingT = 0; int pendingId = 0;
   int decorNews = 0; double lastRenderFno = -1;
+  // 死に際の小物（ガラスのひび・抜けていく魂）
+  bool hasCrack = false; double crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false; double soulX = 0, soulY = 0;
   // 波
   static const int WN = 161; float waveH[WN], waveV[WN];
   double lastY[4]; bool hasLastY[4] = {false, false, false, false};
@@ -123,6 +126,9 @@ class Game {
   Co actNet();
   Co actionTask(Button b);
   Co suddenDeath(CauseId id, bool already = false);
+  Co dieTo(CauseId id, double slow = 1);          // 死に際のコマを 0 から最後まで送る
+  void dieAt(CauseId id, double p);               // 進み p(0〜1) のコマを出す
+  Co gestureDeath(CauseId id, int side);          // しぐさ中の突然死（つまり・しゃっくり・結び目・ぺたん・うたた寝）
   Co deathSettle(CauseId id, bool stay = false);
   Co collectTask();
   Co nextFishTask(bool instant);

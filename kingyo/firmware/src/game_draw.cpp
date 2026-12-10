@@ -87,7 +87,8 @@ void Game::render(Canvas& c) {
   for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
   if (hasNet) netDraw(drawNetBack);
   drawFishEnt();
-  if (hasFinger) {}
+  if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
+  if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
   drawSandFront(c, T, dirt, nullptr);
   if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
@@ -187,6 +188,14 @@ void Game::drawFishEnt() {
     return;
   }
   double TQ = floor(T * 24) / 24;
+  if (fish.dieK >= 0) {   // 死に際のコマ（目・口・飾りはコマ側が決める）
+    Opts od; od.dieK = fish.dieK; od.dieF = fish.dieF; od.v[F_die].t = V_NUM;
+    od.set(F_color, fish.color).set(F_stage, stage).set(F_dir, fish.face).set(F_t, TQ);
+    if (fish.opts.b(F_scale)) od.copyField(fish.opts, F_scale);
+    if (fish.legLen) od.set(F_legLen, fish.legLen);
+    drawFish(*ctx, RN(fish.x + fish.ox), RN(fish.y + fish.oy), od);
+    return;
+  }
   Opts o; o.set(F_dir, fish.face).set(F_t, TQ).set(F_eyes, fish.eyes).set(F_stage, stage).set(F_color, fish.color);
   if (fish.mouthS) o.set(F_mouth, fish.mouthS); else o.set(F_mouth, fish.mouth);
   o.over(fish.opts);

@@ -118,3 +118,199 @@ call drawNet 80 120 987.3 1 0.1 true true
 call drawNet 75 110 3600.7 0.3 -0.8 true false
 call drawNet 85 130 12345.6 1 1.5 true true
 call drawNet 80 150 0.55 0 -1.0 false false
+# 死に際のコマ：die x y 死に方 コマ 項目=値...
+die 80 120 instant 0
+die 80 120 instant 9
+die 80 120 instant 18
+die 80 120 instant 27
+die 80 120 instant 36
+die 80 120 poison 5
+die 80 120 poison 14
+die 80 120 poison 23
+die 80 120 poison 32
+die 80 120 poison 41
+die 80 120 frozen 7
+die 80 120 frozen 16
+die 80 120 frozen 25
+die 80 120 frozen 34
+die 80 120 flower 3
+die 80 120 flower 12
+die 80 120 flower 21
+die 80 120 flower 30
+die 80 120 flower 39
+die 80 120 burnt 8
+die 80 120 burnt 17
+die 80 120 burnt 26
+die 80 120 burnt 35
+die 80 120 shock 4
+die 80 120 shock 13
+die 80 120 shock 22
+die 80 120 shock 31
+die 80 120 shock 40
+die 80 120 dizzy 6
+die 80 120 dizzy 15
+die 80 120 dizzy 24
+die 80 120 dizzy 33
+die 80 120 bubblegone 2
+die 80 120 bubblegone 11
+die 80 120 bubblegone 20
+die 80 120 bubblegone 29
+die 80 120 bubblegone 38
+die 80 120 floataway 7
+die 80 120 floataway 16
+die 80 120 floataway 25
+die 80 120 floataway 34
+die 80 120 stuck 3
+die 80 120 stuck 12
+die 80 120 stuck 21
+die 80 120 stuck 30
+die 80 120 hiccupfly 5
+die 80 120 hiccupfly 14
+die 80 120 hiccupfly 23
+die 80 120 hiccupfly 32
+die 80 120 knotted 4
+die 80 120 knotted 13
+die 80 120 knotted 22
+die 80 120 knotted 31
+die 80 120 flat 0
+die 80 120 flat 9
+die 80 120 flat 18
+die 80 120 flat 27
+die 80 120 nowake 2
+die 80 120 nowake 11
+die 80 120 nowake 20
+die 80 120 nowake 29
+die 80 120 cat 1
+die 80 120 cat 10
+die 80 120 cat 19
+die 80 120 cat 28
+die 80 120 bird 3
+die 80 120 bird 12
+die 80 120 bird 21
+die 80 120 bird 30
+die 80 120 netted 5
+die 80 120 netted 14
+die 80 120 netted 23
+die 80 120 netted 32
+die 80 120 jumpout 7
+die 80 120 jumpout 16
+die 80 120 jumpout 25
+die 80 120 abducted 0
+die 80 120 abducted 9
+die 80 120 abducted 18
+die 80 120 abducted 27
+die 80 120 meteor 2
+die 80 120 meteor 11
+die 80 120 meteor 20
+die 80 120 meteor 29
+die 80 120 duck 4
+die 80 120 duck 13
+die 80 120 duck 22
+die 80 120 duck 31
+die 80 120 moss 3
+die 80 120 moss 12
+die 80 120 moss 21
+die 80 120 moss 30
+die 80 120 moss 39
+die 80 120 skeleton 8
+die 80 120 skeleton 17
+die 80 120 skeleton 26
+die 80 120 skeleton 35
+die 80 120 golden 1
+die 80 120 golden 10
+die 80 120 golden 19
+die 80 120 golden 28
+die 80 120 golden 37
+die 80 120 hermit 6
+die 80 120 hermit 15
+die 80 120 hermit 24
+die 80 120 hermit 33
+die 80 120 babies 5
+die 80 120 babies 14
+die 80 120 babies 23
+die 80 120 babies 32
+die 80 120 bug 4
+die 80 120 bug 13
+die 80 120 bug 22
+die 80 120 bug 31
+die 80 120 sucked 3
+die 80 120 sucked 12
+die 80 120 sucked 21
+die 80 120 sucked 30
+die 80 120 sucked 39
+die 80 120 sucked 48
+die 80 120 fished 8
+die 80 120 fished 17
+die 80 120 fished 26
+die 80 120 fished 35
+die 80 120 boiled 7
+die 80 120 boiled 16
+die 80 120 boiled 25
+die 80 120 boiled 34
+die 80 120 photo 6
+die 80 120 photo 15
+die 80 120 photo 24
+die 80 120 photo 33
+die 80 120 star 2
+die 80 120 star 11
+die 80 120 star 20
+die 80 120 star 29
+die 80 120 haircut 1
+die 80 120 haircut 10
+die 80 120 haircut 19
+die 80 120 haircut 28
+die 80 120 haircut 37
+die 80 120 catfish 3
+die 80 120 catfish 12
+die 80 120 catfish 21
+die 80 120 catfish 30
+die 80 120 jumpout 13 dir=1 color=orange stage=3 t=3.55
+die 80 120 sucked 16 dir=-1 color=yellow stage=1 t=1.32
+die 80 120 skeleton 40 dir=-1 color=yellow stage=3 t=0.25 scale=0.5
+die 80 120 frozen 18 dir=-1 color=yellow stage=1 t=4.1
+die 80 120 photo 23 dir=1 color=lime stage=2 t=2.18
+die 80 120 boiled 12 dir=1 color=purple stage=2 t=1.91
+die 80 120 catfish 5 dir=-1 color=lime stage=3 t=0.01
+die 80 120 fished 3 dir=1 color=lime stage=2 t=2.25
+die 80 120 abducted 16 dir=-1 color=pink stage=2 t=0.02
+die 80 120 abducted 33 dir=-1 color=lime stage=2 t=1.24 scale=0.5 scale=2
+die 80 120 netted 18 dir=1 color=yellow stage=3 t=2.75 scale=2
+die 80 120 shock 36 dir=1 color=purple stage=1 t=3.11 scale=2
+die 80 120 burnt 2 dir=1 color=purple stage=2 t=3.89 scale=2
+die 80 120 skeleton 21 dir=-1 color=yellow stage=2 t=2.89
+die 80 120 instant 24 dir=-1 color=sky stage=3 t=2.89
+die 80 120 jumpout 2 dir=1 color=lime stage=2 t=4.52
+die 80 120 bug 0 dir=1 color=purple stage=3 t=1.44 scale=0.5 scale=2
+die 80 120 frozen 24 dir=1 color=yellow stage=2 t=4.46
+die 80 120 duck 18 dir=-1 color=pink stage=1 t=0.55
+die 80 120 babies 34 dir=1 color=sky stage=2 t=0.51
+die 80 120 sucked 34 dir=1 color=pink stage=3 t=1.88 scale=0.5
+die 80 120 nowake 23 dir=1 color=pink stage=2 t=1.17 scale=0.5
+die 80 120 flat 13 dir=-1 color=yellow stage=2 t=2.52 scale=0.5
+die 80 120 babies 18 dir=1 color=yellow stage=3 t=2.61
+die 80 120 fished 5 dir=-1 color=sky stage=1 t=1.58
+die 80 120 shock 42 dir=-1 color=yellow stage=1 t=3.94
+die 80 120 haircut 8 dir=1 color=yellow stage=3 t=4.09
+die 80 120 star 23 dir=-1 color=pink stage=2 t=0.62 scale=2
+die 80 120 haircut 27 dir=-1 color=yellow stage=2 t=4.99 scale=2
+die 80 120 duck 30 dir=-1 color=lime stage=1 t=2.82 scale=2
+die 80 120 duck 5 dir=1 color=orange stage=1 t=2.03 scale=0.5
+die 80 120 skeleton 17 dir=1 color=sky stage=1 t=1.25
+die 80 120 golden 21 dir=1 color=sky stage=2 t=4.17
+die 80 120 haircut 26 dir=-1 color=sky stage=1 t=4.79 scale=0.5
+die 80 120 nowake 32 dir=1 color=sky stage=1 t=2.06 scale=0.5
+die 80 120 burnt 32 dir=1 color=lime stage=2 t=2.91
+die 80 120 sucked 42 dir=1 color=orange stage=1 t=1.35 scale=2
+die 80 120 abducted 25 dir=-1 color=pink stage=2 t=2.02
+die 80 120 nowake 24 dir=1 color=yellow stage=3 t=3.72
+die 80 120 hiccupfly 26 dir=1 color=sky stage=2 t=3.8 scale=0.5
+die 80 120 haircut 5 dir=1 color=orange stage=3 t=4.15
+die 80 120 stuck 8 dir=1 color=yellow stage=1 t=2.71
+die 80 120 burnt 3 dir=1 color=purple stage=3 t=2.58
+die 80 120 hiccupfly 31 dir=1 color=orange stage=2 t=0.55 scale=2
+die 80 120 bug 10 dir=-1 color=pink stage=3 t=2.87 scale=2
+die 80 120 poison 25 dir=-1 color=yellow stage=2 t=4.85
+die 80 120 catfish 15 dir=-1 color=orange stage=2 t=3.07
+die 80 120 golden 0 dir=1 color=sky stage=1 t=1.75
+die 80 120 babies 27 dir=1 color=yellow stage=1 t=4.97 scale=0.5 scale=2
+die 80 120 shock 24 dir=-1 color=orange stage=1 t=0.98 scale=0.5
