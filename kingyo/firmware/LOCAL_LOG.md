@@ -1,6 +1,59 @@
 # LOCAL_LOG — ローカル（ユーザーのパソコン）での作業記録
 
 新しい記録を一番上に追記する。
+## 2026-12-10 18:05 ★書き込み完了（その6〜その9 をまとめて1回）
+
+- やったこと：ブランチ claude/lucid-babbage-kg3v6a を pull（2948720 → b139a97）→ `python -m platformio run -e esp32s3`（PLATFORMIO_SRC_DIR なし）→ ★書き込み開始 → `-t upload --upload-port COM7` → ★書き込み完了
+- ビルド：**成功（1回目で通った。直したところなし）**。手元の arduino-esp32 / pioarduino stable のまま
+  - `RAM: 23.1% (75820 / 327680)`、`Flash: 55.3% (3627011 / 6553600)`
+  - ログに `Error: Map file not found: ...firmware.map` が1行出たが、サイズ表示の付録で、ビルドは SUCCESS
+- 書き込み：**成功**（BOOT 操作なし。`Wrote 3648368 bytes ... Hash of data verified.` → `Hard resetting via RTS pin...`）
+- シリアル：ポートを開いたまま RTS でリセットして起動から 45 秒（1回目）、続けてリセットなしで 47 秒（2回目）読んだ
+- 画面の乱れ（その6の4）・網・カード・図鑑・死ぬアニメの見た目はユーザーに確認中（自分ではボタンを押せない）
+- 網を出している間の fps・死ぬアニメ中の fps（その7・その8）：ボタンを押していないので取れていない。死亡事故も起きていない
+
+### 1回目（リセット直後から 45 秒）
+
+```
+[  0.20] rst:0x15 (USB_UART_CHIP_RESET),boot:0xa (SPI_FAST_FLASH_BOOT)
+[  0.82] kingyo start  psram=8388608 free=256256
+[  1.83] save loaded  zukan=0 fishNo=0
+[  2.03] ready  free=149480 psram_free=8148364
+[  6.10] fps=4.6 upd=25ms draw=133ms push=9ms sent=26% heap=147972 psram=7833964
+[ 11.20] fps=2.9 upd=27ms draw=277ms push=34ms sent=92% heap=147564 psram=7833964
+[ 12.44] saved  zukan=0 fishNo=1
+[ 16.10] fps=4.9 upd=29ms draw=155ms push=16ms sent=40% heap=139032 psram=7484968
+[ 21.41] fps=5.1 upd=31ms draw=158ms push=10ms sent=26% heap=131708 psram=7109000
+[ 26.69] fps=3.9 upd=33ms draw=211ms push=14ms sent=34% heap=120988 psram=6425344
+[ 31.56] fps=4.5 upd=33ms draw=170ms push=14ms sent=36% heap=114220 psram=5966348
+[ 36.84] fps=5.2 upd=33ms draw=145ms push=14ms sent=36% heap=111996 psram=5595308
+[ 42.12] fps=4.4 upd=33ms draw=178ms push=13ms sent=32% heap=91312 psram=4921128
+```
+
+### 2回目（リセットなしで続けて 47 秒。時刻はこの回の開始から）
+
+```
+[  5.29] fps=4.2 upd=33ms draw=186ms push=15ms sent=39% heap=102136 psram=6228984
+[ 10.37] fps=5.3 upd=33ms draw=139ms push=14ms sent=35% heap=98116 psram=6003388
+[ 15.46] fps=4.6 upd=33ms draw=168ms push=13ms sent=34% heap=88504 psram=5563260
+[ 20.77] fps=4.2 upd=33ms draw=194ms push=12ms sent=31% heap=81316 psram=4954692
+[ 25.84] fps=3.9 upd=33ms draw=209ms push=13ms sent=33% heap=109392 psram=7450660
+[ 30.91] fps=5.1 upd=33ms draw=145ms push=14ms sent=35% heap=97656 psram=7203208
+[ 36.40] fps=3.8 upd=33ms draw=224ms push=14ms sent=36% heap=88560 psram=6505880
+[ 41.29] fps=3.8 upd=33ms draw=209ms push=15ms sent=38% heap=82164 psram=5953192
+[ 46.38] fps=4.7 upd=33ms draw=164ms push=14ms sent=36% heap=76712 psram=5590860
+[ 47.55] SERIAL ERROR ClearCommError failed (PermissionError(13, 'デバイスがコマンドを認識できません。', None, 22))
+（このあと COM7 が消えた。90 秒以上待っても `pio device list` に何も出ない）
+```
+
+### 気づいたこと（クラウドに見てほしい）
+
+1. **fps が 3〜5 しか出ていない**。draw= が 133〜277ms と重い（push は 9〜34ms）。何も押していない泳いでいるだけの画面
+2. **heap と psram が 5 秒ごとに減っていく**：heap 147972 → 76712、psram 7.83MB → 4.92MB。2回目の 25 秒目で heap 109392 / psram 7450660 に一度戻ったので、ずっと漏れているのではなく、どこかで解放はされている。ただ heap の底が 1 周目 91312 → 2 周目 76712 と下がっている
+3. **起動から約 95 秒で USB ポートが消えた**。Guru Meditation / abort / 再起動の行はポートが消える前には出ていない（直前の行は普通の fps 行）。ユーザーが電源を抜いた（その9 の 2 の確認）のか、本体が落ちたのかはまだわからない → ユーザーに確認中
+4. `saved  zukan=0 fishNo=1` は起動 12 秒目に出た（ボタンは押していないので、ユーザーが押してスタートしたか、最初の魚が来たときの保存）
+5. 「電源を入れ直して save loaded が前の値になるか」（その9 の 2）は、ポートが戻らないためまだ取れていない
+
 ## 2026-12-09 14:42 ユーザーの確認結果（その4）：すべて成功
 
 - ユーザーの答え：「音も画面もボタンも成功したよ」
@@ -43,7 +96,7 @@ button FEED GPIO 15 idle=LOW
 button CLEAN GPIO 16 idle=LOW
 button TOUCH GPIO 17 idle=LOW
 button NET GPIO 18 idle=HIGH
-I2S ok: start melody
+I2S ok: start melody
 sound test done
 ```
 
@@ -109,10 +162,10 @@ Hard resetting via RTS pin...
 
 ```
 ports: ['COM7']
-ESP-ROM:esp32s3-20210327
-Build:Mar 27 2021
-rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))
-Saved PC:0x40041a76
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))
+Saved PC:0x40041a76
 waiting for download
 ```
 
@@ -120,7 +173,7 @@ waiting for download
 
 ```
 port: ['COM7']
-I2S ok: start melody
+I2S ok: start melody
 pressed: TOUCH (GPIO 17)
 ```
 
