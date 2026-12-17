@@ -6,6 +6,9 @@
 #include <unordered_map>
 #include <string.h>
 #include <stdio.h>
+#ifdef ARDUINO
+#include <esp_heap_caps.h>
+#endif
 
 namespace kingyo {
 
@@ -58,7 +61,13 @@ template <class FN> static Grid* cached(const std::string& key, FN fn) {
 #define FISH_CACHE_BYTES (64u << 20)
 #endif
 #endif
-  if (fishCacheN > 600 || Grid::liveBytes > FISH_CACHE_BYTES) {
+#ifdef ARDUINO
+  // 本体：キャッシュの見出し（文字列・Grid 本体）は内蔵 RAM を使うので、枚数を少なめにし、内蔵 RAM が減ったら捨てる
+  bool full = fishCacheN > 260 || Grid::liveBytes > FISH_CACHE_BYTES || heap_caps_get_free_size(MALLOC_CAP_INTERNAL) < 70000;
+#else
+  bool full = fishCacheN > 600 || Grid::liveBytes > FISH_CACHE_BYTES;
+#endif
+  if (full) {
     for (auto& kv : fishCache) graveyard.push_back(kv.second);
     fishCache.clear(); fishCacheN = 0;
   }

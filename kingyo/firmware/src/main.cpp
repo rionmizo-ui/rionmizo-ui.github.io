@@ -285,6 +285,15 @@ void setup() {
   game->g->zukan = prefs.getULong64("zukan", 0) & ((1ULL << C_COUNT) - 1);
   game->g->fishNo = prefs.getInt("fishNo", 0);
   volLv = prefs.getInt("vol", 2) & 3;
+  {  // 再起動の記録：直近 10 回のリセット理由（1=電源 3=ソフト 4=パニック 5,6,7=ウォッチドッグ 9=電圧低下 11=USB）
+    String h = prefs.getString("rsth", "");
+    h = String((int)esp_reset_reason()) + (h.length() ? "," : "") + h;
+    int cut = -1, n = 0; for (int i = 0; i < (int)h.length(); i++) if (h[i] == ',' && ++n == 10) { cut = i; break; }
+    if (cut >= 0) h = h.substring(0, cut);
+    prefs.putString("rsth", h);
+    int boots = prefs.getInt("boots", 0) + 1; prefs.putInt("boots", boots);
+    Serial.printf("boots=%d reset_history=%s\n", boots, h.c_str());
+  }
   game->onSave = saveGame;
   Serial.printf("save loaded  zukan=%d fishNo=%d\n", game->g->zukanCount(), game->g->fishNo);
   textEng.beginFrame();
