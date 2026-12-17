@@ -28,7 +28,11 @@ void Game::textOutline(const char* s, real x, real y, uint32_t col, int n) {
 }
 
 // 水槽の背景は時刻と汚れだけで決まるので、1/12 秒ごとに描いて使い回す（ESP32 で一番重い所）
+#ifdef KINGYO_FLOAT
+static const real TANK_FPS = 8;    // 本体：水草・水面の動きは 1/8 秒ごと（描き直しを 2/3 に減らす）
+#else
 static const real TANK_FPS = 12;
+#endif
 struct TankCache { real tq = -1; int dirt = -1; pix_t* px = nullptr; int used = 0; };
 static TankCache tankCache[2]; static int tankUse = 0;
 static void drawTankCached(Canvas& c, real T, int dirt) {

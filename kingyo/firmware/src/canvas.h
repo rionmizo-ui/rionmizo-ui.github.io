@@ -80,6 +80,7 @@ class Canvas {
   void fillText(const char* s, real x, real y);
   // 160×240 の絵をそのまま写す（clip は守る。変換は無視）
   void copyFrom(const pix_t* src);
+  bool hasClip() const { return clipIdx >= 0; }
   bool isIdentity() const { return m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1 && m[4] == 0 && m[5] == 0; }
   real measureText(const char* s);
 

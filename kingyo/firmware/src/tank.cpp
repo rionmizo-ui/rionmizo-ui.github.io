@@ -92,7 +92,31 @@ real sandY(real x) { initSand(); int i = (int)jmax(0.0, jmin(159.0, R(x))); retu
 
 void drawSandFront(Canvas& ctx, real t, int dirt, const Crater* crater) {
   initSand();
-  blit(ctx, sandFront, 0, 217);
+  // 手前の砂は毎コマ同じ絵なので、1回だけ描いて「塗るドットとその色」を覚えて写す（速さのため。答えは同じ）
+  static pix_t* sfPix = nullptr; static uint8_t* sfMask = nullptr; static int sfState = 0;   // 0=未 1=使える 2=使えない（半透明あり）
+  if (sfState == 0) {
+    const int N = Canvas::W * Canvas::H;
+    pix_t* a = (pix_t*)malloc(sizeof(pix_t) * N); pix_t* b = (pix_t*)malloc(sizeof(pix_t) * N);
+    sfState = 2;
+    if (a && b) {
+      Canvas ca, cb; ca.attach(a); cb.attach(b);
+      for (int i = 0; i < N; i++) { a[i] = 0; b[i] = (pix_t)~(pix_t)0; }
+      blit(ca, sandFront, 0, 217); blit(cb, sandFront, 0, 217);
+      sfPix = (pix_t*)malloc(sizeof(pix_t) * N); sfMask = (uint8_t*)malloc(N);
+      if (sfPix && sfMask) {
+        sfState = 1;
+        for (int i = 0; i < N; i++) {
+          bool ta = a[i] != 0, tb = b[i] != (pix_t)~(pix_t)0;
+          sfMask[i] = ta || tb; sfPix[i] = a[i];
+          if (ta != tb || (ta && a[i] != b[i])) { sfState = 2; break; }   // 下の色で変わる＝半透明
+        }
+      }
+    }
+    free(a); free(b);
+  }
+  if (sfState == 1 && ctx.isIdentity() && !ctx.hasClip() && ctx.globalAlpha >= 1 && ctx.fb) {
+    for (int i = 217 * Canvas::W; i < Canvas::W * Canvas::H; i++) if (sfMask[i]) ctx.fb[i] = sfPix[i];
+  } else blit(ctx, sandFront, 0, 217);
   if (dirt >= 3) {
     ctx.setFill(RGBA(70, 90, 30, 0.55));
     for (int x = 0; x < 160; x += 2) if (hash(x, 99) > 0.4) ctx.fillRect(x, sandY(x) + 1, 2, 2 + (dirt - 3) * 2);

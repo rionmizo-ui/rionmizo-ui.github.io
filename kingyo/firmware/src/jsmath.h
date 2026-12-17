@@ -22,6 +22,14 @@ inline int32_t toInt32(double x) {
   return (int32_t)u;
 }
 inline uint32_t toUint32(double x) { return (uint32_t)toInt32(x); }
+#ifdef KINGYO_FLOAT
+// 本体用：float のまま整数にする（double に直すとソフト計算で遅い）。範囲内なら JS の x|0 と同じ
+inline int32_t toInt32(float x) {
+  if (x > -2147483648.0f && x < 2147483648.0f) return (int32_t)x;
+  return toInt32((double)x);
+}
+inline int32_t toInt32(int x) { return x; }
+#endif
 inline real jmax(real a, real b) { return a > b ? a : b; }
 inline real jmin(real a, real b) { return a < b ? a : b; }
 inline real jclamp(real v, real a, real b) { return jmax(a, jmin(b, v)); }

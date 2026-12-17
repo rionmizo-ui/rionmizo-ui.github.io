@@ -44,12 +44,27 @@ void Canvas::fillSpan(int y, int x0, int x1, uint32_t rgb, real a) {
   if (x0 < 0) x0 = 0;
   if (x1 > W) x1 = W;
   if (x0 >= x1) return;
-  if (a >= 1 && clipIdx < 0) {
-    pix_t v = fromRGB(rgb); pix_t* row = fb + y * W;
-    for (int x = x0; x < x1; x++) row[x] = v;
+  pix_t* row = fb + y * W;
+  const uint8_t* mk = clipIdx >= 0 ? clipMask[clipIdx] + y * W : nullptr;
+  if (a >= 1) {
+    pix_t v = fromRGB(rgb);
+    if (!mk) { for (int x = x0; x < x1; x++) row[x] = v; }
+    else for (int x = x0; x < x1; x++) if (mk[x]) row[x] = v;
     return;
   }
-  for (int x = x0; x < x1; x++) blend(x, y, rgb, a);
+  // blend() と同じ計算を、行の中で1回だけ準備して回す（速さのため。答えは同じ）
+  int a8 = (int)(a * 255 + 0.5);
+  if (a8 <= 0) return;
+  int ia = 255 - a8;
+  int sr = ((rgb >> 16) & 255) * a8 + 127, sg = ((rgb >> 8) & 255) * a8 + 127, sb = (rgb & 255) * a8 + 127;
+  for (int x = x0; x < x1; x++) {
+    if (mk && !mk[x]) continue;
+    uint32_t d = toRGB(row[x]);
+    int r = (sr + ((d >> 16) & 255) * ia) / 255;
+    int g = (sg + ((d >> 8) & 255) * ia) / 255;
+    int b = (sb + (d & 255) * ia) / 255;
+    row[x] = fromRGB((uint32_t)(r << 16 | g << 8 | b));
+  }
 }
 
 void Canvas::plotDevice(int x, int y, Paint p, real alpha) {
@@ -94,10 +109,14 @@ void Canvas::rotate(real r) {
 }
 
 // [lo, hi) のうちドット中心が入る範囲
+static inline int pixCeil(real v) {   // ceil(v - 0.5)。整数のときは計算を省く（答えは同じ）
+  if (v > -1e6 && v < 1e6) { int i = (int)v; if ((real)i == v) return i; }
+  return (int)ceil(v - 0.5);
+}
 static inline void spanOf(real a, real b, int& i0, int& i1) {
   if (a > b) { real t = a; a = b; b = t; }
-  i0 = (int)ceil(a - 0.5);
-  i1 = (int)ceil(b - 0.5);
+  i0 = pixCeil(a);
+  i1 = pixCeil(b);
 }
 
 void Canvas::clearRect(real x, real y, real w, real h) {
@@ -111,8 +130,13 @@ void Canvas::fillRect(real x, real y, real w, real h) {
   if (a <= 0 || w == 0 || h == 0) return;
   if (m[1] == 0 && m[2] == 0) {
     int x0, x1, y0, y1;
-    spanOf(m[0] * x + m[4], m[0] * (x + w) + m[4], x0, x1);
-    spanOf(m[3] * y + m[5], m[3] * (y + h) + m[5], y0, y1);
+    if (m[0] == 1 && m[3] == 1) {   // 平行移動だけ（いちばん多い）：かけ算を省く
+      spanOf(x + m[4], x + w + m[4], x0, x1);
+      spanOf(y + m[5], y + h + m[5], y0, y1);
+    } else {
+      spanOf(m[0] * x + m[4], m[0] * (x + w) + m[4], x0, x1);
+      spanOf(m[3] * y + m[5], m[3] * (y + h) + m[5], y0, y1);
+    }
     if (y0 < 0) y0 = 0;
     if (y1 > H) y1 = H;
     for (int yy = y0; yy < y1; yy++) fillSpan(yy, x0, x1, fill.rgb, a);
