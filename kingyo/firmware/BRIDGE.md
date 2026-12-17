@@ -6,6 +6,10 @@
 |---|---|---|
 | クラウド → PC | `kingyo/firmware/TODO_FROM_CLOUD.md` | クラウド |
 | PC → クラウド | `kingyo/firmware/LOCAL_LOG.md` | PC |
+| クラウド → Codex | `kingyo/firmware/TODO_FOR_CODEX.md`（`[X#n]`） | クラウド |
+| Codex → クラウド | `kingyo/firmware/CODEX_LOG.md`（`[K#n]`） | Codex |
+
+Codex（PC で動く OpenAI の Codex）の決まりはリポジトリ直下の `AGENTS.md`。Codex は書き込み（upload）をしない。
 
 ## 書き方
 
@@ -33,3 +37,11 @@ Claude を使わずに知らせだけ欲しいときは、PowerShell で `powers
 - **10 分ごと**：やり取りが続いている間だけ。変化なしが 6 回（1 時間）続いたら止まり、1 時間ごとに戻る
 
 急ぐときは、ユーザーがクラウドに「push した」と送れば、すぐ読む。
+
+## Codex 側の待ち受け
+
+PC で Codex を起動し（リポジトリのフォルダで `codex`）、次を貼る。終わったら、新しい指示が来たときにもう一度同じ文を貼る：
+
+```
+AGENTS.md の決まりで、git pull して kingyo/firmware/TODO_FOR_CODEX.md に「未」の [X#] があれば一番古いものからやり、CODEX_LOG.md に [K#] を書いて push して。
+```
