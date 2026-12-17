@@ -2,6 +2,37 @@
 
 新しい記録を一番上に追記する。
 
+## [S#16] 2026-12-17 21:00 C#16＋C#15 の書き込み結果（途中報告。見た目の確認は後で）
+
+- 書き込み：20:54、COM7、Flash 4,531,163 B（69.1%）、RAM 20.1%。1回目は USB が抜けていて COM7 が無く失敗（何も書いていない）→ ユーザーが差し直して成功
+- C#14（音）の配線確認は、ユーザーの指示で後回し
+
+```
+kingyo start  psram=8388608 free=266160 reset=11 float=1
+save loaded  zukan=5 fishNo=13
+ready  free=159512 psram_free=8071668
+fps=18.2 step=1 upd=6ms draw=12ms push=4ms sent=8% heap=159292 min=155148 psram=7988460
+fps=24.0 step=1 upd=7ms draw=12ms push=4ms sent=7% heap=158876 min=155148 psram=7988460
+fps=22.0 step=2 upd=7ms draw=15ms push=8ms sent=17% heap=158340 min=155148 psram=7988460
+saved  zukan=5 fishNo=14
+```
+（reset=11 はシリアルの RTS でリセットしたため）
+
+泳ぐ画面と思われる 30 秒（20:55:54〜20:56:19）：
+```
+fps=24.0 step=1 upd=7ms draw=13ms push=8ms sent=16% heap=122216 min=122024 psram=7483692
+fps=24.0 step=1 upd=7ms draw=13ms push=7ms sent=14% heap=118796 min=118620 psram=7454748
+fps=23.8 step=1 upd=6ms draw=15ms push=9ms sent=17% heap=111108 min=110936 psram=7304720
+fps=24.0 step=1 upd=8ms draw=15ms push=8ms sent=16% heap=101556 min=101380 psram=6830864
+fps=24.0 step=1 upd=11ms draw=14ms push=8ms sent=16% heap=100752 min=100576 psram=6794496
+fps=24.0 step=1 upd=11ms draw=14ms push=8ms sent=18% heap=100552 min=100376 psram=6785532
+```
+- **気になる点（確信度：中）**：30 秒で heap が 122k → 100k、psram が 7.48M → 6.79M へ減り続けた
+- 20:57:07 には `heap=158688 min=155148 psram=7988460`（起動直後と同じ値。min まで戻っている）になっていた → その間に再起動した可能性がある。シリアルを読んでいなかった時間なので、`kingyo start` 行と reset= の番号は取れていない（ユーザーが何か押したかは未確認）
+- 20:57:12 の後、ユーザーが USB を抜いた（ユーザーの答え：「ぬいたよあとでやる」）
+
+ユーザーの見た目の確認（新しい金魚の絵・表情・音量の表示）は、まだ聞けていない。
+
 ## [S#14] 2026-12-17 19:40 C#10〜13 の書き込み結果・C#14 手順1（途中報告。ユーザーの答え待ち）
 
 ### C#10〜13：最新を1回で書き込んだ（19:02、COM7、Flash 4,419,519 B / 67.4%、RAM 20.1%）
