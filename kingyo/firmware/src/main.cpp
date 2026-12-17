@@ -18,7 +18,10 @@ SET_LOOP_TASK_STACK_SIZE(48 * 1024);   // 金魚の絵を作る処理が深い�
 
 static LGFX lcd;
 static I2SClass i2s;
-static const int VOLUME = 32000;   // 合成の出力が小さいので大きめ（中で 16bit に丸める）。48000 だと大きい音で電源が下がり画面が暗くなることがあるので下げた
+// 音量：ふれあい＋掃除の同時押しで 消音→小→中→大 と切り替える（NVS の "vol" に覚える）。
+// 合成の出力が小さいので値は大きめ（中で 16bit に丸める）。大きすぎると電源が下がり画面が暗くなるので最大 26000
+static const int VOL_LV[4] = {0, 9000, 17000, 26000};
+static volatile int volLv = 2;
 
 // ---------- 文字 ----------
 // ゲームの絵は 160×240 を 2 倍にして出すので、8 ドットの字は漢字がつぶれて読めない。
@@ -170,7 +173,7 @@ static void pushScreen(bool all) {
 static void audioTask(void*) {
   static int16_t buf[256];
   for (;;) {
-    audio.render(buf, 256, VOLUME);
+    audio.render(buf, 256, VOL_LV[volLv]);
     i2s.write((uint8_t*)buf, sizeof(buf));   // DMA が空くまで待つので、これが時計になる
   }
 }
@@ -185,6 +188,46 @@ static Btn btns[4] = {
 };
 
 static Preferences prefs;
+
+// ふれあい・掃除は少しだけ待ってからゲームに渡す。待つ間にもう片方が押されたら音量の切り替え
+static const uint32_t COMBO_MS = 150;
+static int heldBtn = -1; static uint32_t heldAt = 0;
+static uint32_t volShownAt = 0;   // 音量の表示を出した時刻（0 = 出していない）
+static void onPress(Button b, uint32_t now) {
+  if (b != B_CLEAN && b != B_TOUCH) { game->press(b); return; }
+  if (heldBtn >= 0 && heldBtn != b) {   // 2 つ目：音量を 1 段上げる（大の次は消音）
+    heldBtn = -1;
+    volLv = (volLv + 1) % 4;
+    prefs.putInt("vol", volLv);
+    volShownAt = now ? now : 1;
+    audio.init();
+    if (volLv) audio.tone(880, 0.08, W_SQUARE, 0.15);
+    Serial.printf("volume=%d\n", volLv);
+    return;
+  }
+  if (heldBtn >= 0) game->press((Button)heldBtn);   // 同じボタンを 2 回：前の分を先に渡す
+  heldBtn = b; heldAt = now;
+}
+
+// 音量の表示：上のまん中にスピーカーと目盛り（1.5 秒）。ゲームの絵の上に直接描く
+static void drawVolume(uint32_t now) {
+  if (!volShownAt) return;
+  if (now - volShownAt > 1500) { volShownAt = 0; return; }
+  auto px = [](int x, int y, uint16_t c) { if (x >= 0 && x < GAME_W && y >= 0 && y < GAME_H) fb[y * GAME_W + x] = c; };
+  auto box = [&](int x, int y, int w, int h, uint16_t c) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) px(x + i, y + j, c); };
+  const uint16_t BG = 0x2104, FG = 0xFFFF, DIM = 0x52AA, RED = 0xF800;
+  const int X = GAME_W / 2 - 26, Y = 6;
+  box(X, Y, 52, 18, BG);
+  box(X + 5, Y + 6, 4, 6, FG);                                      // スピーカー
+  for (int k = 0; k < 6; k++) box(X + 9 + k, Y + 6 - k / 2 - 1, 1, 8 + (k / 2) * 2, FG);
+  if (volLv == 0) {                                                 // 消音：赤い ×
+    for (int k = 0; k < 8; k++) { px(X + 20 + k, Y + 5 + k, RED); px(X + 21 + k, Y + 5 + k, RED); px(X + 27 - k, Y + 5 + k, RED); px(X + 28 - k, Y + 5 + k, RED); }
+  }
+  for (int k = 0; k < 3; k++) {                                     // 目盛り 3 本
+    int h = 4 + k * 3;
+    box(X + 32 + k * 6, Y + 14 - h, 4, h, k < volLv ? FG : DIM);
+  }
+}
 static void saveGame(const Logic& g) {
   // 変わったときだけ書く（フラッシュの書き込み回数を減らす）
   if (prefs.getULong64("zukan", 0) != g.zukan) prefs.putULong64("zukan", g.zukan);
@@ -241,6 +284,7 @@ void setup() {
   prefs.begin("kingyo", false);
   game->g->zukan = prefs.getULong64("zukan", 0) & ((1ULL << C_COUNT) - 1);
   game->g->fishNo = prefs.getInt("fishNo", 0);
+  volLv = prefs.getInt("vol", 2) & 3;
   game->onSave = saveGame;
   Serial.printf("save loaded  zukan=%d fishNo=%d\n", game->g->zukanCount(), game->g->fishNo);
   textEng.beginFrame();
@@ -259,22 +303,24 @@ void loop() {
     bool v = digitalRead(b.pin);
     if (v != b.last && now - b.changedAt > 20) {   // 20ms のチャタリング除去
       b.last = v; b.changedAt = now;
-      if (v != b.idle) game->press(b.b);
+      if (v != b.idle) onPress(b.b, now);
     }
   }
+  if (heldBtn >= 0 && now - heldAt >= COMBO_MS) { game->press((Button)heldBtn); heldBtn = -1; }
   uint32_t us = micros();
   double dt = lastUs ? (us - lastUs) / 1e6 : 0; lastUs = us;
   game->frame(dt);
   uint32_t u1 = micros(); tUpd += u1 - us;
   // コマの間隔をそろえる：1 コマにかかる時間から「1/24 秒の何刻みごとに描くか」を決める。
   // 速いコマと遅いコマが混ざるより、同じ間隔のほうがなめらかに見える
-  bool want = game->needRender();
+  bool want = game->needRender() || (volShownAt && now - volShownAt > 1500);
   int tick = (int)floorf(game->T * 24);
   if (want && tick - lastTick < stepTicks && tick >= lastTick) want = false;
   if (want) {
     lastTick = tick;
     textEng.beginFrame();
     game->render(canvas);
+    drawVolume(now);
     uint32_t u2 = micros(); tDraw += u2 - u1;
     pushScreen(false);
     uint32_t u3 = micros(); tPush += u3 - u2;
