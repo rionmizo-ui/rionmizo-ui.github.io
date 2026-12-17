@@ -1,6 +1,40 @@
 # LOCAL_LOG — ローカル（ユーザーのパソコン）での作業記録
 
 新しい記録を一番上に追記する。
+
+## [S#14] 2026-12-17 19:40 C#10〜13 の書き込み結果・C#14 手順1（途中報告。ユーザーの答え待ち）
+
+### C#10〜13：最新を1回で書き込んだ（19:02、COM7、Flash 4,419,519 B / 67.4%、RAM 20.1%）
+- 書き込み後の RTS リセットで起動した。起動行を取るため、シリアルの RTS でもう一度リセットした（この reset=11 は手でのリセットではなくシリアルからのリセット）
+
+```
+kingyo start  psram=8388608 free=266160 reset=11 float=1
+save loaded  zukan=3 fishNo=8
+ready  free=159512 psram_free=8043252
+fps=18.0 step=1 upd=5ms draw=16ms push=4ms sent=9% heap=158356 min=154948 psram=7728852
+fps=24.0 step=1 upd=6ms draw=13ms push=4ms sent=8% heap=158036 min=154948 psram=7728852
+fps=24.0 step=1 upd=7ms draw=13ms push=4ms sent=7% heap=157744 min=154948 psram=7728852
+```
+- float=1。fps は 24.0・step=1・draw=12〜13ms で安定（前回 2.9〜5.3）。約 2 分見て、勝手に `kingyo start` が出ることはなかった
+- この fps は主にタイトル／待ち画面の値。泳ぐ画面・ボタン操作中の値はまだ取れていない
+- 途中でユーザーが遊んだので、セーブは zukan=3 fishNo=8 → zukan=4 fishNo=10 に進んだ（セーブは動いている）
+- ユーザーの見た目の感想（なめらかさ・文字・泡・ノイズ・成長演出・結末）はまだ聞けていない
+
+### C#14 手順1：書き込まずにシリアルを確認（19:09、RTS でリセット）
+```
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+kingyo start  psram=8388608 free=266160 reset=11 float=1
+save loaded  zukan=4 fishNo=10
+ready  free=159512 psram_free=8043252
+fps=24.0 step=1 upd=6ms draw=13ms push=4ms sent=8% heap=157948 min=154972 psram=7728852
+```
+- `I2S init failed` は出ていない。リセットのくり返しもない
+- 配線（VIN/GND/BCLK=4/LRC=5/DIN=6/スピーカー）の確認はユーザーに頼んだところで、答え待ち
+- C#15 はビルドだけ済み（Flash 4,420,215 B / 67.4%）。C#14 で音が戻るまで書き込まない
+
+### その他
+- C#5〜C#9 は 12/10 までに書き込み・確認済みなので TODO の見出しを「済」にした（C#10 以降はユーザーの答えが出てから）
+
 ## 2026-12-10 ユーザーの確認結果（その6〜9）
 
 - ユーザーの答え：「ぬいたよ、ノイズはないけど結構ラグいあと文字化けしてる」
