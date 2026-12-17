@@ -52,6 +52,7 @@ static void callFn(Canvas& ctx, char* s) {
   else fprintf(stderr, "unknown fn %s\n", name);
 }
 int main(int argc, char** argv) {
+  useSpriteFish = false;   // JS（前の絵）と同じか比べるので
   FILE* f = fopen(argv[1], "r");
   FILE* out = fopen(argv[2], "wb");
   static uint32_t fb[160 * 240];

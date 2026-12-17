@@ -1,6 +1,7 @@
 // fish_draw.cpp — sprites.js 2092〜2262（VARIANTS・キャッシュ・手描きコマ）と 3098〜3268（drawFish・頭上の記号・まわりの演出）
 #include "spr.h"
 #include "sprites.h"
+#include "fish_sprite_data.h"
 #include <string>
 #include <unordered_map>
 #include <string.h>
@@ -308,6 +309,53 @@ static void glitchGhosts(Canvas& ctx, Grid* g, real x, real y, const BlitOpt& bo
 }
 
 // ---------- drawFish ----------
+
+// ---------- 新しい金魚（ドット絵の切り出し。tools/fish_sprites.py） ----------
+bool useSpriteFish = true;   // PC のテスト（JS と同じ絵か比べる）では false
+static Grid* spriteGrid(int st, int id, const Pal* p) {
+  char k[48]; snprintf(k, sizeof k, "SP|%d|%d|%p", st, id, (const void*)p);
+  return cached(k, [&]() {
+    const FishSpr& f = FSP[st][id];
+    Grid* g = new Grid(f.w, f.h, f.ox, f.oy);
+    Col map[12];
+    for (int i = 0; i < 12; i++) map[i] = i ? C(FSP_PAL[i]) : 0;
+    if (p) { map[2] = p->B; map[3] = p->D; map[4] = p->L; map[5] = p->P; }
+    for (int y = 0; y < f.h; y++) for (int x = 0; x < f.w; x++) { uint8_t v = f.px[y * f.w + x]; if (v) g->c[y * f.w + x] = map[v]; }
+    return g;
+  });
+}
+// 形が変わる飾り（とげ・苔・骨・花など）があるときは、前の描き方のまま
+static bool spriteOk(const Opts& o) {
+  static const F SHAPE[] = {F_bubbly, F_spiky, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_puff, F_balloon, F_glitch, F_stuck, F_knot, F_flat,
+    F_bald, F_round, F_sushi, F_ghost, F_zen, F_meteor, F_legs, F_wings, F_hermit, F_split, F_splitBody, F_trim};
+  for (F f : SHAPE) if (o.b(f)) return false;
+  if (o.gm || o.b(F__dk)) return false;
+  return true;
+}
+static int pickSprite(const Opts& o, bool isFront, int frame, const char* mk) {
+  if (isFront) return FSP_front;
+  const char* e = o.str(F_eyes); if (!e || !o.b(F_eyes)) e = "normal";
+  auto is = [&](const char* a) { return !strcmp(e, a); };
+  int bf = o.b(F_blinkF) ? (int)o.num(F_blinkF) : 0;
+  if (!strcmp(mk, "c1")) return FSP_puff;
+  if (!strcmp(mk, "c0") || !strcmp(mk, "c2")) return FSP_chew;
+  if (o.b(F_cheeks)) return FSP_puff;
+  if (!strcmp(mk, "o")) return (is("surprised") || is("wide")) ? FSP_o : FSP_open;
+  if (is("closed") || is("happy")) return o.b(F_blush) ? FSP_blush : (!strcmp(mk, "smile") || !strcmp(mk, "grin")) ? FSP_happy : FSP_closed;
+  if (is("sleepy")) return FSP_half;
+  if (is("annoyed")) return FSP_annoyed;
+  if (is("x")) return FSP_x;
+  if (is("dizzy")) return FSP_dizzy;
+  if (is("wide") || is("surprised")) return FSP_wide;
+  if (is("side")) return FSP_side;
+  if (is("teary")) return FSP_teary;
+  if (is("sparkle") || is("smug")) return FSP_sparkle;
+  if (bf == 1) return FSP_half;
+  if (bf >= 2) return FSP_closed;
+  if (o.is(F_look, "up")) return FSP_up;
+  return (frame & 4) ? FSP_swim : FSP_idle;
+}
+
 void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   Opts o = opts;
   if (o.has(F_die) && dieExists(o.dieK)) { drawDie(ctx, x, y, o); return; }
@@ -369,6 +417,20 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   real sqx = (hasKF && KFv.tailAnchor && !isFront && !isQ) ? S.tb - S.tl : bo.offx, sqy = hasKF && KFv.ay ? R(KFv.ay * S.ry) : 0;
   std::string sqk = (sqx != bo.offx || sqy) ? "@" + jnum(sqx) + "," + jnum(sqy) : "";
   if (o.b(F_hermit)) { drawHermit(ctx, x, y + R(8 * sc), tt); return; }
+  if (useSpriteFish && spriteOk(o)) {
+    int id = pickSprite(o, isFront || isQ, frame, mk);
+    const Pal* sp = (o.b(F_palette) || o.b(F_white) || o.b(F_frozen) || o.b(F_burnt) || fcol != CO_orange) ? palOf(o) : nullptr;
+    Grid* g = spriteGrid(st, id, sp);
+    real sqx2 = (isFront || isQ) ? 1 : qx / tsx * jmax(0.55, tsx);   // 向きを変える途中は横を少し縮める
+    if (sqx2 != 1 || qy != 1) { Grid* g0 = g; char k2[64]; snprintf(k2, sizeof k2, "SP|%d|%d|%p|q%d,%d", st, id, (const void*)sp, (int)jround(sqx2 * 20), (int)jround(qy * 20)); g = cached(k2, [&]() { return squeeze(g0, jround(sqx2 * 20) / 20, jround(qy * 20) / 20, 0, 0); }); }
+    BlitOpt sbo = bo; sbo.mirror = (isFront || isQ) ? false : !mirror; sbo.offx = 0;   // 絵は左向き
+    real ga0 = ctx.globalAlpha;
+    blit(ctx, g, x, y, sbo);
+    ctx.globalAlpha = ga0;
+    if (!o.isFalse(F_fx)) drawFishFx(ctx, x, y, o, sc, S, tt, &fxInfo);
+    if (o.b(F_mark)) drawFishMark(ctx, x, y, o, sc, S, tt, &fxInfo);
+    return;
+  }
   if (o.b(F_wings) && !o.isFalse(F_fx)) drawWings(ctx, x, y, o, sc, S, tt, fxInfo.front, fxInfo.fx, fxInfo.fy, fxInfo.mirror);
   if (o.b(F_flat) || o.b(F_knot)) {
     std::string k1 = key + (o.b(F_flat) ? "|flat" : "|knot");

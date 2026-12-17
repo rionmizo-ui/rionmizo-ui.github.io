@@ -16,6 +16,7 @@ const Opts* variantOf(const char* id);
 
 // 金魚
 void drawFish(Canvas& ctx, real x, real y, const Opts& o);
+extern bool useSpriteFish;   // 新しい金魚の絵を使う（PC のテストでは false）
 
 // まわりの演出・小物（fx.cpp ほか）
 void drawSmoke(Canvas& ctx, real x, real y, real t);
