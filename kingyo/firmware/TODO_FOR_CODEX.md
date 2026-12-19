@@ -18,7 +18,7 @@
 [X#6] と同じことを子どもで：見本は `art/new/ref/child32_idle.png`・`child32_front.png`。置き場所 `art/new/swim/child32_swim0〜3.png`・`art/new/turn/child32_turn1.png`。
 CODEX_LOG.md に `## [K#7] …` を書き、この見出しを「済」にする（件名 `codex: K#7 子どもの泳ぐ・ターン`）。
 
-## [X#6] 未 2026-12-19 若魚（幅 38px）の泳ぐコマとターンの斜め
+## [X#6] 済 2026-12-19 若魚（幅 38px）の泳ぐコマとターンの斜め
 
 大人の [K#3]・[K#4] はゲームに組み込んだ。同じものを若魚でも作る。
 
