@@ -5,22 +5,12 @@
 #include "game.h"
 #include "audio.h"
 #include "sprites.h"
+#include "recipe_icons.h"
 #include "jsmath.h"
 #include <algorithm>
 
 namespace kingyo {
 
-// ドット絵の数字と記号（文字のフォントを使わない。言語を変えても絵のまま）。3x5 を scale 倍で描く
-static void drawGlyph(Canvas& c, real x, real y, char ch, int scale, uint32_t col) {
-  static const char* const G[] = {
-    "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",   // 0-4
-    "111100111001111", "111100111101111", "111001001010010", "111101111101111", "111101111001111",   // 5-9
-    "000101010101000", "000001001110010"};                                                            // x（かける） v（チェック）
-  int k = ch >= '0' && ch <= '9' ? ch - '0' : ch == 'x' ? 10 : ch == 'v' ? 11 : -1;
-  if (k < 0) return;
-  c.setFill(col);
-  for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (G[k][r * 3 + q] == '1') c.fillRect(x + q * scale, y + r * scale, scale, scale);
-}
 static const char* const QUEST_ICON[3] = {"food", "clean", "touch"};
 
 
@@ -165,24 +155,23 @@ void Game::render(Canvas& c) {
         int rest[C_COUNT], nr = 0;
         for (int i = 0; i < C_COUNT; i++) if (CAUSES[i].kind == ENDING && i != C_BUG && !g->inZukan((CauseId)i)) rest[nr++] = i;
         cardHintT = cardT;
-        cardHintS = nr ? std::string("ヒント：") + causeHint(rest[(int)(rnd(0, 1) * nr)]) + "…？" : std::string("結末をぜんぶ見つけた！");
+        cardHintS = nr ? std::string(RECIPE_ICONS[rest[(int)(rnd(0, 1) * nr)]].hint) + " ?" : std::string();   // ヒントはアイコンだけ＋？
       }
       if (T - cardT >= 0.8 && g->s.questN == 3) {   // お題の結果：アイコン 3 つ。できたものは ✓、できなかったものはうすく
-        uiBox(45, 182, 70, 17, P_(0xfff8e0));
+        uiBox(45, 180, 70, 16, P_(0xfff8e0));
         for (int i = 0; i < 3; i++) {
-          real x = 58 + i * 22, y = 190; bool d = (g->s.qDone >> i) & 1;
+          real x = 58 + i * 22, y = 188; bool d = (g->s.qDone >> i) & 1;
           c.globalAlpha = d ? 1 : 0.4; drawIcon(c, x, y, QUEST_ICON[i]); c.globalAlpha = 1;
           if (d) drawGlyph(c, x + 7, y - 2, 'v', 1, 0xe08a10);
         }
       }
-      if (T - cardT >= 1.5) { c.font(8); c.textAlign = TA_CENTER; outlined(cardHintS, 200, 0xffd86a); c.textAlign = TA_LEFT; }
-      if (T - cardT >= 1.0) {   // この死に方の「おしかた」
-        for (int i = 0; i < 3; i++) {
-          const char* t = causeRecipe(causeId, i); if (!t) break;
-          std::string line = (i == 0 ? std::string("おしかた：") : std::string()) + t; int fs = 8;
-          c.font(fs); while (fs > 6 && c.measureText(line.c_str()) > 150) { fs--; c.font(fs); }
-          c.textAlign = TA_CENTER; outlined(line, 210 + i * 9, 0xbff0ff); c.textAlign = TA_LEFT;
-        }
+      if (T - cardT >= 1.0 && causeId >= 0 && causeId < C_COUNT) {   // この死に方の「おしかた」：アイコンと数字の式
+        const char* f = RECIPE_ICONS[causeId].recipe; int w = formulaWidth(f) + 10;
+        uiBox(80 - w / 2, 198, w, 15, P_(0xfff8e0)); drawFormula(c, 80, 205, f, 0xc0501a);
+      }
+      if (T - cardT >= 1.5 && !cardHintS.empty()) {   // まだ見ていない結末のヒント：アイコンだけ＋？（黄色い枠）
+        int w = formulaWidth(cardHintS.c_str()) + 10;
+        uiBox(80 - w / 2, 214, w, 15, P_(0xfff0a8)); drawFormula(c, 80, 221, cardHintS.c_str(), 0x9a6a10);
       }
       if (T - cardT >= 4 && ((int)(T * 1.5)) % 2 == 0) {
         c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;

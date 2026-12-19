@@ -13,6 +13,41 @@
 - 絵を作る Python などの道具を作ったら `kingyo/firmware/tools/` に置いてよい。**ゲームのプログラム（src/）への組み込みはしない**（クラウドの Claude がやる）
 - CODEX_LOG.md には、作ったファイルの一覧、全部を並べた確認用の画像（4倍に拡大、`art/new/<区分>/preview.png`）、自信のない所（確信度付き）を書く
 
+## [X#8] 未 2026-12-19 カード・図鑑の式に使う小さいアイコン 38 個
+
+死亡カードと図鑑の「おしかた」「ヒント」を、文字ではなくアイコンと数字の式にした（`src/recipe_icons.h`）。足りないアイコンを描く。
+- 置き場所：`kingyo/firmware/art/new/icon/<名前>.png`（名前は下の表のとおり）。**12x12 px**、背景透明、ドット絵（ぼかし・半透明なし）
+- 色は自由（12色パレットでなくてよい）。輪郭は今のアイコンと同じ濃い茶色 `#2a1408` で 1 ドット
+- 絵柄は今のアイコンにそろえる：`src/ui.cpp` の iconGrid（food・dirty・clean・touch・net・heart・angry）。見本は `art/new/icon/ref_now.png`（今のアイコンを 4 倍にしたもの）
+- 生き物・イベントは、ゲームの絵（お客さん・イベントの場面）を小さくした形でよい。既存のゲーム・キャラに似せない
+- 描いたら `python3 tools/icons2h.py` を動かす（src/icon_data.h ができる。これは commit してよい）。src/ のほかのファイルは変えない
+- 確認用：全部を 4 倍で並べた `art/new/icon/preview.png`（名前の順に）
+- CODEX_LOG.md に `## [K#8] …`、見分けにくいアイコンがあれば書く（確信度付き）。件名 `codex: K#8 式のアイコン`
+- **量が多いので、利用上限が心配なら前半 19 個（baby〜g_nap）で一度止めて K#8 に書く**
+
+| 名前 | 表すもの | 名前 | 表すもの |
+|---|---|---|---|
+| baby | 生まれた瞬間（卵か、生まれたての金魚） | ev_quake | 地震 |
+| p_poison | 毒の粒（紫、ドクロ） | ev_ufo | UFO |
+| p_ice | 冷たい粒（氷） | ev_chef | 板前の手（包丁） |
+| p_seed | 種 | ev_meteor | 隕石 |
+| p_hot | 熱い粒（炎） | ev_ghost | おばけ |
+| p_spark | ビリビリの粒（稲妻） | ev_hook | 釣り針とミミズ |
+| p_gold | 金の粒 | ev_heat | 猛暑（太陽と温度計） |
+| shine | きれいな水槽（キラキラのガラス） | ev_camera | カメラ |
+| t_pet | ふれあい「撫でる」 | ev_magic | 手品師の帽子 |
+| t_jump | ふれあい「ジャンプ」 | v_crab | お客さん カニ |
+| t_spin | ふれあい「回転」 | v_turtle | お客さん カメ |
+| t_bubble | ふれあい「泡」 | v_loach | お客さん ドジョウ |
+| t_puff | ふれあい「ふくらむ」 | v_catfish | お客さん ナマズ |
+| t_rocket | ふれあい「ロケット」 | v_shrimp | お客さん エビ |
+| clock | 放置（時計） | btn | ボタン（連打） |
+| g_bonk | しぐさ「ガラスにごつん」 | hungry | 腹ぺこ（空のお皿か、ぐう） |
+| g_hiccup | しぐさ「しゃっくり」 | full | 満タンまで育つ（いっぱいのゲージ） |
+| g_tail | しぐさ「しっぽ追い」 | want | 気分にこたえる（吹き出しにハート） |
+| g_sneeze | しぐさ「くしゃみ」 | | |
+| g_nap | しぐさ「うたた寝」 | | |
+
 ## [X#7] 済 2026-12-19 子ども（幅 32px）の泳ぐコマとターンの斜め
 
 [X#6] と同じことを子どもで：見本は `art/new/ref/child32_idle.png`・`child32_front.png`。置き場所 `art/new/swim/child32_swim0〜3.png`・`art/new/turn/child32_turn1.png`。

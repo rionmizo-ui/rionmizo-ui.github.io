@@ -1,6 +1,8 @@
 // ui.cpp — sprites.js の UI 部品（アイコン・吹き出し・アイコン枠・名札・ブラシ）
 #include "spr.h"
 #include "sprites.h"
+#include "icon_data.h"
+#include <string.h>
 
 namespace kingyo {
 
@@ -36,6 +38,79 @@ static Grid* iconGrid(const char* icon) {
   return nullptr;
 }
 void drawIcon(Canvas& ctx, real x, real y, const char* icon) { Grid* g = iconGrid(icon); if (g) blit(ctx, g, x, y); }
+
+// ドット絵の数字と記号（文字のフォントを使わない。言語を変えても絵のまま）。3x5 を scale 倍で、左上 (x,y) から描く
+static const char GLYPH_CH[] = "0123456789xv/s?^_";
+static const char* const GLYPH[] = {
+  "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
+  "111100111001111", "111100111101111", "111001001010010", "111101111101111", "111101111001111",
+  "000101010101000",   // x かける
+  "000001001110010",   // v チェック
+  "001001010100100",   // /
+  "011100010001110",   // s
+  "111001011000010",   // ?
+  "000010111000000",   // ^ 以上（上向きの三角）
+  "000111010000000"};  // _ 以下（下向きの三角）
+void drawGlyph(Canvas& c, real x, real y, char ch, int scale, uint32_t col) {
+  const char* p = strchr(GLYPH_CH, ch);
+  if (!p || !ch) return;
+  const char* g = GLYPH[p - GLYPH_CH];
+  c.setFill(col);
+  for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (g[r * 3 + q] == '1') c.fillRect(x + q * scale, y + r * scale, scale, scale);
+}
+
+// 式のアイコン 1 つ（中心 x,y、12x12 のつもり）。ui の絵 → PNG のアイコン → 仮の「？」枠 の順に探す
+static void drawFormulaIcon(Canvas& c, real x, real y, const char* name) {
+  if (iconGrid(name)) { drawIcon(c, x, y, name); return; }
+  for (const PngIcon* p = PNG_ICONS; p->name; p++) if (!strcmp(p->name, name)) {
+    real x0 = R(x - p->w / 2.0), y0 = R(y - p->h / 2.0);
+    for (int j = 0; j < p->h; j++) for (int i = 0; i < p->w; i++) {
+      uint32_t v = p->px[j * p->w + i];
+      if (v >> 24) { c.setFill(v & 0xffffff); c.fillRect(x0 + i, y0 + j, 1, 1); }
+    }
+    return;
+  }
+  real x0 = R(x - 5), y0 = R(y - 5);
+  c.setFill(0x9a8a6a);
+  for (int i = 0; i < 11; i += 2) { c.fillRect(x0 + i, y0, 1, 1); c.fillRect(x0 + i, y0 + 10, 1, 1); c.fillRect(x0, y0 + i, 1, 1); c.fillRect(x0 + 10, y0 + i, 1, 1); }
+  drawGlyph(c, x0 + 4, y0 + 3, '?', 1, 0x9a8a6a);
+}
+
+// 式の幅。トークンの間は 3 ドット、アイコンは 12、文字は 1 つ 4（最後の 1 ドットはすき間）
+static int tokenW(const char* t, int n) { return t[0] == '@' ? 12 : n * 4 - 1; }
+int formulaWidth(const char* f) {
+  int w = 0; bool first = true;
+  for (const char* p = f; *p;) {
+    while (*p == ' ') p++;
+    if (!*p) break;
+    const char* q = p; while (*q && *q != ' ') q++;
+    w += (first ? 0 : 3) + tokenW(p, (int)(q - p)); first = false; p = q;
+  }
+  return w;
+}
+// 式を、中心 cx・高さの中心 cy で描く。col は数字と記号の色
+void drawFormula(Canvas& c, real cx, real cy, const char* f, uint32_t col) {
+  real x = R(cx - formulaWidth(f) / 2.0);
+  for (const char* p = f; *p;) {
+    while (*p == ' ') p++;
+    if (!*p) break;
+    const char* q = p; while (*q && *q != ' ') q++;
+    int n = (int)(q - p);
+    if (p[0] == '@') {
+      char name[24]; bool cross = p[n - 1] == '!';
+      int m = n - 1 - (cross ? 1 : 0); if (m > 23) m = 23;
+      memcpy(name, p + 1, m); name[m] = 0;
+      drawFormulaIcon(c, x + 6, cy, name);
+      if (cross) {   // 赤い ×（2 ドットの太さ）
+        c.setFill(0xe0453a);
+        for (int i = 0; i < 11; i++) { c.fillRect(x + i, cy - 5 + i, 2, 1); c.fillRect(x + 10 - i, cy - 5 + i, 2, 1); }
+      }
+    } else {
+      for (int i = 0; i < n; i++) drawGlyph(c, x + i * 4, cy - 2, p[i], 1, col);
+    }
+    x += tokenW(p, n) + 3; p = q;
+  }
+}
 
 static Grid* CLOUD() {
   static Grid* g = nullptr;

@@ -5,6 +5,7 @@
 #include "sprites.h"
 #include "logic.h"
 #include "cards_data.h"
+#include "recipe_icons.h"
 #include <string>
 
 namespace kingyo {
@@ -139,14 +140,6 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
   ctx.textAlign = TA_LEFT; ctx.textBaseline = TB_ALPHABETIC;
 }
 
-// 文字が w を超えたら「…」で切る（main.js fitText）。UTF-8 の1文字ずつ削る
-static std::string fitText(Canvas& ctx, std::string t, real w) {
-  if (ctx.measureText(t.c_str()) <= w) return t;
-  auto popChar = [](std::string& s) { size_t i = s.size(); while (i > 0) { i--; if ((s[i] & 0xC0) != 0x80) break; } s.resize(i); };
-  while (t.size() > 1 && ctx.measureText((t + "…").c_str()) > w) popChar(t);
-  return t + "…";
-}
-
 // 図鑑の下の枠（main.js drawZukanUI）。uiBox は game_draw.cpp と同じ形
 void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
   static const uint32_t UI_O = 0x2a1408;
@@ -166,13 +159,13 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
       ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
-      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("きっかけ：") + CAUSE_HINT[cur], 98).c_str(), 50, Y0 + 29);
+      drawFormula(ctx, 99, Y0 + 27, RECIPE_ICONS[cur].recipe, 0xc0501a);   // おしかた（アイコンと数字）
     } else {
       ctx.setFill(0xe4dcc4); ctx.fillRect(12, Y0 + 3, 34, 28);
       ctx.font(16, F_MARU); ctx.setFill(0xb8ad90); ctx.textAlign = TA_CENTER; ctx.fillText("？", 29, Y0 + 23); ctx.textAlign = TA_LEFT;
       ctx.font(7); ctx.setFill(0x9a8a6a); ctx.fillText(("No." + num + "　まだ見ていない").c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(0x9a8a6a); ctx.fillText("？？？", 50, Y0 + 20);
-      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("ヒント：") + CAUSE_HINT[cur], 98).c_str(), 50, Y0 + 29);
+      drawFormula(ctx, 99, Y0 + 27, (std::string(RECIPE_ICONS[cur].hint) + " ?").c_str(), 0x9a6a10);   // ヒント（アイコンだけ＋？）
     }
     ctx.textAlign = TA_CENTER;
   }
