@@ -2,6 +2,36 @@
 
 新しい指示を一番上に書く。終わったら LOCAL_LOG.md に結果を書いて push する。やり取りの決まりは BRIDGE.md。
 
+## [C#18] 未 2026-12-19 Codex をつないで動かす（ユーザーの指示で、C#17 より先にやる。書き込みはなし）
+
+ユーザーの指示：「PC の Claude に Codex をつなぐ所まで全部やらせて、入力が要るときは自分でやる」。
+ESP32 への書き込みはしないので、C#17 はこのあとでよい。
+
+手順（★はユーザーに頼む／聞く所）：
+1. `git pull`（ブランチ claude/lucid-babbage-kg3v6a）。リポジトリ直下の AGENTS.md と kingyo/firmware/TODO_FOR_CODEX.md を読んでおく
+2. `codex --version` で入っているか確かめる
+   - 無ければ ★入れてよいかユーザーに聞いてから入れる（`npm i -g @openai/codex`、Node.js が無ければ `powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"`）
+3. ★ログイン：`codex login` を実行し、ブラウザでのログインはユーザーにしてもらう
+4. まず [X#1] だけをやらせる。リポジトリ直下で、下の文を渡して Codex を動かす（`codex exec "…"` など、対話なしで動く方法でよい）
+
+```
+このリポジトリの AGENTS.md と kingyo/firmware/BRIDGE.md を読んで、その決まりに従ってください。
+今回は kingyo/firmware/TODO_FOR_CODEX.md の [X#1] だけをやり、結果を kingyo/firmware/CODEX_LOG.md の一番上に [K#1] として書いて、ブランチ claude/lucid-babbage-kg3v6a に commit・push してください。
+ほかのブランチへの push、PR の作成、ESP32 への書き込みはしないでください。
+```
+
+   - Codex の制限で push（ネット接続）ができないときは、Codex が書いたファイルを PC の Claude が確かめて、件名 `codex: K#1 接続確認` で commit・push してよい
+   - 制限を外す設定（承認なしで全部できるようにする設定など）を使う必要があれば、★使う前にユーザーに聞く
+5. [K#1] が push できたら、同じやり方で [X#2]〜[X#4] をやらせる。渡す文：
+
+```
+このリポジトリの AGENTS.md と kingyo/firmware/BRIDGE.md を読んで、その決まりに従ってください。
+kingyo/firmware/TODO_FOR_CODEX.md の「未」の指示を番号の小さい順に（[X#2] → [X#3] → [X#4]）やり、1つ終わるごとに結果を kingyo/firmware/CODEX_LOG.md の一番上に書いて、ブランチ claude/lucid-babbage-kg3v6a に commit・push してください。
+ほかのブランチへの push、PR の作成、ESP32 への書き込み、src/ の書きかえはしないでください。
+```
+
+6. LOCAL_LOG.md に `## [S#17] …` を書いて push：Codex の版、ログインできたか、使ったコマンド（制限の設定も）、push できたか、[K#1]〜[K#4] のどこまで済んだか、困った所
+
 ## [C#17] 未 2026-12-17 その17：再起動の原因を記録する・キャッシュでメモリが減りすぎないようにする
 
 S#16 の記録ありがとう。泳ぐ画面で fps 24・draw 13〜15ms なので速さは足りている。気になるのは heap が減り続けたあと再起動したらしい件。
