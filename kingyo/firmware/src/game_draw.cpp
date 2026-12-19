@@ -438,13 +438,7 @@ void Game::drawQuests() {
   Canvas& c = *ctx; Fish& s = g->s;
   if (s.questN == 1 && s.quests[0] >= 0 && s.quests[0] < C_COUNT) {   // その28: 目標の結末のおしかた
     const char* f = RECIPE_ICONS[s.quests[0]].recipe;
-    bool met = s.qDone & 1;
-    // 上の右（水面の下）に小さく（数字 1 倍）。今条件を満たしていれば左に ✓。満たしたばかりは光る
-    int w = formulaWidth(f, 1) + 6 + 8; real x0 = 157 - w, y0 = 26;
-    bool flash = T - questFlash < 1.2 && ((int)(T * 8)) % 2;
-    uiBox(x0, y0, w, 15, P_(flash ? 0xffffff : met ? 0xfff0a8 : 0xfff8e0));
-    if (met) drawGlyph(c, x0 + 3, y0 + 5, 'v', 1, 0xe08a10); else drawGlyph(c, x0 + 3, y0 + 5, '?', 1, 0xb8ad90);
-    drawFormula(c, x0 + 8 + (w - 8) / 2.0, y0 + 7, f, 0xc0501a, 1);
+    // 目標は来たときの枠だけ（いつも画面に出しておく必要はない。ユーザーの指示）
     // 新しい金魚が来たとき：真ん中に大きく（数字 2 倍）5 秒
     real k = T - questT0;
     if (mode == M_PLAY && k > 0 && k < 5 && !ev) {
