@@ -206,4 +206,5 @@ def main():
         sheet.save(sys.argv[1])
         print(' '.join(names))
 
-main()
+if __name__ == '__main__':
+    main()
