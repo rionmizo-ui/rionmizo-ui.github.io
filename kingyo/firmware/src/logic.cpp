@@ -144,8 +144,12 @@ bool Logic::newFish() {
   memset(pressN_, 0, sizeof(pressN_));
   bool instantDeath = rng() < P.instant;
   s.persona = (Persona)(int)floor(aux() * PERSONA_COUNT);
-  // お題：餌・掃除・ふれあいの目標回数（aux を 3 回使うのは前と同じ）
-  for (int i = 0; i < 3; i++) s.quests[s.questN++] = (int8_t)(1 + (int)floor(aux() * QUEST_MAX[i]));
+  // お題：まだ見ていない「回数で決まる結末」を 1 つ目標にする。全部見ていたら餌・掃除・ふれあいの回数（aux は 3 回使う）
+  double a[3]; for (int i = 0; i < 3; i++) a[i] = aux();
+  CauseId rest[GOAL_N]; int nr = 0;
+  for (int i = 0; i < GOAL_N; i++) if (!inZukan(GOAL_ENDINGS[i])) rest[nr++] = GOAL_ENDINGS[i];
+  if (nr) { s.questN = 1; s.quests[0] = (int8_t)rest[(int)floor(a[0] * nr)]; s.qDone = goalMet(s) ? 1 : 0; }   // 「以下」の目標は最初から満たしている（そのときは光らせない）
+  else for (int i = 0; i < 3; i++) s.quests[s.questN++] = (int8_t)(1 + (int)floor(a[i] * QUEST_MAX[i]));
   if (instantDeath) { s.phase = DEAD; s.cause = C_INSTANT; }
   return instantDeath;
 }
@@ -352,7 +356,7 @@ int Logic::candidates(const Fish& st, Candidate* out) const {
     if (!r.test(st)) continue;
     double w = r.w;
     if (r.id == C_BUG) w *= mind(400, fdpow(1 + st.bugPoints, 2));
-    if (!inZukan(r.id)) w *= allQuests() ? 4 : 2;
+    if (!inZukan(r.id)) w *= st.questN == 3 && st.qDone == 7 ? 4 : 2;
     if (r.id == lastEnding) w *= 0.5;
     out[n].id = r.id; out[n].w = w; n++;
   }
@@ -366,6 +370,7 @@ CauseId Logic::leaning() const {
   auto rnd = [](double v) { return (int)floor(v + 0.5); };
   p.feeds = rnd(s.feeds * k); p.touches = rnd(s.touches * k); p.polishes = rnd(s.polishes * k);
   p.combos = rnd(s.combos * k); p.wantsMet = rnd(s.wantsMet * k); p.netCount = rnd(s.netCount * k);
+  if (goalMet(p)) return goal();   // その28: 目標を満たしそうなら、その結末の姿に寄せる
   Candidate c[RULE_N]; int n = candidates(p, c);
   CauseId best = C_NONE; double bw = 0;
   for (int i = 0; i < n; i++) {
@@ -378,6 +383,7 @@ CauseId Logic::leaning() const {
 CauseId Logic::decideEnding() {
   if (s.stress > s.maxStress) s.maxStress = s.stress;
   s.reachedFull = true; s.phase = ENDING_PHASE; checkQuests();
+  if (goalMet(s) && rng() < GOAL_P) { s.phase = ENDING_PHASE; s.cause = goal(); return s.cause; }   // その28: 目標の結末
   Candidate c[RULE_N]; int n = candidates(s, c);
   double sum = 0; for (int i = 0; i < n; i++) sum += c[i].w;
   double x = rng() * sum; CauseId id = c[n - 1].id;
@@ -411,9 +417,21 @@ int Logic::thought() const {
 }
 
 void Logic::questEvent(bool isEvent) { if (!alive()) return; if (isEvent) s.evOk++; else s.friends++; }
+bool Logic::goalMet(const Fish& st) const {
+  if (st.questN != 1) return false;
+  for (int i = 0; i < RULE_N; i++) if (ENDING_RULES[i].id == st.quests[0]) return ENDING_RULES[i].test(st);
+  return false;
+}
+
 uint8_t Logic::checkQuests() {
   uint8_t got = 0;
   if (s.phase != ALIVE && s.phase != ENDING_PHASE) return got;
+  if (s.questN == 1) {   // 目標の結末：今条件を満たしていれば bit0。満たしたばかりなら got に返す（「以下」の条件は外れることもある）
+    bool m = goalMet(s);
+    if (m && !(s.qDone & 1)) { got = 1; stars++; }
+    s.qDone = m ? 1 : 0;
+    return got;
+  }
   for (int i = 0; i < s.questN; i++)
     if (!(s.qDone & (1 << i)) && questProgress(i) >= s.quests[i]) { s.qDone |= 1 << i; stars++; got |= 1 << i; }
   return got;
@@ -453,13 +471,18 @@ bool Logic::load(const uint8_t* buf, size_t len) {
   Fish f; memcpy(&f, p, sizeof(Fish));
   if (f.cause >= C_COUNT || f.persona >= PERSONA_COUNT || f.comboN > 3 || f.questN > 3) return false;
   // その25 より前のセーブは quests にお題の番号（0〜10）が入っている。図鑑を消さないよう、目標回数に読みかえる
-  for (int i = 0; i < f.questN; i++) if (f.quests[i] < 1 || f.quests[i] > QUEST_MAX[i]) f.quests[i] = (int8_t)(1 + (f.quests[i] & 0x7f) % QUEST_MAX[i]);
+  if (f.questN == 1) {   // 目標の結末：一覧にない番号なら目標なしにする
+    bool ok = false; for (int i = 0; i < GOAL_N; i++) if (f.quests[0] == GOAL_ENDINGS[i]) ok = true;
+    if (!ok) f.questN = 0;
+  } else if (f.questN == 2) f.questN = 0;
+  else for (int i = 0; i < f.questN; i++) if (f.quests[i] < 1 || f.quests[i] > QUEST_MAX[i]) f.quests[i] = (int8_t)(1 + (f.quests[i] & 0x7f) % QUEST_MAX[i]);
   zukan = z & ((1ULL << C_COUNT) - 1);
   lastEnding = le >= 0 && le < C_COUNT ? (CauseId)le : C_NONE;
   fishNo = no; stars = st;
   s = f;
   s.qDone = 0;   // 達成のしるしは今の回数から付け直す（前の形のお題の達成は持ちこさない）
-  for (int i = 0; i < s.questN; i++) if (questProgress(i) >= s.quests[i]) s.qDone |= 1 << i;
+  if (s.questN == 1) s.qDone = goalMet(s) ? 1 : 0;
+  else for (int i = 0; i < s.questN; i++) if (questProgress(i) >= s.quests[i]) s.qDone |= 1 << i;
   pendFeed_ = pendClean_ = pendTouch_ = false;
   return true;
 }

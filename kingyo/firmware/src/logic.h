@@ -59,6 +59,11 @@ struct Fish {
 
 // その25: お題は文字をやめ、おせわ 3 つ（餌・掃除・ふれあい）の回数にした。quests[i] が目標、questProgress(i) が今の回数
 constexpr int QUEST_MAX[3] = {3, 2, 3};   // 目標の最大（餌はやりすぎると死ぬので 3 まで、掃除はよごれないとできないので 2 まで）
+// その28: 金魚が来たときの目標は「まだ見ていない結末 1 つのおしかた」。questN == 1 のとき quests[0] がその結末の番号
+//   （おせわの回数で決まる結末だけ。全部見たら、その25 の回数の目標 questN == 3 にもどる）
+constexpr CauseId GOAL_ENDINGS[] = {C_DUCK, C_MOSS, C_STONE, C_SPLIT, C_SKELETON, C_OVEREAT, C_FISHMAN, C_DRAGON, C_HERMIT, C_GIANT, C_BABIES};
+constexpr int GOAL_N = sizeof(GOAL_ENDINGS) / sizeof(GOAL_ENDINGS[0]);
+constexpr double GOAL_P = 0.8;   // 満タンのとき目標の結末の条件を満たしていれば、この割合でその結末にする（残りはふつうのくじ。重みの倍率では、アヒル 2000 などに負けて 3〜5 割にしかならなかった）
 
 // 結果の受け渡し
 struct FeedResult { bool willEat; CauseId accident; bool gold; int pellets; bool okawari; };
@@ -115,7 +120,9 @@ class Logic {
   int questLeft(int i) const { int k = s.quests[i] - questProgress(i); return k > 0 ? k : 0; }
   void questEvent(bool isEvent);   // true=イベントをのりきった false=お客さんとなかよし
   uint8_t checkQuests();
-  bool allQuests() const { return s.questN == 3 && s.qDone == 7; }
+  bool allQuests() const { return s.questN == 3 ? s.qDone == 7 : s.questN == 1 && s.qDone == 1; }
+  CauseId goal() const { return s.questN == 1 ? (CauseId)s.quests[0] : C_NONE; }
+  bool goalMet(const Fish& st) const;   // 目標の結末の条件を今満たしているか
 
   // 保存（ESP32 では Preferences / NVS に、このバイト列をそのまま書く）
   static constexpr uint16_t SAVE_VERSION = 3;   // v24.1: 死因の並びが変わった（48種）

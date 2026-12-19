@@ -436,7 +436,7 @@ void Game::update(real dt) {
     uint8_t got = g->checkQuests();
     // お題（おせわの回数）を達成したら、文字は出さずにアイコンの ✓ を光らせて音だけ鳴らす
     if (got) { questFlash = T; questGot = got; sfx("blink"); }
-    if (got && g->allQuests()) { questAllT = T; sfx("fanfare"); }
+    if (got && g->s.questN == 3 && g->allQuests()) { questAllT = T; sfx("fanfare"); }   // 目標の結末（questN 1）は ✓ が光るだけ
   }
   if (mode == M_PLAY && audio.song() && strcmp(audio.song(), "card")) {
     if (!(T < songCheckAt)) {

@@ -157,6 +157,13 @@ void Game::render(Canvas& c) {
         cardHintT = cardT;
         cardHintS = nr ? std::string(RECIPE_ICONS[rest[(int)(rnd(0, 1) * nr)]].hint) + " ?" : std::string();   // ヒントはアイコンだけ＋？
       }
+      if (T - cardT >= 0.8 && g->s.questN == 1 && g->s.quests[0] >= 0) {   // 目標の結末：その式。なれたら ✓、なれなかったらうすく
+        const char* f = RECIPE_ICONS[g->s.quests[0]].recipe; bool d = causeId == g->s.quests[0];
+        int sc = formulaScale(f, 130), w = formulaWidth(f, sc) + 18;
+        uiBox(80 - w / 2, 180, w, 16, P_(d ? 0xfff0a8 : 0xfff8e0));
+        c.globalAlpha = d ? 1 : 0.4; drawFormula(c, 80 - 4, 188, f, 0xc0501a, sc); c.globalAlpha = 1;
+        if (d) drawGlyph(c, 80 + w / 2 - 9, 186, 'v', 1, 0xe08a10);
+      }
       if (T - cardT >= 0.8 && g->s.questN == 3) {   // お題の結果：アイコン 3 つ。できたものは ✓、できなかったものはうすく
         uiBox(45, 180, 70, 16, P_(0xfff8e0));
         for (int i = 0; i < 3; i++) {
@@ -429,6 +436,27 @@ void Game::drawLamps() {
 
 void Game::drawQuests() {
   Canvas& c = *ctx; Fish& s = g->s;
+  if (s.questN == 1 && s.quests[0] >= 0 && s.quests[0] < C_COUNT) {   // その28: 目標の結末のおしかた
+    const char* f = RECIPE_ICONS[s.quests[0]].recipe;
+    bool met = s.qDone & 1;
+    // 上の右（水面の下）に小さく（数字 1 倍）。今条件を満たしていれば左に ✓。満たしたばかりは光る
+    int w = formulaWidth(f, 1) + 6 + 8; real x0 = 157 - w, y0 = 26;
+    bool flash = T - questFlash < 1.2 && ((int)(T * 8)) % 2;
+    uiBox(x0, y0, w, 15, P_(flash ? 0xffffff : met ? 0xfff0a8 : 0xfff8e0));
+    if (met) drawGlyph(c, x0 + 3, y0 + 5, 'v', 1, 0xe08a10); else drawGlyph(c, x0 + 3, y0 + 5, '?', 1, 0xb8ad90);
+    drawFormula(c, x0 + 8 + (w - 8) / 2.0, y0 + 7, f, 0xc0501a, 1);
+    // 新しい金魚が来たとき：真ん中に大きく（数字 2 倍）5 秒
+    real k = T - questT0;
+    if (mode == M_PLAY && k > 0 && k < 5 && !ev) {
+      real a = k < 0.3 ? k / 0.3 : k > 4.5 ? (5 - k) / 0.5 : 1;
+      int sc = formulaScale(f, 140), bw = formulaWidth(f, sc) + 14;
+      c.save(); c.globalAlpha = a;
+      uiBox(80 - bw / 2, 42, bw, 22, P_(0xfff8e0));
+      drawFormula(c, 80, 53, f, 0xc0501a, sc);
+      c.restore();
+    }
+    return;
+  }
   if (s.questN != 3) return;
   // 上のおせわアイコンの右下に、残りの回数（終わったら ✓）
   for (int i = 0; i < 3; i++) {

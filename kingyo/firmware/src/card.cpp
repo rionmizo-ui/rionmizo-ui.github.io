@@ -5,9 +5,7 @@
 #include "sprites.h"
 #include "logic.h"
 #include "cards_data.h"
-#include "recipe_icons.h"
 #include <string>
-#include <algorithm>
 
 namespace kingyo {
 
@@ -141,6 +139,14 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
   ctx.textAlign = TA_LEFT; ctx.textBaseline = TB_ALPHABETIC;
 }
 
+// 文字が w を超えたら「…」で切る（main.js fitText）。UTF-8 の1文字ずつ削る
+static std::string fitText(Canvas& ctx, std::string t, real w) {
+  if (ctx.measureText(t.c_str()) <= w) return t;
+  auto popChar = [](std::string& s) { size_t i = s.size(); while (i > 0) { i--; if ((s[i] & 0xC0) != 0x80) break; } s.resize(i); };
+  while (t.size() > 1 && ctx.measureText((t + "…").c_str()) > w) popChar(t);
+  return t + "…";
+}
+
 // 図鑑の下の枠（main.js drawZukanUI）。uiBox は game_draw.cpp と同じ形
 void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
   static const uint32_t UI_O = 0x2a1408;
@@ -157,35 +163,16 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     std::string num = std::to_string(cur + 1);
     if (has) {
       drawBaked(ctx, SMALL_IMG[cur], SMALL_X, SMALL_Y, SMALL_W);
-      const char* f = RECIPE_ICONS[cur].recipe;   // おしかた（アイコンと数字。数字は 2 倍）
-      if (formulaWidth(f) <= 98) {
-        ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
-        ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
-        ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
-        drawFormula(ctx, 99, Y0 + 27, f, 0xc0501a);
-      } else {
-        // 1 行に入りきらない式は 2 行に分ける（アイコンの前で、2 行の幅がなるべくそろう所）。そのぶん「けつまつ No.」の行を省いて名前を上に
-        std::string a, b; int best = 1 << 30; std::string sf(f);
-        for (size_t i = 1; i < sf.size(); i++) {
-          if (sf[i] != '@' || sf[i - 1] != ' ') continue;
-          std::string l = sf.substr(0, i - 1), r = sf.substr(i);
-          int w = std::max(formulaWidth(l.c_str()), formulaWidth(r.c_str()));
-          if (w < best) { best = w; a = l; b = r; }
-        }
-        ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 9);
-        // 「けつまつ No.」の行のかわりに、番号を写真の左上に重ねる（ドット絵の数字 2 倍。結末は青、死因は赤）
-        { int nd = (int)num.size(), bw = nd * 8 + 2;
-          uiBox(SMALL_X - 1, SMALL_Y - 1, bw + 2, 14, 0xfff8e8);
-          for (int i = 0; i < nd; i++) drawGlyph(ctx, SMALL_X + 2 + i * 8, SMALL_Y + 1, num[i], 2, c.kind == ENDING ? 0x3a8fd0 : 0xe0503a); }
-        drawFormula(ctx, 99, Y0 + 14, a.c_str(), 0xc0501a);
-        drawFormula(ctx, 99, Y0 + 27, b.c_str(), 0xc0501a);
-      }
+      ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
+      ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
+      ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
+      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("きっかけ：") + CAUSE_HINT[cur], 98).c_str(), 50, Y0 + 29);
     } else {
       ctx.setFill(0xe4dcc4); ctx.fillRect(12, Y0 + 3, 34, 28);
       ctx.font(16, F_MARU); ctx.setFill(0xb8ad90); ctx.textAlign = TA_CENTER; ctx.fillText("？", 29, Y0 + 23); ctx.textAlign = TA_LEFT;
       ctx.font(7); ctx.setFill(0x9a8a6a); ctx.fillText(("No." + num + "　まだ見ていない").c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(0x9a8a6a); ctx.fillText("？？？", 50, Y0 + 20);
-      drawFormula(ctx, 99, Y0 + 27, (std::string(RECIPE_ICONS[cur].hint) + " ?").c_str(), 0x9a6a10);   // ヒント（アイコンだけ＋？）
+      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("ヒント：") + CAUSE_HINT[cur], 98).c_str(), 50, Y0 + 29);
     }
     ctx.textAlign = TA_CENTER;
   }
