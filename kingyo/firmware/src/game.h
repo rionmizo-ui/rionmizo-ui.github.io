@@ -25,7 +25,7 @@ struct Fx {
 };
 struct Batch { FeedResult r; int eaten = 0; };
 struct Pellet {
-  real x, y, vy, ph; const char* type; bool bad, gold; real rot; bool mine; std::shared_ptr<Batch> batch; real t0 = 0; bool left = false; real ph0 = 0;
+  real x, y, vy, ph; const char* type; bool bad, gold; real rot; bool mine; std::shared_ptr<Batch> batch; real t0 = 0; bool left = false; real ph0 = 0; bool atMouth = false;   // atMouth：食べられる瞬間（金魚より手前に描く）
 };
 struct Poop { real x, y, vy; };
 struct Bubble { real x, y, r, vy; bool amb = false, air = false, pinned = false; real until = 0; };
@@ -173,8 +173,11 @@ class Game {
   void uiBox(real x, real y, real w, real h, Paint fill, bool hasFill = true);
   void textOutline(const char* s, real x, real y, uint32_t col, int n = 4);
   // 補助
-  real mouthX() const { return fish.x + fish.dir * 18; }
-  real mouthY() const { return fish.y + 4; }
+  // 口の位置（魚の中心から）。新しい絵では大きさごとに唇の位置が違う（tools/fish_sprites.py の絵から測った値）
+  real mouthDX() const;
+  real mouthDY() const;
+  real mouthX() const;   // 絵と同じ向き（向きを変えている途中も）での口の位置
+  real mouthY() const;
   int stageNow() const;
   std::vector<Pellet*> leftovers();
 };

@@ -88,6 +88,7 @@ void Game::render(Canvas& c) {
   drawAirStone();
   for (auto& q : poops) drawPoop(c, RN(q.x), RN(q.y));
   for (auto& p : pellets) {
+    if (p.atMouth) continue;
     if (p.rot > 0 && ((int)(p.rot * 4)) % 2 == 1 && p.rot > 3) continue;
     c.globalAlpha = 1 - jmin(1.0, p.rot / 5) * 0.6;
     drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
@@ -97,6 +98,7 @@ void Game::render(Canvas& c) {
   if (hasNet) netDraw(drawNetBack);
   for (auto& b : babies) drawBaby(c, RN(b.x), RN(b.y), T, b.color, b.dir, 0);
   drawFishEnt();
+  for (auto& p : pellets) if (p.atMouth) drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
   if (hasDuck) drawDuck(c, RN(duckX), RN(duckY + sin(T * 2) * 1), T);
   for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
   if (hasCrack) drawCrack(c, crackX, crackY, crackSize);

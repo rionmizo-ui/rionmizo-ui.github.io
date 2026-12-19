@@ -8,7 +8,7 @@
 namespace kingyo {
 
 const Opts& EX(const char* spec);
-static const real W = 160, WATER = 22, FLOOR = 212, EAT_Y = 30, CHASE_Y = 145, SAND_Y = 220, MOUTH_DY = 4;
+static const real W = 160, WATER = 22, FLOOR = 212, EAT_Y = 30, CHASE_Y = 145, SAND_Y = 220;
 static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
 static inline real ease(real p) { return p * p * (3 - 2 * p); }
 static void sfx(const char* n) { audio.play(n); }
@@ -105,7 +105,7 @@ Co Game::actFeed() {
       int side = p->x - 20 < 26 ? -1 : p->x + 20 > 134 ? 1 : d;
       if (fabs(fish.x - (p->x - side * 20)) < 10) fish.dir = side;
       real lead = p->y < FLOOR + 4 ? p->vy * (hurry ? 0.5 : 0.35) : 0;
-      fish.tx = clampd(p->x - side * 18, 25, 135); fish.ty = clampd(p->y + lead - MOUTH_DY, 35, FLOOR + 2);
+      fish.tx = clampd(p->x - side * mouthDX(), 25, 135); fish.ty = clampd(p->y + lead - mouthDY(), 35, FLOOR + 2);
       real tol = T - p->t0 > 4 ? 12 : 7;
       if (T < fish.chewUntil) return false;
       if (T - p->t0 > 6) { p->x += (mouthX() - p->x) * 0.3; p->y += (mouthY() - p->y) * 0.3; }
@@ -113,6 +113,12 @@ Co Game::actFeed() {
     });
     Pellet* pp = findPellet(pellets, key, kph);
     if (!pp || pp->y < EAT_Y) continue;
+    if (useSpriteFish) {   // 当たった粒を唇の前に寄せて、口を開けた絵を一瞬見せてから食べる
+      pp->x = mouthX(); pp->y = mouthY(); pp->vy = 0; pp->atMouth = true; fish.mouthS = "o";
+      co_yield 0.07;
+      pp = findPellet(pellets, key, kph);
+      if (!pp) { fish.mouthS = nullptr; continue; }
+    }
     Pellet p = *pp; pellets.erase(pellets.begin() + (pp - pellets.data()));
     fish.turn = 3; fish.look = nullptr;
     fish.mouthS = "o"; sfx("eat"); fish.sq = 1; fish.eatT = T;
@@ -847,6 +853,28 @@ Co Game::gesture(int k) {
   }
   co_return 0;
 }
+real Game::mouthDX() const {
+  static const real DX[4] = {18, 14, 16, 19};   // 0 は使わない。口を開けた絵の唇の先
+  return useSpriteFish ? DX[stageNow()] : 18;
+}
+real Game::mouthDY() const {
+  static const real DY[4] = {4, 2, 3, 4};   // 唇の真ん中
+  return useSpriteFish ? DY[stageNow()] : 4;
+}
+// 向きを変えている途中のコマ（game_draw.cpp の turnF）：0・4 横、1・3 斜め（横を縮める）、2 正面
+static int turnFrame(const FishSt& f) { return f.turnP > 0 ? (int)jmin(4.0, jround(f.turnP * 4)) : 0; }
+real Game::mouthX() const {
+  if (!useSpriteFish) return fish.x + fish.dir * 18;
+  int tf = turnFrame(fish);
+  if (tf == 2) return fish.x;
+  int f = tf > 2 ? fish.dir : fish.face;
+  return fish.x + f * mouthDX() * (tf ? 0.71 : 1);
+}
+real Game::mouthY() const {
+  if (!useSpriteFish) return fish.y + 4;
+  static const real FY[4] = {4, 1, 2, 2};   // 正面の絵の唇の真ん中
+  return fish.y + (turnFrame(fish) == 2 ? FY[stageNow()] : mouthDY());
+}
 Co Game::gShowOff() {
   fish.tx = fish.x; fish.ty = fish.y; fish.free = false; fish.ex = EX("eyes=smug brows=up mouth=smile"); co_yield 0.3;
   sfx("jump"); real y0 = fish.y, x0 = fish.x;
@@ -868,12 +896,18 @@ Co Game::gLeftover() {
       if (!p) return true;
       int side = p->x - 20 < 26 ? -1 : p->x + 20 > 134 ? 1 : (p->x > fish.x ? 1 : -1);
       if (fabs(fish.x - (p->x - side * 20)) < 10) fish.dir = side;
-      fish.tx = clampd(p->x - side * 18, 25, 135); fish.ty = clampd(p->y - MOUTH_DY, 35, FLOOR + 2);
+      fish.tx = clampd(p->x - side * mouthDX(), 25, 135); fish.ty = clampd(p->y - mouthDY(), 35, FLOOR + 2);
       if (T - t0 > 4) { p->x += (mouthX() - p->x) * 0.3; p->y += (mouthY() - p->y) * 0.3; }
       return fabs(mouthX() - p->x) < 8 && fabs(mouthY() - p->y) < 8;
     });
     Pellet* pp = findPellet(pellets, key, kph);
     if (!pp) continue;
+    if (useSpriteFish) {   // 上と同じ：粒を唇の前に寄せてから食べる
+      pp->x = mouthX(); pp->y = mouthY(); pp->vy = 0; pp->atMouth = true; fish.mouthS = "o";
+      co_yield 0.07;
+      pp = findPellet(pellets, key, kph);
+      if (!pp) { fish.mouthS = nullptr; continue; }
+    }
     pellets.erase(pellets.begin() + (pp - pellets.data()));
     fish.mouthS = "o"; sfx("eat"); fish.sq = 1; fish.eatT = T; fish.eyes = "normal";
     EatResult e = g->eatPellet();
