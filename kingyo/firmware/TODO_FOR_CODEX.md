@@ -2,6 +2,39 @@
 
 新しい指示を一番上に書く。決まりはリポジトリ直下の AGENTS.md と kingyo/firmware/BRIDGE.md。
 
+**やる順番：番号の小さい「未」から順にやる**（[X#1] → [X#2] → …）。1つ終わるごとに CODEX_LOG.md に書いて commit・push する。
+
+## 絵の指示の共通事項（[X#2] 以降）
+
+- 全体の一覧と決まりは `kingyo/firmware/ART_LIST.md`。**絵柄・コマの細かい形は Codex にまかせる**（下の決まりだけは守る）
+- 見本：`kingyo/firmware/art/new/ref/`（今の金魚。大きさ 3 種 × idle・open・gulp・chew・wag・swim・front・back・side）、元の絵は `art/fish_sheet12.png`・`art/fish_sheet64.png`
+- 決まり：PNG・背景透明・ドット絵（ぼかしなし）／**左向き**／幅 子ども 32・若魚 38・大人 44px／**12色パレットの色だけ**（ART_LIST.md の表。RGB は `tools/fish_sprites.py` の PAL）／体は 2〜5番の色だけで塗る（色ちがいはプログラムで入れかえる）／既存のゲーム・キャラに似せない
+- 置き場所：`kingyo/firmware/art/new/<区分>/<大きさ>_<名前>.png`（大きさは child32・young38・adult44）
+- 絵を作る Python などの道具を作ったら `kingyo/firmware/tools/` に置いてよい。**ゲームのプログラム（src/）への組み込みはしない**（クラウドの Claude がやる）
+- CODEX_LOG.md には、作ったファイルの一覧、全部を並べた確認用の画像（4倍に拡大、`art/new/<区分>/preview.png`）、自信のない所（確信度付き）を書く
+
+## [X#4] 未 2026-12-19 ターンのコマ（大人だけ）
+
+1. 大人（幅 44px）で、横 → 斜め → 正面 → 斜め → 反対の横 に向きを変える 5 コマ：`art/new/turn/adult44_turn0.png`〜`turn4.png`
+   - 最初は左向きの横、最後は右向きの横（左右反転した形でよい）。正面は見本の `adult44_front.png` に近づける
+2. preview.png を作り、CODEX_LOG.md に `## [K#4] …` を書き、この見出しを「済」にして commit・push（件名 `codex: K#4 ターンのコマ`）
+
+## [X#3] 未 2026-12-19 泳ぐコマ：尾びれ 4 段階（大人だけ）
+
+1. 大人（幅 44px）で、体は止めて尾びれだけが 4 段階に動くコマ：`art/new/swim/adult44_swim0.png`〜`swim3.png`
+   - 0→1→2→3→2→1… と回すとなめらかに泳いで見えるように。体の部分は 4 枚とも同じ位置・同じ形
+2. preview.png を作り、CODEX_LOG.md に `## [K#3] …` を書き、この見出しを「済」にして commit・push（件名 `codex: K#3 泳ぐコマ`）
+
+## [X#2] 未 2026-12-19 食べるコマ（大人だけ）
+
+1. 大人（幅 44px）で、食べる流れの 5 コマ：`art/new/eat/adult44_eat0.png`〜`eat4.png`
+   - 0 口を開けて近づく → 1 粒が口の前（粒は描かない）→ 2 パクッ（口を閉じる）→ 3・4 もぐもぐ
+   - 5 枚とも同じ大きさの画像にして、体の位置をそろえる
+2. 各コマの**口の中心の座標**（画像の左上が 0,0）を `art/new/eat/mouth.json` に書く（例 `{"adult44_eat0": [3, 22], …}`）。粒はプログラムがこの位置に描く
+3. preview.png を作り、CODEX_LOG.md に `## [K#2] …` を書き、この見出しを「済」にして commit・push（件名 `codex: K#2 食べるコマ`）
+4. 子ども・若魚は、大人の絵を見てから次の指示で頼む
+
+
 ## [X#1] 未 2026-12-17 つながったかの確認
 
 1. `git pull` して、AGENTS.md と kingyo/firmware/BRIDGE.md を読む
