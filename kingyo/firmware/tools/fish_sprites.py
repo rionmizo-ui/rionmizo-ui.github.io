@@ -113,6 +113,15 @@ def mirrorBlush(g):
         if 0 <= x + dx < g.shape[1] and g[y, x + dx] in (2, 3, 4, 5): g[y, x + dx] = 11
     return g
 
+def loadIdx(path):
+    # パレットの色だけで描いた PNG を色番号の配列にする（透明は 0）
+    im = np.array(Image.open(os.path.join(ROOT, path)).convert('RGBA'))
+    g = np.zeros(im.shape[:2], np.uint8)
+    for y in range(im.shape[0]):
+        for x in range(im.shape[1]):
+            r, gg, b, a = im[y, x]
+            if a: g[y, x] = PAL.index((int(r), int(gg), int(b)))
+    return g
 def main():
     a12, l12, p12 = pieces('art/fish_sheet12.png')
     a64, l64, p64 = pieces('art/fish_sheet64.png')
@@ -122,7 +131,7 @@ def main():
     idleH64 = p64[0][0][0].stop - p64[0][0][0].start
     S12 = {'idle': 0, 'notice': 1, 'up': 2, 'wag': 3, 'open': 4, 'gulp': 5, 'chew': 7, 'o': 8, 'puff': 9, 'happy': 10}
     S64 = {'front': (1, 3), 'back': (1, 6), 'spin1': (6, 2), 'spin2': (6, 3), 'spin3': (6, 4), 'dash': (7, 4)}
-    names = list(S12) + list(S64) + ['closed', 'half', 'annoyed', 'x', 'dizzy', 'wide', 'side', 'lookup', 'teary', 'sparkle', 'blush', 'swim']
+    names = list(S12) + list(S64) + ['closed', 'half', 'annoyed', 'x', 'dizzy', 'wide', 'side', 'lookup', 'teary', 'sparkle', 'blush', 'swim', 'tail0', 'tail1', 'tail2', 'tail3', 'turnq']
     widths = {1: 32, 2: 38, 3: 44}
     frames = {}
     for st, tw in widths.items():
@@ -145,12 +154,25 @@ def main():
         for y in range(H):
             if base[y, cut - 1] and not sw[y, cut]: sw[y, cut - 1] = 1
         f['blush'] = mirrorBlush(eyeVariant(base, 'closed'))
+        # 泳ぐ尾びれ 4 段階（tail0〜3）と斜めのターン（turnq）。大人は Codex の絵（art/new/swim・turn）、ほかは今のコマで代用
+        if st == 3:
+            for i in range(4):
+                g = loadIdx('art/new/swim/adult44_swim%d.png' % i)
+                assert g.shape == base.shape, g.shape
+                t = base.copy(); t[:, 35:] = g[:, 35:]   # 体は今の絵のまま、尾びれ（x 35〜）だけ差しかえる
+                f['tail%d' % i] = t
+            f['turnq'] = loadIdx('art/new/turn/adult44_turn1.png')
+        else:
+            f['tail0'] = f['tail1'] = base; f['tail2'] = f['tail3'] = f['swim']
+            f['turnq'] = base
         frames[st] = f
     idleH = {st: frames[st]['idle'].shape[0] for st in widths}
     out = ['// fish_sprite_data.h — tools/fish_sprites.py で作ったもの（手で直さない）', '#pragma once', '#include <stdint.h>', 'namespace kingyo {',
            'static const uint32_t FSP_PAL[%d] = {0, %s};' % (len(PAL), ', '.join('0x%02x%02x%02x' % c for c in PAL[1:])),
            'enum FspId { ' + ', '.join('FSP_' + n for n in names) + ', FSP_COUNT };',
-           'struct FishSpr { uint8_t w, h; int8_t ox, oy; const uint8_t* px; };']
+           'struct FishSpr { uint8_t w, h; int8_t ox, oy; const uint8_t* px; };',
+           '// 大きさごと：尾びれ 4 段階とターンの斜めの絵があるか（ないときは今までの動かし方）',
+           'static const bool FSP_HAS_NEW_SWIM[4] = {false, false, false, true};']
     for st in widths:
         for n in names:
             g = frames[st][n]

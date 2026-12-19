@@ -341,7 +341,7 @@ static bool spriteOk(const Opts& o) {
   if (o.gm || o.b(F__dk)) return false;
   return true;
 }
-static int pickSprite(const Opts& o, bool isFront, int frame, const char* mk) {
+static int pickSprite(const Opts& o, bool isFront, int frame, const char* mk, int st) {
   if (isFront) return FSP_front;
   const char* e = o.str(F_eyes); if (!e || !o.b(F_eyes)) e = "normal";
   auto is = [&](const char* a) { return !strcmp(e, a); };
@@ -362,6 +362,7 @@ static int pickSprite(const Opts& o, bool isFront, int frame, const char* mk) {
   if (bf == 1) return FSP_half;
   if (bf >= 2) return FSP_closed;
   if (o.is(F_look, "up")) return FSP_up;
+  if (FSP_HAS_NEW_SWIM[st]) { static const int SEQ[8] = {0, 1, 2, 3, 3, 2, 1, 0}; return FSP_tail0 + SEQ[frame]; }   // 尾びれ 4 段階
   return (frame & 4) ? FSP_swim : FSP_idle;
 }
 
@@ -427,10 +428,13 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   std::string sqk = (sqx != bo.offx || sqy) ? "@" + jnum(sqx) + "," + jnum(sqy) : "";
   if (o.b(F_hermit)) { drawHermit(ctx, x, y + R(8 * sc), tt); return; }
   if (useSpriteFish && spriteOk(o)) {
-    int id = pickSprite(o, isFront || isQ, frame, mk);
+    int id = pickSprite(o, isFront || isQ, frame, mk, st);
+    // 向きを変える途中（斜め）は、斜めの絵があれば縮めずにそれを使う（ふつうの顔のときだけ）
+    bool turnArt = FSP_HAS_NEW_SWIM[st] && !isFront && !isQ && ac < 0.9 && (id == FSP_idle || id == FSP_swim || (id >= FSP_tail0 && id <= FSP_tail3));
+    if (turnArt) id = FSP_turnq;
     const Pal* sp = (o.b(F_palette) || o.b(F_white) || o.b(F_frozen) || o.b(F_burnt) || fcol != CO_orange) ? palOf(o) : nullptr;
     Grid* g = spriteGrid(st, id, sp);
-    real sqx2 = (isFront || isQ) ? 1 : qx / tsx * jmax(0.55, tsx);   // 向きを変える途中は横を少し縮める
+    real sqx2 = (isFront || isQ) ? 1 : turnArt ? qx / tsx : qx / tsx * jmax(0.55, tsx);   // 向きを変える途中は横を少し縮める
     if (sqx2 != 1 || qy != 1) { Grid* g0 = g; char k2[64]; snprintf(k2, sizeof k2, "SP|%d|%d|%p|q%d,%d", st, id, (const void*)sp, (int)jround(sqx2 * 20), (int)jround(qy * 20)); g = cached(k2, [&]() { return squeeze(g0, jround(sqx2 * 20) / 20, jround(qy * 20) / 20, 0, 0); }); }
     BlitOpt sbo = bo; sbo.mirror = (isFront || isQ) ? false : !mirror; sbo.offx = 0;   // 絵は左向き
     real ga0 = ctx.globalAlpha;
