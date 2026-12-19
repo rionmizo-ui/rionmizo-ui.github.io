@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>bye bye 金魚（本体と同じ版）</title>
+<meta name="claude:search" content="金魚を育てるドット絵のゲーム。餌・掃除・ふれあい・網の4つのボタンで遊び、いろいろな結末を図鑑に集める。ESP32 の本体と同じプログラムをブラウザで動かした確認用の画面。">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #14201f; color: #e8efe8; font-family: system-ui, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+         display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; }
+  #screen { width: min(320px, 90vw); aspect-ratio: 2 / 3; image-rendering: pixelated; background: #000; border-radius: 6px; box-shadow: 0 0 0 6px #2a3634; touch-action: none; }
+  .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(320px, 90vw); }
+  .pad button { font: inherit; font-size: 15px; padding: 14px 0; border: 0; border-radius: 10px; background: #e8dcc0; color: #2a1408; touch-action: manipulation; }
+  .pad button:active, .pad button.on { background: #ffd23a; }
+  .row { display: flex; gap: 10px; align-items: center; font-size: 13px; width: min(320px, 90vw); justify-content: space-between; }
+  .row button { font: inherit; font-size: 12px; padding: 6px 10px; border: 0; border-radius: 8px; background: #2a3634; color: #e8efe8; }
+  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 18, 18, .82); font-size: 18px; cursor: pointer; }
+  .keys { font-size: 12px; opacity: .7; }
+</style>
+</head>
+<body>
+<canvas id="screen" width="320" height="480"></canvas>
+<div class="pad">
+  <button data-b="0">餌</button><button data-b="1">掃除</button><button data-b="2">ふれあい</button><button data-b="3">網</button>
+</div>
+<div class="row">
+  <label>音量 <input id="vol" type="range" min="0" max="3" step="1" value="2"></label>
+  <button id="reset">セーブを消す</button>
+</div>
+<div class="keys">キー：A／← 餌　S／↓ 掃除　D／→ ふれあい　F／↑／スペース 網</div>
+<div id="start">タップしてはじめる</div>
+<script>
+"use strict";
+const WASM_B64 = "%%WASM_BASE64%%";
+const FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif';
+const VOL_LV = [0, 9000, 17000, 26000];   // 本体の main.cpp と同じ
+const SAVE_KEY = "kingyo-firmware-web-save";
+const screen = document.getElementById("screen");
+const ctx = screen.getContext("2d");
+const small = document.createElement("canvas"); small.width = 160; small.height = 240;
+const sctx = small.getContext("2d");
+const img = sctx.createImageData(160, 240);
+const mctx = document.createElement("canvas").getContext("2d");
+const dec = new TextDecoder();
+let ex = null, texts = [];
+const mem = () => ex.memory.buffer;
+const str = (p, n) => dec.decode(new Uint8Array(mem(), p, n));
+
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+const imports = {
+  env: {
+    js_measure(p, n, px) { mctx.font = px + "px " + FONT; return mctx.measureText(str(p, n)).width; },
+    js_text(p, n, x, y, px, rgb, a) { texts.push({ s: str(p, n), x, y, px, rgb, a }); },
+    js_save(lo, hi, fishNo) { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ lo: lo >>> 0, hi: hi >>> 0, fishNo })); } catch (e) {} },
+  },
+  wasi_snapshot_preview1: {
+    fd_write(fd, iovs, iovsLen, nwritten) {
+      const v = new DataView(mem()); let total = 0, out = "";
+      for (let i = 0; i < iovsLen; i++) { const p = v.getUint32(iovs + i * 8, true), l = v.getUint32(iovs + i * 8 + 4, true); out += str(p, l); total += l; }
+      v.setUint32(nwritten, total, true); if (out.trim()) console.log(out.trim()); return 0;
+    },
+    fd_seek() { return 70; }, fd_close() { return 0; },
+  },
+};
+
+function draw() {
+  texts = [];
+  const p = ex.kg_render();
+  const src = new Uint32Array(mem(), p, 160 * 240), d = img.data;
+  for (let i = 0; i < 160 * 240; i++) { const c = src[i]; d[i * 4] = c >> 16 & 255; d[i * 4 + 1] = c >> 8 & 255; d[i * 4 + 2] = c & 255; d[i * 4 + 3] = 255; }
+  sctx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, 320, 480);
+  ctx.textBaseline = "top";
+  for (const t of texts) {
+    ctx.font = t.px + "px " + FONT;
+    ctx.fillStyle = "rgba(" + (t.rgb >> 16 & 255) + "," + (t.rgb >> 8 & 255) + "," + (t.rgb & 255) + "," + (t.a / 255) + ")";
+    ctx.fillText(t.s, t.x, t.y);
+  }
+}
+
+let last = 0;
+function loop(now) {
+  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+  ex.kg_frame(dt);
+  if (ex.kg_need_render()) draw();
+  requestAnimationFrame(loop);
+}
+
+// 音：本体と同じ 22050Hz の 16bit を作ってもらい、ブラウザの速さに合わせて引きのばす
+let actx = null;
+function startAudio() {
+  if (actx) return;
+  try { actx = new AudioContext({ sampleRate: 22050 }); } catch (e) { actx = new AudioContext(); }
+  const sr = ex.kg_sample_rate(), node = actx.createScriptProcessor(1024, 0, 1);
+  let carry = 0;
+  node.onaudioprocess = (e) => {
+    const out = e.outputBuffer.getChannelData(0), ratio = sr / actx.sampleRate;
+    const need = Math.ceil(out.length * ratio + carry) + 1;
+    const p = ex.kg_audio(need, VOL_LV[+document.getElementById("vol").value]);
+    const s = new Int16Array(mem(), p, need);
+    for (let i = 0; i < out.length; i++) { const k = carry + i * ratio, j = Math.floor(k), f = k - j; out[i] = ((s[j] || 0) * (1 - f) + (s[j + 1] || 0) * f) / 32768; }
+    carry = 0;
+  };
+  node.connect(actx.destination);
+}
+
+function press(b) { if (ex) ex.kg_press(b); }
+document.querySelectorAll(".pad button").forEach((el) => {
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); startAudio(); press(+el.dataset.b); el.classList.add("on"); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((t) => el.addEventListener(t, () => el.classList.remove("on")));
+});
+const KEYS = { a: 0, arrowleft: 0, s: 1, arrowdown: 1, d: 2, arrowright: 2, f: 3, arrowup: 3, " ": 3 };
+addEventListener("keydown", (e) => {
+  const b = KEYS[e.key.toLowerCase()];
+  if (b === undefined || e.repeat) return;
+  e.preventDefault(); startAudio(); press(b);
+});
+{ // セーブを消す：2 回押す（1 回目で「もう一度押すと消えます」）
+  const r = document.getElementById("reset"); let armed = 0;
+  r.onclick = () => {
+    if (Date.now() - armed < 3000) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); return; }
+    armed = Date.now(); r.textContent = "もう一度押すと消えます";
+    setTimeout(() => { if (Date.now() - armed >= 3000) r.textContent = "セーブを消す"; }, 3100);
+  };
+}
+
+(async () => {
+  const bin = Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0));
+  const { instance } = await WebAssembly.instantiate(bin, imports);
+  ex = instance.exports;
+  ex._initialize();
+  const sv = loadSave();
+  ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, sv.lo || 0, sv.hi || 0, sv.fishNo || 0);
+  draw();
+  const st = document.getElementById("start");
+  st.addEventListener("pointerdown", () => { startAudio(); st.remove(); requestAnimationFrame(loop); });
+})();
+</script>
+</body>
+</html>

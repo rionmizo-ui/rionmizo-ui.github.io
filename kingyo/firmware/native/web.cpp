@@ -1,0 +1,64 @@
+// web.cpp — 本体と同じ C++（src/）をブラウザで動かすための入口（WebAssembly）
+// ビルド：tools/build_web.sh。画面は 160x240 を 2 倍、文字は本体と同じように 320x480 の細かさで上に重ねる（ブラウザのフォント）
+#include <string.h>
+#include <math.h>
+#include "../src/game.h"
+#include "../src/audio.h"
+using namespace kingyo;
+
+#define IMPORT(n) __attribute__((import_module("env"), import_name(#n)))
+#define EXPORT(n) __attribute__((export_name(#n)))
+extern "C" {
+// 例外は使わない（-fno-exceptions）。libc++ の new が失敗したときの throw だけ残るので、止めるだけにする
+void* __cxa_allocate_exception(size_t) { __builtin_trap(); }
+void __cxa_throw(void*, void*, void (*)(void*)) { __builtin_trap(); }
+IMPORT(js_measure) double js_measure(const char* s, int len, int px);
+IMPORT(js_text) void js_text(const char* s, int len, int x, int y, int px, uint32_t rgb, int a);
+IMPORT(js_save) void js_save(uint32_t zlo, uint32_t zhi, int fishNo);
+}
+
+// 本体の LgfxText（main.cpp）と同じ決め方：文字の大きさは 12〜32 の 4 刻み、位置は画面（320x480）のドット
+struct WebText : TextEngine {
+  static int screenPx(int px, real sc) {
+    int f = (int)(2 * px * sc / 4) * 4;
+    return f < 12 ? 12 : f > 32 ? 32 : f;
+  }
+  real measure(const char* s, int px, FontFace, bool) override { return (real)(js_measure(s, (int)strlen(s), screenPx(px, 1)) * 0.5); }
+  void draw(Canvas& c, const char* s, real x, real y, int px, FontFace, bool) override {
+    real a = c.fill.a * c.globalAlpha;
+    if (a < 0.05f || !*s) return;
+    real sc = fabs(c.m[0]) > 0.01f ? fabs(c.m[0]) : 1;
+    int f = screenPx(px, sc);
+    real gx = c.m[0] * x + c.m[2] * y + c.m[4], gy = c.m[1] * x + c.m[3] * y + c.m[5];
+    int X = (int)floor(gx * 2 + 0.5), Y = (int)floor(gy * 2 + (2 * px * sc - f) * 0.5 + 0.5);
+    js_text(s, (int)strlen(s), X, Y, f, c.fill.rgb, a >= 1 ? 255 : (int)(a * 255));
+  }
+};
+
+static pix_t fb[160 * 240];
+static Canvas canvas;
+static WebText text;
+static Game* game = nullptr;
+static int16_t abuf[8192];
+
+static void saveGame(const Logic& g) { js_save((uint32_t)g.zukan, (uint32_t)(g.zukan >> 32), g.fishNo); }
+
+extern "C" {
+EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo) {
+  canvas.attach(fb);
+  canvas.text = &text;
+  seedRandom(seed);
+  game = new Game();
+  game->g->zukan = (((uint64_t)zhi << 32) | zlo) & ((1ULL << C_COUNT) - 1);
+  game->g->fishNo = fishNo;
+  game->onSave = saveGame;
+  audio.init();
+}
+EXPORT(kg_frame) void kg_frame(double dt) { game->frame(dt); }
+EXPORT(kg_need_render) int kg_need_render() { return game->needRender() ? 1 : 0; }
+EXPORT(kg_render) pix_t* kg_render() { game->render(canvas); return fb; }
+EXPORT(kg_press) void kg_press(int b) { if (b >= 0 && b < BUTTON_COUNT) game->press((Button)b); }
+EXPORT(kg_audio) int16_t* kg_audio(int n, int vol) { if (n > 8192) n = 8192; audio.render(abuf, n, vol); return abuf; }
+EXPORT(kg_sample_rate) int kg_sample_rate() { return Audio::SR; }
+EXPORT(kg_pix_bytes) int kg_pix_bytes() { return (int)sizeof(pix_t); }
+}

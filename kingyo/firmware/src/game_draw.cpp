@@ -445,8 +445,8 @@ void Game::drawQuests() {
       real a = k < 0.3 ? k / 0.3 : k > 4.5 ? (5 - k) / 0.5 : 1;
       int sc = formulaScale(f, 140), bw = formulaWidth(f, sc) + 14;
       c.save(); c.globalAlpha = a;
-      uiBox(80 - bw / 2, 42, bw, 22, P_(0xfff8e0));
-      drawFormula(c, 80, 53, f, 0xc0501a, sc);
+      uiBox(80 - bw / 2, 150, bw, 22, P_(0xfff8e0));   // 名前の札（上）と重ならないよう下に
+      drawFormula(c, 80, 161, f, 0xc0501a, sc);
       c.restore();
     }
     return;
@@ -465,9 +465,9 @@ void Game::drawQuests() {
   if (mode == M_PLAY && k > 0 && k < 5 && !ev) {
     real a = k < 0.3 ? k / 0.3 : k > 4.5 ? (5 - k) / 0.5 : 1;
     c.save(); c.globalAlpha = a;
-    uiBox(46, 34, 68, 64, P_(0xfff8e0));
+    uiBox(46, 120, 68, 64, P_(0xfff8e0));   // 名前の札（上）と重ならないよう下に
     for (int i = 0; i < 3; i++) {
-      real cy = 46 + i * 20;
+      real cy = 132 + i * 20;
       drawIcon(c, 64, cy, QUEST_ICON[i]);
       if ((s.qDone >> i) & 1) drawGlyph(c, 82, cy - 5, 'v', 2, 0xe0a020);
       else { drawGlyph(c, 78, cy - 4, 'x', 2, UI_O); drawGlyph(c, 88, cy - 5, (char)('0' + s.quests[i]), 2, 0xc0501a); }
