@@ -429,16 +429,7 @@ void Game::drawQuests() {
     if (done) { c.setFill(UI_O); c.fillRect(x + 4, y + 2, 1, 1); c.fillRect(x + 3, y + 3, 3, 1); c.fillRect(x + 2, y + 4, 5, 1); c.fillRect(x + 3, y + 5, 3, 1); c.fillRect(x + 2, y + 6, 2, 1); c.fillRect(x + 5, y + 6, 2, 1); }
     else { c.setFill(0xc8b890); c.fillRect(x + 4, y + 4, 1, 1); }
   }
-  real k = T - questT0;
-  if (mode == M_PLAY && k > 0 && k < 4.5 && !ev) {
-    real a = k < 0.3 ? k / 0.3 : k > 4 ? (4.5 - k) / 0.5 : 1;
-    c.save(); c.globalAlpha = a;
-    uiBox(18, 30, 124, 46, P_(0xfff8e0));
-    c.font(8); c.textAlign = TA_CENTER; c.setFill(0xc0501a); c.fillText("この金魚のお題", 80, 40);
-    c.textAlign = TA_LEFT; c.setFill(UI_O);
-    for (int i = 0; i < s.questN; i++) { std::string t = std::string((s.qDone >> i) & 1 ? "★ " : "・ ") + QUEST_TEXTS[s.quests[i]]; c.fillText(t.c_str(), 26, 52 + i * 10); }
-    c.restore(); c.textAlign = TA_LEFT;
-  }
+  // 新しい金魚が来たときの「この金魚のお題」の枠は出さない（本体で文字が重なって読みにくいため。ユーザーの指示）
 }
 
 void Game::renderTitle() {
