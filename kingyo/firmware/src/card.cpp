@@ -173,6 +173,10 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
           if (w < best) { best = w; a = l; b = r; }
         }
         ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 9);
+        // 「けつまつ No.」の行のかわりに、番号を写真の左上に重ねる（ドット絵の数字 2 倍。結末は青、死因は赤）
+        { int nd = (int)num.size(), bw = nd * 8 + 2;
+          uiBox(SMALL_X - 1, SMALL_Y - 1, bw + 2, 14, 0xfff8e8);
+          for (int i = 0; i < nd; i++) drawGlyph(ctx, SMALL_X + 2 + i * 8, SMALL_Y + 1, num[i], 2, c.kind == ENDING ? 0x3a8fd0 : 0xe0503a); }
         drawFormula(ctx, 99, Y0 + 14, a.c_str(), 0xc0501a);
         drawFormula(ctx, 99, Y0 + 27, b.c_str(), 0xc0501a);
       }
