@@ -7,6 +7,7 @@
 #include "cards_data.h"
 #include "recipe_icons.h"
 #include <string>
+#include <algorithm>
 
 namespace kingyo {
 
@@ -156,10 +157,25 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     std::string num = std::to_string(cur + 1);
     if (has) {
       drawBaked(ctx, SMALL_IMG[cur], SMALL_X, SMALL_Y, SMALL_W);
-      ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
-      ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
-      ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
-      drawFormula(ctx, 99, Y0 + 27, RECIPE_ICONS[cur].recipe, 0xc0501a, formulaScale(RECIPE_ICONS[cur].recipe, 98));   // おしかた（アイコンと数字）
+      const char* f = RECIPE_ICONS[cur].recipe;   // おしかた（アイコンと数字。数字は 2 倍）
+      if (formulaWidth(f) <= 98) {
+        ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
+        ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
+        ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
+        drawFormula(ctx, 99, Y0 + 27, f, 0xc0501a);
+      } else {
+        // 1 行に入りきらない式は 2 行に分ける（アイコンの前で、2 行の幅がなるべくそろう所）。そのぶん「けつまつ No.」の行を省いて名前を上に
+        std::string a, b; int best = 1 << 30; std::string sf(f);
+        for (size_t i = 1; i < sf.size(); i++) {
+          if (sf[i] != '@' || sf[i - 1] != ' ') continue;
+          std::string l = sf.substr(0, i - 1), r = sf.substr(i);
+          int w = std::max(formulaWidth(l.c_str()), formulaWidth(r.c_str()));
+          if (w < best) { best = w; a = l; b = r; }
+        }
+        ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 9);
+        drawFormula(ctx, 99, Y0 + 14, a.c_str(), 0xc0501a);
+        drawFormula(ctx, 99, Y0 + 27, b.c_str(), 0xc0501a);
+      }
     } else {
       ctx.setFill(0xe4dcc4); ctx.fillRect(12, Y0 + 3, 34, 28);
       ctx.font(16, F_MARU); ctx.setFill(0xb8ad90); ctx.textAlign = TA_CENTER; ctx.fillText("？", 29, Y0 + 23); ctx.textAlign = TA_LEFT;
