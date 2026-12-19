@@ -13,7 +13,7 @@
 - 絵を作る Python などの道具を作ったら `kingyo/firmware/tools/` に置いてよい。**ゲームのプログラム（src/）への組み込みはしない**（クラウドの Claude がやる）
 - CODEX_LOG.md には、作ったファイルの一覧、全部を並べた確認用の画像（4倍に拡大、`art/new/<区分>/preview.png`）、自信のない所（確信度付き）を書く
 
-## [X#7] 未 2026-12-19 子ども（幅 32px）の泳ぐコマとターンの斜め
+## [X#7] 済 2026-12-19 子ども（幅 32px）の泳ぐコマとターンの斜め
 
 [X#6] と同じことを子どもで：見本は `art/new/ref/child32_idle.png`・`child32_front.png`。置き場所 `art/new/swim/child32_swim0〜3.png`・`art/new/turn/child32_turn1.png`。
 終わったら `python3 tools/check_new_swim.py child32`（kingyo/firmware で）を動かし、最後に OK が出ることを確かめる。NG なら直す。結果を CODEX_LOG.md に貼る。
