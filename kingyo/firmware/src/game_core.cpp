@@ -434,12 +434,9 @@ void Game::update(real dt) {
   g->tick(dt, idle);
   if (mode == M_PLAY) {
     uint8_t got = g->checkQuests();
-    for (int i = 0; i < 3; i++) if (got & (1 << i)) {
-      pushText("お題クリア！", 80, 58, 1.6, 0xffd23a, true);
-      pushText(QUEST_TEXTS[g->s.quests[i]], 80, 72, 1.6, 0xffffff, false, T + 0.15);
-      questFlash = T; sfx("blink");
-    }
-    if (got && g->allQuests()) pushText("ぜんぶクリア！めずらしい結末が出やすい", 80, 86, 2.4, 0xffd23a, false, T + 0.5);
+    // お題（おせわの回数）を達成したら、文字は出さずにアイコンの ✓ を光らせて音だけ鳴らす
+    if (got) { questFlash = T; questGot = got; sfx("blink"); }
+    if (got && g->allQuests()) { questAllT = T; sfx("fanfare"); }
   }
   if (mode == M_PLAY && audio.song() && strcmp(audio.song(), "card")) {
     if (!(T < songCheckAt)) {

@@ -44,9 +44,6 @@ const char* const PERSONA_NAMES[PERSONA_COUNT] = {"くいしんぼう", "あま�
 const char* const REACTION_IDS[REACTION_COUNT] = {"pet", "jump", "spin", "bubble", "puff", "hoop", "deadplay", "ball",
   "limbo", "heartswim", "sing", "sumo", "rocket", "moonwalk"};
 
-const char* const QUEST_IDS[QUEST_COUNT] = {"want2", "combo", "trick3", "smug", "clean", "calm", "friend", "event", "okawari", "full", "feed4"};
-const char* const QUEST_TEXTS[QUEST_COUNT] = {"気分に2回こたえる", "3つの世話を一巡する", "芸を3回見る", "網から3回にげきる", "よごれをそうじする",
-  "ストレスを10以下に", "お客さんとなかよし", "イベントをのりきる", "おかわりをあげる", "満タンまで育てる", "ごはんを4回あげる"};
 
 const Params P = {0.02, 0.004, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
 
@@ -94,14 +91,6 @@ const Rule ENDING_RULES[] = {
 };
 const int RULE_N = sizeof(ENDING_RULES) / sizeof(ENDING_RULES[0]);
 
-bool questTest(QuestId q, const Fish& s) {
-  switch (q) {
-    case Q_WANT2: return s.wantsMet >= 2; case Q_COMBO: return s.combos >= 1; case Q_TRICK3: return s.tricks >= 3;
-    case Q_SMUG: return s.smugCount >= 1; case Q_CLEAN: return s.cleaned >= 1; case Q_CALM: return s.stress <= 10;
-    case Q_FRIEND: return s.friends >= 1; case Q_EVENT: return s.evOk >= 1; case Q_OKAWARI: return s.okawaris >= 1;
-    case Q_FULL: return s.reachedFull; case Q_FEED4: return s.feeds >= 4; default: return false;
-  }
-}
 }  // namespace
 
 Logic::Logic(RandFn rng, void* rngCtx, RandFn aux, void* auxCtx) : rng_(rng), rngCtx_(rngCtx), aux_(aux), auxCtx_(auxCtx) {
@@ -155,13 +144,8 @@ bool Logic::newFish() {
   memset(pressN_, 0, sizeof(pressN_));
   bool instantDeath = rng() < P.instant;
   s.persona = (Persona)(int)floor(aux() * PERSONA_COUNT);
-  int8_t pool[QUEST_COUNT]; int pn = QUEST_COUNT;
-  for (int i = 0; i < QUEST_COUNT; i++) pool[i] = i;
-  for (int i = 0; i < 3; i++) {
-    int k = (int)floor(aux() * pn);
-    s.quests[s.questN++] = pool[k];
-    memmove(pool + k, pool + k + 1, pn - k - 1); pn--;
-  }
+  // お題：餌・掃除・ふれあいの目標回数（aux を 3 回使うのは前と同じ）
+  for (int i = 0; i < 3; i++) s.quests[s.questN++] = (int8_t)(1 + (int)floor(aux() * QUEST_MAX[i]));
   if (instantDeath) { s.phase = DEAD; s.cause = C_INSTANT; }
   return instantDeath;
 }
@@ -431,7 +415,7 @@ uint8_t Logic::checkQuests() {
   uint8_t got = 0;
   if (s.phase != ALIVE && s.phase != ENDING_PHASE) return got;
   for (int i = 0; i < s.questN; i++)
-    if (!(s.qDone & (1 << i)) && questTest((QuestId)s.quests[i], s)) { s.qDone |= 1 << i; stars++; got |= 1 << i; }
+    if (!(s.qDone & (1 << i)) && questProgress(i) >= s.quests[i]) { s.qDone |= 1 << i; stars++; got |= 1 << i; }
   return got;
 }
 
@@ -468,11 +452,14 @@ bool Logic::load(const uint8_t* buf, size_t len) {
   if (fs != sizeof(Fish)) return false;
   Fish f; memcpy(&f, p, sizeof(Fish));
   if (f.cause >= C_COUNT || f.persona >= PERSONA_COUNT || f.comboN > 3 || f.questN > 3) return false;
-  for (int i = 0; i < f.questN; i++) if (f.quests[i] < 0 || f.quests[i] >= QUEST_COUNT) return false;
+  // その25 より前のセーブは quests にお題の番号（0〜10）が入っている。図鑑を消さないよう、目標回数に読みかえる
+  for (int i = 0; i < f.questN; i++) if (f.quests[i] < 1 || f.quests[i] > QUEST_MAX[i]) f.quests[i] = (int8_t)(1 + (f.quests[i] & 0x7f) % QUEST_MAX[i]);
   zukan = z & ((1ULL << C_COUNT) - 1);
   lastEnding = le >= 0 && le < C_COUNT ? (CauseId)le : C_NONE;
   fishNo = no; stars = st;
   s = f;
+  s.qDone = 0;   // 達成のしるしは今の回数から付け直す（前の形のお題の達成は持ちこさない）
+  for (int i = 0; i < s.questN; i++) if (questProgress(i) >= s.quests[i]) s.qDone |= 1 << i;
   pendFeed_ = pendClean_ = pendTouch_ = false;
   return true;
 }

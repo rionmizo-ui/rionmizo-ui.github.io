@@ -54,13 +54,11 @@ struct Fish {
   int totalEaten, poopCount, pelletCount;
   double okawariLeft; bool okawariUsed; int okawariFed, goldEaten;
   int bugPoints; Phase phase; CauseId cause; Persona persona; int8_t color; double growAcc; int careN;
-  int8_t quests[3]; uint8_t questN, qDone; int tricks, cleaned, friends, evOk, okawaris; bool reachedFull;   // v24: お題
+  int8_t quests[3]; uint8_t questN, qDone; int tricks, cleaned, friends, evOk, okawaris; bool reachedFull;   // v24: お題。その25 から quests[i] は餌・掃除・ふれあいの目標回数（1〜3）
 };
 
-// v24: お題（JS の QUESTS と同じ並び）
-enum QuestId : int8_t { Q_WANT2, Q_COMBO, Q_TRICK3, Q_SMUG, Q_CLEAN, Q_CALM, Q_FRIEND, Q_EVENT, Q_OKAWARI, Q_FULL, Q_FEED4, QUEST_COUNT };
-extern const char* const QUEST_IDS[QUEST_COUNT];
-extern const char* const QUEST_TEXTS[QUEST_COUNT];
+// その25: お題は文字をやめ、おせわ 3 つ（餌・掃除・ふれあい）の回数にした。quests[i] が目標、questProgress(i) が今の回数
+constexpr int QUEST_MAX[3] = {3, 2, 3};   // 目標の最大（餌はやりすぎると死ぬので 3 まで、掃除はよごれないとできないので 2 まで）
 
 // 結果の受け渡し
 struct FeedResult { bool willEat; CauseId accident; bool gold; int pellets; bool okawari; };
@@ -112,7 +110,9 @@ class Logic {
   int thought() const;      // 0なし 1=food 2=dirty 3=angry 4=heart
   bool inZukan(CauseId id) const { return id >= 0 && (zukan >> id) & 1ULL; }
   int zukanCount() const;
-  // v24: お題。checkQuests は新しく達成したお題の番号をビットで返す（bit i = i 番目）
+  // お題。checkQuests は新しく達成したお題の番号をビットで返す（bit i = i 番目。0=餌 1=掃除 2=ふれあい）
+  int questProgress(int i) const { return i == 0 ? s.feeds : i == 1 ? s.cleaned : s.touches; }
+  int questLeft(int i) const { int k = s.quests[i] - questProgress(i); return k > 0 ? k : 0; }
   void questEvent(bool isEvent);   // true=イベントをのりきった false=お客さんとなかよし
   uint8_t checkQuests();
   bool allQuests() const { return s.questN == 3 && s.qDone == 7; }

@@ -10,6 +10,20 @@
 
 namespace kingyo {
 
+// ドット絵の数字と記号（文字のフォントを使わない。言語を変えても絵のまま）。3x5 を scale 倍で描く
+static void drawGlyph(Canvas& c, real x, real y, char ch, int scale, uint32_t col) {
+  static const char* const G[] = {
+    "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",   // 0-4
+    "111100111001111", "111100111101111", "111001001010010", "111101111101111", "111101111001111",   // 5-9
+    "000101010101000", "000001001110010"};                                                            // x（かける） v（チェック）
+  int k = ch >= '0' && ch <= '9' ? ch - '0' : ch == 'x' ? 10 : ch == 'v' ? 11 : -1;
+  if (k < 0) return;
+  c.setFill(col);
+  for (int r = 0; r < 5; r++) for (int q = 0; q < 3; q++) if (G[k][r * 3 + q] == '1') c.fillRect(x + q * scale, y + r * scale, scale, scale);
+}
+static const char* const QUEST_ICON[3] = {"food", "clean", "touch"};
+
+
 static const real W = 160, H = 240, WATER = 22, FLOOR = 212, SAND_Y = 220, AIR_X = 98, BOOT_T = 2.6, REST_LEN = 5;
 static const uint32_t UI_O = 0x2a1408;
 static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
@@ -153,11 +167,13 @@ void Game::render(Canvas& c) {
         cardHintT = cardT;
         cardHintS = nr ? std::string("ヒント：") + causeHint(rest[(int)(rnd(0, 1) * nr)]) + "…？" : std::string("結末をぜんぶ見つけた！");
       }
-      if (T - cardT >= 0.8 && g->s.questN) {   // お題の結果
-        int n = 0; std::string stars;
-        for (int i = 0; i < g->s.questN; i++) { bool d = (g->s.qDone >> i) & 1; n += d; stars += d ? "★" : "☆"; }
-        std::string line = "お題 " + stars + (n == 3 ? "  ぜんぶクリア！" : "  " + std::to_string(n) + "/3");
-        c.font(8); c.textAlign = TA_CENTER; outlined(line, 191, n == 3 ? 0xffd23a : 0xfff8e0); c.textAlign = TA_LEFT;
+      if (T - cardT >= 0.8 && g->s.questN == 3) {   // お題の結果：アイコン 3 つ。できたものは ✓、できなかったものはうすく
+        uiBox(45, 182, 70, 17, P_(0xfff8e0));
+        for (int i = 0; i < 3; i++) {
+          real x = 58 + i * 22, y = 190; bool d = (g->s.qDone >> i) & 1;
+          c.globalAlpha = d ? 1 : 0.4; drawIcon(c, x, y, QUEST_ICON[i]); c.globalAlpha = 1;
+          if (d) drawGlyph(c, x + 7, y - 2, 'v', 1, 0xe08a10);
+        }
       }
       if (T - cardT >= 1.5) { c.font(8); c.textAlign = TA_CENTER; outlined(cardHintS, 200, 0xffd86a); c.textAlign = TA_LEFT; }
       if (T - cardT >= 1.0) {   // この死に方の「おしかた」
@@ -424,14 +440,34 @@ void Game::drawLamps() {
 
 void Game::drawQuests() {
   Canvas& c = *ctx; Fish& s = g->s;
-  if (!s.questN) return;
+  if (s.questN != 3) return;
+  // 上のおせわアイコンの右下に、残りの回数（終わったら ✓）
   for (int i = 0; i < 3; i++) {
-    real x = 96 + i * 11, y = 4; bool done = i < s.questN && (s.qDone >> i) & 1;
-    uiBox(x, y, 9, 9, P_(done ? 0xffd23a : 0xfff3c4));
-    if (done) { c.setFill(UI_O); c.fillRect(x + 4, y + 2, 1, 1); c.fillRect(x + 3, y + 3, 3, 1); c.fillRect(x + 2, y + 4, 5, 1); c.fillRect(x + 3, y + 5, 3, 1); c.fillRect(x + 2, y + 6, 2, 1); c.fillRect(x + 5, y + 6, 2, 1); }
-    else { c.setFill(0xc8b890); c.fillRect(x + 4, y + 4, 1, 1); }
+    real x = 16 + i * 15 + 9, y = 3 + 8;
+    bool done = (s.qDone >> i) & 1;
+    bool flash = done && (questGot >> i) & 1 && T - questFlash < 1.2 && ((int)(T * 8)) % 2;
+    uiBox(x - 1, y - 1, 7, 9, P_(flash ? 0xffffff : done ? 0xffd23a : 0xfff8e8));
+    drawGlyph(c, x + 1, y + 1, done ? 'v' : (char)('0' + g->questLeft(i)), 1, done ? UI_O : 0xc0501a);
   }
-  // 新しい金魚が来たときの「この金魚のお題」の枠は出さない（本体で文字が重なって読みにくいため。ユーザーの指示）
+  // 新しい金魚が来たとき：アイコンと「×回数」を縦に 3 つ並べた枠（文字なし）
+  real k = T - questT0;
+  if (mode == M_PLAY && k > 0 && k < 5 && !ev) {
+    real a = k < 0.3 ? k / 0.3 : k > 4.5 ? (5 - k) / 0.5 : 1;
+    c.save(); c.globalAlpha = a;
+    uiBox(46, 34, 68, 64, P_(0xfff8e0));
+    for (int i = 0; i < 3; i++) {
+      real cy = 46 + i * 20;
+      drawIcon(c, 64, cy, QUEST_ICON[i]);
+      if ((s.qDone >> i) & 1) drawGlyph(c, 82, cy - 5, 'v', 2, 0xe0a020);
+      else { drawGlyph(c, 78, cy - 4, 'x', 2, UI_O); drawGlyph(c, 88, cy - 5, (char)('0' + s.quests[i]), 2, 0xc0501a); }
+    }
+    c.restore();
+  }
+  // 全部できたとき：上のアイコン 3 つを金色の枠で 2 秒光らせる
+  if (T - questAllT < 2 && ((int)(T * 6)) % 2) {
+    c.setFill(0xffd23a);
+    c.fillRect(13, 0, 47, 1); c.fillRect(13, 17, 47, 1); c.fillRect(13, 0, 1, 18); c.fillRect(59, 0, 1, 18);
+  }
 }
 
 void Game::renderTitle() {

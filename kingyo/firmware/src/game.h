@@ -80,7 +80,8 @@ class Game {
   bool hasFinger = false; Finger finger{}; bool hasBrush = false; Brush brush{}; bool hasNet = false; NetObj net{};
   real songCheckAt = 0; int lastWant = -2;
   real wanderAt = 0, leftAt = 0, hintAt = 4, puText = 0, bootT = -1; bool feeding = false; real gestAt = 12; int lastGest = -1;
-  real restUntil = 0, restStart = 0, questT0 = -99, questFlash = -99, lampFlash = 0; bool celebrate = false;
+  real restUntil = 0, restStart = 0, questT0 = -99, questFlash = -99, questAllT = -99, lampFlash = 0; bool celebrate = false;
+  uint8_t questGot = 0;   // さっき達成したお題（光らせる）
   real evAt = 55, dark = 0, shakeAmp = 0, omenAt = 30, mgAt = 80; bool ev = false;
   int zukanFrom = -1, zukanCur = 0; bool zukanDetail = false;
   int pendingBtn = -1; real pendingT = 0; int pendingId = 0;
