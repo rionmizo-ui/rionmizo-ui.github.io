@@ -113,6 +113,8 @@ def mirrorBlush(g):
         if 0 <= x + dx < g.shape[1] and g[y, x + dx] in (2, 3, 4, 5): g[y, x + dx] = 11
     return g
 
+# 大きさごとの Codex の絵の名前と、尾びれが始まる列（これより右だけ差しかえる）
+NEW_SWIM = {1: ('child32', 25), 2: ('young38', 30), 3: ('adult44', 35)}
 def loadIdx(path):
     # パレットの色だけで描いた PNG を色番号の配列にする（透明は 0）
     im = np.array(Image.open(os.path.join(ROOT, path)).convert('RGBA'))
@@ -134,6 +136,7 @@ def main():
     names = list(S12) + list(S64) + ['closed', 'half', 'annoyed', 'x', 'dizzy', 'wide', 'side', 'lookup', 'teary', 'sparkle', 'blush', 'swim', 'tail0', 'tail1', 'tail2', 'tail3', 'turnq']
     widths = {1: 32, 2: 38, 3: 44}
     frames = {}
+    hasNew = {1: False, 2: False, 3: False}
     for st, tw in widths.items():
         sc12 = tw / idleW; sc64 = sc12 * idleH12 / idleH64
         f = {}
@@ -154,14 +157,16 @@ def main():
         for y in range(H):
             if base[y, cut - 1] and not sw[y, cut]: sw[y, cut - 1] = 1
         f['blush'] = mirrorBlush(eyeVariant(base, 'closed'))
-        # 泳ぐ尾びれ 4 段階（tail0〜3）と斜めのターン（turnq）。大人は Codex の絵（art/new/swim・turn）、ほかは今のコマで代用
-        if st == 3:
+        # 泳ぐ尾びれ 4 段階（tail0〜3）と斜めのターン（turnq）。Codex の絵（art/new/swim・turn）があればそれ、なければ今のコマで代用
+        nm, cut = NEW_SWIM[st]
+        if os.path.exists(os.path.join(ROOT, 'art/new/swim/%s_swim0.png' % nm)):
             for i in range(4):
-                g = loadIdx('art/new/swim/adult44_swim%d.png' % i)
+                g = loadIdx('art/new/swim/%s_swim%d.png' % (nm, i))
                 assert g.shape == base.shape, g.shape
-                t = base.copy(); t[:, 35:] = g[:, 35:]   # 体は今の絵のまま、尾びれ（x 35〜）だけ差しかえる
+                t = base.copy(); t[:, cut:] = g[:, cut:]   # 体は今の絵のまま、尾びれ（x cut〜）だけ差しかえる
                 f['tail%d' % i] = t
-            f['turnq'] = loadIdx('art/new/turn/adult44_turn1.png')
+            f['turnq'] = loadIdx('art/new/turn/%s_turn1.png' % nm)
+            hasNew[st] = True
         else:
             f['tail0'] = f['tail1'] = base; f['tail2'] = f['tail3'] = f['swim']
             f['turnq'] = base
@@ -172,7 +177,7 @@ def main():
            'enum FspId { ' + ', '.join('FSP_' + n for n in names) + ', FSP_COUNT };',
            'struct FishSpr { uint8_t w, h; int8_t ox, oy; const uint8_t* px; };',
            '// 大きさごと：尾びれ 4 段階とターンの斜めの絵があるか（ないときは今までの動かし方）',
-           'static const bool FSP_HAS_NEW_SWIM[4] = {false, false, false, true};']
+           'static const bool FSP_HAS_NEW_SWIM[4] = {false, %s};' % ', '.join('true' if hasNew[st] else 'false' for st in (1, 2, 3))]
     for st in widths:
         for n in names:
             g = frames[st][n]
