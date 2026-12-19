@@ -1,0 +1,399 @@
+# LOCAL_LOG — ローカル（ユーザーのパソコン）での作業記録
+
+新しい記録を一番上に追記する。
+
+## [S#17] 2026-12-19 19:50 C#18 の結果：Codex がつながり、K#1〜K#4 まで全部済んだ
+
+| 項目 | 結果 |
+|---|---|
+| Codex の版 | PC のシェルでは `codex-cli 0.179.0`（前から入っていたので入れていない）。K#1 の中で Codex が調べた版は `0.178.0-alpha.5`（Codex の作業環境では PATH に `codex` が無く、別の実行ファイルを調べたため） |
+| ログイン | 前から ChatGPT でログイン済み。今回の操作はなし |
+| 使ったコマンド | `codex exec -C <リポジトリ直下> --sandbox workspace-write -`（文は標準入力で渡す）。再開は `codex exec resume -c 'sandbox_mode="workspace-write"' <id> -` |
+| 制限 | **外していない**。リポジトリの中だけ書き込み可 |
+| push | Codex からはできない（`.git` に書き込めず、最初の `git pull` で止まる）。C#18 手順4 のとおり、Codex はファイルを書くだけにし、PC の Claude が確かめて commit・push した。X#2〜X#4 も同じやり方 |
+| 済んだ所 | K#1（b898743）・K#2 食べる・K#3 泳ぐ・K#4 ターン。ESP32 への書き込みと src/ の変更はなし |
+
+**渡した文の変更**：C#18 の文に「git pull は済み。git 操作はせずファイルを書くところまで」を足し、X#2〜X#4 は1つずつ分けて渡した。
+
+PC の Claude の検査（Codex の検査とは別に、プログラムと目で確認）：
+
+| 絵 | 結果 | 気になる所 |
+|---|---|---|
+| 食べる 5枚 | 全部 44×40。パレットの色だけ、透明度は 0 か 255 だけ。コマの間で変わるのは口のまわりだけ（x 0〜13・y 20〜29） | 口の座標は eat4 だけ x=8（ほかは 5）。粒を描くときに少し動く |
+| 泳ぐ 4枚 | 同上。変わるのは尾びれだけ（x 35〜43） | swim3 の尾びれの輪郭が少しギザギザ（確信度：中） |
+| ターン 5枚 | 同上。右向き 2枚は左向きの左右反転 | 正面（turn2）だけ輪郭が太い。見本の front がそうなっているため |
+
+- どれも見本と同じ金魚に見える。動かしたときのテンポは未確認
+- 見本より輪郭と影の色が整理されている（見本の輪郭にまざる黒・濃い赤が減った）ので、今の絵と交互に出すと少し色味が変わって見えるかもしれない（確信度：中）
+
+困った所：
+- **Codex の利用上限**：5時間の枠が作業前から 91% で、X#2 の途中で上限になり、約35分待って再開した。19:47 の時点で5時間の枠 19%・1週間の枠 71%。続けて多く頼むと、1週間の枠が先に足りなくなりそう
+- PC の Python に Pillow・numpy が無いので、`tools/fish_sprites.py` は今のままでは PC で動かない。Codex は PowerShell の System.Drawing で絵を作った（作るための道具は tools/ に残していない）
+
+C#19（X#5 ロゴ）・C#20 は見たが、まだやっていない（ユーザーに聞いてから）。
+
+## [S#16] 2026-12-17 21:00 C#16＋C#15 の書き込み結果（途中報告。見た目の確認は後で）
+
+- 書き込み：20:54、COM7、Flash 4,531,163 B（69.1%）、RAM 20.1%。1回目は USB が抜けていて COM7 が無く失敗（何も書いていない）→ ユーザーが差し直して成功
+- C#14（音）の配線確認は、ユーザーの指示で後回し
+
+```
+kingyo start  psram=8388608 free=266160 reset=11 float=1
+save loaded  zukan=5 fishNo=13
+ready  free=159512 psram_free=8071668
+fps=18.2 step=1 upd=6ms draw=12ms push=4ms sent=8% heap=159292 min=155148 psram=7988460
+fps=24.0 step=1 upd=7ms draw=12ms push=4ms sent=7% heap=158876 min=155148 psram=7988460
+fps=22.0 step=2 upd=7ms draw=15ms push=8ms sent=17% heap=158340 min=155148 psram=7988460
+saved  zukan=5 fishNo=14
+```
+（reset=11 はシリアルの RTS でリセットしたため）
+
+泳ぐ画面と思われる 30 秒（20:55:54〜20:56:19）：
+```
+fps=24.0 step=1 upd=7ms draw=13ms push=8ms sent=16% heap=122216 min=122024 psram=7483692
+fps=24.0 step=1 upd=7ms draw=13ms push=7ms sent=14% heap=118796 min=118620 psram=7454748
+fps=23.8 step=1 upd=6ms draw=15ms push=9ms sent=17% heap=111108 min=110936 psram=7304720
+fps=24.0 step=1 upd=8ms draw=15ms push=8ms sent=16% heap=101556 min=101380 psram=6830864
+fps=24.0 step=1 upd=11ms draw=14ms push=8ms sent=16% heap=100752 min=100576 psram=6794496
+fps=24.0 step=1 upd=11ms draw=14ms push=8ms sent=18% heap=100552 min=100376 psram=6785532
+```
+- **気になる点（確信度：中）**：30 秒で heap が 122k → 100k、psram が 7.48M → 6.79M へ減り続けた
+- 20:57:07 には `heap=158688 min=155148 psram=7988460`（起動直後と同じ値。min まで戻っている）になっていた → その間に再起動した可能性がある。シリアルを読んでいなかった時間なので、`kingyo start` 行と reset= の番号は取れていない（ユーザーが何か押したかは未確認）
+- 20:57:12 の後、ユーザーが USB を抜いた（ユーザーの答え：「ぬいたよあとでやる」）
+
+ユーザーの見た目の確認（新しい金魚の絵・表情・音量の表示）は、まだ聞けていない。
+
+## [S#14] 2026-12-17 19:40 C#10〜13 の書き込み結果・C#14 手順1（途中報告。ユーザーの答え待ち）
+
+### C#10〜13：最新を1回で書き込んだ（19:02、COM7、Flash 4,419,519 B / 67.4%、RAM 20.1%）
+- 書き込み後の RTS リセットで起動した。起動行を取るため、シリアルの RTS でもう一度リセットした（この reset=11 は手でのリセットではなくシリアルからのリセット）
+
+```
+kingyo start  psram=8388608 free=266160 reset=11 float=1
+save loaded  zukan=3 fishNo=8
+ready  free=159512 psram_free=8043252
+fps=18.0 step=1 upd=5ms draw=16ms push=4ms sent=9% heap=158356 min=154948 psram=7728852
+fps=24.0 step=1 upd=6ms draw=13ms push=4ms sent=8% heap=158036 min=154948 psram=7728852
+fps=24.0 step=1 upd=7ms draw=13ms push=4ms sent=7% heap=157744 min=154948 psram=7728852
+```
+- float=1。fps は 24.0・step=1・draw=12〜13ms で安定（前回 2.9〜5.3）。約 2 分見て、勝手に `kingyo start` が出ることはなかった
+- この fps は主にタイトル／待ち画面の値。泳ぐ画面・ボタン操作中の値はまだ取れていない
+- 途中でユーザーが遊んだので、セーブは zukan=3 fishNo=8 → zukan=4 fishNo=10 に進んだ（セーブは動いている）
+- ユーザーの見た目の感想（なめらかさ・文字・泡・ノイズ・成長演出・結末）はまだ聞けていない
+
+### C#14 手順1：書き込まずにシリアルを確認（19:09、RTS でリセット）
+```
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+kingyo start  psram=8388608 free=266160 reset=11 float=1
+save loaded  zukan=4 fishNo=10
+ready  free=159512 psram_free=8043252
+fps=24.0 step=1 upd=6ms draw=13ms push=4ms sent=8% heap=157948 min=154972 psram=7728852
+```
+- `I2S init failed` は出ていない。リセットのくり返しもない
+- 配線（VIN/GND/BCLK=4/LRC=5/DIN=6/スピーカー）の確認はユーザーに頼んだところで、答え待ち
+- C#15 はビルドだけ済み（Flash 4,420,215 B / 67.4%）。C#14 で音が戻るまで書き込まない
+
+### その他
+- C#5〜C#9 は 12/10 までに書き込み・確認済みなので TODO の見出しを「済」にした（C#10 以降はユーザーの答えが出てから）
+
+## 2026-12-10 ユーザーの確認結果（その6〜9）
+
+- ユーザーの答え：「ぬいたよ、ノイズはないけど結構ラグいあと文字化けしてる」
+  - 起動から約 95 秒で COM7 が消えたのは**ユーザーが USB を抜いたため**（本体が落ちたのではない）
+  - 画面のノイズ：**なし** → LCD_SPI_HZ 80MHz のままでよい（40MHz に戻していない）
+  - 動き：**かなりラグい**（シリアルの fps 2.9〜5.3 と合っている）。クラウドの dae595e（float 化）はまだ書き込んでいない
+  - **文字化けしている**（どの画面のどの文字かは聞き中）
+- セーブが残るか（その9 の 2）：USB がまだ抜けたままなので未確認
+
+## 2026-12-10 18:05 ★書き込み完了（その6〜その9 をまとめて1回）
+
+- やったこと：ブランチ claude/lucid-babbage-kg3v6a を pull（2948720 → b139a97）→ `python -m platformio run -e esp32s3`（PLATFORMIO_SRC_DIR なし）→ ★書き込み開始 → `-t upload --upload-port COM7` → ★書き込み完了
+- ビルド：**成功（1回目で通った。直したところなし）**。手元の arduino-esp32 / pioarduino stable のまま
+  - `RAM: 23.1% (75820 / 327680)`、`Flash: 55.3% (3627011 / 6553600)`
+  - ログに `Error: Map file not found: ...firmware.map` が1行出たが、サイズ表示の付録で、ビルドは SUCCESS
+- 書き込み：**成功**（BOOT 操作なし。`Wrote 3648368 bytes ... Hash of data verified.` → `Hard resetting via RTS pin...`）
+- シリアル：ポートを開いたまま RTS でリセットして起動から 45 秒（1回目）、続けてリセットなしで 47 秒（2回目）読んだ
+- 画面の乱れ（その6の4）・網・カード・図鑑・死ぬアニメの見た目はユーザーに確認中（自分ではボタンを押せない）
+- 網を出している間の fps・死ぬアニメ中の fps（その7・その8）：ボタンを押していないので取れていない。死亡事故も起きていない
+
+### 1回目（リセット直後から 45 秒）
+
+```
+[  0.20] rst:0x15 (USB_UART_CHIP_RESET),boot:0xa (SPI_FAST_FLASH_BOOT)
+[  0.82] kingyo start  psram=8388608 free=256256
+[  1.83] save loaded  zukan=0 fishNo=0
+[  2.03] ready  free=149480 psram_free=8148364
+[  6.10] fps=4.6 upd=25ms draw=133ms push=9ms sent=26% heap=147972 psram=7833964
+[ 11.20] fps=2.9 upd=27ms draw=277ms push=34ms sent=92% heap=147564 psram=7833964
+[ 12.44] saved  zukan=0 fishNo=1
+[ 16.10] fps=4.9 upd=29ms draw=155ms push=16ms sent=40% heap=139032 psram=7484968
+[ 21.41] fps=5.1 upd=31ms draw=158ms push=10ms sent=26% heap=131708 psram=7109000
+[ 26.69] fps=3.9 upd=33ms draw=211ms push=14ms sent=34% heap=120988 psram=6425344
+[ 31.56] fps=4.5 upd=33ms draw=170ms push=14ms sent=36% heap=114220 psram=5966348
+[ 36.84] fps=5.2 upd=33ms draw=145ms push=14ms sent=36% heap=111996 psram=5595308
+[ 42.12] fps=4.4 upd=33ms draw=178ms push=13ms sent=32% heap=91312 psram=4921128
+```
+
+### 2回目（リセットなしで続けて 47 秒。時刻はこの回の開始から）
+
+```
+[  5.29] fps=4.2 upd=33ms draw=186ms push=15ms sent=39% heap=102136 psram=6228984
+[ 10.37] fps=5.3 upd=33ms draw=139ms push=14ms sent=35% heap=98116 psram=6003388
+[ 15.46] fps=4.6 upd=33ms draw=168ms push=13ms sent=34% heap=88504 psram=5563260
+[ 20.77] fps=4.2 upd=33ms draw=194ms push=12ms sent=31% heap=81316 psram=4954692
+[ 25.84] fps=3.9 upd=33ms draw=209ms push=13ms sent=33% heap=109392 psram=7450660
+[ 30.91] fps=5.1 upd=33ms draw=145ms push=14ms sent=35% heap=97656 psram=7203208
+[ 36.40] fps=3.8 upd=33ms draw=224ms push=14ms sent=36% heap=88560 psram=6505880
+[ 41.29] fps=3.8 upd=33ms draw=209ms push=15ms sent=38% heap=82164 psram=5953192
+[ 46.38] fps=4.7 upd=33ms draw=164ms push=14ms sent=36% heap=76712 psram=5590860
+[ 47.55] SERIAL ERROR ClearCommError failed (PermissionError(13, 'デバイスがコマンドを認識できません。', None, 22))
+（このあと COM7 が消えた。90 秒以上待っても `pio device list` に何も出ない）
+```
+
+### 気づいたこと（クラウドに見てほしい）
+
+1. **fps が 3〜5 しか出ていない**。draw= が 133〜277ms と重い（push は 9〜34ms）。何も押していない泳いでいるだけの画面
+2. **heap と psram が 5 秒ごとに減っていく**：heap 147972 → 76712、psram 7.83MB → 4.92MB。2回目の 25 秒目で heap 109392 / psram 7450660 に一度戻ったので、ずっと漏れているのではなく、どこかで解放はされている。ただ heap の底が 1 周目 91312 → 2 周目 76712 と下がっている
+3. **起動から約 95 秒で USB ポートが消えた**。Guru Meditation / abort / 再起動の行はポートが消える前には出ていない（直前の行は普通の fps 行）。ユーザーが電源を抜いた（その9 の 2 の確認）のか、本体が落ちたのかはまだわからない → ユーザーに確認中
+4. `saved  zukan=0 fishNo=1` は起動 12 秒目に出た（ボタンは押していないので、ユーザーが押してスタートしたか、最初の魚が来たときの保存）
+5. 「電源を入れ直して save loaded が前の値になるか」（その9 の 2）は、ポートが戻らないためまだ取れていない
+
+## 2026-12-09 14:42 ユーザーの確認結果（その4）：すべて成功
+
+- ユーザーの答え：「音も画面もボタンも成功したよ」
+  - 音：成功（その4で初めて鳴った。前回の無音は解消）
+  - 画面：成功（R・G・B の色も含めて問題なし → lgfx_config.h の rgb_order・invert は直していない）
+  - ボタン：成功（4つとも反応。NET だけ idle=HIGH だったが、押した判定は正しく動いている）
+- 画面・ボタン・音の確認（HARDWARE.md 6章の手順1〜3）はこれで完了
+
+## 2026-12-08 16:26 ★書き込み完了（その4：ボタン部品・RGB・ラー）
+
+- ユーザーが配線を変えた：ボタンを VCC/OUT/GND の3本ピン部品に交換（VCC→3V3、OUT→GPIO 15/16/17/18）。5V の列は ESP32 の 5V とアンプの VIN だけ
+- ユーザーから聞いた前回の結果：
+  - 押していないのに TOUCH（GPIO17）が反応することがあった（古いボタンの線のゆるみと思われる）
+  - 音がまったく出なかった（ドミソもピッも聞こえない）。シリアルでは I2S ok は出ていた
+  - 画面は映った（TOUCH・NET・CLEAN の文字と丸）。TOUCH のピンクが薄紫に見えた → 赤と青が逆かもしれない
+- やったこと：git pull で 73e5d7f を取り込み → ビルド → 書き込み（COM7、BOOT 操作なしで書けた）→ `esptool --after watchdog-reset` で起動 → シリアルを15秒読んだ
+- 書き込み：**成功**
+
+```
+RAM:   [=         ]   8.3% (used 27196 bytes from 327680 bytes)
+Flash: [=         ]   6.8% (used 444955 bytes from 6553600 bytes)
+Connecting...
+Wrote 20096 bytes (13128 compressed) at 0x00000000 in 0.2 seconds (916.9 kbit/s).
+Hash of data verified.
+Wrote 3072 bytes (146 compressed) at 0x00008000 in 0.0 seconds (855.1 kbit/s).
+Hash of data verified.
+Wrote 8192 bytes (47 compressed) at 0x0000e000 in 0.1 seconds (1011.5 kbit/s).
+Hash of data verified.
+Wrote 454064 bytes (262794 compressed) at 0x00010000 in 2.2 seconds (1683.3 kbit/s).
+Hash of data verified.
+Hard resetting via RTS pin...
+========================= [SUCCESS] Took 40.27 seconds =========================
+```
+
+- シリアル（15秒、ボタンは押していない）：
+
+```
+port: ['COM7']
+button FEED GPIO 15 idle=LOW
+button CLEAN GPIO 16 idle=LOW
+button TOUCH GPIO 17 idle=LOW
+button NET GPIO 18 idle=HIGH
+I2S ok: start melody
+sound test done
+```
+
+- button の idle 4行：FEED・CLEAN・TOUCH は **LOW**、NET だけ **HIGH**。NET だけ違うのは、NET の OUT 線が外れている（内部プルアップで HIGH になる）か、NET の部品だけ種類が違う可能性がある
+- I2S ok：出た。sound test done：出た
+- 押していないのに pressed：**15秒間は出なかった**
+- メモ：`--before no-reset --after watchdog-reset` は、プログラムが動いている時はつながらない。`--after watchdog-reset`（--before は既定のまま）なら、自動で書き込みモードに入ってから起動し直せる
+- ユーザーの確認（ラー・RGB・ボタン）：聞いている途中
+
+## 2026-12-08 15:59 ★書き込み完了
+
+- BOOT 操作のあと、ポートが COM5（303A:4001）から **COM7（303A:1001、ESP32-S3 の USB-Serial/JTAG）** に変わった
+- flash_id（pioarduino の Python で `python -m esptool --port COM7 flash-id`）：**フラッシュ 16MB・PSRAM 8MB**。platformio.ini（qio_opi・16MB）と合っているので直していない
+
+```
+esptool v5.6.0
+Serial port COM7:
+Connecting...
+Detecting chip type... ESP32-S3
+Connected to ESP32-S3 on COM7:
+Chip type:          ESP32-S3 (QFN56) (revision v0.2)
+Features:           Wi-Fi, BT 5 (LE), Dual Core + LP Core, 240MHz, Embedded PSRAM 8MB (AP_3v3)
+Crystal frequency:  40MHz
+USB mode:           USB-Serial/JTAG
+MAC:                7c:e8:b1:a4:85:a4
+
+Uploading stub flasher...
+Running stub flasher...
+Stub flasher running.
+
+Flash Memory Information:
+=========================
+Manufacturer: 68
+Device: 4018
+Detected flash size: 16MB
+Flash type set in eFuse: quad (4 data lines)
+Flash voltage set by eFuse: 3.3V
+
+Hard resetting via RTS pin...
+```
+
+- 書き込み：`pio run -e esp32s3 -t upload --upload-port COM7` → **成功**
+
+```
+Uploading .pio\build\esp32s3\firmware.bin
+Serial port COM7:
+Connecting...
+Chip type:          ESP32-S3 (QFN56) (revision v0.2)
+Uploading stub flasher...
+Wrote 20096 bytes (13128 compressed) at 0x00000000 in 0.2 seconds (916.9 kbit/s).
+Hash of data verified.
+Wrote 3072 bytes (146 compressed) at 0x00008000 in 0.0 seconds (839.8 kbit/s).
+Hash of data verified.
+Wrote 8192 bytes (47 compressed) at 0x0000e000 in 0.0 seconds (3870.4 kbit/s).
+Hash of data verified.
+Wrote 453712 bytes (262646 compressed) at 0x00010000 in 2.2 seconds (1663.3 kbit/s).
+Hash of data verified.
+Hard resetting via RTS pin...
+========================= [SUCCESS] Took 16.33 seconds =========================
+```
+
+- 書き込みのあと、まだ書き込みモードのままだった（読み取り用スクリプトの RTS/DTR リセットでも DOWNLOAD に戻った）
+
+```
+ports: ['COM7']
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x0 (DOWNLOAD(USB/UART0))
+Saved PC:0x40041a76
+waiting for download
+```
+
+- `esptool --before no-reset --after watchdog-reset` でリセットしたら、プログラムが動いた。シリアル出力（`bringup start` はポートを開く前に出たので取れていない）：
+
+```
+port: ['COM7']
+I2S ok: start melody
+pressed: TOUCH (GPIO 17)
+```
+
+- 画面・ボタン・音：ユーザーに確かめてもらう（まだ聞いていない）
+- メモ：書き込みのあとに自動で起動しない時は、RST ボタンを押すか、上の watchdog-reset を使う
+
+## 2026-12-08 15:55 ★BOOT待ち
+
+- ESP32 が書き込みモードに入っていないので、ユーザーに BOOT ボタンの操作を頼んで返事を待っている
+- 頼んだ手順：BOOT を押したまま RST（EN）を押して離し、そのあと BOOT も離す
+
+## 2026-12-08 15:55 ビルド3回目（成功）・ボードの中身の確認（失敗）
+
+- やったこと：git pull で 419de0f / e6826b1（include の順番を入れかえ）を取り込み、再ビルド
+- ビルド結果：**成功**
+
+```
+RAM:   [=         ]   8.3% (used 27180 bytes from 327680 bytes)
+Flash: [=         ]   6.8% (used 444639 bytes from 6553600 bytes)
+========================= [SUCCESS] Took 58.34 seconds =========================
+```
+
+- ポート：`pio device list` → **COM5**（USB VID:PID=303A:4001、ESP32-S3 の内蔵USB）
+- flash_id（TODO 手順3）：**失敗**
+  - 1回目：`pio pkg exec -p tool-esptoolpy -- esptool.py` は、普段の Python に rich_click が無くて動かない
+
+```
+Using tool-esptoolpy@5.6.0 package
+Traceback (most recent call last):
+  File "C:\Users\rionm\.platformio\packages\tool-esptoolpy\esptool.py", line 34, in <module>
+    import esptool
+  File "C:\Users\rionm\.platformio\packages\tool-esptoolpy\esptool\__init__.py", line 49, in <module>
+    import rich_click as click
+ModuleNotFoundError: No module named 'rich_click'
+```
+
+  - 2回目：pioarduino の Python（~/.platformio/penv）で `esptool.py --port COM5 flash-id` → つながらない
+
+```
+WARNING: DEPRECATED: 'esptool.py' is deprecated. Please use 'esptool' instead. The '.py' suffix will be removed in a future major release.
+esptool v5.6.0
+Serial port COM5:
+Connecting......................................
+
+ERROR: A fatal error occurred: Failed to connect to Espressif device: No serial data received.
+For troubleshooting steps visit: https://docs.espressif.com/projects/esptool/en/latest/troubleshooting.html
+```
+
+## 2026-12-08 15:54 ビルド2回目（pioarduino 取り込み後）
+
+- やったこと：git pull で b08a84b（pioarduino・起動音ドミソ・音量6000）を取り込み、`PLATFORMIO_SRC_DIR=test/bringup` で `pio run -e esp32s3`
+- 結果：**失敗**（1回目と同じコンパイルエラー）
+  - PLATFORM: Espressif 32 (61.4.0)、framework-arduinoespressif32@4.0.0、framework-arduinoespressif32-libs@6.1.1
+  - platform を替えても直らない。原因は ESP_I2S.h の `#define i2s_port_t int` が、あとから読む LovyanGFX の `typedef int i2s_port_t;` を壊すこと（main.cpp で ESP_I2S.h を lgfx_config.h より先に include している）
+  - 直し方の候補：main.cpp で `#include "lgfx_config.h"` を `#include <ESP_I2S.h>` より先にする
+- エラー部分：
+
+```
+In file included from .pio/libdeps/esp32s3/LovyanGFX/src/lgfx/v1/platforms/common.hpp:22,
+                 from .pio/libdeps/esp32s3/LovyanGFX/src/lgfx/v1/platforms/device.hpp:20,
+                 from .pio/libdeps/esp32s3/LovyanGFX/src/lgfx/v1_init.hpp:24,
+                 from .pio/libdeps/esp32s3/LovyanGFX/src/LovyanGFX.hpp:25,
+                 from include/lgfx_config.h:3,
+                 from test/bringup/main.cpp:3:
+.pio/libdeps/esp32s3/LovyanGFX/src/lgfx/v1/platforms/esp32/common.hpp:141:12: error: multiple types in one declaration
+  141 |    typedef int i2s_port_t;
+      |            ^~~
+In file included from test/bringup/main.cpp:2:
+C:/Users/rionm/.platformio/packages/framework-arduinoespressif32/libraries/ESP_I2S/src/ESP_I2S.h:21:20: error: declaration does not declare anything [-fpermissive]
+   21 | #define i2s_port_t int
+      |                    ^~~
+.pio/libdeps/esp32s3/LovyanGFX/src/lgfx/v1/platforms/esp32/common.hpp:141:16: note: in expansion of macro 'i2s_port_t'
+  141 |    typedef int i2s_port_t;
+      |                ^~~~~~~~~~
+*** [.pio\build\esp32s3\src\main.cpp.o] Error 1
+========================= [FAILED] Took 378.32 seconds =========================
+```
+
+- 書き込み：まだしていない
+
+
+## 2026-12-08 16:00 ビルド1回目（pioarduino 取り込み前）
+
+- やったこと
+  - デスクトップの kingyo フォルダにブランチ claude/lucid-babbage-kg3v6a を clone（コミット 51b0727 の時点）
+  - pip で PlatformIO Core 6.2.0 を入れた（pio コマンドにパスが通っていないため python -m platformio で実行）
+  - `PLATFORMIO_SRC_DIR=test/bringup` で `pio run -e esp32s3` を実行
+- 結果：**失敗**（コンパイルエラー）
+  - platform：Espressif 32 (9.0.0)、framework-arduinoespressif32 @ 4.40000.0
+  - ESP_I2S.h と LovyanGFX がどちらも `i2s_port_t` を定義していてぶつかる
+  - ボード表示が "ESP32-S3-DevKitC-1-N8 (8 MB QD, No PSRAM)"（ini の上書きでフラッシュ16MBにはなる見込み。要確認）
+- エラー部分：
+
+```
+Compiling .pio\build\esp32s3\FrameworkArduino\FunctionalInterrupt.cpp.o
+In file included from .pio\libdeps\esp32s3\LovyanGFX\src/lgfx/v1/platforms/common.hpp:22,
+                 from .pio\libdeps\esp32s3\LovyanGFX\src/lgfx/v1/platforms/device.hpp:20,
+                 from .pio\libdeps\esp32s3\LovyanGFX\src/lgfx/v1_init.hpp:24,
+                 from .pio\libdeps\esp32s3\LovyanGFX\src/LovyanGFX.hpp:25,
+                 from include/lgfx_config.h:3,
+                 from test\bringup\main.cpp:3:
+.pio\libdeps\esp32s3\LovyanGFX\src/lgfx/v1/platforms/esp32/common.hpp:141:12: error: multiple types in one declaration
+  141 |    typedef int i2s_port_t;
+      |            ^~~
+In file included from test\bringup\main.cpp:2:
+C:\Users\rionm\.platformio\packages\framework-arduinoespressif32\libraries\ESP_I2S\src/ESP_I2S.h:21:20: error: declaration does not declare anything [-fpermissive]
+   21 | #define i2s_port_t int
+      |                    ^~~
+.pio\libdeps\esp32s3\LovyanGFX\src/lgfx/v1/platforms/esp32/common.hpp:141:16: note: in expansion of macro 'i2s_port_t'
+  141 |    typedef int i2s_port_t;
+      |                ^~~~~~~~~~
+Compiling .pio\build\esp32s3\FrameworkArduino\HEXBuilder.cpp.o
+*** [.pio\build\esp32s3\src\main.cpp.o] Error 1
+========================= [FAILED] Took 461.97 seconds =========================
+```
+
+- 書き込み：まだしていない
+- 画面・ボタン・音：まだ確かめていない
+- 次：git pull で pioarduino 版（b08a84b）を取り込んで再ビルド

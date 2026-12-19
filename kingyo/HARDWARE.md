@@ -1,0 +1,480 @@
+# HARDWARE.md — きんぎょのさいご 実機（ESP32-S3）配線・移植メモ
+
+このファイルは、ブラウザ試作（`prototype/`、仕様は `HANDOFF.md`）を ESP32-S3 の実機に載せるための配線と前提のまとめです。
+ピン番号は `firmware/include/pins.h` と一致させること。配線を変えたら、このファイルと pins.h を同時に直す。
+
+> 注（v23.3 時点）：このリポジトリでは、ブラウザ版は `kingyo/` 直下（`src/logic.js`・`src/sprites.js`・`src/main.js`・`assets/`）にある。`prototype/` と `test_logic.js` はまだ無い。くわしくは末尾「10. 今のブラウザ版とのずれ」。
+
+---
+
+## 0. Claude Code への指示（そのまま貼れる文）
+
+> `HANDOFF.md` がゲーム仕様、`HARDWARE.md` が実機の配線と移植の前提です。
+> 実機版は `firmware/`（PlatformIO、Arduino フレームワーク、LovyanGFX）に作ってください。
+> まず「6. 立ち上げ手順」の順に、画面→ボタン→音の確認用スケッチを動かします。
+> ゲーム本体は、HANDOFF.md「10. 作り直しの進め方」のルール層（logic.js 相当）を C++ に移植し、`test_logic.js` と同じ結果になることを確認してから、描画・演出・音に進んでください。
+> ピン番号は必ず `pins.h` の定数を使い、ソースに直接数字を書かないでください。
+
+---
+
+## 1. 部品
+
+| 部品 | 型番・仕様 | 備考 |
+|---|---|---|
+| マイコン | ESP32-S3 開発ボード N16R8（フラッシュ16MB・PSRAM 8MB）、DevKitC-1 と同じピン並び | 互換ボードは並びが違うことがある。印刷のピン名で必ず確認 |
+| 画面 | 4.0インチ SPI TFT 480×320「4.0 TFT SPI 480X320 V1.1」 | ドライバは ST7796S の見込み（確信度：中）。映らなければ ILI9488 を試す |
+| アンプ | MAX98357A（I2S、D級モノラル） | |
+| スピーカー | 2W 8Ω | |
+| ボタン | 4本足タクトスイッチ ×4（餌・掃除・ふれあい・網） | 内部プルアップを使うので抵抗なし |
+| 電源（試作） | USB 5V 2A 充電器（推奨）／PC の USB | |
+
+---
+
+## 2. 配線表（正）
+
+すべて **ESP32-S3 の左の列（J1）だけ** でつながる。右の列は使わない。
+
+### 2.1 TFT（画面の 9 本）
+
+| TFT ピン | ESP32-S3 | 用途 |
+|---|---|---|
+| VCC | 3V3 | 電源（3.3V。**5V につながない**） |
+| GND | GND | 共通 GND |
+| CS | GPIO 10 | チップ選択 |
+| RESET | GPIO 9 | リセット |
+| DC/RS | GPIO 8 | 命令／データの切り替え |
+| SDI(MOSI) | GPIO 11 | データ（ESP32→画面） |
+| SCK | GPIO 12 | クロック |
+| LED | 3V3 | バックライト常時点灯（明るさ調整するなら空き GPIO 7 に） |
+| SDO(MISO) | GPIO 13 | 任意（画面の読み出し時だけ） |
+
+つながない：T_CLK / T_CS / T_DIN / T_DO / T_IRQ（タッチ）、SD_SCK / SD_MOSI / SD_MISO / SD_CS（SDカード）。
+
+### 2.2 アンプ MAX98357A
+
+| アンプ ピン | つなぎ先 | 用途 |
+|---|---|---|
+| VIN | 5V | 電源（5V のほうが音が大きい） |
+| GND | GND | 共通 GND |
+| BCLK | GPIO 4 | I2S ビットクロック |
+| LRC | GPIO 5 | I2S 左右切り替え（WS） |
+| DIN | GPIO 6 | I2S 音データ |
+| GAIN | つながない | 9dB。うるさければ VIN へ（6dB） |
+| SD | つながない | 左右を混ぜたモノラル。起動時の「ブツッ」対策をするなら空き GPIO へ |
+| 出力 ＋ / − | スピーカーの 2 本 | **どちらも GND につながない**（BTL 出力） |
+
+### 2.3 ボタン
+
+| ボタン | ESP32-S3 | 反対側の足 |
+|---|---|---|
+| 餌 | GPIO 15 | GND |
+| 掃除 | GPIO 16 | GND |
+| ふれあい | GPIO 17 | GND |
+| 網 | GPIO 18 | GND |
+
+- `INPUT_PULLUP`。押すと LOW。
+- 4本足スイッチは **対角の2本** を使う（向きを間違えない）。
+
+### 2.4 予備・使用禁止
+
+| 区分 | GPIO | 理由 |
+|---|---|---|
+| 空き | 7、14 | 7＝バックライト調光の候補、14＝将来の SD_CS |
+| 使用禁止 | 26〜37 | N16R8 のフラッシュ・PSRAM が使用。つなぐと起動しない |
+| 避ける | 0・3・45・46 | 起動モードに関わる |
+| 避ける | 19・20 | USB |
+| 避ける | 43・44 | シリアル（UART0） |
+| 避ける | 48 | ボード上の LED |
+
+---
+
+## 3. 配線図
+
+### 3.1 全体図
+
+```
+                    ┌──────────────────────────┐
+                    │   ESP32-S3 (左の列 J1)    │
+                    │                          │
+   TFT VCC ─────────┤ 3V3                      │
+   TFT LED ─────────┤ 3V3                      │
+                    │ RST        (使わない)     │
+   AMP BCLK ────────┤ GPIO 4                   │
+   AMP LRC  ────────┤ GPIO 5                   │
+   AMP DIN  ────────┤ GPIO 6                   │
+                    │ GPIO 7     (空き)         │
+   BTN 餌 ──────────┤ GPIO 15                  │
+   BTN 掃除 ────────┤ GPIO 16                  │
+   BTN ふれあい ────┤ GPIO 17                  │
+   BTN 網 ──────────┤ GPIO 18                  │
+   TFT DC/RS ───────┤ GPIO 8                   │
+                    │ GPIO 3     (使わない)     │
+                    │ GPIO 46    (使わない)     │
+   TFT RESET ───────┤ GPIO 9                   │
+   TFT CS ──────────┤ GPIO 10                  │
+   TFT MOSI ────────┤ GPIO 11                  │
+   TFT SCK ─────────┤ GPIO 12                  │
+   TFT MISO ┄┄┄┄┄┄┄┄┤ GPIO 13    (任意)         │
+                    │ GPIO 14    (空き/将来SD)  │
+   AMP VIN ─────────┤ 5V                       │
+   共通GND ─────────┤ GND                      │
+                    └──────────────────────────┘
+```
+
+（左の列の上からの並びは DevKitC-1 準拠。確信度：中。実物の印刷と1本ずつ照合すること）
+
+### 3.2 ブレッドボードの電源レール
+
+```
+ ＋レールA (3V3) ── ESP32 3V3 ── TFT VCC, TFT LED
+ ＋レールB (5V)  ── ESP32 5V  ── AMP VIN
+ −レール  (GND)  ── ESP32 GND ── TFT GND, AMP GND, ボタン4個の反対側
+```
+
+- **3V3 と 5V のレールを混ぜない**（TFT を壊すおそれ）。
+- **GND は全部共通**。共通でないとまず動かない。
+- アンプの VIN・GND は短い線で。
+
+### 3.3 ボタン 1 個ぶん
+
+```
+ GPIO 15 ──┐
+           │  ┌─────┐
+           └──┤ SW  ├──┐       ※ 対角の2本の足を使う
+              └─────┘  │
+                      GND
+ (INPUT_PULLUP：離す=HIGH / 押す=LOW)
+```
+
+### 3.4 スピーカー
+
+```
+ MAX98357A  OUT+ ───── スピーカー +
+            OUT− ───── スピーカー −      ※ OUT− を GND につながない
+```
+
+---
+
+## 4. 電源
+
+電流の見積もり（データシートと一般値から。確信度：中）：
+
+| 場面 | 5V 側の電流 |
+|---|---|
+| 普段（小さめの音） | 約 0.2A |
+| 大きな音を鳴らし続ける | 約 0.65A |
+| 瞬間最大 | 約 0.9A |
+
+| 電源 | 判断 |
+|---|---|
+| PC の USB 2.0（0.5A） | 小音量なら可。大音量でリセットの恐れ |
+| PC の USB 3.0（0.9A） | ほぼ可 |
+| USB 充電器 5V 2A | 推奨 |
+
+- 動作中にリセットする → まずソフトで音量を下げる → だめなら 2A 電源へ。
+- 将来のバッテリー化（3.7V 2100mAh リポ）：電池 → 保護回路つき TP4056（USB-C）→ スイッチ → 5V 2A 以上の昇圧 → ESP32 の 5V。または充電＋昇圧の一体モジュール（IP5306 等）。試作中は USB 給電のほうが安全。目安の持ち時間は普段約6時間（確信度：中）。
+
+---
+
+## 5. 移植の前提（ソフト側）
+
+### 5.1 画面の対応
+
+| 項目 | 値 |
+|---|---|
+| ゲームの内部解像度 | 160×240（縦） |
+| パネル | 320×480（ST7796 の縦向き） |
+| 拡大率 | **ちょうど 2 倍**（160×2=320、240×2=480）。余白なし |
+| 向き | 本体は縦持ち（rotation 0。上下逆なら 2） |
+
+- 描画は 160×240・16bit のスプライト（76,800 バイト、内部 RAM に収まる）に描き、2 倍で転送する。
+- 全画面転送の時間（計算値）：SPI 40MHz で約 61.4ms、80MHz で約 30.7ms。12 コマ/秒の 1 コマは約 83.3ms なので 40MHz でも間に合う計算。ただし拡大処理の CPU 時間は含んでいない（確信度：中）。遅ければ「変化した行だけ送る」「80MHz を試す（配線が長いと化ける）」。
+
+### 5.2 入力
+
+- `HANDOFF.md` 2章の操作をそのまま実装する：餌＝GPIO15、掃除＝GPIO16、ふれあい＝GPIO17、網＝GPIO18。
+- チャタリング除去：約 20ms。
+- **餌＋網の同時押し（0.12 秒以内）で図鑑**。図鑑の中は 餌＝←、ふれあい＝→、掃除＝↓、網＝もどる。
+
+### 5.3 音
+
+- 試作の WebAudio 合成を、I2S（GPIO 4/5/6）へ流すソフト合成に置き換える。音声ファイルは使わない。
+- サンプリング 22,050Hz・16bit・モノラルから始める。
+
+### 5.4 保存
+
+- `localStorage goldfish_v1` の代わりに `Preferences`（NVS）。図鑑・前の結末・何匹目・進行中の魚。
+
+### 5.5 SD カード
+
+- 使わない（素材が 16MB に収まる限り）。素材を減色した合計サイズを測ってから決める。
+- 使う場合：SD_SCK→12、SD_MOSI→11、SD_MISO→13（画面と共有）、SD_CS→14。表の上辺 J4 にピンヘッダのはんだ付けが必要。
+
+---
+
+## 6. 立ち上げ手順（一度に全部つながない）
+
+1. **画面だけ** 配線 → `firmware/test/test_display` で色が出るか確認。映らなければ `Panel_ST7796` を `Panel_ILI9488` に替える。
+2. **ボタン 4 個** を追加 → シリアルモニタに押したボタン名が出るか確認。
+3. **アンプとスピーカー** を追加 → ピッと鳴るか確認（最初は音量小さめ）。
+4. 3つとも動いたら、ゲーム本体の移植へ。
+
+---
+
+## 7. ソース（全文）
+
+### 7.1 `firmware/platformio.ini`
+
+```ini
+[env:esp32s3]
+platform = espressif32
+board = esp32-s3-devkitc-1
+framework = arduino
+board_build.arduino.memory_type = qio_opi
+board_build.flash_size = 16MB
+board_build.partitions = default_16MB.csv
+board_upload.flash_size = 16MB
+build_flags =
+    -DBOARD_HAS_PSRAM
+    -DARDUINO_USB_CDC_ON_BOOT=1
+monitor_speed = 115200
+lib_deps =
+    lovyan03/LovyanGFX@^1.1.16
+```
+
+※ `ESP_I2S.h` は Arduino-ESP32 コア 3.x の API。PlatformIO 標準の espressif32 がコア 2.x の場合は、コア 3.x 対応の platform（例：pioarduino）に替えるか、I2S 部分を `driver/i2s_std.h` で書く（確信度：中）。
+
+### 7.2 `firmware/include/pins.h`
+
+```cpp
+#pragma once
+
+// ===== TFT (ST7796S, SPI) =====
+#define PIN_TFT_CS    10
+#define PIN_TFT_RST    9
+#define PIN_TFT_DC     8
+#define PIN_TFT_MOSI  11
+#define PIN_TFT_SCLK  12
+#define PIN_TFT_MISO  13   // optional
+#define PIN_TFT_BL    -1   // LED is tied to 3V3. Use 7 for PWM dimming.
+
+// ===== I2S amp (MAX98357A) =====
+#define PIN_I2S_BCLK   4
+#define PIN_I2S_LRC    5
+#define PIN_I2S_DIN    6
+
+// ===== Buttons (INPUT_PULLUP, pressed = LOW) =====
+#define PIN_BTN_FEED  15   // 餌
+#define PIN_BTN_CLEAN 16   // 掃除
+#define PIN_BTN_TOUCH 17   // ふれあい
+#define PIN_BTN_NET   18   // 網
+
+// ===== Reserved =====
+#define PIN_SPARE_7    7   // backlight PWM candidate
+#define PIN_SD_CS     14   // future SD card CS (shares MOSI/SCLK/MISO with TFT)
+
+// ===== Screen =====
+#define GAME_W 160
+#define GAME_H 240
+#define PANEL_W 320
+#define PANEL_H 480
+#define GAME_SCALE 2
+```
+
+### 7.3 `firmware/include/lgfx_config.h`
+
+```cpp
+#pragma once
+#define LGFX_USE_V1
+#include <LovyanGFX.hpp>
+#include "pins.h"
+
+class LGFX : public lgfx::LGFX_Device {
+  lgfx::Panel_ST7796 _panel;   // 映らなければ lgfx::Panel_ILI9488 に替える
+  lgfx::Bus_SPI _bus;
+
+public:
+  LGFX() {
+    {
+      auto cfg = _bus.config();
+      cfg.spi_host = SPI2_HOST;
+      cfg.spi_mode = 0;
+      cfg.freq_write = 40000000;
+      cfg.freq_read = 16000000;
+      cfg.spi_3wire = false;
+      cfg.use_lock = true;
+      cfg.dma_channel = SPI_DMA_CH_AUTO;
+      cfg.pin_sclk = PIN_TFT_SCLK;
+      cfg.pin_mosi = PIN_TFT_MOSI;
+      cfg.pin_miso = PIN_TFT_MISO;
+      cfg.pin_dc = PIN_TFT_DC;
+      _bus.config(cfg);
+      _panel.setBus(&_bus);
+    }
+    {
+      auto cfg = _panel.config();
+      cfg.pin_cs = PIN_TFT_CS;
+      cfg.pin_rst = PIN_TFT_RST;
+      cfg.pin_busy = -1;
+      cfg.panel_width = PANEL_W;
+      cfg.panel_height = PANEL_H;
+      cfg.offset_x = 0;
+      cfg.offset_y = 0;
+      cfg.offset_rotation = 0;
+      cfg.dummy_read_pixel = 8;
+      cfg.dummy_read_bits = 1;
+      cfg.readable = true;
+      cfg.invert = false;      // 色が反転していたら true
+      cfg.rgb_order = false;   // 赤と青が逆なら true
+      cfg.dlen_16bit = false;
+      cfg.bus_shared = true;
+      _panel.config(cfg);
+    }
+    setPanel(&_panel);
+  }
+};
+```
+
+### 7.4 `firmware/test/bringup/main.cpp`（画面・ボタン・音の確認を1本で）
+
+ボタンを押すと、画面にそのボタン名と色が出て、ボタンごとに違う高さの音が鳴る。手順1〜3のどこまで配線していても動く。
+
+```cpp
+#include <Arduino.h>
+#include <ESP_I2S.h>
+#include "lgfx_config.h"
+#include "pins.h"
+
+static LGFX lcd;
+static LGFX_Sprite canvas(&lcd);
+static I2SClass i2s;
+
+static const int SAMPLE_RATE = 22050;
+static const int VOLUME = 2000;   // 最大 32767。最初は小さく
+
+struct Btn {
+  int pin;
+  const char* name;
+  uint16_t color;
+  int freq;
+  bool last;
+  uint32_t changedAt;
+};
+
+static Btn btns[4] = {
+  {PIN_BTN_FEED,  "FEED",  TFT_ORANGE, 523, true, 0},
+  {PIN_BTN_CLEAN, "CLEAN", TFT_CYAN,   659, true, 0},
+  {PIN_BTN_TOUCH, "TOUCH", TFT_PINK,   784, true, 0},
+  {PIN_BTN_NET,   "NET",   TFT_GREEN,  988, true, 0},
+};
+
+static void beep(int freq, int ms) {
+  const int n = SAMPLE_RATE * ms / 1000;
+  static int16_t buf[256];
+  int i = 0;
+  const int half = SAMPLE_RATE / (2 * freq);
+  while (i < n) {
+    int chunk = min(256, n - i);
+    for (int k = 0; k < chunk; k++) {
+      buf[k] = (((i + k) / half) % 2) ? VOLUME : -VOLUME;
+    }
+    i2s.write((uint8_t*)buf, chunk * sizeof(int16_t));
+    i += chunk;
+  }
+}
+
+static void drawScreen(const char* label, uint16_t color) {
+  canvas.fillScreen(0x5E77);                     // 水色っぽい背景
+  canvas.fillRect(0, 212, GAME_W, 28, 0xF58E);   // 砂
+  canvas.fillCircle(80, 120, 20, color);
+  canvas.setTextColor(TFT_BLACK);
+  canvas.setTextDatum(middle_center);
+  canvas.drawString(label, 80, 60);
+  canvas.drawRect(0, 0, GAME_W, GAME_H, TFT_WHITE);  // 160x240 の枠
+  canvas.pushRotateZoom(&lcd, PANEL_W / 2, PANEL_H / 2, 0, GAME_SCALE, GAME_SCALE);
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+  Serial.println("bringup start");
+
+  lcd.init();
+  lcd.setRotation(0);
+  lcd.fillScreen(TFT_BLACK);
+
+  canvas.setColorDepth(16);
+  canvas.createSprite(GAME_W, GAME_H);
+  canvas.setTextSize(2);
+  drawScreen("READY", TFT_WHITE);
+
+  for (auto& b : btns) pinMode(b.pin, INPUT_PULLUP);
+
+  i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
+  if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
+    Serial.println("I2S init failed");
+  } else {
+    beep(880, 120);
+  }
+}
+
+void loop() {
+  const uint32_t now = millis();
+  for (auto& b : btns) {
+    bool v = digitalRead(b.pin);
+    if (v != b.last && now - b.changedAt > 20) {   // 20ms のチャタリング除去
+      b.last = v;
+      b.changedAt = now;
+      if (v == LOW) {
+        Serial.printf("pressed: %s (GPIO %d)\n", b.name, b.pin);
+        drawScreen(b.name, b.color);
+        beep(b.freq, 100);
+      }
+    }
+  }
+}
+```
+
+PlatformIO でこのテストを動かすときは、`firmware/src/` に置くか、`platformio.ini` に `build_src_filter` で切り替える env を足す。
+
+---
+
+## 8. うまくいかないとき
+
+| 症状 | まず疑うところ |
+|---|---|
+| 画面が真っ白／真っ黒 | ドライバ違い（ST7796→ILI9488）、CS/DC/RST の差し間違い、VCC が 3V3 か |
+| 色が反転・赤青が逆 | `cfg.invert` / `cfg.rgb_order` |
+| 画面が横倒し・上下逆 | `lcd.setRotation(0〜3)` |
+| 起動しない・ブートループ | GPIO 26〜37 や 0/45/46 に何かつないでいないか |
+| ボタンが反応しない | 対角の足を使っているか、反対側が GND か |
+| 音が出ない | VIN が 5V か、BCLK/LRC/DIN の順、OUT− を GND につないでいないか |
+| 音が鳴るとリセット | 電源不足。音量を下げる → 2A 電源 |
+
+---
+
+## 9. 未確定（要確認）
+
+| 項目 | 状態 | 確信度 |
+|---|---|---|
+| ボードのピン並びが DevKitC-1 と同じか | 実物で未照合 | 中 |
+| TFT のドライバ IC | ST7796S の見込み | 中 |
+| 素材（fish_sprites/・死に方コマ）を減色した合計サイズ | 未計測。16MB を超えるなら SD を使う | — |
+| 開発環境 | PlatformIO 前提で記述。Arduino IDE なら platformio.ini 以外はそのまま使える | — |
+
+---
+
+## 10. 今のブラウザ版（v23.3）とのずれ（Claude の点検メモ・2026-12-07）
+
+| 項目 | このメモの前提 | 今のブラウザ版 | どうするか |
+|---|---|---|---|
+| コマ数 | 12 コマ/秒（1コマ 83.3ms） | **24 コマ/秒**（`src/main.js` の `FPS = 24`、1コマ 41.7ms） | 40MHz の全画面転送（61.4ms）は 24 コマに間に合わない。80MHz（30.7ms）＋DMA、変化した行だけ送る、または実機は 12 コマで動かす、のどれかを選ぶ |
+| ファイルの場所 | `prototype/`、`test_logic.js`、HANDOFF.md「10. 作り直しの進め方」 | `kingyo/src/logic.js`・`src/sprites.js`・`src/main.js`。`test_logic.js` と HANDOFF.md の10章は無い | 移植を始める前に、logic.js の結果を書き出すテスト（`test_logic.js` 相当）を作る |
+| 素材 | `fish_sprites/`・死に方コマ | ユーザーの絵は `assets/*.png`（合計 約39KB）。それ以外の絵の大半は `src/sprites.js` が計算で描いている（縮小後 約200KB のコード） | 絵の容量は問題ない。重いのは「計算で描く部分」を C++ に移すこと（下の選択肢） |
+| 電源 | 試作は USB、電池は将来 | 展示用フォームでは「充電式バッテリー内蔵」と回答済み | 展示までに電池化（4章のリポ＋充電・昇圧）を入れるか決める |
+| ビルド確認 | — | このファイルの 7 章のソースは、ネットワーク制限（PlatformIO の配布サーバーに接続できない）でコンパイル未確認 | 手元の PC で `pio run` を1回通す |
+
+### 描画の移植の進め方（決める必要あり）
+- **A. 全部 C++ に書き直す**：sprites.js（約6,000行）と main.js（約3,800行）の演出を移植する。いちばん忠実だが、作業量が非常に大きい。
+- **B. 絵を前もって書き出して再生する**：ブラウザ版から、金魚・お客さん・死に方のコマを画像として書き出し、実機はそれを並べて動かす。作業は軽くなるが、細かい動き（回転・拡大の途中など）は少し粗くなる。
+- 推奨：まずルール層（logic.js、約490行）だけ C++ に移してテストで一致を確認し、その間に A/B を決める。
