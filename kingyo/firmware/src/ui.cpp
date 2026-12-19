@@ -76,21 +76,21 @@ static void drawFormulaIcon(Canvas& c, real x, real y, const char* name) {
   drawGlyph(c, x0 + 4, y0 + 3, '?', 1, 0x9a8a6a);
 }
 
-// 式の幅。トークンの間は 3 ドット、アイコンは 12、文字は 1 つ 4（最後の 1 ドットはすき間）
-static int tokenW(const char* t, int n) { return t[0] == '@' ? 12 : n * 4 - 1; }
-int formulaWidth(const char* f) {
+// 式の幅。トークンの間は 3 ドット、アイコンは 12、文字は 1 つ (3+1)*scale（最後のすき間は数えない）
+static int tokenW(const char* t, int n, int sc) { return t[0] == '@' ? 12 : n * 4 * sc - sc; }
+int formulaWidth(const char* f, int sc) {
   int w = 0; bool first = true;
   for (const char* p = f; *p;) {
     while (*p == ' ') p++;
     if (!*p) break;
     const char* q = p; while (*q && *q != ' ') q++;
-    w += (first ? 0 : 3) + tokenW(p, (int)(q - p)); first = false; p = q;
+    w += (first ? 0 : 3) + tokenW(p, (int)(q - p), sc); first = false; p = q;
   }
   return w;
 }
 // 式を、中心 cx・高さの中心 cy で描く。col は数字と記号の色
-void drawFormula(Canvas& c, real cx, real cy, const char* f, uint32_t col) {
-  real x = R(cx - formulaWidth(f) / 2.0);
+void drawFormula(Canvas& c, real cx, real cy, const char* f, uint32_t col, int sc) {
+  real x = R(cx - formulaWidth(f, sc) / 2.0);
   for (const char* p = f; *p;) {
     while (*p == ' ') p++;
     if (!*p) break;
@@ -106,9 +106,9 @@ void drawFormula(Canvas& c, real cx, real cy, const char* f, uint32_t col) {
         for (int i = 0; i < 11; i++) { c.fillRect(x + i, cy - 5 + i, 2, 1); c.fillRect(x + 10 - i, cy - 5 + i, 2, 1); }
       }
     } else {
-      for (int i = 0; i < n; i++) drawGlyph(c, x + i * 4, cy - 2, p[i], 1, col);
+      for (int i = 0; i < n; i++) drawGlyph(c, x + i * 4 * sc, cy - R(2.5 * sc), p[i], sc, col);
     }
-    x += tokenW(p, n) + 3; p = q;
+    x += tokenW(p, n, sc) + 3; p = q;
   }
 }
 

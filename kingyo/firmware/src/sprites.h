@@ -59,8 +59,9 @@ bool drawAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& o 
 // UI（ui.cpp）
 void drawIcon(Canvas& ctx, real x, real y, const char* icon);
 void drawGlyph(Canvas& c, real x, real y, char ch, int scale, uint32_t col);   // ドット絵の数字・記号（3x5 × scale）
-int formulaWidth(const char* f);                                                // recipe_icons.h の式の幅
-void drawFormula(Canvas& c, real cx, real cy, const char* f, uint32_t col);     // 式を中心 (cx,cy) に描く
+int formulaWidth(const char* f, int sc = 2);                                     // recipe_icons.h の式の幅（sc は数字の倍率）
+void drawFormula(Canvas& c, real cx, real cy, const char* f, uint32_t col, int sc = 2);   // 式を中心 (cx,cy) に描く
+inline int formulaScale(const char* f, int maxW) { return formulaWidth(f, 2) <= maxW ? 2 : 1; }   // 入りきらなければ 1 倍
 void drawThought(Canvas& ctx, real x, real y, const char* icon, bool mirror);
 void drawIconSlot(Canvas& ctx, const char* icon);
 void drawBadge(Canvas& ctx, real x, real y, const char* label);

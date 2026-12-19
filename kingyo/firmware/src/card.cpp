@@ -159,7 +159,7 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
       ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
-      drawFormula(ctx, 99, Y0 + 27, RECIPE_ICONS[cur].recipe, 0xc0501a);   // おしかた（アイコンと数字）
+      drawFormula(ctx, 99, Y0 + 27, RECIPE_ICONS[cur].recipe, 0xc0501a, formulaScale(RECIPE_ICONS[cur].recipe, 98));   // おしかた（アイコンと数字）
     } else {
       ctx.setFill(0xe4dcc4); ctx.fillRect(12, Y0 + 3, 34, 28);
       ctx.font(16, F_MARU); ctx.setFill(0xb8ad90); ctx.textAlign = TA_CENTER; ctx.fillText("？", 29, Y0 + 23); ctx.textAlign = TA_LEFT;

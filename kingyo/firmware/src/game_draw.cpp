@@ -166,8 +166,8 @@ void Game::render(Canvas& c) {
         }
       }
       if (T - cardT >= 1.0 && causeId >= 0 && causeId < C_COUNT) {   // この死に方の「おしかた」：アイコンと数字の式
-        const char* f = RECIPE_ICONS[causeId].recipe; int w = formulaWidth(f) + 10;
-        uiBox(80 - w / 2, 198, w, 15, P_(0xfff8e0)); drawFormula(c, 80, 205, f, 0xc0501a);
+        const char* f = RECIPE_ICONS[causeId].recipe; int sc = formulaScale(f, 140), w = formulaWidth(f, sc) + 10;
+        uiBox(80 - w / 2, 198, w, 15, P_(0xfff8e0)); drawFormula(c, 80, 205, f, 0xc0501a, sc);
       }
       if (T - cardT >= 1.5 && !cardHintS.empty()) {   // まだ見ていない結末のヒント：アイコンだけ＋？（黄色い枠）
         int w = formulaWidth(cardHintS.c_str()) + 10;
