@@ -396,9 +396,9 @@ Flash: [=         ]   6.8% (used 444639 bytes from 6553600 bytes)
 ```
 Using tool-esptoolpy@5.6.0 package
 Traceback (most recent call last):
-  File "C:\Users\rionm\.platformio\packages\tool-esptoolpy\esptool.py", line 34, in <module>
+  File "C:\Users\<ユーザー>\.platformio\packages\tool-esptoolpy\esptool.py", line 34, in <module>
     import esptool
-  File "C:\Users\rionm\.platformio\packages\tool-esptoolpy\esptool\__init__.py", line 49, in <module>
+  File "C:\Users\<ユーザー>\.platformio\packages\tool-esptoolpy\esptool\__init__.py", line 49, in <module>
     import rich_click as click
 ModuleNotFoundError: No module named 'rich_click'
 ```
@@ -435,7 +435,7 @@ In file included from .pio/libdeps/esp32s3/LovyanGFX/src/lgfx/v1/platforms/commo
   141 |    typedef int i2s_port_t;
       |            ^~~
 In file included from test/bringup/main.cpp:2:
-C:/Users/rionm/.platformio/packages/framework-arduinoespressif32/libraries/ESP_I2S/src/ESP_I2S.h:21:20: error: declaration does not declare anything [-fpermissive]
+C:/Users/<ユーザー>/.platformio/packages/framework-arduinoespressif32/libraries/ESP_I2S/src/ESP_I2S.h:21:20: error: declaration does not declare anything [-fpermissive]
    21 | #define i2s_port_t int
       |                    ^~~
 .pio/libdeps/esp32s3/LovyanGFX/src/lgfx/v1/platforms/esp32/common.hpp:141:16: note: in expansion of macro 'i2s_port_t'
@@ -472,7 +472,7 @@ In file included from .pio\libdeps\esp32s3\LovyanGFX\src/lgfx/v1/platforms/commo
   141 |    typedef int i2s_port_t;
       |            ^~~
 In file included from test\bringup\main.cpp:2:
-C:\Users\rionm\.platformio\packages\framework-arduinoespressif32\libraries\ESP_I2S\src/ESP_I2S.h:21:20: error: declaration does not declare anything [-fpermissive]
+C:\Users\<ユーザー>\.platformio\packages\framework-arduinoespressif32\libraries\ESP_I2S\src/ESP_I2S.h:21:20: error: declaration does not declare anything [-fpermissive]
    21 | #define i2s_port_t int
       |                    ^~~
 .pio\libdeps\esp32s3\LovyanGFX\src/lgfx/v1/platforms/esp32/common.hpp:141:16: note: in expansion of macro 'i2s_port_t'

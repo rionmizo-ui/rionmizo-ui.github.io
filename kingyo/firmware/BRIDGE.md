@@ -19,21 +19,24 @@ Codex（PC で動く OpenAI の Codex）の決まりはリポジトリ直下の 
 - PC は C# をやり終えたら、TODO_FROM_CLOUD.md のその見出しの「未」を「済」に書きかえて、LOCAL_LOG.md と一緒に commit・push する
 - commit の件名は `bridge: S#10 …`（PC）／`bridge: C#10 …`（クラウド）で始める
 - 書き込み（upload）の前後では必ず止まってユーザーに聞く（TODO_FROM_CLOUD.md 先頭の決まり）
+- 状態は「未」「済」「保留」の3つ。「保留」はユーザーの指示で後回しにしたもので、見回りでは飛ばす（ユーザーが言ったらやる）
+- 書き込みまで済んだ C# だけ「済」にする。ビルドだけ済んで書き込みがまだのものは「未」のまま（書き込みのときにまとめて「済」にする）
+- このリポジトリは公開されている。ログに貼る前に、パソコンのユーザー名が入るパス（`C:\Users\名前\…`）は `C:\Users\<ユーザー>\…` に、実名・メールアドレス・COM 以外の機器の識別番号は伏せる
 
 ## PC 側の待ち受け
 
-PC の Claude Code で次を一度打つと、2分ごとに新しい指示を見に行く。Codex への指示（[X#]）も、PC の Claude が `codex exec` で Codex を呼んで片づける（2026-12-20 から）：
+PC の Claude Code で次を一度打つと、2分ごとに新しい指示を見に行く。Codex への指示（[X#]）も、PC の Claude が `codex exec` で Codex を呼んで片づける（2026-12-20 から。S#21・S#22 で動いたやり方）：
 
 ```
 /loop 2m kingyo/firmware/BRIDGE.md の決まりで、ブランチ claude/lucid-babbage-kg3v6a を git pull する。
-1. kingyo/firmware/TODO_FOR_CODEX.md に「未」の [X#] があれば、リポジトリのフォルダで次を実行して Codex に任せ、終わるまで待つ：
-   codex exec --full-auto "AGENTS.md の決まりで、git pull して kingyo/firmware/TODO_FOR_CODEX.md に「未」の [X#] があれば一番古いものを1つだけやり、CODEX_LOG.md に [K#] を書いて push して。"
-   終わったら git pull し、Codex の変更が AGENTS.md の決まりを守っているか（書き込み・シリアル操作をしていない、指示にないファイルを大きく変えていない）を git log と git diff で確かめる。おかしければ LOCAL_LOG.md に書いて止まる。
-   --full-auto で動かなければ codex exec --help を見て、確認なしでファイルを書ける同じ意味の指定に変える。
-2. TODO_FROM_CLOUD.md に「未」の [C#] があれば、一番古いものからやる（書き込みの前後はユーザーに聞いて止まる）。終わったら LOCAL_LOG.md に [S#] を書いて push する。
+1. kingyo/firmware/TODO_FOR_CODEX.md に「未」の [X#] があれば、一番古いもの1つを、リポジトリのフォルダで次を実行して Codex に任せ、終わるまで待つ：
+   codex exec --sandbox workspace-write "AGENTS.md の決まりで kingyo/firmware/TODO_FOR_CODEX.md の「未」の [X#] のうち一番古いものを1つだけやり、CODEX_LOG.md に [K#] を書き、その見出しを「済」にして。git の commit・push はしない（PC の Claude がする）。"
+   終わったら、Codex の変更が AGENTS.md の決まりを守っているか（書き込み・シリアル操作をしていない、指示にないファイルを大きく変えていない）を git status と git diff で確かめ、自分で検査してから `codex: K#n …` の件名で commit・push する。おかしければ commit せず LOCAL_LOG.md に書いて止まる。
+2. TODO_FROM_CLOUD.md に「未」の [C#] があれば、一番古いものからやる（「保留」は飛ばす。書き込みの前後はユーザーに聞いて止まる）。終わったら LOCAL_LOG.md に [S#] を書いて push する。
 3. どちらもなければ何もしない。
 ```
 
+- `codex exec` に `--full-auto` は無い（codex-cli 0.179.0）。`--sandbox workspace-write` では Codex は `.git` に書けないので、commit・push は PC の Claude がする
 - Codex と PC の Claude が同時に push しないよう、Codex が終わってから Claude の作業をする（`codex exec` は終わるまで戻らない）
 - 初めて使う前に一度、自分で `codex` を起動してログインだけ済ませておく
 - 最初の1回は、Claude が「codex を実行していい？」と聞くので許可する

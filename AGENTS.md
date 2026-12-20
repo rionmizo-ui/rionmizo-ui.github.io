@@ -9,6 +9,7 @@
 - 結果は `kingyo/firmware/CODEX_LOG.md` の一番上に `## [K#1] 日時 X#1 の結果：…` で書く
 - やり終えたら TODO_FOR_CODEX.md のその見出しの「未」を「済」にし、CODEX_LOG.md と一緒に commit・push する
   - commit の件名は `codex: K#1 …` で始める
+  - **PC の Claude から `codex exec` で呼ばれたとき**（`.git` に書けない設定）は commit・push しない。ファイルを書き終えたら止まる。commit・push は PC の Claude がする
 - 始める前に必ず `git pull`。push が断られたら `git pull --no-rebase` してから push し直す（force push しない）
 
 ## してはいけないこと
@@ -17,7 +18,7 @@
 - `TODO_FROM_CLOUD.md`・`LOCAL_LOG.md` は書きかえない（Claude どうしのやり取り）
 - 指示にないファイルを大きく書きかえない。迷ったら CODEX_LOG.md に質問を書いて止まる
 - PR を作らない。ほかのブランチに push しない
-- ユーザーの実名・学籍番号・メールアドレスをファイルや commit に入れない
+- ユーザーの実名・学籍番号・メールアドレス・パソコンのユーザー名（`C:\Users\名前` のパス）をファイルや commit に入れない（このリポジトリは公開）
 - 既存のゲームやキャラクターの絵・名前をまねしない（オリジナルにする）
 
 ## 書き方
