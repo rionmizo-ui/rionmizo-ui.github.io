@@ -1,3 +1,5 @@
+// ※ 2026-12-20：これは古いコピー（kingyo/esp32/src）を比べる。本体のルール（kingyo/firmware/src/logic.cpp）は
+//   その25・その28 で JS 版とちがうルールになったので、firmware/native/logic_test.cpp で確かめる。
 // JS 版のルール（src/logic.js）と ESP32 用 C++ 版（esp32/src/logic.cpp）が、1手ごとに同じ結果になるか比べる。
 // node tools/logic_difftest.js [回数=200] [1回の手数=400]
 // C++ は g++ でこの場でビルドする。乱数は両方とも同じ Park-Miller（seed は回ごとに変える）。
