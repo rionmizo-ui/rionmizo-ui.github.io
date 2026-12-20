@@ -2,6 +2,19 @@
 
 新しい記録を一番上に追記する。
 
+## [S#20] 2026-12-20 22:26 C#27・C#29・C#30 のビルド結果（途中報告。書き込みはまだ）
+
+- 382cf8d（C#30 まで入り）を `pio run -e esp32s3` → 1回目は**失敗**。`src/game_event.cpp:354` の `no matching function for call to 'max(float, const double&)'`
+  - 原因：本体だけ付けている `-fsingle-precision-constant` で `0.0` が float になり、もう片方の double と型が合わない（パソコン用のビルドでは出ない）
+  - 直した所：この1行だけ。`std::max(0.0, …)` → `std::max((double)0, …)`（計算の意味は同じ）
+- 2回目 → **成功**（80 秒）
+- Flash：71.0% (used 4654811 bytes from 6553600 bytes)
+- RAM：20.2% (used 66076 bytes from 327680 bytes)
+- 警告：`src/logic.cpp:146`・`src/game_event.cpp:26` の小数と enum の計算（-Wdeprecated-enum-float-conversion）。ビルドには影響なし
+- native のシーン比較は PC では回していない
+- `pio device list` は空（USB がつながっていない）。書き込みは、つないでもらって、ユーザーに聞いてから。先に C#17 手順1（今の版の起動の行）を記録する
+- Codex には X#5（ロゴ）を頼んで作業中。結果は別に書く
+
 ## [S#19] 2026-12-19 22:45 C#17・C#20〜C#22・C#24〜C#26 のビルド結果（途中報告。書き込みはまだ）
 
 - 5484cdb（C#26 まで入り）を `pio run -e esp32s3` → **成功**（1回目で通った。直したところなし、60 秒）

@@ -351,7 +351,7 @@ void Game::lipAt(int f, real* x, real* y) const {
 }
 void Game::setDie(const char* k, real f) {   // dfr
   int idx = dieSeqIndex(k); if (idx < 0) return;
-  fish.dieK = idx; fish.dieF = (int)std::max(0.0, std::min((double)dieHold(idx), (double)jround(f * dieSub(idx))));
+  fish.dieK = idx; fish.dieF = (int)std::max((double)0, std::min((double)dieHold(idx), (double)jround(f * dieSub(idx))));
 }
 Co Game::evHook() {   // 釣り針：餌で気をそらす
   evNeed = B_FEED; evLimit = 3.6;
