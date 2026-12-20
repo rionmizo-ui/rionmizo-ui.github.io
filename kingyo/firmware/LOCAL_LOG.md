@@ -2,6 +2,22 @@
 
 新しい記録を一番上に追記する。
 
+## [S#22] 2026-12-20 22:38 C#28 の結果：式のアイコン 38 個（K#8）ができて、ビルドも通った
+
+| 項目 | 結果 |
+|---|---|
+| やり方 | C#19 と同じ（`codex exec --sandbox workspace-write`、git は PC の Claude） |
+| 済んだ所 | 38 個全部。途中で止めていない |
+| Codex の変更範囲 | アイコン 38 枚・preview.png・CODEX_LOG.md・TODO_FOR_CODEX.md だけ。ESP32 への書き込み・シリアル操作はなし |
+| 検査（PC の Claude が別に実行） | 名前は X#8 の表と全部一致。全部 12×12、透明度は 0 か 255 だけ、輪郭色 #2a1408 あり、同じ絵の重複なし |
+| 変換 | `tools/icons2h.py` → `38 icons -> src/icon_data.h`（PC の Claude が実行。Pillow は作業用フォルダにだけ入れた） |
+| ビルド | `pio run -e esp32s3` → **成功**。Flash 71.4% (4677319 / 6553600 bytes)、RAM 20.2% (66076 / 327680 bytes) |
+| Codex の上限 | 5時間の枠は残り 96%、1週間の枠は残り 91%（12/27 17:33 に回復） |
+
+- 見た目（4倍のプレビューで確認）：多くは何の絵か分かる。見分けにくそうなもの（確信度：中）：g_hiccup と g_sneeze（どちらも小さい金魚）、ev_chef、ev_hook、v_loach
+- 実機の大きさでの見え方は未確認。native のシーン比較は PC では回していない
+- 書き込みはまだ（USB がつながっていない）
+
 ## [S#21] 2026-12-20 22:30 C#19 の結果：タイトルのロゴ（K#5）ができた
 
 - やり方：`codex exec --sandbox workspace-write`。codex-cli 0.179.0 の `codex exec --help` に `--full-auto` は無いので、こちらを使った。この設定では Codex は `.git` に書き込めないので、commit・push は PC の Claude がする
