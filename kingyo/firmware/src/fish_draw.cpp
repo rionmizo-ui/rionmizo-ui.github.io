@@ -51,6 +51,7 @@ void spritesFrameStart() {
   for (Grid* g : graveyard) delete g;
   graveyard.clear();
 }
+static void dropTintMemo();
 template <class FN> static Grid* cached(const std::string& key, FN fn) {
   auto it = fishCache.find(key);
   if (it != fishCache.end() && it->second) return it->second;
@@ -70,20 +71,27 @@ template <class FN> static Grid* cached(const std::string& key, FN fn) {
   if (full) {
     for (auto& kv : fishCache) graveyard.push_back(kv.second);
     fishCache.clear(); fishCacheN = 0;
+    dropTintMemo();
   }
   Grid* g = fn();
   fishCache[key] = g; fishCacheN++;
   return g;
 }
 // 単色化した複製（グリッチの色ずれ用）
+//   2026-12-20：捨てるときに delete していなかった（メモリ漏れ）。元の絵がキャッシュから捨てられた後に
+//   同じ住所の別の絵が来ると古い複製を返していたので、金魚の絵のキャッシュを捨てるときに一緒に捨てる
+static std::vector<std::pair<std::pair<Grid*, Col>, Grid*>> tintMemo;   // 小さいので線形で十分
+static void dropTintMemo() {
+  for (auto& m : tintMemo) graveyard.push_back(m.second);   // この絵を描いている最中かもしれないので、消すのは次のフレームの頭
+  tintMemo.clear();
+}
 static Grid* tinted(Grid* g, Col col) {
-  static std::vector<std::pair<std::pair<Grid*, Col>, Grid*>> memo;   // 小さいので線形で十分
-  for (auto& m : memo) if (m.first.first == g && m.first.second == col) return m.second;
+  for (auto& m : tintMemo) if (m.first.first == g && m.first.second == col) return m.second;
+  if (tintMemo.size() >= 64) dropTintMemo();
   Grid* t = new Grid(g->w, g->h, g->ox, g->oy);
   for (int i = 0; i < g->w * g->h; i++) if (g->c[i]) t->c[i] = col;
   t->K = col; t->nkeep = 0;
-  if (memo.size() > 64) memo.clear();
-  memo.push_back({{g, col}, t});
+  tintMemo.push_back({{g, col}, t});
   return t;
 }
 

@@ -53,7 +53,17 @@ static uint32_t assetColorHex(const char* color) {
   return 0;
 }
 
-static std::unordered_map<std::string, uint32_t*> variants;   // 名前+色 → 色ちがい（PSRAM に置く）
+// 色ちがい・色を重ねた絵の置き場（PSRAM）。上限をこえたら全部捨てて作り直す（2026-12-20：上限なしで最大 6MB をこえるおそれがあった）
+#ifndef ASSET_CACHE_BYTES
+#ifdef ARDUINO
+#define ASSET_CACHE_BYTES (2u << 20)   // ESP32：色ちがい 2MB（PSRAM 8MB のうち。金魚の絵のキャッシュ 3MB と合わせても 5MB）
+#else
+#define ASSET_CACHE_BYTES (64u << 20)
+#endif
+#endif
+static std::unordered_map<std::string, uint32_t*> variants;   // 名前+色 → 色ちがい
+static std::unordered_map<std::string, uint32_t*> tints;      // 元の画素+色+濃さ → 色を重ねた絵
+static size_t assetCacheBytes = 0;
 static uint32_t* newPixels(size_t n) {
 #ifdef ARDUINO
   return (uint32_t*)ps_malloc(n * 4);
@@ -61,12 +71,37 @@ static uint32_t* newPixels(size_t n) {
   return (uint32_t*)malloc(n * 4);
 #endif
 }
+static size_t tintBytes = 0;   // assetCacheBytes のうち tints の分
+static void freeTints() {
+  for (auto& kv : tints) free(kv.second);
+  tints.clear();
+  assetCacheBytes -= tintBytes; tintBytes = 0;
+}
+// 色ちがいと色を重ねた絵を全部捨てる（描いている途中の絵を消さないよう、色ちがいを作る前にだけ呼ぶ）
+void freeAssetCaches() {
+  freeTints();
+  for (auto& kv : variants) free(kv.second);
+  variants.clear();
+  assetCacheBytes = 0;
+}
+// 置き場に n 画素とる。上限をこえるなら先に捨てる。とれなければ nullptr（そのときは元の絵で描く）
+//   forTint：色を重ねた絵用。元の色ちがいを使っている最中なので、捨てるのは tints だけ
+static uint32_t* cachePixels(size_t n, bool forTint) {
+  size_t b = n * 4;
+  if (assetCacheBytes + b > ASSET_CACHE_BYTES) { if (forTint) freeTints(); else freeAssetCaches(); }
+  if (assetCacheBytes + b > ASSET_CACHE_BYTES) return nullptr;
+  uint32_t* d = newPixels(n);
+  if (!d) { if (forTint) freeTints(); else freeAssetCaches(); d = newPixels(n); }
+  if (d) { assetCacheBytes += b; if (forTint) tintBytes += b; }
+  return d;
+}
 static const uint32_t* assetPixels(const AssetRaw* a, const AssetInfo* inf, const char* color) {
   uint32_t hex = (inf && inf->recolor) ? assetColorHex(color) : 0;
   if (!hex) return a->px;
   std::string key = std::string(a->name) + "/" + color;
   auto it = variants.find(key); if (it != variants.end()) return it->second;
-  int n = a->w * a->h; uint32_t* d = newPixels(n);
+  int n = a->w * a->h; uint32_t* d = cachePixels(n, false);
+  if (!d) return a->px;   // メモリが足りない：色はちがうが落ちないように元の絵
   real th[3]; rgbHsl(hex >> 16, (hex >> 8) & 255, hex & 255, th);
   for (int i = 0; i < n; i++) {
     uint32_t c = a->px[i]; d[i] = c;
@@ -82,10 +117,11 @@ static const uint32_t* assetPixels(const AssetRaw* a, const AssetInfo* inf, cons
   return d;
 }
 static const uint32_t* tinted(const uint32_t* src, int n, uint32_t tint, real ta) {
-  static std::unordered_map<std::string, uint32_t*> cache;
   char kb[48]; snprintf(kb, sizeof kb, "%p/%06x/%g", (const void*)src, tint, ta);
-  auto it = cache.find(kb); if (it != cache.end()) return it->second;
-  uint32_t* d = newPixels(n); int a8 = (int)floor(ta * 255 + 0.5), ia = 255 - a8;
+  auto it = tints.find(kb); if (it != tints.end()) return it->second;
+  uint32_t* d = cachePixels(n, true);   // src（色ちがい）を使っている最中なので、色ちがいは捨てない
+  if (!d) return src;
+  int a8 = (int)floor(ta * 255 + 0.5), ia = 255 - a8;
   for (int i = 0; i < n; i++) {
     uint32_t c = src[i]; if (!(c >> 24)) { d[i] = 0; continue; }
     uint32_t r = ((tint >> 16 & 255) * a8 + (c >> 16 & 255) * ia + 127) / 255;
@@ -93,7 +129,7 @@ static const uint32_t* tinted(const uint32_t* src, int n, uint32_t tint, real ta
     uint32_t b = ((tint & 255) * a8 + (c & 255) * ia + 127) / 255;
     d[i] = (c & 0xff000000) | r << 16 | g << 8 | b;
   }
-  cache[kb] = d;
+  tints[kb] = d;
   return d;
 }
 

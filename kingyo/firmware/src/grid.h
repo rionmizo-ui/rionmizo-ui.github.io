@@ -34,6 +34,8 @@ struct Grid {
 
   Grid(int w_, int h_, int ox_, int oy_);
   static size_t liveBytes;   // いま生きている Grid の画素の合計バイト（キャッシュの上限に使う）
+  static size_t derivedBytes;   // そのうち mini・up・xf（縮小・拡大・回転の写し）の分。上限をこえたら blit の頭で全部捨てる
+  bool derivedListed = false;   // 写しを持っている Grid の一覧に入っているか
   ~Grid();
   Grid(const Grid&) = delete;
   Grid& operator=(const Grid&) = delete;

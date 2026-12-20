@@ -2,35 +2,77 @@
 #include "grid.h"
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 #ifdef ARDUINO
 #include <Arduino.h>
 #endif
 
 namespace kingyo {
 
+void freeAssetCaches();   // assets.cpp
+static Col* allocCols(size_t n) {
+#ifdef ARDUINO
+  Col* c = (Col*)ps_calloc(n, sizeof(Col));
+  if (!c) c = (Col*)calloc(n, sizeof(Col));
+  return c;
+#else
+  return (Col*)calloc(n, sizeof(Col));
+#endif
+}
+
 Grid::Grid(int w_, int h_, int ox_, int oy_) : w(w_), h(h_), ox(ox_), oy(oy_) {
   if (w < 1) w = 1;
   if (h < 1) h = 1;
+  c = allocCols((size_t)w * h);
+  if (!c) { freeAssetCaches(); c = allocCols((size_t)w * h); }   // 足りなければ色ちがいの絵を捨ててもう一度
+  if (!c) {   // それでもだめ：こわれたまま描くより、記録して再起動する（本体の起動の行で reset の番号が分かる）
 #ifdef ARDUINO
-  c = (Col*)ps_calloc((size_t)w * h, sizeof(Col));
-  if (!c) c = (Col*)calloc((size_t)w * h, sizeof(Col));
+    Serial.printf("OOM grid %dx%d heap=%u psram=%u\n", w, h, (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
+    Serial.flush();
 #else
-  c = (Col*)calloc((size_t)w * h, sizeof(Col));
+    fprintf(stderr, "OOM grid %dx%d\n", w, h);
 #endif
+    abort();
+  }
   liveBytes += (size_t)w * h * sizeof(Col);
 }
 size_t Grid::liveBytes = 0;
+size_t Grid::derivedBytes = 0;
+// 縮小・拡大・回転の写しの置き場の上限（2026-12-20：金魚の大きさや傾きが変わり続けると、元の絵ごとに
+// 写しが最大 24 枚ずつたまり、金魚の絵のキャッシュの上限の外で増え続けていた）
+#ifndef GRID_DERIVED_BYTES
+#ifdef ARDUINO
+#define GRID_DERIVED_BYTES (1536u << 10)   // ESP32：1.5MB
+#else
+#define GRID_DERIVED_BYTES (64u << 20)
+#endif
+#endif
+static std::vector<Grid*> derivedOwners;   // 写しを持っている Grid
+static size_t bytesOf(const Grid* g) { return (size_t)g->w * g->h * sizeof(Col); }
+static void addDerived(Grid* owner, const Grid* d) {
+  Grid::derivedBytes += bytesOf(d);
+  if (!owner->derivedListed) { owner->derivedListed = true; derivedOwners.push_back(owner); }
+}
+// 写しを全部捨てる。blit のいちばん外の呼び出しの頭でだけ呼ぶ（写しを使っている最中には捨てない）
+static void dropDerived() {
+  std::vector<Grid*> owners; owners.swap(derivedOwners);
+  for (Grid* g : owners) { g->derivedListed = false; g->clearCaches(); }
+}
 Grid::~Grid() {
   clearCaches();
+  if (derivedListed) {
+    for (size_t i = 0; i < derivedOwners.size(); i++)
+      if (derivedOwners[i] == this) { derivedOwners[i] = derivedOwners.back(); derivedOwners.pop_back(); break; }
+  }
   liveBytes -= (size_t)w * h * sizeof(Col);
   free(c);
 }
 void Grid::clearCaches() {
-  for (auto& m : mini) delete m.g;
+  for (auto& m : mini) { derivedBytes -= bytesOf(m.g); delete m.g; }
   mini.clear();
-  for (auto& x : xf) delete x.g;
+  for (auto& x : xf) { derivedBytes -= bytesOf(x.g); delete x.g; }
   xf.clear();
-  delete up; up = nullptr;
+  if (up) { derivedBytes -= bytesOf(up); delete up; up = nullptr; }
 }
 
 Grid* art(const char* const* rows, int nrows, const Col* legend) {
@@ -92,6 +134,7 @@ Grid* minify(Grid* g, real s) {
     if ((x > 0 && c0[i - 1]) || (x < W - 1 && c0[i + 1]) || (i - W >= 0 && c0[i - W]) || (i + W < N && c0[i + W])) m->c[i] = K;
   }
   g->mini.push_back(Grid::Mini{s20, m});
+  addDerived(g, m);
   return m;
 }
 
@@ -146,7 +189,7 @@ Grid* crop(const Grid* g, const int* bb) {
 
 Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, real offx, real offy) {
   uint8_t mf = (mirror ? 1 : 0) | (flip ? 2 : 0);
-  if (g->xf.size() > 24) { for (auto& x : g->xf) delete x.g; g->xf.clear(); }
+  if (g->xf.size() > 24) { for (auto& x : g->xf) { Grid::derivedBytes -= bytesOf(x.g); delete x.g; } g->xf.clear(); }
   for (auto& x : g->xf)
     if (x.rq == rq && x.s20 == s20 && x.mf == mf && x.offx == offx && x.offy == offy) return x.g;
   real rot = rq / 256.0 * JS_TAU;
@@ -158,6 +201,7 @@ Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, real offx, real of
     Grid* u1 = scale2x(cr);
     g->up = scale2x(u1);
     delete cr; delete u1;
+    addDerived(g, g->up);
   }
   Grid* up = g->up;
   real cs = cos(rot), sn = sin(rot);
@@ -192,10 +236,19 @@ Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, real offx, real of
     }
   }
   g->xf.push_back(Grid::Xf{rq, s20, mf, offx, offy, out});
+  addDerived(g, out);
   return out;
 }
 
+static int blitDepth = 0;
+static void blitIn(Canvas& ctx, Grid* g, real cx, real cy, const BlitOpt& o);
 void blit(Canvas& ctx, Grid* g, real cx, real cy, const BlitOpt& o) {
+  if (blitDepth == 0 && Grid::derivedBytes > GRID_DERIVED_BYTES) dropDerived();
+  blitDepth++;
+  blitIn(ctx, g, cx, cy, o);
+  blitDepth--;
+}
+static void blitIn(Canvas& ctx, Grid* g, real cx, real cy, const BlitOpt& o) {
   real s0 = o.scale ? o.scale : 1, rot0 = o.rot;
   if (s0 < 1 && !rot0) {
     real sc = jround(s0 * 20) / 20;

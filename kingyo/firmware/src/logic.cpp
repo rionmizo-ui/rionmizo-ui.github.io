@@ -143,7 +143,7 @@ bool Logic::newFish() {
   pendFeed_ = pendClean_ = pendTouch_ = false;
   memset(pressN_, 0, sizeof(pressN_));
   bool instantDeath = rng() < P.instant;
-  s.persona = (Persona)(int)floor(aux() * PERSONA_COUNT);
+  s.persona = (Persona)(int)floor(aux() * (int)PERSONA_COUNT);
   // お題：まだ見ていない「回数で決まる結末」を 1 つ目標にする。全部見ていたら餌・掃除・ふれあいの回数（aux は 3 回使う）
   double a[3]; for (int i = 0; i < 3; i++) a[i] = aux();
   CauseId rest[GOAL_N]; int nr = 0;

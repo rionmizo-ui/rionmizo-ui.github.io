@@ -179,6 +179,7 @@ void Canvas::clip() {
   int idx = clipUsed;
   if (idx >= MAXCLIP) idx = MAXCLIP - 1;
   if (!clipMask[idx]) clipMask[idx] = (uint8_t*)malloc(W * H);
+  if (!clipMask[idx]) return;   // メモリが足りない：切りぬかずに描く（落ちるよりよい）
   uint8_t* mk = clipMask[idx];
   memset(mk, 0, W * H);
   for (int i = 0; i < npath; i++) {

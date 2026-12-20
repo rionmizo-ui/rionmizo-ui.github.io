@@ -23,7 +23,7 @@ static const char* const EV_ICON[4] = {"food", "clean", "touch", "net"};
 // ---------------- イベントの始まりと終わり ----------------
 void Game::updateEvent() {
   if (mode != M_PLAY || busy || ev || gest.live || T < evAt || g->s.gauge < 1) return;
-  startEvent((int)(frand() * E_N));
+  startEvent((int)(frand() * (int)E_N));
 }
 void Game::startEvent(int kind) {
   if (gest.live) endGesture();
