@@ -290,40 +290,75 @@ void drawSnail(Canvas& ctx, real x, real y, real t, real rot, bool hide) {
   if (hide && ((int)floor(t * 3) & 1)) drawDrop(ctx, R(x) + 9, R(y) - 12);
 }
 
+// カニ（2026-12-21 作り直し）：目は金魚と同じギョロ目、甲羅・はさみ・足はリアル寄り。
+// 甲羅は横長で左右に小さなトゲ、みぞとつぶつぶ。はさみは太い手のひら＋先の黒い 2 本の指。足は関節のある 4 対
 static Grid* buildCrab(int fr, bool pinch, bool angry) {
   static Grid* cache[8] = {};
   int key = fr | (pinch ? 2 : 0) | (angry ? 4 : 0);
   if (cache[key]) return cache[key];
-  Grid* g = new Grid(60, 34, 30, 26);
-  const Col red = C(0xff5039), dark = C(0xd63927);
-  for (int side = -1; side <= 1; side += 2) {
-    for (int i = 0; i < 3; i++) {
-      real tip = side * (11 + i * 4), foot = 4 - ((i + fr) & 1);
-      Box b = pBox(tip, 0, 8, 9);
-      g->stamp([&](int x, int y) -> Col { return pSeg(x, y, side * (7 + i * 3), -4 - i, tip, foot, 1.6) ? dark : 0; }, PK, b.b);
-    }
-    real cx = side * 20, cy = angry ? -17 : pinch ? -15 : -12 - ((fr + (side > 0)) & 1);
-    { Box b = pBox(side * 16, -10, 9, 10);
-      g->stamp([&](int x, int y) -> Col { return pSeg(x, y, side * 11, -5, cx, cy + 2, 2.2) ? dark : 0; }, PK, b.b); }
-    { Box b = pBox(cx, cy, 7, 6);
+  Grid* g = new Grid(66, 40, 33, 31);
+  const Col MID = C(0xe24a30), LIGHT = C(0xff8058), DARK = C(0xa82c1c), LEG = C(0xe0563a), LEGD = C(0xb8361f), TIP = C(0x4a1a12), BELLY = C(0xf6c49a);
+  // 足（奥から）
+  for (int side = -1; side <= 1; side += 2)
+    for (int i = 3; i >= 0; i--) {
+      real lift = ((i + fr) & 1) ? 1 : 0;
+      real rx = side * (8 + i * 1.6), ry = -4.5 + i * 0.4, kx = side * (13.5 + i * 4.2), ky = -10.5 + i * 1.6 - lift, tx = side * (16 + i * 5.0), ty = 3 - lift;
+      real b[4] = {std::min(rx, tx) - 3, ky - 3, std::max(rx, tx) + 3, ty + 2};
       g->stamp([&](int x, int y) -> Col {
-        real dx = (x + 0.5 - cx) * side, dy = y + 0.5 - cy;
-        if (!pE(x, y, cx, cy, 6.3, 5.5)) return 0;
-        if (!pinch && dx < 1 && fabs(dy + 1) < 1.2 - dx * 0.43) return 0;
-        return dy > 2 ? dark : red;
-      }, PK, b.b); }
-    if (pinch) gline(g, cx - side * 5, cy - 1, cx, cy, PK);
+        if (pSeg(x, y, rx, ry, kx, ky, 1.15)) return y + 0.5 > ry + (kx - x) * 0 + 0.9 ? LEGD : LEG;
+        if (pSeg(x, y, kx, ky, tx, ty, 0.95)) return y + 0.5 > ty - 1.8 ? TIP : (x + 0.5 - kx) * side > 1.2 ? LEGD : LEG;
+        return 0;
+      }, PK, b);
+    }
+  // うで＋はさみ
+  for (int side = -1; side <= 1; side += 2) {
+    real up = angry ? -2 : pinch ? -1 : -((fr + (side > 0)) & 1);
+    real sx = side * 12, sy = -8, ex = side * 18, ey = -11 + up * 0.5, wx = side * 21, wy = -15 + up;
+    { real b[4] = {std::min(sx, wx) - 4, wy - 4, std::max(sx, wx) + 4, sy + 4};
+      g->stamp([&](int x, int y) -> Col {
+        if (pSeg(x, y, sx, sy, ex, ey, 2.0) || pSeg(x, y, ex, ey, wx, wy, 1.8)) return (y + 0.5 - (sy + ey) / 2) * side > 0.8 * side && y + 0.5 > ey ? DARK : MID;
+        return 0;
+      }, PK, b); }
+    real pcx = side * 23, pcy = wy - 4;                       // 手のひら（大きめ）
+    real ofx = side * 26.5, ofy = pcy - 10;                   // 外の指（動かない）の先
+    real ifx = pinch ? side * 24.5 : side * 19, ify = pinch ? ofy + 0.5 : pcy - 9.5;   // 内の指（動く）の先：閉じると外の指に合わさる
+    { Box bb = pBox(pcx, pcy - 4, 8, 10);
+      g->stamp([&](int x, int y) -> Col {
+        real px = x + 0.5, py = y + 0.5, dx = (px - pcx) * side;
+        if (pE(x, y, pcx, pcy, 4.8, 4.6)) return py > pcy + 2 ? DARK : (dx < -0.5 && py < pcy - 0.8) ? LIGHT : MID;
+        bool outer = pSeg(x, y, side * 25.5, pcy - 3, ofx, ofy, 1.7), inner = pSeg(x, y, side * 20.5, pcy - 3, ifx, ify, 1.4);
+        if (outer || inner) return py < ofy + 3.2 ? TIP : outer ? MID : LIGHT;
+        return 0;
+      }, PK, bb.b); }
+    if (!pinch) for (int k = 0; k < 2; k++) g->set(side * 23 + (side > 0 ? 0 : -1), R(pcy - 6 - k * 2.5), BELLY);   // 指の内側のぎざぎざ
   }
-  { real b[4] = {-17, -17, 17, 5};
+  // 甲羅（左右のトゲごと）
+  { real b[4] = {-19, -18, 19, 1};
     g->stamp([&](int x, int y) -> Col {
-      if (!pE(x, y, 0, -6, 15.8, 9.5)) return 0;
-      if (!pE(x, y, 0, -6, 14.9, 8.6)) return PK;
-      return y >= -4 && fabs(x + 0.5) < 12 - std::max(0, y - 1) ? FRIEND_CREAM : y >= -3 ? dark : red;
+      real px = x + 0.5, py = y + 0.5, u = px / 15, uu = u * u;
+      real top = -15 + 3.5 * uu, bot = -2 - 2.5 * uu;
+      bool in = fabs(u) <= 1 && py >= top && py <= bot && !(fabs(u) > 0.88 && (py < top + 1.2 || py > bot - 1.2));
+      bool spine = false;
+      for (int sd = -1; sd <= 1; sd += 2)
+        for (int k = 0; k < 2; k++) spine = spine || pSeg(x, y, sd * (12.5 + k * 1.6), -12.2 + k * 2.4, sd * (16.2 + k * 0.9), -13.2 + k * 2.2, 0.7);
+      if (!in) return spine ? MID : 0;
+      if (py > bot - 1.3 && fabs(u) < 0.72) return BELLY;                      // 下のふち（腹側が見える）
+      if (py > bot - 3.0) return DARK;
+      if (fabs(fabs(px) - 4) < 0.55 && py > -12.5 && py < -7.5) return DARK;    // まん中のみぞ（H の形）
+      if (fabs(px) < 4 && fabs(py + 9.5) < 0.5) return DARK;
+      if (py < top + 2.2 && fabs(u) < 0.78) return LIGHT;
+      return MID;
     }, PK, b); }
-  popEye(g, -6, -16, 4.1, 0);
-  popEye(g, 6, -16, 4.1, 0);
-  if (angry) { gline(g, -10, -19, -3, -15, PK); gline(g, -9, -19, -3, -16, PK); gline(g, 9, -19, 2, -15, PK); gline(g, 8, -19, 2, -16, PK); }
-  friendMouth(g, 0, -8, 3.7, 1.5);
+  gpts(g, {{-10, -10}, {-8, -12}, {9, -11}, {11, -9}, {-1, -13}, {1, -12}, {-12, -7}, {12, -7}}, LIGHT);   // つぶつぶ
+  // 目の柄＋ギョロ目
+  for (int side = -1; side <= 1; side += 2) {
+    real b[4] = {side * 4.0 - 4, -22, side * 4.0 + 4, -12};
+    g->stamp([&](int x, int y) -> Col { return pSeg(x, y, side * 3.5, -13, side * 5, -18.5, 1.0) ? MID : 0; }, PK, b);
+  }
+  popEye(g, -5.5, -21, 3.4, 0);
+  popEye(g, 5.5, -21, 3.4, 0);
+  if (angry) { gline(g, -9, -26, -3, -23, PK); gline(g, -9, -25, -3, -22, PK); gline(g, 9, -26, 3, -23, PK); gline(g, 9, -25, 3, -22, PK); }
+  friendMouth(g, 0, -6, 2.2, 1.0);
   return cache[key] = g;
 }
 void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry) {

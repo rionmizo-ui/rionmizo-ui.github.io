@@ -53,6 +53,7 @@ static void callFn(Canvas& ctx, char* s) {
 }
 int main(int argc, char** argv) {
   useSpriteFish = false;   // JS（前の絵）と同じか比べるので
+  gSoftOutline = getenv("KINGYO_SOFT") != nullptr;   // 2026-12-21 の やわらかい輪郭も JS にはないので切る（KINGYO_SOFT=1 で入れて見られる）。カニも作り直したので crab の場面はずれる
   FILE* f = fopen(argv[1], "r");
   FILE* out = fopen(argv[2], "wb");
   static uint32_t fb[160 * 240];

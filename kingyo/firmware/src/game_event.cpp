@@ -897,7 +897,7 @@ void Game::drawGifts() {   // もらった飾り（魚より奥）
 }
 void Game::drawVisCue() {   // ふれあいの合図（お客さんの上）
   if (!visTouchable()) return;
-  static const real UP[6] = {12, 12, 10, 18, 9, 16};   // VisKind ごとの頭の高さ
+  static const real UP[6] = {16, 28, 10, 18, 9, 22};   // VisKind ごとの頭の高さ（カニは目の柄の上）
   real x = clampd(vis.x, 14, W - 14), y = clampd(vis.y - UP[vis.kind], 46, FLOOR);
   drawTouchCue(*ctx, x, y, visReady(), T);
 }

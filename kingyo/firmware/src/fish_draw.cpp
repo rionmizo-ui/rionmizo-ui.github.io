@@ -435,6 +435,7 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   real sqx = (hasKF && KFv.tailAnchor && !isFront && !isQ) ? S.tb - S.tl : bo.offx, sqy = hasKF && KFv.ay ? R(KFv.ay * S.ry) : 0;
   std::string sqk = (sqx != bo.offx || sqy) ? "@" + jnum(sqx) + "," + jnum(sqy) : "";
   if (o.b(F_hermit)) { drawHermit(ctx, x, y + R(8 * sc), tt); return; }
+  const Col softK = palOf(o)->K == FK ? FK : 0;   // 輪郭を体の色の濃い色に（X線・おばけなど色のちがう縁はそのまま）
   if (useSpriteFish && spriteOk(o)) {
     int id = pickSprite(o, isFront || isQ, frame, mk, st);
     // 向きを変える途中（斜め）は、斜めの絵があれば縮めずにそれを使う（ふつうの顔のときだけ）
@@ -446,6 +447,7 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
     if (sqx2 != 1 || qy != 1) { Grid* g0 = g; char k2[64]; snprintf(k2, sizeof k2, "SP|%d|%d|%p|q%d,%d", st, id, (const void*)sp, (int)jround(sqx2 * 20), (int)jround(qy * 20)); g = cached(k2, [&]() { return squeeze(g0, jround(sqx2 * 20) / 20, jround(qy * 20) / 20, 0, 0); }); }
     BlitOpt sbo = bo; sbo.mirror = (isFront || isQ) ? false : !mirror; sbo.offx = 0;   // 絵は左向き
     real ga0 = ctx.globalAlpha;
+    g->soft = softK;
     blit(ctx, g, x, y, sbo);
     ctx.globalAlpha = ga0;
     if (!o.isFalse(F_fx)) drawFishFx(ctx, x, y, o, sc, S, tt, &fxInfo);
@@ -459,6 +461,7 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
     if (o.b(F_flat)) { bo.mirror = false; fxInfo.front = true; }
     bo.offx = 0;
     if (qx != 1 || qy != 1) { Grid* gk0 = gk; gk = cached(k1 + "|q" + jnum(qx) + "," + jnum(qy), [&]() { return squeeze(gk0, qx, qy, 0, 0); }); }
+    gk->soft = softK;
     blit(ctx, gk, x, y, bo);
     if (!o.isFalse(F_fx)) drawFishFx(ctx, x, y, o, sc, S, tt, &fxInfo);
     if (o.b(F_mark)) drawFishMark(ctx, x, y, o, sc, S, tt, &fxInfo);
@@ -474,6 +477,7 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
     if (isFront) { lbo.offx = S.cx - 1; lbo.mirror = false; }
     real lqx = isFront ? q20(o.isNull(F_sx) ? 1 : o.num(F_sx), 0.15, 3) : qx;
     if (lqx != 1 || qy != 1) { Grid* lg0 = lg; real lofx = lbo.offx; lg = cached(lkey + "|q" + jnum(lqx) + "," + jnum(qy) + (isFront ? "F" : ""), [&]() { return squeeze(lg0, lqx, qy, lofx, 0); }); }
+    lg->soft = softK;
     blit(ctx, lg, x, y, lbo);
   }
   Grid* g = cached(key, [&]() {
@@ -486,6 +490,7 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   if (o.b(F_glitch)) glitchGhosts(ctx, g, x, y, bo, frame);
   real ga0 = ctx.globalAlpha;
   if (o.b(F_ghost)) ctx.globalAlpha = ga0 * (0.78 + 0.08 * sin(tt * 3));
+  g->soft = softK;
   blit(ctx, g, x, y, bo);
   ctx.globalAlpha = ga0;
   if (!o.isFalse(F_fx)) drawFishFx(ctx, x, y, o, sc, S, tt, &fxInfo);

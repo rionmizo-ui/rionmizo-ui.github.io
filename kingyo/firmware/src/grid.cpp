@@ -73,6 +73,61 @@ void Grid::clearCaches() {
   for (auto& x : xf) { derivedBytes -= bytesOf(x.g); delete x.g; }
   xf.clear();
   if (up) { derivedBytes -= bytesOf(up); delete up; up = nullptr; }
+  if (softG) { derivedBytes -= bytesOf(softG); delete softG; softG = nullptr; }
+}
+bool gSoftOutline = true;
+// 外側の縁（soft 色で、上下左右のどれかが空き）を、近くの体の色を濃くした色にする（1 ドットのままで細く見える）。
+// 縁が 2 ドットの厚さの所は外側の 1 本を消して 1 ドットにする。目・口など中の線は空きに触れていないのでそのまま
+static inline bool bodyCol(Col q, Col k) {
+  if (!q || q == k || (q >> 24) != 255) return false;
+  int r = (q >> 16) & 255, gg = (q >> 8) & 255, b = q & 255, mx = r > gg ? (r > b ? r : b) : (gg > b ? gg : b), mn = r < gg ? (r < b ? r : b) : (gg < b ? gg : b);
+  return !(mn > 225 || mx < 70);   // 白目・白・黒目は使わない（灰色・黒の縁になる）
+}
+static Grid* softCopy(Grid* g) {
+  if (g->softG) return g->softG;
+  Grid* s = new Grid(g->w, g->h, g->ox, g->oy);
+  s->K = g->K;
+  const int W = g->w, H = g->h; const Col k = g->soft;
+  std::vector<Col> c(g->c, g->c + W * H);
+  auto at = [&](int x, int y) -> Col { return x < 0 || y < 0 || x >= W || y >= H ? 0 : c[y * W + x]; };
+  static const int D4[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+  // 1. 厚い縁をうすく：空きのとなりの縁で、内側が縁・その奥が体なら消す
+  std::vector<Col> t = c;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      if (c[y * W + x] != k) continue;
+      for (auto& d : D4)
+        if (!at(x + d[0], y + d[1]) && at(x - d[0], y - d[1]) == k && bodyCol(at(x - 2 * d[0], y - 2 * d[1]), k)) { t[y * W + x] = 0; break; }
+    }
+  c.swap(t);
+  // 2. 外側の縁の色を、近い体の色（2 マス先まで。近いほど重い）を濃くした色に
+  for (int i = 0; i < W * H; i++) s->c[i] = c[i];
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      int i = y * W + x;
+      if (c[i] != k) continue;
+      if (at(x - 1, y) && at(x + 1, y) && at(x, y - 1) && at(x, y + 1)) continue;   // 空きに触れていない＝中の線
+      Col cols[24]; int wt[24], n = 0, bi = -1;
+      for (int dy = -2; dy <= 2; dy++)
+        for (int dx = -2; dx <= 2; dx++) {
+          if (!dx && !dy) continue;
+          Col q = at(x + dx, y + dy);
+          if (!bodyCol(q, k)) continue;
+          int w8 = (dx * dx + dy * dy) <= 2 ? 3 : 1;
+          int j = 0; while (j < n && cols[j] != q) j++;
+          if (j == n) { cols[n] = q; wt[n] = 0; n++; }
+          wt[j] += w8; if (bi < 0 || wt[j] > wt[bi]) bi = j;
+        }
+      if (bi < 0) continue;
+      Col q = cols[bi];
+      int r = (q >> 16) & 255, gg = (q >> 8) & 255, b = q & 255;
+      s->c[i] = C((uint32_t)(r * 50 / 100) << 16 | (uint32_t)(gg * 50 / 100) << 8 | (uint32_t)(b * 50 / 100));
+    }
+  // 消した所は空きに
+  for (int i = 0; i < W * H; i++) if (!c[i]) s->c[i] = 0;
+  g->softG = s;
+  addDerived(g, s);
+  return s;
 }
 
 Grid* art(const char* const* rows, int nrows, const Col* legend) {
@@ -133,6 +188,7 @@ Grid* minify(Grid* g, real s) {
     int x = i % W;
     if ((x > 0 && c0[i - 1]) || (x < W - 1 && c0[i + 1]) || (i - W >= 0 && c0[i - W]) || (i + W < N && c0[i + W])) m->c[i] = K;
   }
+  m->soft = g->soft;
   g->mini.push_back(Grid::Mini{s20, m});
   addDerived(g, m);
   return m;
@@ -236,6 +292,7 @@ Grid* xform(Grid* g, int rq, int s20, bool mirror, bool flip, real offx, real of
     }
   }
   g->xf.push_back(Grid::Xf{rq, s20, mf, offx, offy, out});
+  out->soft = g->soft;
   addDerived(g, out);
   return out;
 }
@@ -272,6 +329,7 @@ static void blitIn(Canvas& ctx, Grid* g, real cx, real cy, const BlitOpt& o) {
     mirror = flip = false; offx = offy = 0;
   }
   // 変換が整数の平行移動だけなら（ほとんどの場合）、rectc→fillRect を通さず 1 行ずつ直接塗る（答えは同じ。速さのため）
+  if (g->soft && gSoftOutline) g = softCopy(g);
   int tx = 0, ty = 0; const bool fast = ctx.intOffset(tx, ty);
   const real ga = ctx.globalAlpha;
   for (int y = 0; y < g->h; y++) {

@@ -19,6 +19,8 @@ static const Col O_ = C(0x1d4d4a);   // 濃い縁（sprites.js の O）
 static const Col OL_DEFAULT = 0;     // stamp の輪郭：省略（O_）
 static const Col OL_NONE = 1;        // stamp の輪郭：false（付けない）
 
+extern bool gSoftOutline;   // やわらかい輪郭を使うか（JS と比べるテストでは false）
+
 struct Grid {
   int w, h, ox, oy;
   Col* c;
@@ -31,6 +33,8 @@ struct Grid {
   struct Xf { int rq, s20; uint8_t mf; real offx, offy; Grid* g; };
   std::vector<Xf> xf;
   bool hasBB = false; int bb[4];
+  // やわらかい輪郭：soft が 0 でなければ、描くときに外側の soft 色の縁を「となりの体の色を濃くした色」に変えた写し（softG）で描く
+  Col soft = 0; Grid* softG = nullptr;
 
   Grid(int w_, int h_, int ox_, int oy_);
   static size_t liveBytes;   // いま生きている Grid の画素の合計バイト（キャッシュの上限に使う）
