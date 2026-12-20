@@ -319,8 +319,12 @@ void loop() {
   uint32_t us = micros();
   // 2026-12-20：前は loop のたび（約 1ms ごと）に更新していて、1 コマ描く間に 20〜40 回動かしていた（upd=7〜11ms の正体）。
   // 1/48 秒ごとにまとめて動かす（JS 版の 60 回/秒に近い。ボタンは上で毎回読むので反応は変わらない。音は 0.25 秒先まで予約するので平気）
+  // ただし次に描く時刻（1/24 秒の刻み）が来ていたら待たずに動かして描く（S#24：待つとコマの間隔が 21〜48ms にばらつく）
   static const uint32_t UPDATE_US = 1000000 / 48;
-  if (lastUs && us - lastUs < UPDATE_US) { delay(1); return; }
+  if (lastUs && us - lastUs < UPDATE_US) {
+    bool due = (game->T + (us - lastUs) / 1e6) * 24 >= lastTick + stepTicks;
+    if (!due) { delay(1); return; }
+  }
   double dt = lastUs ? (us - lastUs) / 1e6 : 0; lastUs = us;
   game->frame(dt);
   uint32_t u1 = micros(); tUpd += u1 - us;
