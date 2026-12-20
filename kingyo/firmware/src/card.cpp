@@ -19,6 +19,40 @@ static void cr(Canvas& ctx, real x, real y, real w, real h, Paint p) {   // card
 }
 static Paint pc(Col c) { return paintOf(c); }
 
+// ---- 焼いた絵がない、あとから足した死に方（ID が CARD_NCAUSE 以上）は、その場で描く ----
+static_assert(C_COUNT - CARD_NCAUSE == 1, "あとから足した死に方の表（EX_HINT など）を増やす");
+static const char* const EX_HINT[] = {"カエルが来たら"};
+static const char* const EX_RECIPE[][3] = {{"お客さん「カエル」", "合図の外でふれあい", nullptr}};
+static const char* hintOf(int id) { return id < CARD_NCAUSE ? CAUSE_HINT[id] : EX_HINT[id - CARD_NCAUSE]; }
+static const char* recipeOf(int id, int line) { return id < CARD_NCAUSE ? CAUSE_RECIPE[id][line] : EX_RECIPE[id - CARD_NCAUSE][line]; }
+// 絵の窓（x,y,w,h）に、その死に方の場面を描く。中身はカードの窓（126×83）の大きさで作り、窓に合わせて縮める
+static void drawExtraArt(Canvas& ctx, int id, real x, real y, real w, real h, const char* color) {
+  rectc(ctx, x, y, w, h, WATER);
+  real s = std::min(w / CARD_WW, h / CARD_WH);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.translate(R(x + (w - CARD_WW * s) / 2), R(y + (h - CARD_WH * s) / 2)); ctx.scale(s, s);
+  rectc(ctx, 0, 70, CARD_WW, 13, C(0xf0b070)); rectc(ctx, 0, 70, CARD_WW, 1, C(0x8a5228));
+  for (int i = 0; i < 9; i++) rectc(ctx, 6 + i * 14, 74 + (i * 5) % 7, 2, 1, C(0xc98a50));
+  if (id == C_FROG) {   // カエルの長い舌が、魚をつかまえたところ（大きく）
+    const real F = 1.7, fx = 34, fy = 62, tx = 94, ty = 28;
+    drawFrogTongue(ctx, fx + 15 * F, fy - 3 * F, tx - 4, ty + 3, 1);
+    std::string o = std::string("color=") + (color ? color : "orange") + " eyes=x mouth=o scale=0.9";
+    drawFish(ctx, tx, ty, Opts().parse(o.c_str()));
+    ctx.save(); ctx.translate(fx, fy); ctx.scale(F, F);
+    drawFrog(ctx, 0, 0, 0, 1, false, 0, true, false);
+    ctx.restore();
+    ctx.setFill(0xffffff); ctx.font(10, F_MARU); ctx.textAlign = TA_CENTER; ctx.textBaseline = TB_MIDDLE; ctx.fillText("ぱくっ", 74, 12); ctx.textAlign = TA_LEFT;
+  }
+  ctx.restore();
+}
+// 図鑑のマスの小さな絵（w×h の中心に）
+static void drawExtraCell(Canvas& ctx, int id, real cx, real cy, real sc) {
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
+  if (id == C_FROG) drawFrog(ctx, -2, 2, 0, 1, false, 0, false, false);
+  ctx.restore();
+}
+
 // 焼いた絵を (x,y) に描く。w は幅
 void drawBaked(Canvas& ctx, int img, int x, int y, int w) {
   const uint8_t* p = BAKE_RLE + BAKE_OFS[img];
@@ -61,6 +95,7 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
   real bw = 126, bh = 83, bx = cx - bw / 2, by = headerY + 21;
   cr(ctx, bx - 2, by - 2, bw + 4, bh + 4, pc(O));
   if (causeId >= 0 && causeId < CARD_NCAUSE) drawBaked(ctx, CARD_IMG[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW);
+  else if (causeId >= CARD_NCAUSE && causeId < C_COUNT) drawExtraArt(ctx, causeId, CARD_WX, CARD_WY, CARD_WW, CARD_WH, color);
   else rectc(ctx, bx, by, bw, bh, WATER);
 
   real ry = by + bh + 3, rh = 17, rx = x + 10, rw = w - 20;
@@ -113,7 +148,8 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
   ctx.setFill(0xfff8e8); ctx.font(10);
   std::string title = "ずかん  " + std::to_string(n) + " / " + std::to_string(C_COUNT);
   ctx.fillText(title.c_str(), 80, 15.5);
-  const int COLS = ZK_COLS, cw = ZK_CW, ch = ZK_CH, gap = ZK_GAP;
+  // マスが 8 段より多いときは、すき間をつめて下の枠にかからないようにする
+  const int COLS = ZK_COLS, cw = ZK_CW, rows = (C_COUNT + ZK_COLS - 1) / ZK_COLS, ch = rows > 8 ? ZK_CH - 1 : ZK_CH, gap = rows > 8 ? ZK_GAP - 1 : ZK_GAP;
   const bool compact = ZK_COMPACT;
   int nTot = C_COUNT > 24 ? C_COUNT : 24;
   for (int k = 0; k < nTot; k++) {
@@ -131,7 +167,8 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
       rectc(ctx, x + 1, y + 1, 1, ch - 2, yl); rectc(ctx, x + cw - 3, y + 1, 1, ch - 2, yl);
     }
     real iy = y + (compact ? R((ch - 7) / 2.0) : 12);
-    if (has) drawBaked(ctx, CELL_IMG[k], ZK_CELL[k][0], ZK_CELL[k][1], ZK_CELL[k][2]);   // 番号より先に（番号を上に重ねる）
+    if (has && k < CARD_NCAUSE) drawBaked(ctx, CELL_IMG[k], x + (ZK_CELL[k][0] - (ZK_GX + col * ZK_CW)), y + (ZK_CELL[k][1] - (ZK_GY + row * (ZK_CH + ZK_GAP))), ZK_CELL[k][2]);   // 番号より先に（番号を上に重ねる）
+    else if (has) drawExtraCell(ctx, k, x + cw / 2.0 - 1, y + 6, 0.36);
     ctx.setFill(has ? 0x3a7a74 : 0xa89c84); ctx.font(7);
     ctx.fillText(std::to_string(k + 1).c_str(), x + cw / 2.0 - 1, y + ch - (compact ? 4 : 5));
     if (!has) { ctx.setFill(0x8a7e68); ctx.font(compact ? 10 : 11, F_MARU); ctx.fillText("？", x + cw / 2.0 - 1, iy); }
@@ -162,17 +199,18 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     ctx.textAlign = TA_LEFT;
     std::string num = std::to_string(cur + 1);
     if (has) {
-      drawBaked(ctx, SMALL_IMG[cur], SMALL_X, SMALL_Y, SMALL_W);
+      if (cur < CARD_NCAUSE) drawBaked(ctx, SMALL_IMG[cur], SMALL_X, SMALL_Y, SMALL_W);
+      else drawExtraArt(ctx, cur, SMALL_X, SMALL_Y, SMALL_W, SMALL_H, "orange");
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
       ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
-      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("きっかけ：") + CAUSE_HINT[cur], 98).c_str(), 50, Y0 + 29);
+      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("きっかけ：") + hintOf(cur), 98).c_str(), 50, Y0 + 29);
     } else {
       ctx.setFill(0xe4dcc4); ctx.fillRect(12, Y0 + 3, 34, 28);
       ctx.font(16, F_MARU); ctx.setFill(0xb8ad90); ctx.textAlign = TA_CENTER; ctx.fillText("？", 29, Y0 + 23); ctx.textAlign = TA_LEFT;
       ctx.font(7); ctx.setFill(0x9a8a6a); ctx.fillText(("No." + num + "　まだ見ていない").c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(0x9a8a6a); ctx.fillText("？？？", 50, Y0 + 20);
-      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("ヒント：") + CAUSE_HINT[cur], 98).c_str(), 50, Y0 + 29);
+      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("ヒント：") + hintOf(cur), 98).c_str(), 50, Y0 + 29);
     }
     ctx.textAlign = TA_CENTER;
   }
@@ -182,7 +220,7 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
   ctx.textAlign = TA_LEFT;
 }
 
-const char* causeHint(int id) { return id >= 0 && id < C_COUNT ? CAUSE_HINT[id] : ""; }
-const char* causeRecipe(int id, int line) { return id >= 0 && id < C_COUNT && line >= 0 && line < 3 ? CAUSE_RECIPE[id][line] : nullptr; }
+const char* causeHint(int id) { return id >= 0 && id < C_COUNT ? hintOf(id) : ""; }
+const char* causeRecipe(int id, int line) { return id >= 0 && id < C_COUNT && line >= 0 && line < 3 ? recipeOf(id, line) : nullptr; }
 
 }  // namespace kingyo

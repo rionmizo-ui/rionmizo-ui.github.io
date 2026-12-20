@@ -358,7 +358,20 @@ static Grid* buildCrab(int fr, bool pinch, bool angry) {
   popEye(g, -5.5, -21, 3.4, 0);
   popEye(g, 5.5, -21, 3.4, 0);
   if (angry) { gline(g, -9, -26, -3, -23, PK); gline(g, -9, -25, -3, -22, PK); gline(g, 9, -26, 3, -23, PK); gline(g, 9, -25, 3, -22, PK); }
-  friendMouth(g, 0, -6, 2.2, 1.0);
+  // 口：本物のカニのように、甲羅の前の下に四角い口。外側に顎脚（あごあし）の板が2枚、
+  // 上のすき間から口の中（暗い）が見える。怒るとひらく
+  { const Col MOUTH = C(0x5a1612), PLATE = C(0xf0b888), PLATED = C(0xc88a5e);
+    int open = angry ? 3 : 2;
+    for (int y = -9; y <= -2; y++) for (int x = -4; x <= 4; x++) {
+      bool edge = x == -4 || x == 4 || y == -9 || y == -2;
+      if (edge) { if (!((x == -4 || x == 4) && (y == -9 || y == -2))) g->set(x, y, PK); continue; }
+      if (y < -8 + open) g->set(x, y, MOUTH);                         // 口の中
+      else if (x == 0) g->set(x, y, PK);                              // 2枚の板の合わせ目
+      else g->set(x, y, (y == -3 || abs(x) == 3) ? PLATED : PLATE);   // 板（下と外は少し濃い）
+    }
+    g->set(-2, -8 + open, PLATED); g->set(2, -8 + open, PLATED);       // 板の上のふちの毛
+    if (!angry) { g->set(-1, -7, PLATE); g->set(1, -7, PLATE); }     // 小さなあご（大あご）の先
+  }
   return cache[key] = g;
 }
 void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry) {
@@ -433,64 +446,175 @@ void drawTurtleLook(Canvas& ctx, real x, real y, int dir, bool blink) {   // カ
   Q(-2, 4, 4, 1, K);
 }
 
-// ドジョウ（砂にもぐる形だけ Grid で作る。ふだんは絵）
+// ドジョウ：細長い体・まだらの模様・口のまわりのひげ（本物に寄せる）。目は魚と同じギョロ目
+// dig（0〜1）で体を砂にしずめる。頭は砂の上に出したまま（もぐっていても見える）
 static Grid* buildLoach(int fr, real dig, bool happy) {
+  static Grid* cache[8] = {};   // もぐっていない形（4コマ × よろこび）
   static Grid* last = nullptr; static int lastKey = -1;
   int key = fr * 100 + (int)R(dig * 6) * 2 + (happy ? 1 : 0);
-  if (last && key == lastKey) return last;
-  delete last; last = nullptr;
-  Grid* g = new Grid(64, 55, 32, 22);
-  real phase = fr * JS_PI / 4;
-  int tuck = (int)R(14 * dig * dig), length = 44 - tuck;
-  std::vector<real> spine(length + 1);
-  for (int i = 0; i <= length; i++) {
-    real u = (real)i / length;
-    real wave = sin(phase - u * 5) * (0.8 + u * 2.4);
-    real dive = dig * (24 * (1 - u) * (1 - u) - 15 * u) + std::max((real)0, dig - 0.66) * 44;
-    spine[i] = R(wave + dive);
-  }
-  real ty = spine[length], tx = -24 + tuck;
-  friendOval(g, tx, ty, 3.6, 4.3, C(0xeab474));
-  gline(g, tx - 2, ty - 1, tx + 1, ty, C(0x895636));
-  gline(g, tx - 2, ty + 2, tx + 1, ty + 1, C(0x895636));
-  friendOval(g, -2, spine[std::min(24, length)] - 3, 4.6, 3.0, C(0xeab474));
-  friendOval(g, 7, spine[std::min(15, length)] + 4, 3.3, 2.3, C(0xeab474));
-  { real b[4] = {-24, -18, 25, 26};
+  bool still = dig <= 0;
+  if (still && cache[(fr & 3) * 2 + happy]) return cache[(fr & 3) * 2 + happy];
+  if (!still && last && key == lastKey) return last;
+  const Col BACK = C(0x7c6236), SIDE = C(0xb8925a), BELLY = C(0xf0dcaa), SPOT = C(0x4e3a1e), FIN = C(0xc8a468), FIND = C(0x8a6a3c), WHISK = C(0x6a4a28);
+  Grid* g = new Grid(64, 34, 32, 18);
+  const int HEAD = 22, LEN = 44;   // 頭の先 x=22、尾のつけね x=-22
+  real phase = fr * JS_PI / 2, amp = 1 - dig * 0.75;
+  auto spineY = [&](real u) { return sin(phase - u * 5) * (0.3 + u * 1.9) * amp + dig * 7 * std::min((real)1, u / 0.3); };
+  auto rad = [](real u) { return u < 0.16 ? 2.4 + u / 0.16 * 2.0 : u < 0.6 ? 4.4 : 4.4 - (u - 0.6) / 0.4 * 2.3; };
+  auto uOf = [&](int x) { return std::max((real)0, std::min((real)1, (HEAD - (x + 0.5)) / LEN)); };
+  // 尾びれ（丸いうちわ形・点の帯）と背びれ・胸びれ（体より奥）
+  { real ty = spineY(1), tx = -HEAD - 2.5;
+    Box b = pBox(tx, ty, 5, 6);
     g->stamp([&](int x, int y) -> Col {
-      int i = std::max(0, std::min(length, 22 - x));
-      real dy = y + 0.5 - spine[i], r = 4.4 - i * 0.045;
-      if (fabs(dy) > r || x < -22 + tuck || x > 24 || (x > 22 && fabs(dy) > 2.8)) return 0;
-      if (dy > 0.4) return FRIEND_CREAM;
-      int spot = ((x + 24) % 9 + 9) % 9;
-      return (spot < 3 && dy < -0.5 && dy > -3.5) || (spot == 5 && dy < -1.5) ? C(0x875437) : C(0xcc8a55);
+      if (!pE(x, y, tx, ty, 3.6, 5.2)) return 0;
+      return ((x + 40) % 2 == 0 && (y + 40) % 3 == 0) ? FIND : FIN;
+    }, PK, b.b); }
+  { real du = 0.6, dx = HEAD - du * LEN, dy = spineY(du) - rad(du);
+    Box b = pBox(dx, dy, 4, 3);
+    g->stamp([&](int x, int y) -> Col { return pE(x, y, dx, dy, 3.4, 2.4) && y + 0.5 < dy + 1 ? FIN : 0; }, PK, b.b); }
+  // 体
+  { real b[4] = {-HEAD - 1, -10, (real)HEAD + 1, 16};
+    g->stamp([&](int x, int y) -> Col {
+      real u = uOf(x), r = rad(u), dy = y + 0.5 - spineY(u);
+      if (x + 0.5 > HEAD || x + 0.5 < -HEAD) return 0;
+      if (u < 0.1) { real tip = (HEAD - (x + 0.5)) / (0.1 * LEN); if (fabs(dy) > r * (0.55 + 0.45 * tip)) return 0; }   // 鼻先は丸く細く
+      else if (fabs(dy) > r) return 0;
+      real k = dy / r; int i = HEAD - x;
+      if (k > 0.38) return BELLY;
+      bool spot = ((i * 7 + (int)floor(dy + 8) * 5) % 9) == 0 || (k < -0.3 && (i * 3 + (int)floor(dy + 8)) % 7 == 0);
+      if (fabs(k) < 0.14 && i % 3 == 0 && u > 0.2) spot = true;   // 体の横の点線
+      if (spot && u > 0.12) return SPOT;
+      return k < -0.32 ? BACK : SIDE;
     }, PK, b); }
-  real hy = spine[1];
-  if (hy < 7) {
-    for (int w = 0; w < 3; w++) { gline(g, 22, hy + 2, 26 + w, hy + 2 + w, PK); gline(g, 26 + w, hy + 2 + w, 28 + w, hy + 4 + w * 2, PK); }
-    popEye(g, 14, hy - 4, 3.3, 1);
-    popEye(g, 21, hy - 4, 3.6, 1);
-    friendMouth(g, 21, hy + 2, 2.8, 1.2);
-    if (happy) { g->set(14, hy + 2, C(0xff906c)); g->set(15, hy + 2, C(0xff906c)); g->set(16, hy + 2, C(0xff906c)); }
-  }
+  // 胸びれ（体の手前・頭のうしろの下）
+  { real pu = 0.2, px = HEAD - pu * LEN, py = spineY(pu) + 2.2;
+    Box b = pBox(px - 1, py, 3, 2);
+    g->stamp([&](int x, int y) -> Col { return pE(x, y, px - 1.5, py, 2.6, 1.5) ? FIN : 0; }, PK, b.b); }
+  // 口（鼻先の下にある小さな口）とひげ 3 対
+  real hy = spineY(0);
+  gline(g, HEAD - 3, hy + 1.5, HEAD - 1, hy + 1.5, PK);
+  g->set(HEAD - 2, hy + 2.5, C(0xd88a6a));
+  gline(g, HEAD - 1, hy + 0.5, HEAD + 3, hy - 0.5 + (fr & 1), WHISK);      // 上のひげ（前へ）
+  gline(g, HEAD - 1, hy + 2, HEAD + 2, hy + 4 + (fr & 1), WHISK);          // 下のひげ
+  gline(g, HEAD - 3, hy + 2.5, HEAD - 2, hy + 5, WHISK);                   // あごのひげ
+  // 目（魚と同じギョロ目）
+  popEye(g, HEAD - 11, hy - 3.5, 2.7, 1);
+  popEye(g, HEAD - 5, hy - 3, 3.0, 1);
+  if (happy) { g->set(HEAD - 9, hy + 1.5, C(0xff906c)); g->set(HEAD - 8, hy + 1.5, C(0xff906c)); }
+  // もぐっている間：体の上に砂がかぶさる（頭の前は出たまま）
   if (dig > 0) {
-    real b[4] = {-18, 4, 17, 11};
-    g->stamp([](int x, int y) -> Col {
-      int surface = 4 + abs(x + 1) / 3 + ((x & 3) == 0 ? 1 : 0);
-      if (y < surface || y > 11) return 0;
-      return y == surface ? C(0xb47b44) : C(0xf5c783);
+    real b[4] = {-HEAD - 8, -6, (real)HEAD - 9, 15};
+    g->stamp([&](int x, int y) -> Col {
+      real e = x < -HEAD - 3 ? (x + HEAD + 8) / 5.0 : x > HEAD - 13 ? (HEAD - 9 - x) / 4.0 : 1;
+      if (e <= 0) return 0;
+      int top = (int)R(7 - dig * 3.6 * std::min((real)1, e) + ((x & 3) == 1 ? 0.6 : 0));
+      if (y < top || y > 15) return 0;
+      real gr = hash(x + 400, y + 400);
+      return y == top ? C(0x8a5228) : gr > 0.9 ? SAND_D : gr < 0.08 ? C(0xffd8a0) : SAND;
     }, OL_NONE, b);
-    gpts(g, {{-10, 8}, {-4, 6}, {1, 9}, {5, 7}, {9, 9}}, C(0xb47b44));
-    if (dig < 0.9) gpts(g, {{-8, -1}, {-4, -3}, {2, 0}}, C(0xeab474));
   }
-  last = g; lastKey = key;
+  if (still) return cache[(fr & 3) * 2 + happy] = g;
+  delete last; last = g; lastKey = key;
   return g;
 }
 void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy) {
-  int fr = (int)floor(t * 10) & 7;
+  int fr = (int)floor(t * 6) & 3;
   dig = R(std::max((real)0, std::min((real)1, dig)) * 6) / 6;
-  if (!dig) { AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 1; if (drawAsset(ctx, "loach_fish", x, y + ((fr >> 2) & 1), a)) return; }
   BlitOpt bo; bo.mirror = dir < 0;
   blit(ctx, buildLoach(fr, dig, happy), x, y, bo);
+}
+// カエル（水槽にいそうな、緑のカエル）。横向き・右向きで作る。目は魚と同じギョロ目
+// jump：足をのばした形（跳ぶ・泳ぐ）。puff：のどのふくろ（0〜3）。open：口をあける。belly：おなかがふくれる
+static Grid* buildFrog(bool jump, int puff, bool open, bool belly) {
+  static Grid* cache[32] = {};
+  int key = (jump ? 16 : 0) | (puff & 3) << 2 | (open ? 2 : 0) | (belly ? 1 : 0);
+  if (cache[key]) return cache[key];
+  Grid* g = new Grid(80, 40, 44, 28);
+  const real K = 1.3;   // 下の座標は小さめの設計図。K 倍して描く
+  const Col G = C(0x5fae3e), GL = C(0x9ad86a), GD = C(0x3c7a2a), SP = C(0x2f5e22), BELLY = C(0xf2eec0), EAR = C(0x8a6a34), MOUTH = C(0x6a1a22), PINK = C(0xf08aa0);
+  auto E = [&](int x, int y, real cx, real cy, real rx, real ry) { real a = ((x + 0.5) / K - cx) / rx, b = ((y + 0.5) / K - cy) / ry; return a * a + b * b <= 1; };
+  auto S = [&](int x, int y, real x0, real y0, real x1, real y1, real r) { return segDist2((x + 0.5) / K, (y + 0.5) / K, x0, y0, x1, y1) <= r * r; };
+  auto BX = [&](real x0, real y0, real x1, real y1) { return Box{{x0 * K - 2, y0 * K - 2, x1 * K + 2, y1 * K + 2}}; };
+  real by = belly ? 0.8 : 0, bry = belly ? 7.0 : 5.6;
+  // うしろ足：すわり＝たたむ（もも・すね・水かきの足）、跳ぶ＝うしろへのばす
+  auto leg = [&](real dx, real dy, Col c) {
+    Box b = BX(-30, -8, 6, 8);
+    g->stamp([&](int x, int y) -> Col {
+      if (!jump) {
+        if (E(x, y, -6 + dx, 0.5 + dy, 5.0, 3.4)) return c;                                   // もも
+        if (S(x, y, -2 + dx, 3.6 + dy, -10 + dx, 4.3 + dy, 1.4)) return c;                    // すね
+        if (S(x, y, -10 + dx, 4.8 + dy, 0.5 + dx, 5.3 + dy, 0.9)) return GD;                  // 足（水かき）
+        return 0;
+      }
+      if (S(x, y, -6 + dx, -1 + dy, -14 + dx, 2 + dy, 2.5)) return c;
+      if (S(x, y, -14 + dx, 2 + dy, -22 + dx, 0 + dy, 1.5)) return c;
+      if (S(x, y, -22 + dx, 0 + dy, -28 + dx, -2.2 + dy, 1.0) || S(x, y, -22 + dx, 0 + dy, -28 + dx, 2.2 + dy, 1.0)) return GD;
+      return 0;
+    }, PK, b.b);
+  };
+  leg(1.5, -1, GD);   // 奥の足は暗く
+  // 体＋頭
+  { Box b = BX(-12, -10, 14, 6);
+    g->stamp([&](int x, int y) -> Col {
+      real px = (x + 0.5) / K, py = (y + 0.5) / K;
+      bool body = E(x, y, -2, -2 + by, 9.5, bry), head = E(x, y, 7, -4, 7, 4.8);
+      if (!body && !head) return 0;
+      real topB = -2 + by - bry * sqrt(std::max((real)0, 1 - (px + 2) * (px + 2) / 90.25));
+      real topH = -4 - 4.8 * sqrt(std::max((real)0, 1 - (px - 7) * (px - 7) / 49));
+      real top = head && body ? std::min(topB, topH) : head ? topH : topB;
+      real bot = std::max(head ? -4 + 4.8 * sqrt(std::max((real)0, 1 - (px - 7) * (px - 7) / 49)) : -99, body ? -2 + by + bry * sqrt(std::max((real)0, 1 - (px + 2) * (px + 2) / 90.25)) : -99);
+      real k = (py - top) / std::max((real)1, bot - top);
+      if (k > 0.64) return BELLY;
+      if (k > 0.54) return GD;
+      if (E(x, y, 1.2, -4.6, 1.5, 1.5)) return EAR;                                         // 鼓膜
+      if (fabs(py - (top + 1.6)) < 0.45 && px < 2 && px > -9) return GL;                    // 背中のすじ（ひだ）
+      if (E(x, y, -6, -4 + by, 1.3, 1.1) || E(x, y, -2, -5.5 + by, 1.1, 1.0) || E(x, y, -8.5, -1 + by, 1.0, 1.0) || E(x, y, -3.5, -1.5 + by, 1.0, 0.9)) return SP;   // 斑点
+      return k < 0.2 ? GL : G;
+    }, PK, b.b); }
+  // 前足
+  { Box b = BX(2, -1, 11, 7);
+    g->stamp([&](int x, int y) -> Col {
+      if (S(x, y, 5, 0.5, 6.5, 4.6, 1.1)) return G;
+      if (S(x, y, 5.8, 5.3, 9.6, 5.3, 0.8)) return GD;
+      return 0;
+    }, PK, b.b); }
+  leg(0, 0, G);       // 手前の足
+  // のどのふくろ
+  if (puff) { real r = 1.4 + puff * 1.1; Box b = BX(8 - r - 1, 1 - r, 8 + r + 1, 1 + 1.4 * r);
+    g->stamp([&](int x, int y) -> Col { real cy = 1 + r * 0.4; return E(x, y, 8, cy, r + 0.8, r * 0.85) ? ((y + 0.5) / K < cy - r * 0.2 ? C(0xfffbe0) : C(0xe8e2b0)) : 0; }, PK, b.b); }
+  // 口：鼻先からうしろへのびる長い口（カエルらしく横に長い）。あけると中が見える
+  if (open) {
+    Box b = BX(3, -4, 15, 3);
+    g->stamp([&](int x, int y) -> Col {
+      real px = (x + 0.5) / K, py = (y + 0.5) / K, t = (px - 4) / 10;
+      if (t < 0 || t > 1) return 0;
+      real up = -2.6 - t * 0.5, dn = -2.4 + t * 3.0;
+      if (py < up || py > dn) return 0;
+      return py > dn - 1.1 && t < 0.8 ? PINK : MOUTH;
+    }, PK, b.b);
+  } else {
+    gline(g, R(4.5 * K), R(-2 * K), R(9 * K), R(-2 * K), PK); gline(g, R(9 * K), R(-2 * K), R(13 * K), R(-3 * K), PK);
+    g->set(R(4 * K), R(-2.6 * K), PK);
+  }
+  g->set(R(12.4 * K), R(-6 * K), PK);   // 鼻のあな
+  // 目（頭の上に出っぱるギョロ目。魚と同じ形）
+  popEye(g, R(4.6 * K), R(-8.2 * K), 3.4, 1);
+  popEye(g, R(10.4 * K), R(-7.8 * K), 3.6, 1);
+  return cache[key] = g;
+}
+void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, bool open, bool belly) {
+  BlitOpt bo; bo.mirror = dir < 0;
+  int pf = puff <= 0.02 ? 0 : std::min(3, 1 + (int)(puff * 3));
+  blit(ctx, buildFrog(jump, pf, open, belly), x, y + (jump ? 0 : 0), bo);
+}
+// カエルの舌：口 (mx,my) から (tx,ty) まで。k（0〜1）はのびぐあい
+void drawFrogTongue(Canvas& ctx, real mx, real my, real tx, real ty, real k) {
+  if (k <= 0) return;
+  real ex = mx + (tx - mx) * k, ey = my + (ty - my) * k;
+  int n = (int)std::max(fabs(ex - mx), fabs(ey - my)); if (n < 1) n = 1;
+  for (int i = 0; i <= n; i++) rectc(ctx, R(mx + (ex - mx) * i / n) - 1, R(my + (ey - my) * i / n) - 1, 3, 3, PK);
+  for (int i = 0; i <= n; i++) rectc(ctx, R(mx + (ex - mx) * i / n), R(my + (ey - my) * i / n), 1, 1, C(0xf08aa0));
+  ellipse(ctx, R(ex), R(ey), 3, 3, PK); ellipse(ctx, R(ex), R(ey), 2, 2, C(0xff9ab0));
 }
 void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly) {
   real op = std::max((real)0, std::min((real)1, open));
@@ -619,9 +743,11 @@ void drawGift(Canvas& ctx, int kind, real x, real yb) {
   static const B G3[] = {{-4, -5, 8, 5, 0xb07a3a}, {-4, -7, 8, 2, 0x8a5a2b}, {-4, -5, 8, 1, 0xffd23a}, {-1, -7, 2, 4, 0xffd23a}, {-3, -2, 6, 1, 0x8a5a2b}};
   static const B G4[] = {{-3, -7, 6, 7, 0xc8734a}, {-2, -9, 4, 2, 0xc8734a}, {-3, -10, 6, 1, 0x9a5236}, {-1, -9, 2, 1, 0x5a2e1e}, {-2, -6, 1, 3, 0xe8a070}, {-3, -2, 6, 1, 0x9a5236}};
   static const B G5[] = {{-1, -9, 2, 9, 0xb48cff}, {-3, -6, 2, 6, 0x9a6ee8}, {2, -7, 2, 7, 0x9a6ee8}, {-1, -8, 1, 3, 0xece2ff}, {2, -7, 1, 1, 0xece2ff}};
-  static const B* const GS[6] = {G0, G1, G2, G3, G4, G5};
-  static const int GN[6] = {7, 8, 5, 5, 6, 5};
-  if (kind < 0 || kind > 5) return;
+  static const B G6[] = {{-5, -2, 10, 2, 0x4aa84a}, {-4, -3, 3, 1, 0x4aa84a}, {2, -3, 3, 1, 0x4aa84a}, {-1, -2, 1, 1, 0x2e7a34},   // スイレン（葉の上に花）
+    {-3, -6, 6, 3, 0xff9ac8}, {-1, -8, 2, 2, 0xff9ac8}, {-4, -5, 1, 2, 0xffc8e0}, {3, -5, 1, 2, 0xffc8e0}, {-1, -5, 2, 1, 0xffe14a}};
+  static const B* const GS[7] = {G0, G1, G2, G3, G4, G5, G6};
+  static const int GN[7] = {7, 8, 5, 5, 6, 5, 9};
+  if (kind < 0 || kind > 6) return;
   x = R(x); yb = R(yb);
   const B* b = GS[kind];
   for (int i = 0; i < GN[kind]; i++) rectc(ctx, x + b[i].x - 1, yb + b[i].y - 1, b[i].w + 2, b[i].h + 2, O);   // ふちどり

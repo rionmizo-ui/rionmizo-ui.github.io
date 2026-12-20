@@ -105,12 +105,13 @@ class Game {
   bool hasWand = false, wandSpark = false; real wandX = 0, wandY = 0, wandA = 0;
   bool glow = false;
   // お客さん（main.js updateVisitor / gVisitor）
-  enum VisKind { VK_SNAIL, VK_CRAB, VK_SHRIMP, VK_TURTLE, VK_LOACH, VK_CATFISH };
+  enum VisKind { VK_SNAIL, VK_CRAB, VK_SHRIMP, VK_TURTLE, VK_LOACH, VK_CATFISH, VK_FROG, VK_COUNT };
   struct Vis {
     int kind = 0, id = 0; real x = 0, y = 0, vx = 0, vy = 0, t0 = 0;
     real hideUntil = 0, pauseUntil = 0, digUntil = 0, yawnUntil = 0, neck = 0, dig = 0, open = 0, hop = 0;
     bool jump = false, pinch = false, angry = false, happy = false, ride = false, falling = false, look = false, blink = false, eat = false, belly = false, friendDone = false;
-    real cueT0 = 0; bool touched = false;   // ふれあいの合図（画面に入ってから数える）・もう押したか
+    real cueT0 = 0; bool touched = false;
+    real puff = 0, tgx = 0, tgy = 0;   // カエル：のどのふくろ・舌の先   // ふれあいの合図（画面に入ってから数える）・もう押したか
   };
   struct GiftDrop { bool on = false; int kind = 0; real x = 0, y = 0, vy = 0; } giftDrop;   // もらった飾りが落ちていくところ
   bool hasVis = false; Vis vis; int visSeq = 0; real visitAt = 40; int forceVisitor = -1;   // forceVisitor はパソコンのテスト用

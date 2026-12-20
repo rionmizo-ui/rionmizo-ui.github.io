@@ -76,6 +76,7 @@ void Audio::play(const char* name) {
   else if (is("chapon")) { tone(900, 0.12, W_SINE, 0.18, 0, 0.35); tone(1400, 0.06, W_SINE, 0.08, 0.06, 0.5); }
   else if (is("mogu")) { tone(220, 0.07, W_TRIANGLE, 0.16, 0, 0.7); tone(200, 0.07, W_TRIANGLE, 0.14, 0.18, 0.7); }
   else if (is("gulp")) tone(160, 0.12, W_SINE, 0.3, 0, 2.2);
+  else if (is("ribbit")) { tone(190, 0.07, W_SAW, 0.12, 0, 1.5); tone(230, 0.09, W_SAW, 0.12, 0.1, 1.4); }
   else if (is("hic")) tone(900, 0.06, W_SQUARE, 0.1, 0, 1.5);
   else if (is("sneeze")) { noiseBurst(0.08, 3000, 0.12); tone(700, 0.15, W_SQUARE, 0.12, 0.25, 0.4); noiseBurst(0.25, 1500, 0.2); }
   else if (is("yawn")) tone(300, 0.7, W_TRIANGLE, 0.12, 0, 0.6);

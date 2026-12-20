@@ -19,6 +19,7 @@ enum CauseId : int8_t {
   C_ABDUCTED, C_SUSHI, C_METEOR, C_POSSESSED, C_FISHED, C_BOILED, C_PHOTO, C_PIGEON, C_STAR, C_HAIRCUT,
   C_SQUASHED, C_LOACH, C_CATFISH, C_KICKED, C_BUG, C_DUCK, C_MOSS, C_STONE, C_SPLIT,
   C_SKELETON, C_OVEREAT, C_FISHMAN, C_OLDAGE, C_DRAGON, C_GOLDEN, C_HERMIT, C_GIANT, C_BABIES,
+  C_FROG,   // 図鑑の番号を変えないよう、あとから足した死に方は最後に
   C_COUNT
 };
 extern const Cause CAUSES[C_COUNT];
@@ -35,7 +36,7 @@ enum Reaction : int8_t {
 };
 extern const char* const REACTION_IDS[REACTION_COUNT];
 enum Gesture : uint8_t { G_BONK, G_HICCUP, G_TAIL, G_SNEEZE, G_NAP, G_OTHER };
-enum Visitor : uint8_t { V_CRAB, V_TURTLE, V_LOACH, V_CATFISH, V_SHRIMP, V_OTHER };
+enum Visitor : uint8_t { V_CRAB, V_TURTLE, V_LOACH, V_CATFISH, V_SHRIMP, V_FROG, V_OTHER };
 enum Button : uint8_t { B_FEED, B_CLEAN, B_TOUCH, B_NET, BUTTON_COUNT };
 
 // 数字の決まり（logic.js と同じ値）

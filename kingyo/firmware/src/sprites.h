@@ -117,6 +117,8 @@ void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump);
 void drawTurtle(Canvas& ctx, real x, real y, real t, int dir);
 void drawTurtleLook(Canvas& ctx, real x, real y, int dir, bool blink);
 void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy);
+void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, bool open, bool belly);
+void drawFrogTongue(Canvas& ctx, real mx, real my, real tx, real ty, real k);
 void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly);
 void drawHook(Canvas& ctx, real x, real y, real t, bool worm);
 void drawSun(Canvas& ctx, real x, real y, real t);

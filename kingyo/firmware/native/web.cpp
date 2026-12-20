@@ -51,7 +51,7 @@ EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fish
   game = new Game();
   game->g->zukan = (((uint64_t)zhi << 32) | zlo) & ((1ULL << C_COUNT) - 1);
   game->g->fishNo = fishNo;
-  game->g->gifts = (uint8_t)(gifts & 0x3f);
+  game->g->gifts = (uint8_t)(gifts & 0x7f);
   game->onSave = saveGame;
   audio.init();
 }

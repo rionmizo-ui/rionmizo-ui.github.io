@@ -285,7 +285,7 @@ void setup() {
   prefs.begin("kingyo", false);
   game->g->zukan = prefs.getULong64("zukan", 0) & ((1ULL << C_COUNT) - 1);
   game->g->fishNo = prefs.getInt("fishNo", 0);
-  game->g->gifts = prefs.getUChar("gifts", 0) & 0x3f;
+  game->g->gifts = prefs.getUChar("gifts", 0) & 0x7f;   // 7 種（カエルのスイレンまで）
   volLv = prefs.getInt("vol", 2) & 3;
   {  // 再起動の記録：直近 10 回のリセット理由（1=電源 3=ソフト 4=パニック 5,6,7=ウォッチドッグ 9=電圧低下 11=USB）
     String h = prefs.getString("rsth", "");

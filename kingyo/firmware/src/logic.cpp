@@ -29,6 +29,7 @@ const Cause CAUSES[C_COUNT] = {
   {"oldage", "大往生", ENDING, FLOAT_UP},
   {"dragon", "竜になった", ENDING, GONE}, {"golden", "純金になった", ENDING, SINK}, {"hermit", "人間不信", ENDING, SINK},
   {"giant", "巨大化", ENDING, STAY}, {"babies", "子だくさん", ENDING, FLOAT_UP},
+  {"frog", "カエルにぱくっ", SUDDEN, GONE},
 };
 
 CauseId causeById(const char* id) {
@@ -337,7 +338,7 @@ CauseId Logic::gestureAccident(Gesture g) {
 }
 
 CauseId Logic::visitorResult(Visitor v, bool ok) {
-  static const CauseId VA[5] = {C_HAIRCUT, C_SQUASHED, C_LOACH, C_CATFISH, C_KICKED};
+  static const CauseId VA[V_OTHER] = {C_HAIRCUT, C_SQUASHED, C_LOACH, C_CATFISH, C_KICKED, C_FROG};
   if (!alive()) return C_NONE;
   if (ok) { s.friends++; return C_NONE; }
   return v < V_OTHER ? VA[v] : C_NONE;

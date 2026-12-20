@@ -42,7 +42,7 @@ static void shoot(Game* g, Canvas& c, double sec, double every, std::vector<std:
   }
 }
 static const Button NEED[12] = {B_CLEAN, B_TOUCH, B_NET, B_NET, B_NET, B_CLEAN, B_TOUCH, B_FEED, B_FEED, B_CLEAN, B_TOUCH, B_NET};
-static const CauseId VDEATH[6] = {C_NONE, C_HAIRCUT, C_KICKED, C_SQUASHED, C_LOACH, C_CATFISH};
+static const CauseId VDEATH[Game::VK_COUNT] = {C_NONE, C_HAIRCUT, C_KICKED, C_SQUASHED, C_LOACH, C_CATFISH, C_FROG};
 
 int main(int argc, char** argv) {
   const char* out = argc > 1 ? argv[1] : ".";
@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
     printf("ev %d %s mode=%d cause=%d\n", k, ok ? "ok" : "ng", (int)g->mode, (int)g->causeId);
     delete g;
   }
-  for (int v = 0; v < 6; v++) for (int ok = 0; ok < 2; ok++) {
+  for (int v = 0; v < Game::VK_COUNT; v++) for (int ok = 0; ok < 2; ok++) {
     Game* g = startGame(200 + v);
     g->forceVisitor = v; g->visitAt = g->T;
     std::vector<std::vector<pix_t>> fr; bool pressed = false;

@@ -7,7 +7,7 @@
 #pragma once
 namespace kingyo {
 struct RecipeIcons { const char* recipe; const char* hint; };
-static const RecipeIcons RECIPE_ICONS[48] = {
+static const RecipeIcons RECIPE_ICONS[] = {
   {"@baby 1/50", "@baby"},                         // 0  入ってきた瞬間
   {"@p_poison 1/250", "@p_poison"},                // 1  毒の粒
   {"@p_ice 1/250", "@p_ice"},                      // 2  冷たい粒
@@ -37,11 +37,11 @@ static const RecipeIcons RECIPE_ICONS[48] = {
   {"@ev_camera @touch!", "@ev_camera"},            // 26 カメラでふれあいを押さない
   {"@ev_magic @net!", "@ev_magic"},                // 27 手品師で網を押さない
   {"@t_rocket 1/15", "@t_rocket"},                 // 28 ふれあい「ロケット」
-  {"@v_crab 1/3", "@v_crab"},                      // 29 お客さん カニ
-  {"@v_turtle 1/3", "@v_turtle"},                  // 30 お客さん カメ
-  {"@v_loach 1/3", "@v_loach"},                    // 31 お客さん ドジョウ
-  {"@v_catfish 1/3", "@v_catfish"},                // 32 お客さん ナマズ
-  {"@v_shrimp 1/3", "@v_shrimp"},                  // 33 お客さん エビ
+  {"@v_crab @touch", "@v_crab"},                      // 29 お客さん カニ
+  {"@v_turtle @touch", "@v_turtle"},                  // 30 お客さん カメ
+  {"@v_loach @touch", "@v_loach"},                    // 31 お客さん ドジョウ
+  {"@v_catfish @touch", "@v_catfish"},                // 32 お客さん ナマズ
+  {"@v_shrimp @touch", "@v_shrimp"},                  // 33 お客さん エビ
   {"@btn 4/1s", "@btn"},                           // 34 同じボタンを 1 秒に 4 回
   {"@clean 3^ @touch 2_", "@clean"},               // 35 そうじ 3 回以上・ふれあい 2 回以下
   {"@clean 0", "@clean!"},                         // 36 そうじ 0 回
@@ -56,5 +56,6 @@ static const RecipeIcons RECIPE_ICONS[48] = {
   {"@net 2^", "@net"},                             // 45 網 2 回以上
   {"@food 4^ @touch 4^", "@food @touch"},          // 46 ごはん 4・ふれあい 4 回以上
   {"@food 2^ @touch 2^ @clean 2^", "@food @touch @clean"},   // 47 3 つの世話
+  {"@v_frog @touch", "@v_frog"},                   // 48 お客さん カエル（合図の外でふれあい）
 };
 }  // namespace kingyo

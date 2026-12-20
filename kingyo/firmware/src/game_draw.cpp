@@ -6,6 +6,8 @@
 #include "audio.h"
 #include "sprites.h"
 #include "recipe_icons.h"
+#include "logic.h"
+static_assert(sizeof(kingyo::RECIPE_ICONS) / sizeof(kingyo::RECIPE_ICONS[0]) == kingyo::C_COUNT, "RECIPE_ICONS の数");
 #include "jsmath.h"
 #include <algorithm>
 

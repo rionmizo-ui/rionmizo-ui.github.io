@@ -16,7 +16,7 @@ namespace kingyo {
 struct VariantDef { const char* id; const char* spec; };
 static const VariantDef VARIANT_DEFS[] = {
   {"haircut", "trim=1 eyes=x mouth=tongue flip=true"}, {"squashed", "eyes=tight mouth=wavy sx=1.35 sy=0.4 wag=0"},
-  {"loach", "eyes=side mouth=o"}, {"giant", "eyes=closed mouth=o wag=0"}, {"catfish", "eyes=x mouth=o scale=0.5"},
+  {"loach", "eyes=side mouth=o"}, {"giant", "eyes=closed mouth=o wag=0"}, {"catfish", "eyes=x mouth=o scale=0.5"}, {"frog", "eyes=x mouth=o scale=0.5"},
   {"instant", "eyes=x flip=true mouth=tongue"}, {"poison", "eyes=x palette=poison flip=true fumes=true mouth=tongue"},
   {"frozen", "frozen=true eyes=wide"}, {"flower", "flower=true flowerStage=3 eyes=happy butterfly=true"},
   {"burnt", "burnt=true eyes=x smoke=true"}, {"shock", "eyes=x spiky=true bolt=true spark=true flip=true"},
