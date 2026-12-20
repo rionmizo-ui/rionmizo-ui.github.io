@@ -13,6 +13,26 @@
 - 絵を作る Python などの道具を作ったら `kingyo/firmware/tools/` に置いてよい。**ゲームのプログラム（src/）への組み込みはしない**（クラウドの Claude がやる）
 - CODEX_LOG.md には、作ったファイルの一覧、全部を並べた確認用の画像（4倍に拡大、`art/new/<区分>/preview.png`）、自信のない所（確信度付き）を書く
 
+## [X#9] 未 2026-12-21 新しい死因「カエルにぱくっ」のカード・図鑑の絵（＋できればカニ・ドジョウの描き直し）
+
+新しいお客さん「カエル」と、その死因「カエルにぱくっ」（図鑑 49 番、id は `frog`）を足した。今のカード・図鑑の絵はプログラムでその場で描いた仮の絵なので、**ほかの死因と同じ絵柄の本物の絵**を描く。
+- 置き場所：`kingyo/firmware/art/new/card/`。名前と大きさ（**ぴったりこの大きさ**、ふちまで塗る、透明は使わない）：
+
+| ファイル | 大きさ | 使う所 |
+|---|---|---|
+| `frog_card_orange.png` `frog_card_lime.png` `frog_card_pink.png` `frog_card_yellow.png` `frog_card_sky.png` `frog_card_purple.png` | 126x83 | 死亡カードの絵の窓。金魚の色ちがい 6 つ（金魚の体の色だけ変える） |
+| `frog_cell.png` | 18x10 | 図鑑のマス |
+| `frog_small.png` | 34x28 | 図鑑の下の説明の絵 |
+
+- 場面：カエルが長い舌で金魚をつかまえて、口へ引きこむところ（「ぱくっ」）。金魚は目が ×、口は o。文字は入れない（カードの文字はプログラムが書く）
+- 絵柄の見本（ここが一番大事）：同じ所の `ref_catfish_card_*.png`（ナマズ。6 色の色ちがいの見本にもなる）・`ref_haircut_card_orange.png`（カニ）・`ref_*_cell.png`・`ref_*_small.png`。今の仮の絵は `ref_frog_now_*.png`（構図の参考だけ。絵柄はナマズのほうに合わせる）
+- カエルの見た目は `ref_visitors_now_x4.png`（ゲームの中のカエル・カニ・ドジョウを 4 倍にしたもの）に合わせる：緑の体・背中のすじ・まるい斑点・茶色の鼓膜・横に長い口・頭の上のギョロ目（金魚と同じ白目に黒目）。金魚の形は `art/new/ref/`
+- 描いたら `python3 tools/cards_extra2h.py` を動かす（`src/cards_extra.h` ができる。これは commit してよい）。src/ のほかのファイルは変えない
+- 確認用：全部を 4 倍で並べた `art/new/card/preview.png`
+- **できれば（余裕があれば）**：カニとドジョウの見た目を描き直したので、その死因の絵も今の見た目に合わせて描き直す。名前は同じ形で `haircut_card_<色>.png`・`haircut_cell.png`・`haircut_small.png`（カニにちょきちょき）、`loach_card_<色>.png`・`loach_cell.png`・`loach_small.png`（ドジョウのまねをして砂から抜けなくなった）。置けば自動で前の絵の代わりに使われる。お客さんのアイコン `art/new/icon/v_crab.png`・`v_loach.png`・`v_frog.png`（12x12、X#8 と同じ決まり）も今の見た目に合わせて描き直し、`python3 tools/icons2h.py` を動かす
+- 既存のゲーム・キャラに似せない
+- CODEX_LOG.md に `## [K#9] …`（作ったファイル・自信のない所を確信度付きで）。件名 `codex: K#9 カエルの死因の絵`
+
 ## [X#8] 済 2026-12-19 カード・図鑑の式に使う小さいアイコン 38 個
 
 死亡カードと図鑑の「おしかた」「ヒント」を、文字ではなくアイコンと数字の式にした（`src/recipe_icons.h`）。足りないアイコンを描く。

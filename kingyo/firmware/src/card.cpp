@@ -5,6 +5,7 @@
 #include "sprites.h"
 #include "logic.h"
 #include "cards_data.h"
+#include "cards_extra.h"
 #include <string>
 
 namespace kingyo {
@@ -21,6 +22,7 @@ static Paint pc(Col c) { return paintOf(c); }
 
 // ---- 焼いた絵がない、あとから足した死に方（ID が CARD_NCAUSE 以上）は、その場で描く ----
 static_assert(C_COUNT - CARD_NCAUSE == 1, "あとから足した死に方の表（EX_HINT など）を増やす");
+static_assert(EX_N == C_COUNT, "python3 tools/cards_extra2h.py を動かす");
 static const char* const EX_HINT[] = {"カエルが来たら"};
 static const char* const EX_RECIPE[][3] = {{"お客さん「カエル」", "合図の外でふれあい", nullptr}};
 static const char* hintOf(int id) { return id < CARD_NCAUSE ? CAUSE_HINT[id] : EX_HINT[id - CARD_NCAUSE]; }
@@ -53,10 +55,8 @@ static void drawExtraCell(Canvas& ctx, int id, real cx, real cy, real sc) {
   ctx.restore();
 }
 
-// 焼いた絵を (x,y) に描く。w は幅
-void drawBaked(Canvas& ctx, int img, int x, int y, int w) {
-  const uint8_t* p = BAKE_RLE + BAKE_OFS[img];
-  const uint8_t* e = BAKE_RLE + BAKE_OFS[img + 1];
+// 焼いた絵（RLE）を (x,y) に描く。w は幅
+static void drawRle(Canvas& ctx, const uint8_t* p, const uint8_t* e, int x, int y, int w) {
   int cx = 0, cy = 0;
   while (p < e) {
     int n = p[0] + 1; uint16_t c = p[1] | (p[2] << 8); p += 3;
@@ -65,6 +65,12 @@ void drawBaked(Canvas& ctx, int img, int x, int y, int w) {
     ctx.fillRect(x + cx, y + cy, n, 1);
     cx += n; if (cx >= w) { cx = 0; cy++; }
   }
+}
+void drawBaked(Canvas& ctx, int img, int x, int y, int w) { drawRle(ctx, BAKE_RLE + BAKE_OFS[img], BAKE_RLE + BAKE_OFS[img + 1], x, y, w); }
+// あとから足した死に方の焼いた絵（tools/cards_extra2h.py）。なければ false
+static bool drawExBaked(Canvas& ctx, int img, int x, int y, int w) {
+  if (img < 0) return false;
+  drawRle(ctx, EX_RLE + EX_OFS[img], EX_RLE + EX_OFS[img + 1], x, y, w); return true;
 }
 static int colorIndex(const char* color) {
   static const char* N[6] = {"orange", "lime", "pink", "yellow", "sky", "purple"};
@@ -94,7 +100,8 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
 
   real bw = 126, bh = 83, bx = cx - bw / 2, by = headerY + 21;
   cr(ctx, bx - 2, by - 2, bw + 4, bh + 4, pc(O));
-  if (causeId >= 0 && causeId < CARD_NCAUSE) drawBaked(ctx, CARD_IMG[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW);
+  if (causeId >= 0 && causeId < C_COUNT && drawExBaked(ctx, EX_CARD[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW)) {}   // 描き直した絵・あとから足した絵
+  else if (causeId >= 0 && causeId < CARD_NCAUSE) drawBaked(ctx, CARD_IMG[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW);
   else if (causeId >= CARD_NCAUSE && causeId < C_COUNT) drawExtraArt(ctx, causeId, CARD_WX, CARD_WY, CARD_WW, CARD_WH, color);
   else rectc(ctx, bx, by, bw, bh, WATER);
 
@@ -167,7 +174,8 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
       rectc(ctx, x + 1, y + 1, 1, ch - 2, yl); rectc(ctx, x + cw - 3, y + 1, 1, ch - 2, yl);
     }
     real iy = y + (compact ? R((ch - 7) / 2.0) : 12);
-    if (has && k < CARD_NCAUSE) drawBaked(ctx, CELL_IMG[k], x + (ZK_CELL[k][0] - (ZK_GX + col * ZK_CW)), y + (ZK_CELL[k][1] - (ZK_GY + row * (ZK_CH + ZK_GAP))), ZK_CELL[k][2]);   // 番号より先に（番号を上に重ねる）
+    if (has && drawExBaked(ctx, EX_CELL[k], x + 2, y + 2, 18)) {}
+    else if (has && k < CARD_NCAUSE) drawBaked(ctx, CELL_IMG[k], x + (ZK_CELL[k][0] - (ZK_GX + col * ZK_CW)), y + (ZK_CELL[k][1] - (ZK_GY + row * (ZK_CH + ZK_GAP))), ZK_CELL[k][2]);   // 番号より先に（番号を上に重ねる）
     else if (has) drawExtraCell(ctx, k, x + cw / 2.0 - 1, y + 6, 0.36);
     ctx.setFill(has ? 0x3a7a74 : 0xa89c84); ctx.font(7);
     ctx.fillText(std::to_string(k + 1).c_str(), x + cw / 2.0 - 1, y + ch - (compact ? 4 : 5));
@@ -199,7 +207,8 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     ctx.textAlign = TA_LEFT;
     std::string num = std::to_string(cur + 1);
     if (has) {
-      if (cur < CARD_NCAUSE) drawBaked(ctx, SMALL_IMG[cur], SMALL_X, SMALL_Y, SMALL_W);
+      if (drawExBaked(ctx, EX_SMALL[cur], SMALL_X, SMALL_Y, SMALL_W)) {}
+      else if (cur < CARD_NCAUSE) drawBaked(ctx, SMALL_IMG[cur], SMALL_X, SMALL_Y, SMALL_W);
       else drawExtraArt(ctx, cur, SMALL_X, SMALL_Y, SMALL_W, SMALL_H, "orange");
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
       ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);

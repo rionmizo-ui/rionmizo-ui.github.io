@@ -296,7 +296,7 @@ static Grid* buildCrab(int fr, bool pinch, bool angry) {
   static Grid* cache[8] = {};
   int key = fr | (pinch ? 2 : 0) | (angry ? 4 : 0);
   if (cache[key]) return cache[key];
-  Grid* g = new Grid(66, 40, 33, 31);
+  Grid* g = new Grid(70, 46, 35, 37);
   const Col MID = C(0xe24a30), LIGHT = C(0xff8058), DARK = C(0xa82c1c), LEG = C(0xe0563a), LEGD = C(0xb8361f), TIP = C(0x4a1a12), BELLY = C(0xf6c49a);
   // 足（奥から）
   for (int side = -1; side <= 1; side += 2)
@@ -319,18 +319,50 @@ static Grid* buildCrab(int fr, bool pinch, bool angry) {
         if (pSeg(x, y, sx, sy, ex, ey, 2.0) || pSeg(x, y, ex, ey, wx, wy, 1.8)) return (y + 0.5 - (sy + ey) / 2) * side > 0.8 * side && y + 0.5 > ey ? DARK : MID;
         return 0;
       }, PK, b); }
-    real pcx = side * 23, pcy = wy - 4;                       // 手のひら（大きめ）
-    real ofx = side * 26.5, ofy = pcy - 10;                   // 外の指（動かない）の先
-    real ifx = pinch ? side * 24.5 : side * 19, ify = pinch ? ofy + 0.5 : pcy - 9.5;   // 内の指（動く）の先：閉じると外の指に合わさる
-    { Box bb = pBox(pcx, pcy - 4, 8, 10);
+    // はさみ：本物のカニのように、ふくらんだ大きな手のひら（掌節）が斜め上を向き、その先に
+    // 下の指（動かない指）と上の指（動く指）。2 本とも内側へ曲がり、内側にぎざぎざの歯、先は黒い
+    { const real cxw = side * 22, cyw = wy - 2.5;
+      const real ax = side * 0.5, ay = -0.866, nx = -side * 0.866, ny = -0.5;   // a＝はさみの向き、n＝体の側
+      auto toUV = [&](int x, int y, real& u, real& v) { real dx = x + 0.5 - cxw, dy = y + 0.5 - cyw; u = dx * ax + dy * ay; v = dx * nx + dy * ny; };
+      // 指を折れ線で：u,v の点の列と、根元・先の太さ
+      auto finger = [&](real u, real v, const real (*P)[2], int n, real r0, real r1, real& t) -> bool {
+        real L = 0, tot = 0;
+        for (int i = 0; i + 1 < n; i++) tot += hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]);
+        for (int i = 0; i + 1 < n; i++) {
+          real sx0 = P[i][0], sy0 = P[i][1], sx1 = P[i + 1][0], sy1 = P[i + 1][1], dx = sx1 - sx0, dy = sy1 - sy0, l2 = dx * dx + dy * dy, seg = sqrt(l2);
+          real k = std::max((real)0, std::min((real)1, ((u - sx0) * dx + (v - sy0) * dy) / l2));
+          real qx = sx0 + dx * k - u, qy = sy0 + dy * k - v, tt = (L + seg * k) / tot, r = r0 + (r1 - r0) * tt;
+          if (qx * qx + qy * qy <= r * r) { t = tt; return true; }
+          L += seg;
+        }
+        return false;
+      };
+      static const real FIX[4][2] = {{3.8, -2.4}, {8.0, -2.3}, {11.2, -1.0}, {13.2, 1.0}};          // 下の指（手のひらの続き）
+      static const real MOVC[4][2] = {{3.4, 2.8}, {7.2, 3.1}, {10.6, 2.3}, {12.8, 1.3}};            // 上の指：とじた
+      static const real MOVO[4][2] = {{3.4, 2.8}, {6.2, 5.2}, {8.8, 7.0}, {11.2, 6.8}};            // 上の指：ひらいた
+      const real (*MOV)[2] = pinch ? MOVC : MOVO;
+      Box bb = pBox(cxw + side * 4, cyw - 8, 12, 12);
       g->stamp([&](int x, int y) -> Col {
-        real px = x + 0.5, py = y + 0.5, dx = (px - pcx) * side;
-        if (pE(x, y, pcx, pcy, 4.8, 4.6)) return py > pcy + 2 ? DARK : (dx < -0.5 && py < pcy - 0.8) ? LIGHT : MID;
-        bool outer = pSeg(x, y, side * 25.5, pcy - 3, ofx, ofy, 1.7), inner = pSeg(x, y, side * 20.5, pcy - 3, ifx, ify, 1.4);
-        if (outer || inner) return py < ofy + 3.2 ? TIP : outer ? MID : LIGHT;
+        real u, v, t; toUV(x, y, u, v);
+        if ((u + 0.4) * (u + 0.4) / 33.6 + v * v / 21.2 <= 1) {   // 手のひら（ふくらんだ楕円）
+          if (v < -3.0) return DARK;                                   // 外側の下のかげ
+          if (v > 1.6 && u < 2.5) return LIGHT;                        // 上のつや
+          if (((int)floor(u * 1.3 + 9) + (int)floor(v + 9)) % 5 == 0 && v > -1.5) return LIGHT;   // つぶつぶ
+          return MID;
+        }
+        if (finger(u, v, FIX, 4, 2.7, 0.7, t)) {
+          if (t > 0.72) return TIP;
+          if (t > 0.15 && v > (FIX[1][1] + 1.0) && ((int)floor(u * 1.6) & 1)) return BELLY;   // 内側の歯
+          return v < -2.8 ? DARK : MID;
+        }
+        if (finger(u, v, MOV, 4, 2.2, 0.6, t)) {
+          if (t > 0.7) return TIP;
+          real mid = MOV[1][1] - 0.9;
+          if (t > 0.15 && v < mid && ((int)floor(u * 1.6) & 1)) return BELLY;                   // 内側の歯
+          return LIGHT;
+        }
         return 0;
       }, PK, bb.b); }
-    if (!pinch) for (int k = 0; k < 2; k++) g->set(side * 23 + (side > 0 ? 0 : -1), R(pcy - 6 - k * 2.5), BELLY);   // 指の内側のぎざぎざ
   }
   // 甲羅（左右のトゲごと）
   { real b[4] = {-19, -18, 19, 1};
