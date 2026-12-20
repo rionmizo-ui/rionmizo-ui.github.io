@@ -96,6 +96,7 @@ void Game::openZukan(int from) {
 }
 void Game::pressNow(Button btn) {
   g->press(btn, T);
+  if (ev && !evResult && mode == M_PLAY) { evResult = btn == evNeed ? 1 : 2; return; }   // 特殊イベント中は、押したボタンで結果が決まる
   if (mode == M_TITLE) { if (bootT < 0) boot(); return; }
   if (mode == M_BOOT) return;
   if (mode == M_CARD) {
@@ -156,6 +157,11 @@ void Game::resetScene() {
   hasCrack = hasSoul = false;
   babies.clear(); hasDuck = false; cracks.clear(); drainY = 0; lastStage = 0;
   ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
+  evKind = -1; evResult = 0; glow = false;
+  hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasMeteor = hasCrater = hasGhost = false; ghostPellets.clear();
+  hasHook = false; decoy.clear(); hasSun = false; heat = 0; thermo = NAN; ices.clear();
+  hasCamera = hasPhoto = hasHat = hasGlove = hasWand = false;
+  hasVis = false; visitAt = T + rnd(9, 18);
   fish = FishSt();
   fish.x = 80; fish.y = -30;
   if (gest.it.valid()) graveyard.push_back(std::move(gest.it));
@@ -180,7 +186,7 @@ Co Game::nextFishTask(bool instant) {
   if (instant) { co_yield 0.5; co_yield suddenDeath(C_INSTANT); co_return 0; }
   Persona pe = g->s.persona;
   if (decorNews) {
-    pushText("すいそうが ごうかに なった！", 80, 96, 2.6, 0xffd23a, true, T + 0.1);
+    pushText("すいそう ごうかに なった！", 80, 96, 2.6, 0xffd23a, true, T + 0.1);
     pushText("かざり Lv." + std::to_string(decorNews), 80, 112, 2.2, 0xffffff, false, T + 0.4);
     Fx f; f.k = FX_RAINBOW; f.t = T; f.d = 1.2; fx.push_back(f); sfx("fanfare"); decorNews = 0; co_yield 2.2;
   }
@@ -447,6 +453,8 @@ void Game::update(real dt) {
     }
   }
   stepWaves(dt); watchSurface();
+  updateVisitor(dt, idle);
+  updateEvent();
 
   for (int i = (int)pellets.size() - 1; i >= 0; i--) {
     Pellet& p = pellets[i];

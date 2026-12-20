@@ -83,6 +83,35 @@ class Game {
   real restUntil = 0, restStart = 0, questT0 = -99, questFlash = -99, questAllT = -99, lampFlash = 0; bool celebrate = false;
   uint8_t questGot = 0;   // さっき達成したお題（光らせる）
   real evAt = 55, dark = 0, shakeAmp = 0, omenAt = 30, mgAt = 80; bool ev = false;
+  // 特殊イベント（main.js updateEvent / EVENTS）。evResult: 0=まだ 1=ok 2=fail 3=timeout
+  int evKind = -1; Button evNeed = B_CLEAN; real evT0 = 0, evLimit = 3; int evResult = 0; bool evQOk = false;
+  // イベントの小物
+  struct XY { real x, y; };
+  bool hasCat = false, catAngry = false, catFlee = false; real catX = 0, catY = 0, catA = 0;
+  bool hasPaw = false, pawFish = false; real pawX = 0, pawY = 0;
+  bool hasMpel = false, mpelNet = false; real mpelX = 0, mpelY = 0;
+  bool hasUfo = false; real ufoX = 0, ufoY = 0, ufoBeam = 0;
+  bool hasChef = false; real chefX = 0, chefY = 0;
+  bool hasMeteor = false; real meteorX = 0, meteorY = 0;
+  bool hasCrater = false; real craterX = 0, craterY = 0;
+  bool hasGhost = false, ghostAngry = false; real ghostX = 0, ghostY = 0, ghostA = 0; std::vector<XY> ghostPellets;
+  bool hasHook = false, hookWorm = false; real hookX = 0, hookY = 0; std::vector<XY> decoy;
+  bool hasSun = false; real sunX = 0, sunY = 0, heat = 0, thermo = NAN;
+  struct Ice { real x, y, s; bool wet; }; std::vector<Ice> ices;
+  bool hasCamera = false, camFlash = false; real camX = 0, camY = 0;
+  bool hasPhoto = false; real photoX = 0, photoY = 0;
+  bool hasHat = false; real hatX = 0, hatY = 0;
+  bool hasGlove = false; real gloveX = 0, gloveY = 0;
+  bool hasWand = false, wandSpark = false; real wandX = 0, wandY = 0, wandA = 0;
+  bool glow = false;
+  // お客さん（main.js updateVisitor / gVisitor）
+  enum VisKind { VK_SNAIL, VK_CRAB, VK_SHRIMP, VK_TURTLE, VK_LOACH, VK_CATFISH };
+  struct Vis {
+    int kind = 0, id = 0; real x = 0, y = 0, vx = 0, vy = 0, t0 = 0;
+    real hideUntil = 0, pauseUntil = 0, digUntil = 0, yawnUntil = 0, neck = 0, dig = 0, open = 0, hop = 0;
+    bool jump = false, pinch = false, angry = false, happy = false, ride = false, falling = false, look = false, blink = false, eat = false, belly = false, friendDone = false;
+  };
+  bool hasVis = false; Vis vis; int visSeq = 0; real visitAt = 40; int forceVisitor = -1;   // forceVisitor はパソコンのテスト用
   int zukanFrom = -1, zukanCur = 0; bool zukanDetail = false;
   int pendingBtn = -1; real pendingT = 0; int pendingId = 0;
   int decorNews = 0; real lastRenderFno = -1;
@@ -152,6 +181,27 @@ class Game {
   Co gShowOff();
   Co gLeftover();
   Co gesture(int k);
+  // お客さん・イベント（game_event.cpp）
+  void updateVisitor(real dt, bool idle);
+  void updateEvent();
+  void startEvent(int kind);
+  Co eventTask(int kind);
+  Co waitResp();
+  void evWin(const char* s, int n);
+  void evOk();
+  Co evCat(); Co evBlackout(); Co evQuake(); Co evMystery(); Co evUfo(); Co evChef();
+  Co evMeteor(); Co evGhost(); Co evHook(); Co evHeat(); Co evCamera(); Co evMagic();
+  Co gVisitor(int vid);
+  Co visitDeath(CauseId id);
+  void friendV();
+  bool visAlive(int vid) const { return hasVis && vis.id == vid; }
+  void lipAt(int f, real* x, real* y) const;
+  void setDie(const char* k, real f);
+  void drawVisitorBack();
+  void drawVisitorFront();
+  void drawXo();
+  void drawEventBack();
+  void drawEventLayer();
   // 効果
   void splashAt(real x, real power);
   void stepWaves(real dt);

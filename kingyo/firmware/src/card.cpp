@@ -178,7 +178,7 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
   }
   ctx.setFill(RGBA(29, 77, 74, 0.92)); ctx.fillRect(0, 240 - 12, 160, 12);
   ctx.font(7); ctx.setFill(0xfff8e0);
-  ctx.fillText("餌:◀　ふれあい:▶　掃除:▼　網:もどる", 80, 240 - 3);
+  ctx.fillText("餌:←　ふれあい:→　掃除:▼　網:もどる", 80, 240 - 3);
   ctx.textAlign = TA_LEFT;
 }
 

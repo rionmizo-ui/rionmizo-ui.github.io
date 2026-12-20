@@ -100,4 +100,28 @@ void drawMeteor(Canvas& ctx, real x, real y, real t, real size);
 void drawCrater(Canvas& ctx, real x, real y, real t);
 void drawDie(Canvas& ctx, real x, real y, const Opts& o);
 
+// お客さん・イベントの小物（visit.cpp）
+void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);
+void drawCatShadow(Canvas& ctx, real x, real y, real t, bool angry, bool flee);
+void drawMysteryPellet(Canvas& ctx, real x, real y, real t);
+void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon);
+void drawUFO(Canvas& ctx, real x, real y, real t);
+void drawBeam(Canvas& ctx, real x, real y, real len, real t);
+void drawChefHand(Canvas& ctx, real x, real y, real t, bool knife);
+void drawGhost(Canvas& ctx, real x, real y, real t, bool angry, int dir);
+void drawSnail(Canvas& ctx, real x, real y, real t, real rot, bool hide);
+void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry);
+void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump);
+void drawTurtle(Canvas& ctx, real x, real y, real t, int dir);
+void drawTurtleLook(Canvas& ctx, real x, real y, int dir, bool blink);
+void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy);
+void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly);
+void drawHook(Canvas& ctx, real x, real y, real t, bool worm);
+void drawSun(Canvas& ctx, real x, real y, real t);
+void drawThermo(Canvas& ctx, real x, real y, real lv);
+void drawIce(Canvas& ctx, real x, real y, real s);
+void drawCamera(Canvas& ctx, real x, real y, real t, bool flash, bool rec);
+void drawTopHat(Canvas& ctx, real x, real y, real rot);
+void drawGlove(Canvas& ctx, real x, real y, real wand, bool spark);   // wand=NAN でステッキなし
+
 }  // namespace kingyo

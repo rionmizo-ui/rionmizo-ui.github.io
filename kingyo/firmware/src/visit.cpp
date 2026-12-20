@@ -1,0 +1,577 @@
+// visit.cpp — sprites.js のお客さん（巻貝・カニ・エビ・カメ・ドジョウ・ナマズ）と、
+// イベントの小物（猫・UFO・板前の手・おばけ・なぞの粒・合図・釣り針・太陽・温度計・氷・カメラ・帽子・手袋）
+#include "sprites.h"
+#include "spr.h"
+#include "jsmath.h"
+#include <algorithm>
+#include <cstring>
+
+namespace kingyo {
+
+static const Col PK = C(0x2a1408), FRIEND_CREAM = C(0xffe2ab), FRIEND_RED = C(0xff5033), WHITE = C(0xffffff);
+static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
+
+// ---------- ポップなお客さん用の小道具（sprites.js 5099〜5118） ----------
+static bool pE(int x, int y, real cx, real cy, real rx, real ry) { real a = (x + 0.5 - cx) / rx, b = (y + 0.5 - cy) / ry; return a * a + b * b <= 1; }
+static bool pSeg(int x, int y, real x0, real y0, real x1, real y1, real r) {
+  real px = x + 0.5, py = y + 0.5, dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy; if (!L2) L2 = 1;
+  real t = std::max((real)0, std::min((real)1, ((px - x0) * dx + (py - y0) * dy) / L2));
+  real qx = x0 + dx * t - px, qy = y0 + dy * t - py; return qx * qx + qy * qy <= r * r;
+}
+struct Box { real b[4]; };
+static Box pBox(real cx, real cy, real rx, real ry) { return Box{{cx - rx - 2, cy - ry - 2, cx + rx + 2, cy + ry + 2}}; }
+static void popEye(Grid* g, real cx, real cy, real r, real look) {
+  Box b = pBox(cx, cy, r, r);
+  g->stamp([&](int x, int y) -> Col { return pE(x, y, cx, cy, r, r) ? WHITE : 0; }, PK, b.b);
+  real lx = R(cx - 1 + look), ly = R(cy - 0.5);
+  g->set(lx, ly, PK); g->set(lx + 1, ly, PK); g->set(lx, ly + 1, PK); g->set(lx + 1, ly + 1, PK); g->set(lx, ly, WHITE);
+}
+static void friendOval(Grid* g, real x, real y, real rx, real ry, Col color, bool outline = true) {
+  Box b = pBox(x, y, rx, ry);
+  g->stamp([&](int px, int py) -> Col { return pE(px, py, x, y, rx, ry) ? color : 0; }, outline ? PK : OL_NONE, b.b);
+}
+static void friendMouth(Grid* g, real x, real y, real w, real h) {
+  friendOval(g, x, y, w + 1, h + 1, PK);
+  friendOval(g, x, y, w, h, FRIEND_RED, false);
+}
+static void gline(Grid* g, real x0, real y0, real x1, real y1, Col col) {
+  int n = (int)std::max(fabs(x1 - x0), fabs(y1 - y0)); if (!n) n = 1;
+  for (int i = 0; i <= n; i++) g->set(R(x0 + (x1 - x0) * i / n), R(y0 + (y1 - y0) * i / n), col);
+}
+static void gpts(Grid* g, std::initializer_list<std::pair<int, int>> pts, Col col) { for (auto& p : pts) g->set(p.first, p.second, col); }
+static real segDist2(real px, real py, real x0, real y0, real x1, real y1) {
+  real dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy;
+  real t = L2 ? std::max((real)0, std::min((real)1, ((px - x0) * dx + (py - y0) * dy) / L2)) : 0;
+  real qx = x0 + dx * t - px, qy = y0 + dy * t - py; return qx * qx + qy * qy;
+}
+static void star4(Canvas& ctx, real x, real y, real r, Col col, Col c2 = 0) {
+  rectc(ctx, x, y - r, 1, r * 2 + 1, col); rectc(ctx, x - r, y, r * 2 + 1, 1, col);
+  if (c2) rectc(ctx, x, y, 1, 1, c2);
+}
+static void outEllipse(Canvas& ctx, real x, real y, real rx, real ry, Col col) { ellipse(ctx, x, y, rx + 1, ry + 1, O); ellipse(ctx, x, y, rx, ry, col); }
+static void roundRect(Canvas& ctx, real x, real y, real w, real h, Col c) {   // cardRoundRect
+  rectc(ctx, x + 2, y, w - 4, 1, c); rectc(ctx, x + 1, y + 1, w - 2, 1, c); rectc(ctx, x, y + 2, w, h - 4, c);
+  rectc(ctx, x + 1, y + h - 2, w - 2, 1, c); rectc(ctx, x + 2, y + h - 1, w - 4, 1, c);
+}
+static void alphaRect(Canvas& ctx, real x, real y, real w, real h, int r, int g, int b, real a) { rectp(ctx, x, y, w, h, RGBA(r, g, b, a)); }
+
+// ================= 猫 =================
+void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color) {   // (x,y)＝肉球
+  x = R(x); y = R(y);
+  if (withFish) { Opts o; o.parse("scale=0.7 eyes=x t=0 rot=0.2 dir=1 fx=false"); if (color) o.set(F_color, color); drawFish(ctx, x + 1, y + 13, o); }
+  real top = y - 43;
+  if (top > 0) { rectc(ctx, x - 7, 0, 14, top + 1, FK); rectc(ctx, x - 5, 0, 10, top + 1, C(0x3a3036)); }
+  drawAsset(ctx, "catpaw", x, y);
+}
+void drawCatShadow(Canvas& ctx, real x, real y, real t, bool angry, bool flee) {   // (x,y)=水面
+  x = R(x); y = R(y);
+  real bob = R(sin(t * 1.7));
+  AssetOpt a; a.scale = 0.75;
+  drawAsset(ctx, "cat", x, y + 10 + bob, a);
+  if (angry && !flee) drawMark(ctx, x + 18, y - 30 + bob, "anger", t, 1);
+}
+
+// ================= なぞの粒 =================
+static const Col RAINBOW[7] = {C(0xff5a6a), C(0xffa23a), C(0xffe24a), C(0x6ae06a), C(0x4ac8ff), C(0x8a7aff), C(0xe06aff)};
+void drawMysteryPellet(Canvas& ctx, real x, real y, real t) {
+  x = R(x); y = R(y);
+  real a0 = ctx.globalAlpha, ph = t * 6;
+  real rr = 7.5 + sin(t * 5) * 1.2;
+  for (int k = 0; k < 20; k++) {
+    real a = k / 20.0 * JS_PI * 2 + t * 1.5;
+    ctx.globalAlpha = a0 * 0.55;
+    rectc(ctx, x + R(cos(a) * rr), y + R(sin(a) * rr), 1, 1, RAINBOW[(k + (int)floor(ph)) % 7]);
+  }
+  ctx.globalAlpha = a0 * (0.3 + 0.12 * sin(t * 5)); ellipse(ctx, x, y, 6.5, 6.5, C(0xfff6c8));
+  ctx.globalAlpha = a0 * 0.35; ellipse(ctx, x, y, 5.5, 5.5, RAINBOW[(int)floor(ph * 0.5) % 7]);
+  ctx.globalAlpha = a0;
+  for (int yy = -4; yy <= 4; yy++) for (int xx = -4; xx <= 4; xx++) {
+    int d = xx * xx + yy * yy;
+    if (d > 21) continue;
+    Col col = d > 13 ? C(0x2a1a40) : RAINBOW[((xx + yy + 16 + (int)floor(ph)) / 2) % 7];
+    rectc(ctx, x + xx, y + yy, 1, 1, col);
+  }
+  rectc(ctx, x - 2, y - 2, 2, 1, WHITE); rectc(ctx, x - 2, y - 1, 1, 1, WHITE);
+  rectc(ctx, x, y, 1, 1, C(0x2a1a40)); rectc(ctx, x + 1, y - 1, 1, 1, C(0x2a1a40));
+  static const int SXY[4][2] = {{7, -7}, {-8, -4}, {6, 6}, {-6, 8}};
+  int sp = (int)floor(t * 4) % 4; Col sc = RAINBOW[(sp * 2) % 7];
+  rectc(ctx, x + SXY[sp][0], y + SXY[sp][1] - 1, 1, 3, sc); rectc(ctx, x + SXY[sp][0] - 1, y + SXY[sp][1], 3, 1, sc); rectc(ctx, x + SXY[sp][0], y + SXY[sp][1], 1, 1, WHITE);
+}
+
+// ================= イベントの合図（赤枠の吹き出し＋！＋ボタンのアイコン） =================
+static const Col ALERT_R = C(0xe8363a), ALERT_RL = C(0xff8a7a), ALERT_Y = C(0xffe44a);
+static Grid* BANG() {
+  static Grid* g = nullptr;
+  if (!g) g = artL({".oooo.", "oRRRRo", "oRrRRo", "oRRRRo", "oRRRRo", ".oRRo.", ".oRRo.", ".oRRo.", "..oo..", ".oooo.", "oRRRRo", "oRRRRo", ".oooo."},
+                   Legend()('o', C(0x7a1014))('R', ALERT_R)('r', ALERT_RL));
+  return g;
+}
+void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon) {
+  x = R(x); y = R(y);
+  bool on = ((int)floor(t * 4) & 1) == 0;
+  y += R(-fabs(sin(t * JS_PI * 2)) * 3);
+  real w = 30, h = 34, x0 = x - 15, y0 = y - 17;
+  Col fr = on ? ALERT_R : C(0xb81e24), inner = on ? CREAM : C(0xfff0d0);
+  alphaRect(ctx, x0 + 2, y0 + 3, w, h, 29, 77, 74, 0.35);
+  rectc(ctx, x0 + 2, y0, w - 4, h, fr); rectc(ctx, x0, y0 + 2, w, h - 4, fr); rectc(ctx, x0 + 1, y0 + 1, w - 2, h - 2, fr);
+  rectc(ctx, x0 + 3, y0 + 2, w - 6, h - 4, inner); rectc(ctx, x0 + 2, y0 + 3, w - 4, h - 6, inner);
+  for (int k = 0; k < 5; k++) rectc(ctx, x - 3 + k, y0 + h + k, 7 - 2 * k > 0 ? 7 - 2 * k : 1, 1, fr);
+  rectc(ctx, x - 2, y0 + h - 2, 5, 1, inner); rectc(ctx, x - 1, y0 + h - 1, 3, 1, inner);
+  rectc(ctx, x0 + 3, y0 + 2, w - 6, 1, WHITE);
+  blit(ctx, BANG(), x, y0 + 9);
+  rectc(ctx, x0 + 5, y0 + 17, w - 10, 1, on ? ALERT_RL : C(0xe8c0b0));
+  if (icon) drawIcon(ctx, x, y0 + 25, icon);
+  if (on) {
+    rectc(ctx, x0 - 3, y0 + 4, 2, 1, ALERT_Y); rectc(ctx, x0 - 4, y0 + 8, 2, 1, ALERT_Y); rectc(ctx, x0 - 3, y0 + 12, 2, 1, ALERT_Y);
+    rectc(ctx, x0 + w + 1, y0 + 4, 2, 1, ALERT_Y); rectc(ctx, x0 + w + 2, y0 + 8, 2, 1, ALERT_Y); rectc(ctx, x0 + w + 1, y0 + 12, 2, 1, ALERT_Y);
+  }
+}
+
+// ================= UFO と光の柱 =================
+static Grid* buildUFO(int fr) {
+  static Grid* cache[6] = {};
+  if (cache[fr]) return cache[fr];
+  Grid* g = new Grid(56, 32, 28, 20);
+  const Col HL = C(0xf1e9ff), HB = C(0xbbb0cb), HD = C(0x82748f), HDD = C(0x62546d);
+  friendOval(g, 0, -6, 11.4, 7.3, C(0x41d9ba));
+  gpts(g, {{-7, -10}, {-5, -12}, {-2, -12}}, C(0xdcfff2));
+  gpts(g, {{0, -12}, {0, -17}}, O);
+  friendOval(g, 0, -17, 1.8, 1.8, C(0xffdd32));
+  { real b[4] = {-24, -6, 24, 6};
+    g->stamp([&](int x, int y) -> Col {
+      real dx = (x + 0.5) / 22, dy = (y + 0.5) / 4.6; if (dx * dx + dy * dy > 1) return 0;
+      real py = y + 0.5;
+      if (py < -2) return (x < -6 && x > -16) ? HL : HB;
+      if (py > 2.2) return HDD;
+      if (py > 0.8) return HD;
+      return HB;
+    }, O, b); }
+  gpts(g, {{-12, -3}, {-11, -3}, {-10, -3}, {-9, -3}}, WHITE);
+  static const int LX[7] = {-18, -12, -6, 0, 6, 12, 18};
+  const Col c0 = C(0xfff04f), c1 = C(0xf5ba26);
+  for (int i = 0; i < 7; i++) {
+    int lx = LX[i]; bool on = ((i + fr) % 3) == 0;
+    g->set(lx - 1, 0, on ? c0 : c1); g->set(lx, 0, on ? c0 : c1); g->set(lx - 1, 1, on ? c0 : c1); g->set(lx, 1, on ? WHITE : c1);
+  }
+  popEye(g, -4, -6, 3.5, 1); popEye(g, 4, -6, 3.5, 1);
+  { real b[4] = {-7, 3, 7, 7};
+    g->stamp([&](int x, int y) -> Col { real dx = (x + 0.5) / 6, dy = (y + 0.5 - 5) / 1.6; return dx * dx + dy * dy <= 1 ? (fr & 1 ? C(0xeaffb0) : C(0xd0ff8a)) : 0; }, O, b); }
+  g->K = O; g->keep[0] = C(0x111111); g->nkeep = 1;
+  return cache[fr] = g;
+}
+void drawUFO(Canvas& ctx, real x, real y, real t) {
+  int fr = (((int)floor(t * 8) % 6) + 6) % 6;
+  blit(ctx, buildUFO(fr), x, y + R(sin(t * 3)));
+}
+void drawBeam(Canvas& ctx, real x, real y, real len, real t) {
+  x = R(x); y = R(y); len = std::max((real)1, R(len)); real w = 26;
+  real fl = 0.04 * sin(t * 9);
+  for (int yy = 0; yy < len; yy++) {
+    real k = yy / len, hw = R((w * 0.5 + w * 0.5 * k) / 2);
+    alphaRect(ctx, x - hw, y + yy, hw * 2 + 1, 1, 13, 200, 152, 0.6 + fl);
+    alphaRect(ctx, x - R(hw * 0.4), y + yy, R(hw * 0.8) + 1, 1, 207, 255, 221, 0.63);
+    alphaRect(ctx, x - hw, y + yy, 1, 1, 41, 225, 170, 0.75); alphaRect(ctx, x + hw, y + yy, 1, 1, 41, 225, 170, 0.75);
+  }
+  for (int i = 0; i < 3; i++) {
+    real ph = fmod(t * 0.7 + i / 3.0, 1.0), ry = R(len * (1 - ph)), hw2 = R((w * 0.5 + w * 0.5 * (ry / len)) / 2);
+    for (real xx = -hw2; xx <= hw2; xx += 2) alphaRect(ctx, x + xx, y + ry, 1, 1, 231, 255, 232, 0.55 * (1 - ph * 0.6));
+  }
+  for (int j = 0; j < 6; j++) { real pp = fmod(t * 0.5 + j / 6.0, 1.0), kx = (hash(j, 3) - 0.5) * w * 0.7; rectc(ctx, x + R(kx * (0.5 + pp * 0.5)), y + R(len * (1 - pp)), 1, 1, (j & 1) ? WHITE : C(0xf0ffb0)); }
+}
+
+// ================= 板前の手 =================
+static const Col SKIN = C(0xf8d2aa), SKIN_D = C(0xe2aa80), SKIN_L = C(0xffe6cc);
+static Grid* buildChefHand(bool knife) {
+  static Grid* cache[2] = {};
+  if (cache[knife]) return cache[knife];
+  Grid* g = new Grid(64, 26, 46, 12);
+  if (knife) {
+    const Col BL = C(0xe4eaf0), BLL = WHITE, BLE = C(0xa8b4c0);
+    { real b[4] = {-42, -5, 12, 5};
+      g->stamp([&](int x, int y) -> Col {
+        real px = x + 0.5, py = y + 0.5;
+        if (px <= -7 && px >= -40) {
+          real tip = px < -34 ? (px + 40) / 6 : 1;
+          if (py >= -2 + (1 - tip) * 3 && py <= 2.6) return py > 1.6 ? BLE : py < -0.8 ? BLL : BL;
+        }
+        if (px > -7 && px <= -5 && py >= -2.5 && py <= 2.5) return C(0x4a3a30);
+        if (px > -5 && px <= 10 && py >= -2 && py <= 2) return py < -0.8 ? C(0xe0b070) : py > 1 ? C(0x8a5a2a) : C(0xc89050);
+        return 0;
+      }, O, b); }
+    { real b[4] = {-6, -8, 9, 6};
+      g->stamp([&](int x, int y) -> Col {
+        real dx = (x + 0.5 - 1.5) / 5.8, dy = (y + 0.5 + 0.5) / 5.2;
+        if (dx * dx + dy * dy > 1) return 0;
+        return (y + 0.5 > 2.5) ? SKIN_D : (dx < -0.3 && dy < -0.3 ? SKIN_L : SKIN);
+      }, O, b); }
+    for (int fx : {-2, 1, 4}) { g->set(fx, 1, SKIN_D); g->set(fx, 2, O); }
+    g->set(-3, -2, O); g->set(-3, -1, O); g->set(-3, 0, SKIN_D);
+  } else {
+    real b[4] = {-7, -8, 9, 9};
+    g->stamp([&](int x, int y) -> Col {
+      real px = x + 0.5, py = y + 0.5, dx = px / 5.4, dy = (py + 2) / 4.4;
+      if (dx * dx + dy * dy <= 1) return dy > 0.5 ? SKIN_D : SKIN;
+      static const real fs2[4][2] = {{-3.6, 6}, {-1.2, 7.2}, {1.2, 7}, {3.6, 5.8}};
+      for (int i = 0; i < 4; i++) if (segDist2(px, py, fs2[i][0], 0, fs2[i][0], fs2[i][1]) <= 0.9) return py > fs2[i][1] - 1 ? SKIN_L : SKIN;
+      if (segDist2(px, py, 4.5, -2, 7.5, 2.5) <= 1.1) return SKIN;
+      return 0;
+    }, O, b);
+  }
+  g->K = O; g->nkeep = 0;
+  return cache[knife] = g;
+}
+static Grid* chefFace() {
+  static Grid* g = nullptr;
+  if (g) return g;
+  g = new Grid(28, 24, 14, 12);
+  friendOval(g, 0, 0, 9.4, 8.2, C(0xffc28c));
+  real b[4] = {-12, -11, 12, 0};
+  g->stamp([](int x, int y) -> Col {
+    if (y >= -1 || y < -10 || fabs(x + 0.5) > (y < -7 ? 8 : 10)) return 0;
+    return y >= -5 ? C(0xe6e0ee) : C(0xfffaf2);
+  }, O, b);
+  popEye(g, -4, 0, 3.4, 1); popEye(g, 4, 0, 3.4, 1);
+  friendMouth(g, 0, 5, 3.1, 1.4);
+  return g;
+}
+void drawChefHand(Canvas& ctx, real x, real y, real t, bool knife) {
+  x = R(x); y = R(y + sin(t * 4) * 1);
+  int dir = -1;
+  real len = std::max((real)10, y + 4), sw = 14, top = y - R(len), bot = y - 5;
+  real x0 = x - ((int)sw >> 1) + (knife ? -dir : 0);
+  rectc(ctx, x0 - 1, top, sw + 2, bot - top + 1, O);
+  rectc(ctx, x0, top, sw, bot - top, WHITE);
+  rectc(ctx, x0 + sw - 3, top, 3, bot - top, C(0xdfe6ee));
+  for (real fy = bot - 4; fy > top; fy -= 7) rectc(ctx, x0 + 1, fy, R(sw * 0.4), 1, C(0xe6ecf2));
+  rectc(ctx, x0, bot - 2, sw, 2, C(0xcfd8e2));
+  BlitOpt bo; bo.mirror = dir > 0;
+  if (len >= 28) blit(ctx, chefFace(), x + 3 * -dir, y - 20, bo);
+  blit(ctx, buildChefHand(knife), x, y, bo);
+  if (knife) {
+    real gp = fmod(fmod(t * 0.8, 1.0) + 1, 1.0), gx = x + dir * R(8 + gp * 28);
+    if (gp < 0.8) { rectc(ctx, gx, y - 1, 1, 1, WHITE); rectc(ctx, gx - dir, y - 1, 1, 1, WHITE); }
+  }
+}
+
+// ================= おばけ =================
+static Grid* hitoGrid(int fr) {
+  static Grid* g[2] = {};
+  if (!g[fr]) {
+    Legend L; L('o', C(0x3a7ad8))('B', C(0x6ac8ff))('L', C(0xbfefff))('W', WHITE);
+    g[fr] = fr ? artL({"...o.", "..oBo", ".oBLo", "oLWLo", "oLWLo", ".oLo.", "..o.."}, L)
+               : artL({"..o..", ".oBo.", "oBLBo", "oLWLo", "oLWLo", ".oLo.", "..o.."}, L);
+  }
+  return g[fr];
+}
+static void drawHitodamaAt(Canvas& ctx, real x, real y, real t, real s) {
+  real a0 = ctx.globalAlpha; int fr = (int)floor(t * 6) & 1;
+  ctx.globalAlpha = a0 * 0.3; ellipse(ctx, R(x), R(y + 1), 4 * s, 4 * s, C(0x9adcff));
+  ctx.globalAlpha = a0 * 0.9; BlitOpt bo; bo.scale = s; blit(ctx, hitoGrid(fr), x, y, bo);
+  ctx.globalAlpha = a0;
+}
+void drawGhost(Canvas& ctx, real x, real y, real t, bool angry, int dir) {
+  real px = x + R(sin(t * 1.3) * 2), py = y + R(sin(t * 2.4) * 2);
+  real a0 = ctx.globalAlpha;
+  ctx.globalAlpha = a0 * (0.72 + 0.12 * sin(t * 4));
+  AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 0.75;
+  a.tint = angry ? 0xff6a6a : 0xf4f8ff; a.tintA = angry ? 0.3 : 0.45;
+  a.wave = true; a.waveT = t; a.waveAmp = 2.5; a.waveLen = 0.22; a.waveSpeed = 5;
+  drawAsset(ctx, "possessed_ghost", px, py + 4, a);
+  ctx.globalAlpha = a0;
+  if (angry) drawMark(ctx, R(px + 13), R(py - 18), "anger", t, 1);
+  drawHitodamaAt(ctx, px + R(cos(t * 1.6) * 20), py + R(sin(t * 1.6) * 5 - 10), t, 1);
+}
+
+// ================= お客さん =================
+void drawSnail(Canvas& ctx, real x, real y, real t, real rot, bool hide) {
+  int fr = (int)floor(t * 4) & 3;
+  AssetOpt a; a.frame = hide ? 6 : fr; a.rot = rot; a.scale = 1;
+  drawAsset(ctx, "tanishi_sheet", x, y + 7, a);
+  if (hide && ((int)floor(t * 3) & 1)) drawDrop(ctx, R(x) + 9, R(y) - 12);
+}
+
+static Grid* buildCrab(int fr, bool pinch, bool angry) {
+  static Grid* cache[8] = {};
+  int key = fr | (pinch ? 2 : 0) | (angry ? 4 : 0);
+  if (cache[key]) return cache[key];
+  Grid* g = new Grid(60, 34, 30, 26);
+  const Col red = C(0xff5039), dark = C(0xd63927);
+  for (int side = -1; side <= 1; side += 2) {
+    for (int i = 0; i < 3; i++) {
+      real tip = side * (11 + i * 4), foot = 4 - ((i + fr) & 1);
+      Box b = pBox(tip, 0, 8, 9);
+      g->stamp([&](int x, int y) -> Col { return pSeg(x, y, side * (7 + i * 3), -4 - i, tip, foot, 1.6) ? dark : 0; }, PK, b.b);
+    }
+    real cx = side * 20, cy = angry ? -17 : pinch ? -15 : -12 - ((fr + (side > 0)) & 1);
+    { Box b = pBox(side * 16, -10, 9, 10);
+      g->stamp([&](int x, int y) -> Col { return pSeg(x, y, side * 11, -5, cx, cy + 2, 2.2) ? dark : 0; }, PK, b.b); }
+    { Box b = pBox(cx, cy, 7, 6);
+      g->stamp([&](int x, int y) -> Col {
+        real dx = (x + 0.5 - cx) * side, dy = y + 0.5 - cy;
+        if (!pE(x, y, cx, cy, 6.3, 5.5)) return 0;
+        if (!pinch && dx < 1 && fabs(dy + 1) < 1.2 - dx * 0.43) return 0;
+        return dy > 2 ? dark : red;
+      }, PK, b.b); }
+    if (pinch) gline(g, cx - side * 5, cy - 1, cx, cy, PK);
+  }
+  { real b[4] = {-17, -17, 17, 5};
+    g->stamp([&](int x, int y) -> Col {
+      if (!pE(x, y, 0, -6, 15.8, 9.5)) return 0;
+      if (!pE(x, y, 0, -6, 14.9, 8.6)) return PK;
+      return y >= -4 && fabs(x + 0.5) < 12 - std::max(0, y - 1) ? FRIEND_CREAM : y >= -3 ? dark : red;
+    }, PK, b); }
+  popEye(g, -6, -16, 4.1, 0);
+  popEye(g, 6, -16, 4.1, 0);
+  if (angry) { gline(g, -10, -19, -3, -15, PK); gline(g, -9, -19, -3, -16, PK); gline(g, 9, -19, 2, -15, PK); gline(g, 8, -19, 2, -16, PK); }
+  friendMouth(g, 0, -8, 3.7, 1.5);
+  return cache[key] = g;
+}
+void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry) {
+  int fr = (int)floor(t * 8) & 1;
+  blit(ctx, buildCrab(fr, pinch, angry), x, y);
+  if (angry && ((int)floor(t * 4) & 1)) drawMark(ctx, R(x) + 16, R(y) - 24, "anger", 0, 1);
+}
+
+static Grid* buildShrimp(int fr, bool jump) {
+  static Grid* cache[8] = {};
+  int key = fr | (jump ? 4 : 0);
+  if (cache[key]) return cache[key];
+  Grid* g = new Grid(48, 34, 24, 17);
+  const Col orange = C(0xff7231), dark = C(0xdf4821);
+  static const int PJ[7][2] = {{8, -4}, {4, -5}, {0, -4}, {-4, -1}, {-5, 3}, {-3, 7}, {1, 9}};
+  int P[7][2] = {{10, -2}, {6, -3}, {2, -3}, {-2, -2}, {-6, -1}, {-9, 1}, {-12, 2 + (fr & 1)}};
+  if (jump) memcpy(P, PJ, sizeof P);
+  for (int i = 1; i < 5; i++) {
+    int step = ((i + fr) & 1) ? 1 : -1;
+    gline(g, P[i][0], P[i][1] + 2, P[i][0] + 2, P[i][1] + 4, PK);
+    gline(g, P[i][0] + 2, P[i][1] + 4, P[i][0] + 2 + step, P[i][1] + 6, PK);
+  }
+  real tx = P[6][0], ty = P[6][1]; int fan = jump ? 1 : -1;
+  { Box b = pBox(tx, ty, 6, 5);
+    g->stamp([&](int x, int y) -> Col { return pSeg(x, y, tx, ty, tx + fan * 4, ty - 2, 1.7) || pSeg(x, y, tx, ty, tx + fan * 3, ty + 3, 1.7) ? orange : 0; }, PK, b.b); }
+  gline(g, tx, ty, tx + fan * 4, ty, PK);
+  { real b[4] = {-18, -12, 17, 13};
+    g->stamp([&](int x, int y) -> Col {
+      for (int j = 0; j < 7; j++) {
+        real r = 4.8 - j * 0.43;
+        if (pE(x, y, P[j][0], P[j][1], r, r * 0.9)) return j & 1 ? FRIEND_CREAM : y > P[j][1] + 1 ? dark : orange;
+      }
+      return 0;
+    }, PK, b); }
+  real hx = P[0][0], hy = P[0][1]; int flick = fr & 1;
+  gline(g, hx + 3, hy - 1, hx + 5, hy - 7, PK);
+  gline(g, hx + 5, hy - 7, hx + 9, hy - 10 + flick, PK);
+  gline(g, hx + 9, hy - 10 + flick, hx + 13, hy - 10 + flick, PK);
+  gline(g, hx + 3, hy, hx + 8, hy - 5, PK);
+  gline(g, hx + 8, hy - 5, hx + 12, hy - 6 - flick, PK);
+  popEye(g, hx - 2, hy - 4, 3.0, 1);
+  popEye(g, hx + 4, hy - 3, 3.2, 1);
+  friendMouth(g, hx + 3, hy + 2, 2.1, 1);
+  return cache[key] = g;
+}
+void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump) {
+  int fr = (int)floor(t * 8) & 3;
+  BlitOpt bo; bo.mirror = dir < 0;
+  blit(ctx, buildShrimp(jump ? 0 : fr, jump), x, y, bo);
+}
+
+void drawTurtle(Canvas& ctx, real x, real y, real t, int dir) {
+  AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 1; a.frame = (int)floor(t * 5) & 3; a.sy = 1;
+  drawAsset(ctx, "turtle", x, y, a);
+}
+void drawTurtleLook(Canvas& ctx, real x, real y, int dir, bool blink) {   // カメが正面を向いて、じっと見る
+  int d = dir < 0 ? -1 : 1;
+  AssetOpt a; a.dir = d; a.scale = 1; a.frame = 0;
+  drawAsset(ctx, "turtle", x, y, a);
+  real hx = R(x + d * 14), hy = R(y - 10), k = 1.15;
+  auto E = [&](real dx, real dy, real rx, real ry, Col c) { ellipse(ctx, hx + R(dx * k), hy + R(dy * k), std::max((real)1, R(rx * k)), std::max((real)1, R(ry * k)), c); };
+  auto Q = [&](real dx, real dy, real w, real h, Col c) { rectc(ctx, hx + R(dx * k), hy + R(dy * k), std::max((real)1, R(w * k)), std::max((real)1, R(h * k)), c); };
+  const Col K = C(0x2a1408);
+  E(0, 0, 10, 8, K); E(0, 0, 9, 7, C(0xcce43c)); E(0, 3, 8, 4, C(0xb4d030)); E(-2, -4, 4, 2, C(0xe4f48c));
+  Q(-10, 1, 2, 3, C(0xfc4830)); Q(8, 1, 2, 3, C(0xfc4830));
+  if (blink) { Q(-6, -1, 5, 1, K); Q(2, -1, 5, 1, K); }
+  else {
+    E(-4, -1, 3.5, 3.5, K); E(4, -1, 3.5, 3.5, K); E(-4, -1, 2.5, 2.5, WHITE); E(4, -1, 2.5, 2.5, WHITE);
+    Q(-5, -1, 2, 2, K); Q(4, -1, 2, 2, K);
+    Q(-6, -3, 5, 1, K); Q(2, -3, 5, 1, K);
+  }
+  Q(-2, 4, 4, 1, K);
+}
+
+// ドジョウ（砂にもぐる形だけ Grid で作る。ふだんは絵）
+static Grid* buildLoach(int fr, real dig, bool happy) {
+  static Grid* last = nullptr; static int lastKey = -1;
+  int key = fr * 100 + (int)R(dig * 6) * 2 + (happy ? 1 : 0);
+  if (last && key == lastKey) return last;
+  delete last; last = nullptr;
+  Grid* g = new Grid(64, 55, 32, 22);
+  real phase = fr * JS_PI / 4;
+  int tuck = (int)R(14 * dig * dig), length = 44 - tuck;
+  std::vector<real> spine(length + 1);
+  for (int i = 0; i <= length; i++) {
+    real u = (real)i / length;
+    real wave = sin(phase - u * 5) * (0.8 + u * 2.4);
+    real dive = dig * (24 * (1 - u) * (1 - u) - 15 * u) + std::max((real)0, dig - 0.66) * 44;
+    spine[i] = R(wave + dive);
+  }
+  real ty = spine[length], tx = -24 + tuck;
+  friendOval(g, tx, ty, 3.6, 4.3, C(0xeab474));
+  gline(g, tx - 2, ty - 1, tx + 1, ty, C(0x895636));
+  gline(g, tx - 2, ty + 2, tx + 1, ty + 1, C(0x895636));
+  friendOval(g, -2, spine[std::min(24, length)] - 3, 4.6, 3.0, C(0xeab474));
+  friendOval(g, 7, spine[std::min(15, length)] + 4, 3.3, 2.3, C(0xeab474));
+  { real b[4] = {-24, -18, 25, 26};
+    g->stamp([&](int x, int y) -> Col {
+      int i = std::max(0, std::min(length, 22 - x));
+      real dy = y + 0.5 - spine[i], r = 4.4 - i * 0.045;
+      if (fabs(dy) > r || x < -22 + tuck || x > 24 || (x > 22 && fabs(dy) > 2.8)) return 0;
+      if (dy > 0.4) return FRIEND_CREAM;
+      int spot = ((x + 24) % 9 + 9) % 9;
+      return (spot < 3 && dy < -0.5 && dy > -3.5) || (spot == 5 && dy < -1.5) ? C(0x875437) : C(0xcc8a55);
+    }, PK, b); }
+  real hy = spine[1];
+  if (hy < 7) {
+    for (int w = 0; w < 3; w++) { gline(g, 22, hy + 2, 26 + w, hy + 2 + w, PK); gline(g, 26 + w, hy + 2 + w, 28 + w, hy + 4 + w * 2, PK); }
+    popEye(g, 14, hy - 4, 3.3, 1);
+    popEye(g, 21, hy - 4, 3.6, 1);
+    friendMouth(g, 21, hy + 2, 2.8, 1.2);
+    if (happy) { g->set(14, hy + 2, C(0xff906c)); g->set(15, hy + 2, C(0xff906c)); g->set(16, hy + 2, C(0xff906c)); }
+  }
+  if (dig > 0) {
+    real b[4] = {-18, 4, 17, 11};
+    g->stamp([](int x, int y) -> Col {
+      int surface = 4 + abs(x + 1) / 3 + ((x & 3) == 0 ? 1 : 0);
+      if (y < surface || y > 11) return 0;
+      return y == surface ? C(0xb47b44) : C(0xf5c783);
+    }, OL_NONE, b);
+    gpts(g, {{-10, 8}, {-4, 6}, {1, 9}, {5, 7}, {9, 9}}, C(0xb47b44));
+    if (dig < 0.9) gpts(g, {{-8, -1}, {-4, -3}, {2, 0}}, C(0xeab474));
+  }
+  last = g; lastKey = key;
+  return g;
+}
+void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy) {
+  int fr = (int)floor(t * 10) & 7;
+  dig = R(std::max((real)0, std::min((real)1, dig)) * 6) / 6;
+  if (!dig) { AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 1; if (drawAsset(ctx, "loach_fish", x, y + ((fr >> 2) & 1), a)) return; }
+  BlitOpt bo; bo.mirror = dir < 0;
+  blit(ctx, buildLoach(fr, dig, happy), x, y, bo);
+}
+void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly) {
+  real op = std::max((real)0, std::min((real)1, open));
+  int f = op > 0.05 ? 2 + std::min(3, (int)floor(op * 4)) : (belly ? 6 : ((int)floor(t * 3) & 1));
+  AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 1; a.frame = f; a.sy = belly ? 1.08 : 1;
+  drawAsset(ctx, "catfish", x, y + (belly ? 1 : 0), a);
+}
+
+// ================= v16 の小物 =================
+static std::vector<std::pair<int, int>> hookPts() {
+  std::vector<std::pair<int, int>> p;
+  for (int i = -16; i <= -3; i++) p.push_back({4, i});
+  for (int i = 0; i <= 9; i++) { real a = i / 9.0 * JS_PI * 1.1; p.push_back({(int)R(cos(a) * 4), (int)R(-3 + sin(a) * 4)}); }
+  p.push_back({-4, -4}); p.push_back({-4, -5}); p.push_back({-3, -6});
+  return p;
+}
+void drawHook(Canvas& ctx, real x, real y, real t, bool worm) {
+  static const std::vector<std::pair<int, int>> HP = hookPts();
+  x = R(x); y = R(y);
+  alphaRect(ctx, x + 4, 0, 1, std::max((real)0, y - 17), 255, 255, 255, 0.8);
+  for (auto& q : HP) rectc(ctx, x + q.first - 1, y + q.second, 3, 1, O);
+  for (size_t i = 0; i < HP.size(); i++) rectc(ctx, x + HP[i].first, y + HP[i].second, 1, 1, i < 6 ? C(0xe8eef4) : C(0xa8b4c0));
+  rectc(ctx, x + 2, y - 18, 5, 2, O); rectc(ctx, x + 3, y - 18, 3, 1, C(0xc8d0dc));
+  rectc(ctx, x - 4, y - 7, 1, 1, O); rectc(ctx, x - 5, y - 6, 1, 1, O);
+  if (worm) {
+    for (int k = 0; k < 13; k++) {
+      real wx = x + R(sin(k * 0.8 + t * 10) * 3) - 1, wy = y - 12 + k;
+      rectc(ctx, wx - 2, wy, 6, 1, O); rectc(ctx, wx - 1, wy, 4, 1, k % 3 == 0 ? C(0xe0607e) : C(0xff9ab0)); rectc(ctx, wx - 1, wy, 1, 1, C(0xffc8d4));
+    }
+    rectc(ctx, x + R(sin(12 * 0.8 + t * 10) * 3) - 2, y + 1, 4, 1, O);
+    real wx = x + R(sin(t * 10) * 3);
+    outEllipse(ctx, wx - 2, y - 14, 2, 2, WHITE);
+    outEllipse(ctx, wx + 2, y - 13, 2, 2, WHITE);
+    rectc(ctx, wx - 2, y - 14, 1, 1, O); rectc(ctx, wx + 2, y - 13, 1, 1, O);
+  }
+}
+void drawSun(Canvas& ctx, real x, real y, real t) {
+  x = R(x); y = R(y);
+  int ph = (int)floor(t * 6) % 2;
+  for (int i = 0; i < 8; i++) {
+    real a = i * JS_PI / 4, rx = x + R(cos(a) * 11), ry = y + R(sin(a) * 11);
+    rectc(ctx, rx - 2, ry - 2, 6 + (ph & i), 5, O);
+    rectc(ctx, rx - 1, ry - 1, 4 + (ph & i), 3, C(0xffdf29));
+  }
+  ellipse(ctx, x, y, 10, 10, O); ellipse(ctx, x, y, 9, 9, C(0xffb12b));
+  outEllipse(ctx, x - 4, y - 2, 3, 3, WHITE); outEllipse(ctx, x + 4, y - 2, 3, 3, WHITE);
+  rectc(ctx, x - 4, y - 3, 1, 2, O); rectc(ctx, x + 4, y - 3, 1, 2, O);
+  outEllipse(ctx, x, y + 4, 3, 1.8, LIP); rectc(ctx, x - 1, y + 4, 3, 1, O);
+  drawDrop(ctx, x + 9, y - 6);
+}
+void drawThermo(Canvas& ctx, real x, real y, real lv) {
+  x = R(x); y = R(y); lv = clampd(lv, 0, 1);
+  rectc(ctx, x - 3, y - 44, 7, 42, O); rectc(ctx, x - 2, y - 43, 5, 41, C(0xfff7e0));
+  ellipse(ctx, x, y, 5, 5, O); ellipse(ctx, x, y, 4, 4, C(0xff4128));
+  rectc(ctx, x - 2, y, 1, 2, C(0xfff7e0));
+  real h = R(38 * lv); rectc(ctx, x - 1, y - 2 - h, 3, h + 2, C(0xe8302a)); rectc(ctx, x - 1, y - 2 - h, 1, h + 2, C(0xff8a7a));
+  for (int k = 0; k < 6; k++) rectc(ctx, x + 2, y - 8 - k * 6, 2, 1, O);
+}
+void drawIce(Canvas& ctx, real x, real y, real s) {
+  x = R(x); y = R(y); if (!s) s = 5;
+  roundRect(ctx, x - s - 1, y - s - 1, 2 * s + 3, 2 * s + 3, O);
+  roundRect(ctx, x - s, y - s, 2 * s + 1, 2 * s + 1, C(0x72e2ed));
+  real side = std::max((real)2, R(s * 0.4));
+  rectc(ctx, x + s - side + 1, y - s + 2, side, 2 * s - 3, C(0x08a7c2));
+  rectc(ctx, x - s + 2, y - s + 1, 2 * s - side - 1, 2, C(0xeeffff));
+  rectc(ctx, x - s + 2, y - s + 3, 2, std::max((real)1, R(s * 0.65)), C(0xeeffff));
+  rectc(ctx, x + s - side, y + s - 2, side - 1, 1, C(0xceffff));
+}
+void drawCamera(Canvas& ctx, real x, real y, real t, bool flash, bool rec) {
+  x = R(x); y = R(y);
+  rectc(ctx, x - 19, y - 12, 39, 25, O); rectc(ctx, x - 18, y - 13, 37, 27, O);
+  rectc(ctx, x - 18, y - 12, 37, 25, C(0xff792b)); rectc(ctx, x - 18, y - 12, 37, 4, CREAM); rectc(ctx, x - 18, y + 9, 37, 4, CREAM);
+  rectc(ctx, x - 18, y - 8, 37, 1, O); rectc(ctx, x - 18, y + 8, 37, 1, O);
+  rectc(ctx, x + 12, y - 4, 5, 5, O); rectc(ctx, x + 13, y - 3, 3, 3, C(0xffde3a));
+  rectc(ctx, x + 8, y - 17, 9, 5, O); rectc(ctx, x + 9, y - 16, 7, 4, flash ? WHITE : C(0xe8f0f8));
+  rectc(ctx, x - 14, y - 15, 6, 3, O); rectc(ctx, x - 13, y - 14, 4, 2, C(0xe84a3a));
+  ellipse(ctx, x, y, 10, 10, O); ellipse(ctx, x, y, 9, 9, CREAM); ellipse(ctx, x, y, 7, 7, O); ellipse(ctx, x, y, 5, 5, C(0x0d8191));
+  rectc(ctx, x - 3, y - 3, 2, 2, WHITE); rectc(ctx, x + 2, y + 2, 1, 1, C(0x9ac8ff));
+  if (rec && ((int)floor(t * 3) & 1)) rectc(ctx, x + 14, y - 9, 2, 2, C(0xff3a3a));
+  if (flash) { real a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.6; ellipse(ctx, x + 12, y - 15, 14, 9, C(0xffffe0)); ctx.globalAlpha = a0; }
+}
+static Grid* HAT() {
+  static Grid* g = nullptr;
+  if (g) return g;
+  g = new Grid(40, 34, 20, 30);
+  real b[4] = {-18, -29, 18, 2};
+  g->stamp([](int x, int y) -> Col {
+    real px = x + 0.5;
+    if (y >= -3 && y <= 0 && fabs(px) <= 16) return y == -3 ? C(0x81758b) : C(0x362a37);
+    if (y < -3 && y >= -26 && fabs(px) <= 10) {
+      if (y >= -9 && y <= -6) return C(0xff4e53);
+      if (px < -6) return C(0x4a4a60);
+      return C(0x2a2a3a);
+    }
+    if (y == -27 && fabs(px) <= 9) return C(0x4a4a60);
+    return 0;
+  }, O, b);
+  for (int y = -24; y < -10; y += 3) g->set(-8, y, C(0x7a7a96));
+  return g;
+}
+void drawTopHat(Canvas& ctx, real x, real y, real rot) { BlitOpt bo; bo.rot = rot; blit(ctx, HAT(), x, y, bo); }
+// 上から差しこむ白手袋。(x,y)=手の中心。wand=NAN ならステッキなし（数はステッキの角度）
+void drawGlove(Canvas& ctx, real x, real y, real wand, bool spark) {
+  x = R(x); y = R(y);
+  for (real yy = std::max((real)0, y - 120); yy < y - 6; yy++) { rectc(ctx, x - 5, yy, 11, 1, O); rectc(ctx, x - 4, yy, 9, 1, yy > y - 12 ? WHITE : C(0x2a2a3a)); }
+  rectc(ctx, x - 6, y - 12, 13, 3, O); rectc(ctx, x - 5, y - 11, 11, 1, WHITE);
+  ellipse(ctx, x + 5, y + 1, 3, 3, O); ellipse(ctx, x, y, 7, 6, O); ellipse(ctx, x, y, 6, 5, C(0xfff9ec));
+  ellipse(ctx, x + 5, y + 1, 2, 2, C(0xfff9ec));
+  for (int k = -1; k <= 1; k++) { rectc(ctx, x + k * 3 - 1, y + 4, 3, 3, O); rectc(ctx, x + k * 3, y + 4, 1, 2, C(0xf0f0f8)); }
+  rectc(ctx, x + 2, y - 3, 3, 1, C(0xd8d8e8)); rectc(ctx, x + 2, y + 1, 3, 1, C(0xd8d8e8));
+  if (!std::isnan(wand)) {
+    real ca = cos(wand), sa = sin(wand);
+    for (int d = -2; d < 20; d++) rectc(ctx, x + R(ca * d) - 1, y + R(sa * d) - 1, 3, 3, O);
+    for (int d = -2; d < 20; d++) rectc(ctx, x + R(ca * d), y + R(sa * d), 1, 1, d > 15 ? C(0xffda38) : C(0x6c5b7c));
+    if (spark) { real sx2 = x + R(ca * 22), sy2 = y + R(sa * 22); star4(ctx, sx2, sy2, 3, C(0xfff27a), WHITE); rectc(ctx, sx2 + 3, sy2 - 4, 1, 1, WHITE); }
+  }
+}
+
+}  // namespace kingyo

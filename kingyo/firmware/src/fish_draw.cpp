@@ -336,7 +336,7 @@ static Grid* spriteGrid(int st, int id, const Pal* p) {
 // 形が変わる飾り（とげ・苔・骨・花など）があるときは、前の描き方のまま
 static bool spriteOk(const Opts& o) {
   static const F SHAPE[] = {F_bubbly, F_spiky, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_puff, F_balloon, F_glitch, F_stuck, F_knot, F_flat,
-    F_bald, F_round, F_sushi, F_ghost, F_zen, F_meteor, F_legs, F_wings, F_hermit, F_split, F_splitBody, F_trim};
+    F_bald, F_round, F_sushi, F_ghost, F_zen, F_meteor, F_legs, F_wings, F_hermit, F_split, F_splitBody, F_trim, F_frozen};   // 凍ったときは氷をのせる前の描き方で
   for (F f : SHAPE) if (o.b(f)) return false;
   if (o.gm || o.b(F__dk)) return false;
   return true;

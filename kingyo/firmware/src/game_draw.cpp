@@ -99,19 +99,28 @@ void Game::render(Canvas& c) {
     c.globalAlpha = 1;
   }
   for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
+  drawVisitorBack();
+  if (hasCrater) drawCrater(c, craterX, craterY, T);
+  drawEventBack();
   if (hasNet) netDraw(drawNetBack);
+  for (auto& q : decoy) drawPellet(c, RN(q.x), RN(q.y), "normal", T);
+  for (auto& k : ices) drawIce(c, RN(k.x), RN(k.y), RN(k.s));
   for (auto& b : babies) drawBaby(c, RN(b.x), RN(b.y), T, b.color, b.dir, 0);
   drawFishEnt();
+  drawXo();
   for (auto& p : pellets) if (p.atMouth) drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
   if (hasDuck) drawDuck(c, RN(duckX), RN(duckY + sin(T * 2) * 1), T);
   for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
   if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
   if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
-  drawSandFront(c, T, dirt, nullptr);
-  if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
+  drawVisitorFront();
+  Crater cr{craterX, craterY}; const Crater* crp = hasCrater ? &cr : nullptr;
+  drawSandFront(c, T, dirt, crp);
+  if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, crp); c.restore(); }
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
   if (hasNet) netDraw(drawNetFront);
+  drawEventLayer();
   for (auto& f : fx) drawFx(f);
   if (puText > T && fish.vis) { c.setFill(UI_O); c.font(10); c.fillText("ぷ", RN(fish.x + rnd(14, 22)), RN(fish.y - 16)); }
   if (hasThought && thought.until > T && fish.vis && mode == M_PLAY && !ev) {
@@ -283,7 +292,9 @@ void Game::drawFx(Fx& f) {
       if (f.big) c.font(13, F_MARU); else c.font(10);
       c.textAlign = TA_CENTER;
       c.globalAlpha = a < 0.7 ? 1 : jmax(0.0, 1 - (a - 0.7) / 0.3);
-      textOutline(f.s.c_str(), f.x, f.y - rise, f.c, 9);
+      { real hw = c.measureText(f.s.c_str()) / 2;   // 画面の端からはみ出さないように寄せる
+        real tx = hw > 0 && hw * 2 + 4 < W ? clampd(f.x, hw + 2, W - hw - 2) : f.x;
+        textOutline(f.s.c_str(), tx, f.y - rise, f.c, 9); }
       c.globalAlpha = 1; c.textAlign = TA_LEFT;
       break; }
     case FX_RAINBOW: {
