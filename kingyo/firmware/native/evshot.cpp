@@ -60,14 +60,12 @@ int main(int argc, char** argv) {
     delete g;
   }
   for (int v = 0; v < 6; v++) for (int ok = 0; ok < 2; ok++) {
-    if (!ok && VDEATH[v] == C_NONE) continue;
     Game* g = startGame(200 + v);
     g->forceVisitor = v; g->visitAt = g->T;
-    std::vector<std::vector<pix_t>> fr; bool killed = false;
-    shoot(g, c, ok ? 14 : (v == 3 ? 18 : 11), 0.4, fr, [&](double t) {
-      if (!ok && !killed && t > (v == 3 ? 7.0 : 3.5) && g->hasVis) {   // 事故を起こす（確率の代わりに直接）
-        killed = true; g->endGesture(); g->busy = true; g->queued = -1; g->fish.free = false; g->startTask(g->visitDeath(VDEATH[v]));
-      }
+    std::vector<std::vector<pix_t>> fr; bool pressed = false;
+    shoot(g, c, ok ? 18 : 20, 0.5, fr, [&](double t) {
+      // ふれあいボタン：ok はハートが出たときに、ng はハートが出ていないときに押す
+      if (!pressed && t > 1.0 && g->visTouchable() && g->visReady() == (bool)ok) { pressed = true; g->pressNow(B_TOUCH); printf("  vis %d pressed at %.2f\n", v, t); }
     });
     snprintf(fn, sizeof fn, "%s/vis_%d_%s.ppm", out, v, ok ? "ok" : "ng"); writePPM(fn, fr, 10);
     printf("vis %d %s mode=%d cause=%d\n", v, ok ? "ok" : "ng", (int)g->mode, (int)g->causeId);

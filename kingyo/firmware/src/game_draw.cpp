@@ -107,6 +107,7 @@ void Game::render(Canvas& c) {
     c.globalAlpha = 1;
   }
   for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
+  drawGifts();
   drawVisitorBack();
   if (hasCrater) drawCrater(c, craterX, craterY, T);
   drawEventBack();

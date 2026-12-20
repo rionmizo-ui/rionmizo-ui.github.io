@@ -110,6 +110,8 @@ void drawBeam(Canvas& ctx, real x, real y, real len, real t);
 void drawChefHand(Canvas& ctx, real x, real y, real t, bool knife);
 void drawGhost(Canvas& ctx, real x, real y, real t, bool angry, int dir);
 void drawSnail(Canvas& ctx, real x, real y, real t, real rot, bool hide);
+void drawGift(Canvas& ctx, int kind, real x, real yb);                 // お客さんがくれる飾り（下の真ん中が x,yb）。0 まき貝 1 サンゴ 2 ビー玉 3 宝箱 4 つぼ 5 水晶
+void drawTouchCue(Canvas& ctx, real x, real y, bool ready, real t);   // ふれあいの合図の吹き出し（しっぽの先が x,y）
 void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry);
 void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump);
 void drawTurtle(Canvas& ctx, real x, real y, real t, int dir);

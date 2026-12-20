@@ -110,7 +110,9 @@ class Game {
     int kind = 0, id = 0; real x = 0, y = 0, vx = 0, vy = 0, t0 = 0;
     real hideUntil = 0, pauseUntil = 0, digUntil = 0, yawnUntil = 0, neck = 0, dig = 0, open = 0, hop = 0;
     bool jump = false, pinch = false, angry = false, happy = false, ride = false, falling = false, look = false, blink = false, eat = false, belly = false, friendDone = false;
+    real cueT0 = 0; bool touched = false;   // ふれあいの合図（画面に入ってから数える）・もう押したか
   };
+  struct GiftDrop { bool on = false; int kind = 0; real x = 0, y = 0, vy = 0; } giftDrop;   // もらった飾りが落ちていくところ
   bool hasVis = false; Vis vis; int visSeq = 0; real visitAt = 40; int forceVisitor = -1;   // forceVisitor はパソコンのテスト用
   int zukanFrom = -1, zukanCur = 0; bool zukanDetail = false;
   int pendingBtn = -1; real pendingT = 0; int pendingId = 0;
@@ -192,6 +194,13 @@ class Game {
   Co evCat(); Co evBlackout(); Co evQuake(); Co evMystery(); Co evUfo(); Co evChef();
   Co evMeteor(); Co evGhost(); Co evHook(); Co evHeat(); Co evCamera(); Co evMagic();
   Co gVisitor(int vid);
+  Co gVisitorLook(int vid);
+  bool visTouchable() const;   // 今ふれあいを押すと、お客さんへの合図になるか
+  bool visReady() const;       // 合図（ハート）が出ているか
+  void touchVisitor();
+  void giveGift(int kind);
+  void drawGifts();
+  void drawVisCue();
   Co visitDeath(CauseId id);
   void friendV();
   bool visAlive(int vid) const { return hasVis && vis.id == vid; }

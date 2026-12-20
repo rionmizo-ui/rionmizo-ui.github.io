@@ -336,12 +336,11 @@ CauseId Logic::gestureAccident(Gesture g) {
   return rng() < P.gesture ? GA[g] : C_NONE;
 }
 
-CauseId Logic::visitorAccident(Visitor v) {
+CauseId Logic::visitorResult(Visitor v, bool ok) {
   static const CauseId VA[5] = {C_HAIRCUT, C_SQUASHED, C_LOACH, C_CATFISH, C_KICKED};
-  if (v >= V_OTHER || !alive()) return C_NONE;
-  CauseId acc = rng() < P.visit ? VA[v] : C_NONE;
-  if (acc == C_NONE) s.friends++;
-  return acc;
+  if (!alive()) return C_NONE;
+  if (ok) { s.friends++; return C_NONE; }
+  return v < V_OTHER ? VA[v] : C_NONE;
 }
 
 int Logic::ateGold() { s.goldEaten++; return bonus(2); }

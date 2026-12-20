@@ -14,7 +14,7 @@ void* __cxa_allocate_exception(size_t) { __builtin_trap(); }
 void __cxa_throw(void*, void*, void (*)(void*)) { __builtin_trap(); }
 IMPORT(js_measure) double js_measure(const char* s, int len, int px);
 IMPORT(js_text) void js_text(const char* s, int len, int x, int y, int px, uint32_t rgb, int a);
-IMPORT(js_save) void js_save(uint32_t zlo, uint32_t zhi, int fishNo);
+IMPORT(js_save) void js_save(uint32_t zlo, uint32_t zhi, int fishNo, int gifts);
 }
 
 // 本体の LgfxText（main.cpp）と同じ決め方：文字の大きさは 12〜32 の 4 刻み、位置は画面（320x480）のドット
@@ -41,16 +41,17 @@ static WebText text;
 static Game* game = nullptr;
 static int16_t abuf[8192];
 
-static void saveGame(const Logic& g) { js_save((uint32_t)g.zukan, (uint32_t)(g.zukan >> 32), g.fishNo); }
+static void saveGame(const Logic& g) { js_save((uint32_t)g.zukan, (uint32_t)(g.zukan >> 32), g.fishNo, g.gifts); }
 
 extern "C" {
-EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo) {
+EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo, int gifts) {
   canvas.attach(fb);
   canvas.text = &text;
   seedRandom(seed);
   game = new Game();
   game->g->zukan = (((uint64_t)zhi << 32) | zlo) & ((1ULL << C_COUNT) - 1);
   game->g->fishNo = fishNo;
+  game->g->gifts = (uint8_t)(gifts & 0x3f);
   game->onSave = saveGame;
   audio.init();
 }

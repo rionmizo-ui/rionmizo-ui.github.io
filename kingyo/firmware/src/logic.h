@@ -83,6 +83,7 @@ class Logic {
   CauseId lastEnding = C_NONE;
   uint64_t zukan = 0;      // 図鑑：ビット i が CAUSES[i]
   int fishNo = 0;
+  uint8_t gifts = 0;        // お客さんからもらった飾り：ビット i が お客さん i（Game::VisKind の順）。セーブする
   int stars = 0;           // v24: お題の達成数（ずっと数える）
 
   Logic(RandFn rng, void* rngCtx, RandFn aux, void* auxCtx);
@@ -101,7 +102,7 @@ class Logic {
   NetResult net();
   bool press(Button b, double tSec);   // 戻り値：連打ポイントが入ったか
   CauseId gestureAccident(Gesture g);
-  CauseId visitorAccident(Visitor v);
+  CauseId visitorResult(Visitor v, bool ok);   // お客さんとのふれあい：ok なら なかよし、だめなら事故の死因（タニシは C_NONE）
   int ateGold();
   void addStress(double n);
   int bonus(int n);

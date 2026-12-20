@@ -116,6 +116,7 @@ void Game::pressNow(Button btn) {
   }
   if (mode == M_DEAD) { if (btn == B_NET) { if (netReady) collect(); else netQueued = true; } return; }
   if (mode != M_PLAY) return;
+  if (btn == B_TOUCH && visTouchable()) { touchVisitor(); return; }   // お客さんがいる間のふれあいは、お客さんへ
   if (btn == B_NET) { if (!busy) runAction(B_NET); return; }
   if (btn == B_FEED && feeding) { int n = 0; for (auto& p : pellets) (void)p, n++; if (g->canFeed(n)) dropBatch(); else sfx("nope"); return; }
   if (T < restUntil) { restUntil = 0; pushText("おきた！", 80, 46, 0.8, 0xffffff); }

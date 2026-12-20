@@ -232,7 +232,8 @@ static void saveGame(const Logic& g) {
   // 変わったときだけ書く（フラッシュの書き込み回数を減らす）
   if (prefs.getULong64("zukan", 0) != g.zukan) prefs.putULong64("zukan", g.zukan);
   if (prefs.getInt("fishNo", 0) != g.fishNo) prefs.putInt("fishNo", g.fishNo);
-  Serial.printf("saved  zukan=%d fishNo=%d\n", g.zukanCount(), g.fishNo);
+  if (prefs.getUChar("gifts", 0) != g.gifts) prefs.putUChar("gifts", g.gifts);
+  Serial.printf("saved  zukan=%d fishNo=%d gifts=%02x\n", g.zukanCount(), g.fishNo, g.gifts);
 }
 // シリアルで "kingyo-reset" と送るとセーブを消して再起動（確認用）
 static void serialCommand() {
@@ -280,10 +281,11 @@ void setup() {
 
   seedRandom(esp_random());
   game = new Game();
-  // セーブ：図鑑と匹数だけ（NVS の "kingyo"）。電源を切っても残る
+  // セーブ：図鑑と匹数と、お客さんにもらった飾り（NVS の "kingyo"）。電源を切っても残る
   prefs.begin("kingyo", false);
   game->g->zukan = prefs.getULong64("zukan", 0) & ((1ULL << C_COUNT) - 1);
   game->g->fishNo = prefs.getInt("fishNo", 0);
+  game->g->gifts = prefs.getUChar("gifts", 0) & 0x3f;
   volLv = prefs.getInt("vol", 2) & 3;
   {  // 再起動の記録：直近 10 回のリセット理由（1=電源 3=ソフト 4=パニック 5,6,7=ウォッチドッグ 9=電圧低下 11=USB）
     String h = prefs.getString("rsth", "");

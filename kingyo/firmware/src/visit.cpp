@@ -574,4 +574,37 @@ void drawGlove(Canvas& ctx, real x, real y, real wand, bool spark) {
   }
 }
 
+
+// ================= お客さんがくれる飾り（オリジナル。四角を重ねて、外側をこげ茶でふちどる） =================
+void drawGift(Canvas& ctx, int kind, real x, real yb) {
+  struct B { int8_t x, y, w, h; uint32_t c; };
+  static const B G0[] = {{-4, -5, 8, 4, 0xf2d6a2}, {-3, -7, 5, 2, 0xf2d6a2}, {-1, -9, 2, 2, 0xf2d6a2}, {-3, -4, 6, 1, 0xc98a52}, {-2, -6, 3, 1, 0xc98a52}, {-3, -5, 1, 1, 0xfff6e0}, {-1, -9, 1, 1, 0xfff6e0}};
+  static const B G1[] = {{-1, -8, 2, 8, 0xff6b6b}, {-4, -7, 2, 4, 0xff6b6b}, {-3, -4, 3, 1, 0xff6b6b}, {2, -9, 2, 5, 0xff6b6b}, {1, -5, 2, 1, 0xff6b6b}, {-4, -7, 1, 1, 0xffc0b8}, {2, -9, 1, 1, 0xffc0b8}, {-1, -8, 1, 1, 0xffc0b8}};
+  static const B G2[] = {{-2, -6, 4, 6, 0x4aa8ff}, {-3, -5, 6, 4, 0x4aa8ff}, {0, -3, 2, 1, 0x9ad8ff}, {-1, -2, 2, 1, 0x2a78d8}, {-1, -5, 1, 1, 0xffffff}};
+  static const B G3[] = {{-4, -5, 8, 5, 0xb07a3a}, {-4, -7, 8, 2, 0x8a5a2b}, {-4, -5, 8, 1, 0xffd23a}, {-1, -7, 2, 4, 0xffd23a}, {-3, -2, 6, 1, 0x8a5a2b}};
+  static const B G4[] = {{-3, -7, 6, 7, 0xc8734a}, {-2, -9, 4, 2, 0xc8734a}, {-3, -10, 6, 1, 0x9a5236}, {-1, -9, 2, 1, 0x5a2e1e}, {-2, -6, 1, 3, 0xe8a070}, {-3, -2, 6, 1, 0x9a5236}};
+  static const B G5[] = {{-1, -9, 2, 9, 0xb48cff}, {-3, -6, 2, 6, 0x9a6ee8}, {2, -7, 2, 7, 0x9a6ee8}, {-1, -8, 1, 3, 0xece2ff}, {2, -7, 1, 1, 0xece2ff}};
+  static const B* const GS[6] = {G0, G1, G2, G3, G4, G5};
+  static const int GN[6] = {7, 8, 5, 5, 6, 5};
+  if (kind < 0 || kind > 5) return;
+  x = R(x); yb = R(yb);
+  const B* b = GS[kind];
+  for (int i = 0; i < GN[kind]; i++) rectc(ctx, x + b[i].x - 1, yb + b[i].y - 1, b[i].w + 2, b[i].h + 2, O);   // ふちどり
+  for (int i = 0; i < GN[kind]; i++) rectc(ctx, x + b[i].x, yb + b[i].y, b[i].w, b[i].h, C(b[i].c));
+}
+
+// ================= ふれあいの合図：ふつうは手のアイコン、押しどきはピンクにハート =================
+void drawTouchCue(Canvas& ctx, real x, real y, bool ready, real t) {
+  x = R(x); y = R(y);
+  if (ready) y += R(-fabs(sin(t * JS_PI * 3)) * 2);
+  real w = 18, h = 16, x0 = x - 9, y0 = y - 4 - h;
+  Col fr = ready ? C(0xd8487a) : O, in = ready ? C(0xffc8dc) : CREAM;
+  rectc(ctx, x0 + 1, y0, w - 2, h, fr); rectc(ctx, x0, y0 + 1, w, h - 2, fr);
+  rectc(ctx, x0 + 1, y0 + 1, w - 2, h - 2, in);
+  for (int k = 0; k < 4; k++) rectc(ctx, x - 3 + k, y0 + h + k - 1, 7 - 2 * k > 0 ? 7 - 2 * k : 1, 1, fr);   // しっぽ
+  rectc(ctx, x - 2, y0 + h - 1, 5, 1, in); rectc(ctx, x - 1, y0 + h, 3, 1, in);
+  drawIcon(ctx, x, y0 + h / 2, ready ? "heart" : "touch");
+  if (ready && ((int)floor(t * 6) & 1)) { rectc(ctx, x0 - 3, y0 + 3, 2, 1, C(0xffd23a)); rectc(ctx, x0 + w + 1, y0 + 3, 2, 1, C(0xffd23a)); rectc(ctx, x0 - 2, y0 + 9, 1, 1, C(0xffd23a)); rectc(ctx, x0 + w + 1, y0 + 9, 1, 1, C(0xffd23a)); }
+}
+
 }  // namespace kingyo
