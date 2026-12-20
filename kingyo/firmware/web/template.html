@@ -65,28 +65,41 @@ const imports = {
   },
 };
 
+// 色の文字列とフォントは同じものが続くので、作り直しと設定し直しを省く
+const styleCache = new Map();
+function styleOf(rgb, a) {
+  const k = rgb * 256 + a; let v = styleCache.get(k);
+  if (v === undefined) { v = "rgba(" + (rgb >> 16 & 255) + "," + (rgb >> 8 & 255) + "," + (rgb & 255) + "," + (a / 255) + ")"; if (styleCache.size > 512) styleCache.clear(); styleCache.set(k, v); }
+  return v;
+}
+const img32 = new Uint32Array(img.data.buffer);   // 1 ドットを 1 回で書く（RGBA の 4 回を 1 回に）
 function draw() {
   texts = [];
   const p = ex.kg_render();
-  const src = new Uint32Array(mem(), p, 160 * 240), d = img.data;
-  for (let i = 0; i < 160 * 240; i++) { const c = src[i]; d[i * 4] = c >> 16 & 255; d[i * 4 + 1] = c >> 8 & 255; d[i * 4 + 2] = c & 255; d[i * 4 + 3] = 255; }
+  const src = new Uint32Array(mem(), p, 160 * 240);
+  for (let i = 0; i < 160 * 240; i++) { const c = src[i]; img32[i] = 0xff000000 | (c & 255) << 16 | (c & 0xff00) | (c >> 16 & 255); }   // 0xRRGGBB → メモリ上で R,G,B,A の順（リトルエンディアン）
   sctx.putImageData(img, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(small, 0, 0, 320, 480);
   ctx.textBaseline = "top";
+  let font = "", style = "";
   for (const t of texts) {
-    ctx.font = t.px + "px " + FONT;
-    ctx.fillStyle = "rgba(" + (t.rgb >> 16 & 255) + "," + (t.rgb >> 8 & 255) + "," + (t.rgb & 255) + "," + (t.a / 255) + ")";
+    const f = t.px + "px " + FONT; if (f !== font) { ctx.font = font = f; }
+    const st = styleOf(t.rgb, t.a); if (st !== style) { ctx.fillStyle = style = st; }
     ctx.fillText(t.s, t.x, t.y);
   }
 }
 
-let last = 0;
+// 動きは 60 回/秒まで、絵も上限つき（120Hz などの画面で何倍も計算しない）
+const STEP_MS = 1000 / 60, DRAW_MS = 30;   // 30ms：水槽は 24 コマ/秒をそのまま、タイトル・図鑑など毎回ほしがる画面は 30 コマ/秒まで
+let last = 0, lastDraw = -1e9, want = false;
 function loop(now) {
+  requestAnimationFrame(loop);
+  if (last && now - last < STEP_MS - 1) return;
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
   ex.kg_frame(dt);
-  if (ex.kg_need_render()) draw();
-  requestAnimationFrame(loop);
+  if (ex.kg_need_render()) want = true;
+  if (want && now - lastDraw >= DRAW_MS) { want = false; lastDraw = now; draw(); }
 }
 
 // 音：本体と同じ 22050Hz の 16bit を作ってもらい、ブラウザの速さに合わせて引きのばす
