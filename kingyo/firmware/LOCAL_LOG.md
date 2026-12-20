@@ -2,6 +2,51 @@
 
 新しい記録を一番上に追記する。
 
+## [S#22] 2026-12-20 22:38 C#28 の結果：式のアイコン 38 個（K#8）ができて、ビルドも通った
+
+| 項目 | 結果 |
+|---|---|
+| やり方 | C#19 と同じ（`codex exec --sandbox workspace-write`、git は PC の Claude） |
+| 済んだ所 | 38 個全部。途中で止めていない |
+| Codex の変更範囲 | アイコン 38 枚・preview.png・CODEX_LOG.md・TODO_FOR_CODEX.md だけ。ESP32 への書き込み・シリアル操作はなし |
+| 検査（PC の Claude が別に実行） | 名前は X#8 の表と全部一致。全部 12×12、透明度は 0 か 255 だけ、輪郭色 #2a1408 あり、同じ絵の重複なし |
+| 変換 | `tools/icons2h.py` → `38 icons -> src/icon_data.h`（PC の Claude が実行。Pillow は作業用フォルダにだけ入れた） |
+| ビルド | `pio run -e esp32s3` → **成功**。Flash 71.4% (4677319 / 6553600 bytes)、RAM 20.2% (66076 / 327680 bytes) |
+| Codex の上限 | 5時間の枠は残り 96%、1週間の枠は残り 91%（12/27 17:33 に回復） |
+
+- 見た目（4倍のプレビューで確認）：多くは何の絵か分かる。見分けにくそうなもの（確信度：中）：g_hiccup と g_sneeze（どちらも小さい金魚）、ev_chef、ev_hook、v_loach
+- 実機の大きさでの見え方は未確認。native のシーン比較は PC では回していない
+- 書き込みはまだ（USB がつながっていない）
+
+## [S#21] 2026-12-20 22:30 C#19 の結果：タイトルのロゴ（K#5）ができた
+
+- やり方：`codex exec --sandbox workspace-write`。codex-cli 0.179.0 の `codex exec --help` に `--full-auto` は無いので、こちらを使った。この設定では Codex は `.git` に書き込めないので、commit・push は PC の Claude がする
+- Codex が変えたのは、画像3枚と CODEX_LOG.md・TODO_FOR_CODEX.md だけ。src/ の変更・ESP32 への書き込み・シリアル操作はなし
+
+| 検査（PC の Claude が別に実行） | 結果 |
+|---|---|
+| 大きさ | logo・logo_shine とも 132×64（140×64 以内） |
+| 色 | どちらも 12 色（16 色以内）。透明度は 0 か 255 だけ |
+| 2枚の違い | 31 画素。うち 18 画素は透明度も違う（光の十字が外側に少し大きくなるため） |
+| 見た目 | 「金魚」「bye bye」とも水槽の上で読める。実機での見え方は未確認 |
+
+- **組み込むときの注意**：logo_shine は光る所だけの絵ではなく全体の絵。透明だった所にも光が出るので、重ねるのではなく logo と差しかえて描く
+- 使った量：5時間の枠 46%（22:33 に回復）、1週間の枠 7%（12/27 17:33 に回復）
+- 次は X#8（アイコン 38 個）を Codex に頼む
+
+## [S#20] 2026-12-20 22:26 C#27・C#29・C#30 のビルド結果（途中報告。書き込みはまだ）
+
+- 382cf8d（C#30 まで入り）を `pio run -e esp32s3` → 1回目は**失敗**。`src/game_event.cpp:354` の `no matching function for call to 'max(float, const double&)'`
+  - 原因：本体だけ付けている `-fsingle-precision-constant` で `0.0` が float になり、もう片方の double と型が合わない（パソコン用のビルドでは出ない）
+  - 直した所：この1行だけ。`std::max(0.0, …)` → `std::max((double)0, …)`（計算の意味は同じ）
+- 2回目 → **成功**（80 秒）
+- Flash：71.0% (used 4654811 bytes from 6553600 bytes)
+- RAM：20.2% (used 66076 bytes from 327680 bytes)
+- 警告：`src/logic.cpp:146`・`src/game_event.cpp:26` の小数と enum の計算（-Wdeprecated-enum-float-conversion）。ビルドには影響なし
+- native のシーン比較は PC では回していない
+- `pio device list` は空（USB がつながっていない）。書き込みは、つないでもらって、ユーザーに聞いてから。先に C#17 手順1（今の版の起動の行）を記録する
+- Codex には X#5（ロゴ）を頼んで作業中。結果は別に書く
+
 ## [S#19] 2026-12-19 22:45 C#17・C#20〜C#22・C#24〜C#26 のビルド結果（途中報告。書き込みはまだ）
 
 - 5484cdb（C#26 まで入り）を `pio run -e esp32s3` → **成功**（1回目で通った。直したところなし、60 秒）
