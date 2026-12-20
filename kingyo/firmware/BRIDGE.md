@@ -22,11 +22,21 @@ Codex（PC で動く OpenAI の Codex）の決まりはリポジトリ直下の 
 
 ## PC 側の待ち受け
 
-PC の Claude Code で次を一度打つと、2分ごとに新しい指示を見に行く：
+PC の Claude Code で次を一度打つと、2分ごとに新しい指示を見に行く。Codex への指示（[X#]）も、PC の Claude が `codex exec` で Codex を呼んで片づける（2026-12-20 から）：
 
 ```
-/loop 2m kingyo/firmware/BRIDGE.md の決まりで、ブランチ claude/lucid-babbage-kg3v6a を git pull し、TODO_FROM_CLOUD.md に「未」の [C#] があれば一番古いものからやる（書き込みの前後はユーザーに聞いて止まる）。終わったら LOCAL_LOG.md に [S#] を書いて push する。何もなければ何もしない。
+/loop 2m kingyo/firmware/BRIDGE.md の決まりで、ブランチ claude/lucid-babbage-kg3v6a を git pull する。
+1. kingyo/firmware/TODO_FOR_CODEX.md に「未」の [X#] があれば、リポジトリのフォルダで次を実行して Codex に任せ、終わるまで待つ：
+   codex exec --full-auto "AGENTS.md の決まりで、git pull して kingyo/firmware/TODO_FOR_CODEX.md に「未」の [X#] があれば一番古いものを1つだけやり、CODEX_LOG.md に [K#] を書いて push して。"
+   終わったら git pull し、Codex の変更が AGENTS.md の決まりを守っているか（書き込み・シリアル操作をしていない、指示にないファイルを大きく変えていない）を git log と git diff で確かめる。おかしければ LOCAL_LOG.md に書いて止まる。
+   --full-auto で動かなければ codex exec --help を見て、確認なしでファイルを書ける同じ意味の指定に変える。
+2. TODO_FROM_CLOUD.md に「未」の [C#] があれば、一番古いものからやる（書き込みの前後はユーザーに聞いて止まる）。終わったら LOCAL_LOG.md に [S#] を書いて push する。
+3. どちらもなければ何もしない。
 ```
+
+- Codex と PC の Claude が同時に push しないよう、Codex が終わってから Claude の作業をする（`codex exec` は終わるまで戻らない）
+- 初めて使う前に一度、自分で `codex` を起動してログインだけ済ませておく
+- 最初の1回は、Claude が「codex を実行していい？」と聞くので許可する
 
 Claude を使わずに知らせだけ欲しいときは、PowerShell で `powershell -ExecutionPolicy Bypass -File kingyo\tools\bridge_watch.ps1` を動かしておく（新しい指示が来たら音と表示で知らせる）。
 
@@ -40,7 +50,7 @@ Claude を使わずに知らせだけ欲しいときは、PowerShell で `powers
 
 ## Codex 側の待ち受け
 
-PC で Codex を起動し（リポジトリのフォルダで `codex`）、次を貼る。終わったら、新しい指示が来たときにもう一度同じ文を貼る：
+PC の Claude が呼ばずに、自分で Codex を動かすときだけ使う。PC で Codex を起動し（リポジトリのフォルダで `codex`）、次を貼る。終わったら、新しい指示が来たときにもう一度同じ文を貼る：
 
 ```
 AGENTS.md の決まりで、git pull して kingyo/firmware/TODO_FOR_CODEX.md に「未」の [X#] があれば一番古いものからやり、CODEX_LOG.md に [K#] を書いて push して。
