@@ -271,17 +271,25 @@ static void blitIn(Canvas& ctx, Grid* g, real cx, real cy, const BlitOpt& o) {
     g = xform(g, rq, iround(sq * 20), mirror, flip, offx, offy);
     mirror = flip = false; offx = offy = 0;
   }
+  // 変換が整数の平行移動だけなら（ほとんどの場合）、rectc→fillRect を通さず 1 行ずつ直接塗る（答えは同じ。速さのため）
+  int tx = 0, ty = 0; const bool fast = ctx.intOffset(tx, ty);
+  const real ga = ctx.globalAlpha;
   for (int y = 0; y < g->h; y++) {
     int ly = y - g->oy;
     real sy = flip ? -ly - 1 + 2 * offy : ly;
     Col run = 0; int rs = 0, row = y * g->w;
+    int Y = fast ? toInt32(cy + sy - offy) + ty : 0;
+    if (fast && (Y < 0 || Y >= Canvas::H)) continue;   // 画面の外の行は塗るものがない
     for (int x = 0; x <= g->w; x++) {
       Col col = x < g->w ? g->c[row + x] : 0;
       if (col != run) {
         if (run) {
           int lx0 = rs - g->ox, lx1 = x - 1 - g->ox;
           real a = mirror ? -lx1 - 1 + 2 * offx : lx0;
-          rectc(ctx, cx + a - offx, cy + sy - offy, x - rs, 1, run);
+          if (fast) {
+            real al = paintOf(run).a * ga;
+            if (al > 0) { int X = toInt32(cx + a - offx) + tx; ctx.hspan(Y, X, X + (x - rs), run & 0xffffff, al); }
+          } else rectc(ctx, cx + a - offx, cy + sy - offy, x - rs, 1, run);
         }
         run = col; rs = x;
       }

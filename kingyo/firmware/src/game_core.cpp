@@ -42,6 +42,7 @@ Game::Game() {
   g = new Logic(logicRng, nullptr, logicRng, nullptr);
   treasures = {{"pebble", 62, FLOOR + 5}, {"pebble", 116, FLOOR + 6}};
   for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0;
+  wavesCalm = true;
 #ifdef KINGYO_FLOAT
   const int NBOOT = 140;   // 本体：起動の泡は 400 → 140（画面ぜんぶが毎コマ変わるので重い）
 #else
@@ -144,7 +145,7 @@ void Game::bubbleWipe() {
 }
 Co Game::bubbleWipeTask() {
   co_yield BOOT_T * 0.5;
-  resetScene(); for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0;
+  resetScene(); for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0; wavesCalm = true;
   treasures = {{"pebble", 62, FLOOR + 5}, {"pebble", 116, FLOOR + 6}};
   co_yield BOOT_T * 0.5;
   nextFish();
@@ -280,17 +281,23 @@ void Game::splashAt(real x, real power) {
   power *= 3;
   int r = (int)jmax(2.0, jround(power / 6));
   for (int i = -r; i <= r; i++) { int k = (int)x + i; if (k >= 0 && k < WN) waveV[k] += power * (1 - abs(i) / (real)(r + 1)); }
+  wavesCalm = false;
 }
 void Game::stepWaves(real dt) {
+  if (wavesCalm) return;   // 静かな水面は計算しない（0 のままなので答えは同じ）
   int n = (int)jmax(1.0, ceil(dt / 0.008)); real h = dt / n;
+  const auto damp = exp(-h * 2.2);   // 前は 161 点ごとに毎回計算していた（同じ値）
+  float mx = 0;
   for (int s2 = 0; s2 < n; s2++) {
     for (int i = 0; i < WN; i++) {
       float l = waveH[i > 0 ? i - 1 : i], r = waveH[i < WN - 1 ? i + 1 : i];
       waveV[i] += (-25 * waveH[i] + 500 * (l + r - 2 * waveH[i])) * h;
-      waveV[i] *= exp(-h * 2.2);
+      waveV[i] *= damp;
     }
     for (int i = 0; i < WN; i++) waveH[i] = clampd(waveH[i] + waveV[i] * h, -6, 6);
   }
+  for (int i = 0; i < WN; i++) { float a = fabsf(waveH[i]), b = fabsf(waveV[i]); if (a > mx) mx = a; if (b > mx) mx = b; }
+  if (mx < 1e-4f) { for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0; wavesCalm = true; }   // 見えないほど小さくなったら止める
 }
 void Game::watchSurface() {
   struct Cr { bool on; real x, y, pw; };

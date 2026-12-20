@@ -123,7 +123,7 @@ class Game {
   int lastStage = 0; real stageAt = 0;   // 成長の演出（本体版だけ）
   bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false; real soulX = 0, soulY = 0;
   // 波
-  static const int WN = 161; float waveH[WN], waveV[WN];
+  static const int WN = 161; float waveH[WN], waveV[WN]; bool wavesCalm = true;   // wavesCalm：水面が完全に静か（計算を省く）
   real lastY[4]; bool hasLastY[4] = {false, false, false, false};
   // 時間タイマー
   struct Timer { double t; std::function<void()> f; };

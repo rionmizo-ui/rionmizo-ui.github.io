@@ -20,6 +20,13 @@ static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b
 #define RN(v) jround(v)
 
 void Game::uiBox(real x, real y, real w, real h, Paint fill, bool hasFill) {
+  if (hasFill && fill.a >= 1 && ctx->globalAlpha >= 1 && w >= 2 && h >= 2) {   // 中が不透明：縁だけ描いてから中を塗る（同じ所を3回塗らない。答えは同じ）
+    ctx->setFill(UI_O);
+    ctx->fillRect(x + 1, y, w - 2, 1); ctx->fillRect(x + 1, y + h - 1, w - 2, 1);
+    ctx->fillRect(x, y + 1, 1, h - 2); ctx->fillRect(x + w - 1, y + 1, 1, h - 2);
+    ctx->setFill(fill); ctx->fillRect(x + 1, y + 1, w - 2, h - 2);
+    return;
+  }
   ctx->setFill(UI_O); ctx->fillRect(x + 1, y, w - 2, h); ctx->fillRect(x, y + 1, w, h - 2);
   if (hasFill) { ctx->setFill(fill); ctx->fillRect(x + 1, y + 1, w - 2, h - 2); }
 }
@@ -65,8 +72,9 @@ void Game::render(Canvas& c) {
   ctx = &c;
   spritesFrameStart();
   c.resetTransform(); c.globalAlpha = 1;
-  c.clearRect(0, 0, W, H);
-  if (mode == M_TITLE || mode == M_BOOT) { renderTitle(); return; }
+  if (mode == M_TITLE || mode == M_BOOT) { c.clearRect(0, 0, W, H); renderTitle(); return; }
+  // 水槽の背景は不透明で画面全体をおおうので、ゆれていないときは先に消さなくてよい（全画面を2回書くのを1回に）
+  if (shakeAmp > 0) c.clearRect(0, 0, W, H);
   int dirt = (int)g->s.dirt;
   if (shakeAmp > 0) c.setTransform(1, 0, 0, 1, RN(rnd(-shakeAmp, shakeAmp)), RN(rnd(-shakeAmp, shakeAmp)));
   drawTankCached(c, T, dirt);
@@ -149,11 +157,6 @@ void Game::render(Canvas& c) {
 
   if (mode == M_CARD || mode == M_ZUKAN) {
     c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H);
-    auto outlined = [&](const std::string& line, real y, uint32_t col) {   // 4方向にふちどりした文字
-      static const int D[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-      c.setFill(UI_O); for (auto& d : D) c.fillText(line.c_str(), 80 + d[0], y + d[1]);
-      c.setFill(col); c.fillText(line.c_str(), 80, y);
-    };
     if (mode == M_CARD) {
       drawCard(c, causeId, cardNew, causeId + 1, C_COUNT, fish.color);
       c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;

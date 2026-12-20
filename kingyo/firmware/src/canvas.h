@@ -83,6 +83,14 @@ class Canvas {
   bool hasClip() const { return clipIdx >= 0; }
   bool isIdentity() const { return m[0] == 1 && m[1] == 0 && m[2] == 0 && m[3] == 1 && m[4] == 0 && m[5] == 0; }
   real measureText(const char* s);
+  // 変換が整数だけの平行移動なら true（tx, ty にずれ）。blit などが fillRect を通さず直接塗るため（答えは同じ）
+  bool intOffset(int& tx, int& ty) const {
+    if (m[0] != 1 || m[1] != 0 || m[2] != 0 || m[3] != 1) return false;
+    tx = (int)m[4]; ty = (int)m[5];
+    return tx == m[4] && ty == m[5];
+  }
+  // 画面のドットで 1 行（y, x0..x1-1）を塗る。fillRect(x0, y, x1-x0, 1) を整数の平行移動で呼んだのと同じ
+  void hspan(int y, int x0, int x1, uint32_t rgb, real a) { fillSpan(y, x0, x1, rgb, a); }
 
   // 1点を塗る（文字の描画などから使う）。座標は画面のドット
   void plotDevice(int x, int y, Paint p, real alpha);
