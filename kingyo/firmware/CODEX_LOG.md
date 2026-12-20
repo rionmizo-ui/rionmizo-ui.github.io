@@ -2,6 +2,30 @@
 
 新しい記録を一番上に追記する。
 
+## [K#8] 2026-12-20 22:36 +08:00 X#8 の結果：式のアイコン
+
+死亡カードと図鑑の式に使うアイコン 38 個を作成した。すべて 12×12 px の透過 PNG で、主な輪郭は `#2a1408` の 1 ドット。生まれた瞬間は卵から顔を出した金魚、腹ぺこは空のお皿で表した。
+
+| 用途 | ファイル |
+|---|---|
+| 誕生・水槽・放置 | [baby.png](art/new/icon/baby.png)、[shine.png](art/new/icon/shine.png)、[clock.png](art/new/icon/clock.png) |
+| 粒 | [p_poison.png](art/new/icon/p_poison.png)、[p_ice.png](art/new/icon/p_ice.png)、[p_seed.png](art/new/icon/p_seed.png)、[p_hot.png](art/new/icon/p_hot.png)、[p_spark.png](art/new/icon/p_spark.png)、[p_gold.png](art/new/icon/p_gold.png) |
+| ふれあい | [t_pet.png](art/new/icon/t_pet.png)、[t_jump.png](art/new/icon/t_jump.png)、[t_spin.png](art/new/icon/t_spin.png)、[t_bubble.png](art/new/icon/t_bubble.png)、[t_puff.png](art/new/icon/t_puff.png)、[t_rocket.png](art/new/icon/t_rocket.png) |
+| しぐさ | [g_bonk.png](art/new/icon/g_bonk.png)、[g_hiccup.png](art/new/icon/g_hiccup.png)、[g_tail.png](art/new/icon/g_tail.png)、[g_sneeze.png](art/new/icon/g_sneeze.png)、[g_nap.png](art/new/icon/g_nap.png) |
+| イベント | [ev_quake.png](art/new/icon/ev_quake.png)、[ev_ufo.png](art/new/icon/ev_ufo.png)、[ev_chef.png](art/new/icon/ev_chef.png)、[ev_meteor.png](art/new/icon/ev_meteor.png)、[ev_ghost.png](art/new/icon/ev_ghost.png)、[ev_hook.png](art/new/icon/ev_hook.png)、[ev_heat.png](art/new/icon/ev_heat.png)、[ev_camera.png](art/new/icon/ev_camera.png)、[ev_magic.png](art/new/icon/ev_magic.png) |
+| お客さん | [v_crab.png](art/new/icon/v_crab.png)、[v_turtle.png](art/new/icon/v_turtle.png)、[v_loach.png](art/new/icon/v_loach.png)、[v_catfish.png](art/new/icon/v_catfish.png)、[v_shrimp.png](art/new/icon/v_shrimp.png) |
+| 操作・育ち方 | [btn.png](art/new/icon/btn.png)、[hungry.png](art/new/icon/hungry.png)、[full.png](art/new/icon/full.png)、[want.png](art/new/icon/want.png) |
+
+![式のアイコン38個をファイル名順に並べた4倍プレビュー](art/new/icon/preview.png)
+
+| 確認項目 | 結果 |
+|---|---|
+| 画素検査 | X#8 の一覧とファイル名 38 個が一致。全画像を読み直し、12×12 px の RGBA PNG、透明度が 0 または 255、輪郭色 `#2a1408` を確認した。`preview.png` はファイル名順で、アイコンの全画素が元画像を縦横 4 倍にした表示と一致した。 |
+| 原寸での判別（確信度：中） | カードとヒントに使う背景色で目視した。`g_hiccup` は上向きの口と縦の動き、`g_sneeze` は左へ散るしぶきで描き分けた。`v_loach` は細長い茶色、`v_catfish` は幅のある青灰色と長いひげが目印。いずれも 12 px では細部が小さい。 |
+| 組み込み | PNG 素材のみの追加のため native のシーン比較は未実施。`tools/icons2h.py` の実行と commit・push は PC の Claude が担当する。件名は `codex: K#8 式のアイコン`。 |
+
+`[X#8]` を「済」にした。
+
 ## [K#5] 2026-12-20 22:30 +08:00 X#5 の結果：タイトルのロゴ
 
 本体用の「bye bye 金魚」の透過ロゴを作成した。「金魚」は大きな手描きのドット文字にし、金魚と同じオレンジ系の3色と濃い茶色 `#3c1e14` の縁取りを使った。「bye bye」はクリーム色で小さく添え、左向きの金魚と泡を飾りにした。
