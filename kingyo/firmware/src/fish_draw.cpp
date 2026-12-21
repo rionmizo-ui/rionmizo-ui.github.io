@@ -336,7 +336,7 @@ static Grid* spriteGrid(int st, int id, const Pal* p) {
     Grid* g = new Grid(f.w, f.h, f.ox, f.oy);
     Col map[12];
     for (int i = 0; i < 12; i++) map[i] = i ? C(FSP_PAL[i]) : 0;
-    if (p) { map[2] = p->B; map[3] = p->D; map[4] = p->L; map[5] = p->P; }
+    if (p) { map[2] = p->B; map[3] = p->D; map[4] = p->L; map[5] = p->P; if (p->K && p->K != FK) map[1] = p->K; }
     for (int y = 0; y < f.h; y++) for (int x = 0; x < f.w; x++) { uint8_t v = f.px[y * f.w + x]; if (v) g->c[y * f.w + x] = map[v]; }
     return g;
   });
@@ -346,7 +346,7 @@ static bool spriteOk(const Opts& o) {
   static const F SHAPE[] = {F_bubbly, F_spiky, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_puff, F_balloon, F_glitch, F_stuck, F_knot, F_flat,
     F_bald, F_round, F_sushi, F_ghost, F_zen, F_meteor, F_legs, F_wings, F_hermit, F_split, F_splitBody, F_trim, F_frozen};   // 凍ったときは氷をのせる前の描き方で
   for (F f : SHAPE) if (o.b(f)) return false;
-  if (o.gm || o.b(F__dk)) return false;
+  if (o.gm) return false;   // 死に際のコマ（_dk・色まぜ・裏返り）は、新しい絵に色と傾きをのせて描く
   return true;
 }
 static int pickSprite(const Opts& o, bool isFront, int frame, const char* mk, int st) {
@@ -441,10 +441,12 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
     // 向きを変える途中（斜め）は、斜めの絵があれば縮めずにそれを使う（ふつうの顔のときだけ）
     bool turnArt = FSP_HAS_NEW_SWIM[st] && !isFront && !isQ && ac < 0.9 && (id == FSP_idle || id == FSP_swim || (id >= FSP_tail0 && id <= FSP_tail3));
     if (turnArt) id = FSP_turnq;
-    const Pal* sp = (o.b(F_palette) || o.b(F_white) || o.b(F_frozen) || o.b(F_burnt) || fcol != CO_orange) ? palOf(o) : nullptr;
+    const Pal* sp = (o.pal || o.b(F_palette) || o.b(F_white) || o.b(F_frozen) || o.b(F_burnt) || fcol != CO_orange) ? palOf(o) : nullptr;
     Grid* g = spriteGrid(st, id, sp);
     real sqx2 = (isFront || isQ) ? 1 : turnArt ? qx / tsx : qx / tsx * jmax(0.55, tsx);   // 向きを変える途中は横を少し縮める
-    if (sqx2 != 1 || qy != 1) { Grid* g0 = g; char k2[64]; snprintf(k2, sizeof k2, "SP|%d|%d|%p|q%d,%d", st, id, (const void*)sp, (int)jround(sqx2 * 20), (int)jround(qy * 20)); g = cached(k2, [&]() { return squeeze(g0, jround(sqx2 * 20) / 20, jround(qy * 20) / 20, 0, 0); }); }
+    // 死に際の裏返り（_roll）は、たてに縮めて「横に転がる」ように見せる
+    real sqy2 = o.b(F__roll) ? q20(qy * jmax(0.5, 1 - 0.5 * fabs(o.num(F__roll))), 0.15, 3) : qy;
+    if (sqx2 != 1 || sqy2 != 1) { Grid* g0 = g; char k2[64]; snprintf(k2, sizeof k2, "SP|%d|%d|%p|q%d,%d", st, id, (const void*)sp, (int)jround(sqx2 * 20), (int)jround(sqy2 * 20)); g = cached(k2, [&]() { return squeeze(g0, jround(sqx2 * 20) / 20, jround(sqy2 * 20) / 20, 0, 0); }); }
     BlitOpt sbo = bo; sbo.mirror = (isFront || isQ) ? false : !mirror; sbo.offx = 0;   // 絵は左向き
     real ga0 = ctx.globalAlpha;
     g->soft = softK;

@@ -13,6 +13,108 @@
 - 絵を作る Python などの道具を作ったら `kingyo/firmware/tools/` に置いてよい。**ゲームのプログラム（src/）への組み込みはしない**（クラウドの Claude がやる）
 - CODEX_LOG.md には、作ったファイルの一覧、全部を並べた確認用の画像（4倍に拡大、`art/new/<区分>/preview.png`）、自信のない所（確信度付き）を書く
 
+## [X#13] 未 2026-12-21 死因カードを新しい金魚で描き直す（その4／4：36〜48 番）
+
+やり方は [X#10] の「共通」を見る。この回の絵：
+
+| 番号 | id（ファイル名） | 名前 | 種類 | 今の絵（場面の参考） |
+|---|---|---|---|---|
+| 36 | `moss` | コケまみれ | 結末 | `ref10/oldcard_36.png` |
+| 37 | `stone` | 緊張で石化 | 結末 | `ref10/oldcard_37.png` |
+| 38 | `split` | 分裂失敗 | 結末 | `ref10/oldcard_38.png` |
+| 39 | `skeleton` | 空腹でスケルトン | 結末 | `ref10/oldcard_39.png` |
+| 40 | `overeat` | 食べすぎ | 結末 | `ref10/oldcard_40.png` |
+| 41 | `fishman` | 魚人なのに溺死 | 結末 | `ref10/oldcard_41.png` |
+| 42 | `oldage` | 大往生 | 結末 | `ref10/oldcard_42.png` |
+| 43 | `dragon` | 竜になった | 結末 | `ref10/oldcard_43.png` |
+| 44 | `golden` | 純金になった | 結末 | `ref10/oldcard_44.png` |
+| 45 | `hermit` | 人間不信 | 結末 | `ref10/oldcard_45.png` |
+| 46 | `giant` | 巨大化 | 結末 | `ref10/oldcard_46.png` |
+| 47 | `babies` | 子だくさん | 結末 | `ref10/oldcard_47.png` |
+| 48 | `frog` | カエルにぱくっ | 死因 | `ref10/oldcard_48.png` |
+
+- 48 番（frog）は K#9 で描いた絵がある。ほかと同じく新しい金魚にそろえて描き直す（上書きしてよい）
+- CODEX_LOG.md に `## [K#13] …`。件名 `codex: K#13 死因カード その4`
+
+## [X#12] 未 2026-12-21 死因カードを新しい金魚で描き直す（その3／4：24〜35 番）
+
+やり方は [X#10] の「共通」を見る。この回の絵：
+
+| 番号 | id（ファイル名） | 名前 | 種類 | 今の絵（場面の参考） |
+|---|---|---|---|---|
+| 24 | `fished` | 釣られた | 死因 | `ref10/oldcard_24.png` |
+| 25 | `boiled` | のぼせた | 死因 | `ref10/oldcard_25.png` |
+| 26 | `photo` | 写真になった | 死因 | `ref10/oldcard_26.png` |
+| 27 | `pigeon` | ハトにされた | 死因 | `ref10/oldcard_27.png` |
+| 28 | `star` | 星になった | 死因 | `ref10/oldcard_28.png` |
+| 29 | `haircut` | 散髪されすぎ | 死因 | `ref10/oldcard_29.png` |
+| 30 | `squashed` | カメにつぶされた | 死因 | `ref10/oldcard_30.png` |
+| 31 | `loach` | まねして抜けなくなった | 死因 | `ref10/oldcard_31.png` |
+| 32 | `catfish` | ナマズにのまれた | 死因 | `ref10/oldcard_32.png` |
+| 33 | `kicked` | エビにけられた | 死因 | `ref10/oldcard_33.png` |
+| 34 | `bug` | バグった | 結末 | `ref10/oldcard_34.png` |
+| 35 | `duck` | アヒルに交代 | 結末 | `ref10/oldcard_35.png` |
+
+- 29 番（haircut）・31 番（loach）は K#9 で描いた絵がある。新しい金魚にそろえて描き直す（上書きしてよい）
+- CODEX_LOG.md に `## [K#12] …`。件名 `codex: K#12 死因カード その3`
+
+## [X#11] 未 2026-12-21 死因カードを新しい金魚で描き直す（その2／4：12〜23 番）
+
+やり方は [X#10] の「共通」を見る。この回の絵：
+
+| 番号 | id（ファイル名） | 名前 | 種類 | 今の絵（場面の参考） |
+|---|---|---|---|---|
+| 12 | `floataway` | 浮いたまま | 死因 | `ref10/oldcard_12.png` |
+| 13 | `netted` | すくえちゃった | 死因 | `ref10/oldcard_13.png` |
+| 14 | `stuck` | ガラスに刺さった | 死因 | `ref10/oldcard_14.png` |
+| 15 | `hiccupfly` | しゃっくりで昇天 | 死因 | `ref10/oldcard_15.png` |
+| 16 | `knotted` | 結んじゃった | 死因 | `ref10/oldcard_16.png` |
+| 17 | `flat` | ぺらぺら | 死因 | `ref10/oldcard_17.png` |
+| 18 | `nowake` | 起きなかった | 死因 | `ref10/oldcard_18.png` |
+| 19 | `jumpout` | 飛び出した | 死因 | `ref10/oldcard_19.png` |
+| 20 | `abducted` | 宇宙人にさらわれた | 死因 | `ref10/oldcard_20.png` |
+| 21 | `sushi` | 寿司にされた | 死因 | `ref10/oldcard_21.png` |
+| 22 | `meteor` | 隕石直撃 | 死因 | `ref10/oldcard_22.png` |
+| 23 | `possessed` | おばけになった | 死因 | `ref10/oldcard_23.png` |
+
+- CODEX_LOG.md に `## [K#11] …`。件名 `codex: K#11 死因カード その2`
+
+## [X#10] 未 2026-12-21 死因カードを新しい金魚で描き直す（その1／4：0〜11 番）
+
+やり方は [X#10] の「共通」を見る。この回の絵：
+
+| 番号 | id（ファイル名） | 名前 | 種類 | 今の絵（場面の参考） |
+|---|---|---|---|---|
+| 0 | `instant` | 即死 | 死因 | `ref10/oldcard_00.png` |
+| 1 | `poison` | 毒入り | 死因 | `ref10/oldcard_01.png` |
+| 2 | `frozen` | 冷凍魚 | 死因 | `ref10/oldcard_02.png` |
+| 3 | `flower` | 頭に開花 | 死因 | `ref10/oldcard_03.png` |
+| 4 | `burnt` | 自分もこんがり | 死因 | `ref10/oldcard_04.png` |
+| 5 | `shock` | 感電 | 死因 | `ref10/oldcard_05.png` |
+| 6 | `sucked` | 吸い込まれた | 死因 | `ref10/oldcard_06.png` |
+| 7 | `overpolished` | 磨きすぎ | 死因 | `ref10/oldcard_07.png` |
+| 8 | `cat` | 猫の手だった | 死因 | `ref10/oldcard_08.png` |
+| 9 | `bird` | 鳥のおやつ | 死因 | `ref10/oldcard_09.png` |
+| 10 | `dizzy` | 回りすぎ | 死因 | `ref10/oldcard_10.png` |
+| 11 | `bubblegone` | 泡と消えた | 死因 | `ref10/oldcard_11.png` |
+
+- CODEX_LOG.md に `## [K#10] …`。件名 `codex: K#10 死因カード その1`
+
+### 共通（[X#10]〜[X#13]）
+
+ユーザーの指示：**全部新しい魚の見た目にして**。ゲームの中で泳ぐ金魚は新しい絵（`art/new/ref/`・泳ぐコマ）になったが、死因カードと図鑑の絵は古い描き方の金魚（太い縁・ちがう顔）のまま。絵柄がそろっていない。
+- **金魚は新しい絵と同じ見た目で描く**。見本：`art/new/card/ref10/fish_new_sheet.png`（全部を 3 倍で一覧）、1 倍の絵は `art/new/card/ref10/fish/<表情>_<色>_s<段階>.png`（表情 12 種 × 6 色 × 大きさ 3 段階。s1 子ども・s2 若魚・s3 大人）
+  - 縁は 1 ドットの濃い茶色 `#3c1e14`、白目は大きく黒目は小さい、赤いくちびる、クリーム色のおなか。形・顔はこの見本にそろえる。カードでは大きく見せたいので 2 倍くらいに描いてよい（そのときも縁は 1 ドット）
+  - 凍る・花が咲く・骨になる・ぺらぺら・結び目などの形が変わる死因も、**元の金魚は新しい見た目**にして、その上に変化を描く
+- **オレンジの金魚のカードだけ描けばよい**：`<id>_card_orange.png`（126x83）。金魚の体は `ref10/fish_colors.json` の "orange 側" の 4 色（`#f5821e` 体・`#dc6419` 濃い所・`#ffaf5a` 明るい所・`#ffcda0` おなか）**ちょうど**で塗る（まぜた色を使わない）。描いたら `python3 tools/card_recolor.py --force` を動かすと、ほかの 5 色（lime・pink・yellow・sky・purple）が自動でできる
+- ほかに `<id>_cell.png`（18x10、図鑑のマス）と `<id>_small.png`（34x28、図鑑の下の説明の絵）も描く。どちらもカードの絵を小さくした形（金魚と、その死因の目じるし 1 つ）。ぴったりこの大きさ、ふちまで塗る、透明は使わない
+- 場面：今の絵（`ref10/oldcard_<番号>.png`）と同じできごと。**構図はもっと分かりやすくしてよい**（金魚を大きく真ん中寄りに、死因の目じるしになる物を 1 つはっきり。背景は水と砂でそろえる）。文字は入れない（カードの文字はプログラムが書く）
+- 絵柄の見本：K#9 の `frog_card_orange.png`・`haircut_card_orange.png`（背景・お客さんの描き方はこれにそろえる。ただし金魚は新しい見た目に）
+- 置き場所：`kingyo/firmware/art/new/card/`。描いたら `python3 tools/card_recolor.py --force` → `python3 tools/cards_extra2h.py`（`src/cards_extra.h` ができる。commit してよい）。src/ のほかのファイルは変えない
+- 確認用：その回の全部（オレンジのカード・cell・small）を 4 倍で並べた `art/new/card/preview_k<番号>.png`
+- 既存のゲーム・キャラに似せない
+- **量が多いので 1 回（12 枚くらい）ずつ**。1 回終わるごとに CODEX_LOG.md に書いて止まってよい（PC の Claude が commit・push する）
+
 ## [X#9] 済 2026-12-21 新しい死因「カエルにぱくっ」のカード・図鑑の絵（＋できればカニ・ドジョウの描き直し）
 
 新しいお客さん「カエル」と、その死因「カエルにぱくっ」（図鑑 49 番、id は `frog`）を足した。今のカード・図鑑の絵はプログラムでその場で描いた仮の絵なので、**ほかの死因と同じ絵柄の本物の絵**を描く。
