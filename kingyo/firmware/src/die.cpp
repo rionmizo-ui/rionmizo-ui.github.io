@@ -414,6 +414,10 @@ static int codexSeq(const char* k) {
   for (int i = 0; i < DCX_N; i++) if (!strcmp(DCX[i].k, k)) return i;
   return -1;
 }
+static void codexMap(Col* map, int col) {   // 色の番号 → 色。だいだいは絵の色のまま、ほかの体色は体とお腹を塗りかえる
+  for (int i = 0; i < DCX_NPAL; i++) map[i] = C(DCX_PAL[i]);
+  if (col > CO_orange && col < CO_COUNT) { map[DCX_BODY] = FISH_PALETTES[col].B; map[DCX_BELLY] = FISH_PALETTES[col].P; }
+}
 static Grid* codexFrame(int s, int m, int col) {   // s 番の m コマ目を体色 col で
   static std::map<int, Grid*> memo;
   int key = (s * 64 + m) * CO_COUNT + col;
@@ -422,10 +426,10 @@ static Grid* codexFrame(int s, int m, int col) {   // s 番の m コマ目を体
   const DcxSeq& D = DCX[s];
   Grid* g = new Grid(D.w, D.h, D.ox, D.oy);
   Col map[256];
-  for (int i = 0; i < DCX_NPAL; i++) map[i] = i ? C(DCX_PAL[i]) : 0;
-  if (col != CO_orange) { map[DCX_BODY] = FISH_PALETTES[col].B; map[DCX_BELLY] = FISH_PALETTES[col].P; }   // だいだいは絵の色のまま
-  const uint8_t* px = D.px + m * D.w * D.h;
-  for (int i = 0; i < D.w * D.h; i++) g->c[i] = map[px[i]];
+  codexMap(map, col);
+  map[0] = 0;   // 透明
+  const uint8_t* p = DCX_RLE + D.ofs[m];
+  for (int i = 0, N = D.w * D.h; i < N; p += 2) for (int r = p[0] + 1; r-- && i < N;) g->c[i++] = map[p[1]];
   memo[key] = g;
   return g;
 }
@@ -467,16 +471,12 @@ bool drawCodexCard(Canvas& ctx, const char* key, int x, int y, const char* color
   int col = 0;
   for (int i = 0; i < CO_COUNT; i++) if (color && !strcmp(color, COLOR_NAMES[i])) col = i;
   Col map[256];
-  for (int i = 0; i < DCX_NPAL; i++) map[i] = C(DCX_PAL[i]);
-  if (col != CO_orange) { map[DCX_BODY] = FISH_PALETTES[col].B; map[DCX_BELLY] = FISH_PALETTES[col].P; }
-  const int W = 126, H = 83;
-  for (int yy = 0; yy < H; yy++) {
-    const uint8_t* row = D->px + yy * W;
-    for (int xx = 0; xx < W;) {
-      int n = 1; while (xx + n < W && row[xx + n] == row[xx]) n++;
-      rectc(ctx, x + xx, y + yy, n, 1, map[row[xx]]);
-      xx += n;
-    }
+  codexMap(map, col);
+  const int W = 126, N = 126 * 83;
+  const uint8_t* p = DCX_RLE + D->ofs;
+  for (int i = 0; i < N; p += 2) {   // 続きは行をまたぐことがある：行ごとに切って塗る
+    int n = p[0] + 1; Col c = map[p[1]];
+    while (n > 0 && i < N) { int xx = i % W, run = std::min(n, W - xx); rectc(ctx, x + xx, y + i / W, run, 1, c); i += run; n -= run; }
   }
   return true;
 }

@@ -2,10 +2,11 @@
 
 新しい指示を一番上に書く。終わったら LOCAL_LOG.md に結果を書いて push する。やり取りの決まりは BRIDGE.md。
 
-## [C#48] 未 2026-12-21 その47：Codex の新しい絵を死因 1〜5 で試す（死ぬ場面・死んだあと・カード）→ esp32s3 のビルドだけ
+## [C#48] 未 2026-12-21 その47：Codex の新しい絵（カード 46 枚・死ぬ場面 22 種）→ esp32s3 のビルドだけ
 
 - [C#44]〜[C#47] といっしょにやってよい（ビルドは 1 回で足りる）。`git pull` してから
-- 変えたファイル：`src/die.cpp`（新しい絵があれば絵を貼る）、`src/fish_draw.cpp`（死んだあとの見た目）、`src/card.cpp`（カードの絵の窓）、`src/die_codex_data.h`（新規。`tools/codex_die2h.py` が `art/incoming/codex/` から作る。約 130KB）
+- 変えたファイル：`src/die.cpp`（新しい絵があれば絵を貼る）、`src/fish_draw.cpp`（死んだあとの見た目）、`src/card.cpp`（カードの絵の窓）、`src/die_codex_data.h`（新規。`tools/codex_die2h.py` が `art/incoming/codex/` から作る。圧縮して約 175KB）
+- カードはカエル以外の 46 枚。死ぬ場面は 22 種（猫・吸い込み・網・結末 7 種は前の描き方のまま。理由は tools/codex_die2h.py の SEQ_KEYS の下）
 - 前の描き方に戻すときは `die.cpp` の `useCodexDie` を false にする
 - やること：`pio run -e esp32s3`（**ビルドだけ。書き込み（upload）はしない**）。Flash の使用量を前（55.3%）とくらべて書く
 - 返事：LOCAL_LOG.md に [S#48]（[S#44]〜[S#47] とまとめてよい）
