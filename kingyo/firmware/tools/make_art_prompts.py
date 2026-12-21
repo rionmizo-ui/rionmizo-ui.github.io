@@ -547,4 +547,22 @@ write("IMAGE", "画像生成 AI 用のプロンプト",
 write("CODEX", "Codex 用のプロンプト",
       "Codex にそのまま渡す（`codex exec` の引数か、TODO_FOR_CODEX.md の [X#] に貼る）。Codex はプログラムで 1 ドットずつ PNG を作る。",
       codex_prompt_en, codex_prompt_ja)
+# 死因だけ、英語のプロンプトだけを番号順に並べたコピペ用（日本語訳は IMAGE_2_deaths.md）
+def write_deaths_copy():
+    items = [it for it in ITEMS if it["group"] == D]
+    out = ["# 死因 47 種：コピペ用（英語のプロンプトだけ）", "",
+           "1 つのコードブロックが 1 枚分。画像AIに 1 つずつ貼る。毎回、参考の金魚 `art/ref_for_ai/adult44_idle_x10.png` を添付する。",
+           "日本語訳は [IMAGE_2_deaths.md](IMAGE_2_deaths.md)。背景が透明にならないときは、最後に次の 1 文を足す：", "",
+           "```text", "If a transparent background is not possible, use a solid flat magenta background (#ff00ff) instead, with no other color touching it.", "```", "",
+           "| No. | 死因 | 変化のコマ | カード |", "|---|---|---|---|"]
+    for no, key, name, n, w, h, *_ in DEATHS:
+        out.append(f"| {no} | {name} | {n} コマ・{w}×{h} | 126×83 |")
+    out.append("")
+    for it in items:
+        out += [f"## {it['name']}", "", "```text", image_prompt_en(it), "```", ""]
+    with open(os.path.join(ROOT, "art_prompts", "IMAGE_2_deaths_copy.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(out))
+
+
+write_deaths_copy()
 print(len(ITEMS), "items")
