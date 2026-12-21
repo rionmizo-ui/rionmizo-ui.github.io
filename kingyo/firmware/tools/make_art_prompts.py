@@ -66,6 +66,16 @@ def prior(it):
     return PRIOR.get(k, [])
 
 
+REF_FILES = {1:"frog_swim",2:"frog_croak",3:"frog_hop",4:"frog_tongue",5:"overpolished",6:"stone",7:"sushi",8:"pigeon",9:"oldage",10:"bird",
+             11:"turtle",12:"catfish_open",13:"house_cat",14:"bird_carry",15:"catfish",16:"overeat_puff",17:"possessed",18:"fishman",19:"dragon",
+             20:"overeat",21:"split",22:"cat_paw",23:"loach",24:"overeat_end",25:"split_end",26:"dragon_end",27:"fishman_end",28:"skeleton",
+             29:"possessed_end",30:"eat",31:"basic_moves",32:"gestures"}
+
+
+def prior_paths(it):
+    return ", ".join(f"`kingyo/firmware/art/ref_gpt/{n:02d}_{REF_FILES[n]}.png`" for n in prior(it))
+
+
 PRIOR_EN = ("Image 2 is my own earlier drawing of this same subject. Keep its poses, timing, ideas and character design, "
             "but redraw it cleanly in the exact style, colors and pixel size of image 1, with the frame count and size given here.")
 PRIOR_JA = "2 枚目は、同じものを前に自分で描いた絵。ポーズ・動きの流れ・アイデア・キャラの見た目は残し、1 枚目の画風・色・ドットの大きさで、ここに書いたコマ数と大きさに描き直す。"
@@ -522,7 +532,8 @@ def codex_prompt_en(it):
         "Palette: body #fe8b1a, shade #f37017, belly #ffd8b8, lips #f04a2a, whites #ffffff, pupils and outline #1e0a05. "
         "Use orange (hue 14-48 degrees) only for the goldfish body; props must avoid that hue range. "
         f"Content: {it['en']}{face} "
-        f"Also write a 4x enlarged preview `art/incoming/codex/{it['key']}_x4.png`. "
+        + (f"My earlier drawing(s) of this subject: {prior_paths(it)}. Keep their poses, timing and ideas, but redraw them in the style reference's look at this exact size. " if prior(it) else "")
+        + f"Also write a 4x enlarged preview `art/incoming/codex/{it['key']}_x4.png`. "
         "Write the result at the top of `kingyo/firmware/CODEX_LOG.md` (what you drew, sizes, anything unsure with a confidence level). "
         "Do not edit any other files. Do not upload to the ESP32. Do not put real names or PC user paths in files or commits."
     )
@@ -540,7 +551,8 @@ def codex_prompt_ja(it):
         "色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。"
         "オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。"
         f"中身：{it['ja']}{face}"
-        f"4 倍に大きくした確認用 `art/incoming/codex/{it['key']}_x4.png` も作る。"
+        + (f"前に描いた絵：{prior_paths(it)}。ポーズ・動きの流れ・アイデアは残し、画風の参考の見た目で、この大きさぴったりに描き直す。" if prior(it) else "")
+        + f"4 倍に大きくした確認用 `art/incoming/codex/{it['key']}_x4.png` も作る。"
         "結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。"
         "ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。"
     )
@@ -574,7 +586,7 @@ def write(kind, title, intro, fn_en, fn_ja):
 
 
 write("IMAGE", "画像生成 AI 用のプロンプト",
-      "ChatGPT・Gemini などの画像生成にそのまま貼る。**毎回、参考の金魚の絵を添付する**。" + REF_NOTE_JA +
+      "ChatGPT・Gemini などの画像生成にそのまま貼る。**毎回、画風の参考の絵を添付する**（`art/ref_gpt/` にある。番号の一覧は `art/ref_gpt/ref_overview.png`）。" + REF_NOTE_JA +
       "\n\n画像生成 AI はぴったりのドット数で出せないことが多い。出てきた絵は `kingyo/firmware/art/incoming/<日付>/` に置けば、"
       "クラウドの Claude がマス目に合わせて縮め、色をそろえてゲームに入れる。",
       image_prompt_en, image_prompt_ja)
