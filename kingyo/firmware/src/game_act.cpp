@@ -163,8 +163,7 @@ Co Game::actClean() {
   if (r.accident == C_SUCKED) {   // TODO: 掃除機の演出。いまは短い代わり
     sfx("suck"); audio.duck(3);
     fish.free = false;
-    if (codexHasSeq("sucked")) { co_yield tween(1.2, [this](real p) { dieAt(C_SUCKED, p); }); fish.dieK = -1; }   // Codex の絵：吸い込み口に吸われていく
-    else co_yield tween(1.2, [this](real p) { fish.y -= p * 2; fish.sx = 1 + p * 0.4; });
+    co_yield tween(1.2, [this](real p) { fish.y -= p * 2; fish.sx = 1 + p * 0.4; });
     fish.vis = false; hasWipes = true; wipes = {{80, 120, 200}}; wipeDirt = 0;
     int rr = co_yield deathSettle(C_SUCKED); co_return rr;
   }
@@ -588,7 +587,7 @@ static Fx dropFx(real x, real y, real vx, real vy, real t, real d) { Fx f; f.k =
 // コマ表を順に再生（コマが変わるたびに小さく弾む。となりのコマへ重ねてつなぐ）
 Co Game::playSeq(const char* name, real d, real sc, real yTo, bool smooth) {
   real bw, bh, bax, bay; int n;
-  if (!fishAssetBox(name, &bw, &bh, &bax, &bay, &n)) co_return 0;
+  if (!assetBox(name, &bw, &bh, &bax, &bay, &n)) co_return 0;
   fish.asset = name; fish.assetScale = sc; fish.assetFrame = 0;
   real y0 = fish.y, y1 = std::isnan(yTo) ? y0 : yTo;
   auto last = std::make_shared<int>(0); sfx("grow");
@@ -647,14 +646,12 @@ Co Game::endingTask(CauseId id) {
       pushText(WORD[k], fish.x + (k % 2 ? 14 : -14), fish.y - 22 - k * 2, 0.9, 0xb8f070);
       sfx(k < 2 ? "pu" : "grow");
       for (int i = 0; i < 3 + k; i++) fx.push_back(mkFx(FX_SPORE, fish.x + rnd(-22, 22), fish.y + rnd(-12, 12), T + i * 0.08, 1.0));
-      if (codexHasSeq("moss")) co_yield tween(0.55, [this, k](real p) { dieAt(C_MOSS, (k + p) / 5 * 0.999); fish.ox = jround(sin(p * 30) * 0.6); });   // Codex の絵の 5 コマ
-      else co_yield tween(0.55, [this, a0, a1](real p) { fish.opts.set(F_moss, a0 + (a1 - a0) * ease(p)); fish.ox = jround(sin(p * 30) * 0.6); });
+      co_yield tween(0.55, [this, a0, a1](real p) { fish.opts.set(F_moss, a0 + (a1 - a0) * ease(p)); fish.ox = jround(sin(p * 30) * 0.6); });
       fish.ox = 0;
       if (k == 2) fish.eyes = "sleepy";
       co_yield 0.35;
     }
-    if (codexHasSeq("moss")) { co_yield 0.5; fish.dieK = -1; }
-    else co_yield tween(0.5, [this](real p) { fish.opts.set(F_moss, 0.9 + 0.1 * p); });
+    co_yield tween(0.5, [this](real p) { fish.opts.set(F_moss, 0.9 + 0.1 * p); });
     applyLook(id, true);
     fish.eyes = "sleepy";
     { Fx f; f.k = FX_FLASH; f.t = T; f.d = 0.12; fx.push_back(f); } sfx("fanfare");
@@ -673,11 +670,7 @@ Co Game::endingTask(CauseId id) {
     sfx("grow");
     if (id == C_HERMIT) {   // 砂山が出るまでに、そのふもとへ泳ぎ下りる（dieTo の hermit 分）
       int k = dieSeqIndex(CAUSES[id].id); real y0 = fish.y;
-      if (k >= 0 && codexHasSeq("hermit")) {   // Codex の絵はコマに砂山が描いてある：先にふつうの姿で砂の上まで下り、そこでコマを流す
-        co_yield tween(1.4, [this, y0](real p) { fish.y = y0 + (SAND_Y - 18 - y0) * ease(p); });
-        sandPuff(fish.x, SAND_Y, 6); sfx("pu");
-        co_yield dieTo(id, 2.0);
-      } else if (k >= 0) {
+      if (k >= 0) {
         fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0;
         int sub = dieSub(k), hold = dieHold(k);
         // 2026-12-21: 潜っていく所をこまかく（前の約 2 倍の時間。下りる途中もゆっくり、砂に入るときは砂けむりとぶるぶる）

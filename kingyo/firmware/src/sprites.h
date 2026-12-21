@@ -56,9 +56,6 @@ bool hasAsset(const char* name);
 void warmAsset(const char* name, const char* color);
 bool assetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n);
 bool drawAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& o = AssetOpt());
-// 金魚がコマ表で変身するとき用（die.cpp）：Codex の新しい絵があればそちら（possessed_ghost→possessed）
-bool fishAssetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n);
-bool drawFishAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& o = AssetOpt());
 
 // UI（ui.cpp）
 void drawIcon(Canvas& ctx, real x, real y, const char* icon);
@@ -103,7 +100,6 @@ void drawGauge(Canvas& ctx, real value, real max);
 void drawMeteor(Canvas& ctx, real x, real y, real t, real size);
 void drawCrater(Canvas& ctx, real x, real y, real t);
 void drawDie(Canvas& ctx, real x, real y, const Opts& o);
-bool codexHasSeq(const char* k);   // die.cpp：死に方 k に Codex の新しい絵のコマがあり、使うか
 
 // お客さん・イベントの小物（visit.cpp）
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);

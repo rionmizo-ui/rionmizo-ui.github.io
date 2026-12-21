@@ -3,7 +3,6 @@
 #include "spr.h"
 #include "sprites.h"
 #include "die_data.h"
-#include "die_codex_data.h"
 #include <map>
 #include <string>
 
@@ -407,120 +406,10 @@ void drawPolaroid(Canvas& ctx, real x, real y, const Opts& o) {
   }
 }
 
-// ---------- Codex が描いた死に際のコマ（die_codex_data.h。tools/codex_die2h.py） ----------
-extern bool useSpriteFish;   // fish_draw.cpp。PC のテスト（JS と同じ絵か比べる）では false → 今までの描き方
-bool useCodexDie = false;    // 2026-12-21 ユーザーの希望で Codex の前の絵に戻した。true にすると Codex の新しい絵（カード 46 枚・死ぬ場面 44 種）
-static int codexSeq(const char* k) {
-  for (int i = 0; i < DCX_N; i++) if (!strcmp(DCX[i].k, k)) return i;
-  return -1;
-}
-bool codexHasSeq(const char* k) { return useSpriteFish && useCodexDie && codexSeq(k) >= 0; }   // 台本が「新しい絵のコマで動かすか」を決めるのに使う
-static void codexMap(Col* map, int col) {   // 色の番号 → 色。だいだいは絵の色のまま、ほかの体色は体とお腹を塗りかえる
-  for (int i = 0; i < DCX_NPAL; i++) map[i] = C(DCX_PAL[i]);
-  if (col > CO_orange && col < CO_COUNT) { map[DCX_BODY] = FISH_PALETTES[col].B; map[DCX_BELLY] = FISH_PALETTES[col].P; }
-}
-static Grid* codexFrame(int s, int m, int col) {   // s 番の m コマ目を体色 col で
-  static std::map<int, Grid*> memo;
-  int key = (s * 64 + m) * CO_COUNT + col;
-  auto it = memo.find(key);
-  if (it != memo.end()) return it->second;
-  const DcxSeq& D = DCX[s];
-  Grid* g = new Grid(D.w, D.h, D.ox, D.oy);
-  Col map[256];
-  codexMap(map, col);
-  map[0] = 0;   // 透明
-  const uint8_t* p = DCX_RLE + D.ofs[m];
-  for (int i = 0, N = D.w * D.h; i < N; p += 2) for (int r = p[0] + 1; r-- && i < N;) g->c[i++] = map[p[1]];
-  memo[key] = g;
-  return g;
-}
-// 新しい絵があれば描いて true。コマは死に際の長さ（n コマ）に合わせてのばす
-static bool drawCodexDie(Canvas& ctx, real x, real y, const Opts& o, const DieSeq& Q, int f) {
-  if (!useSpriteFish || !useCodexDie) return false;
-  int s = codexSeq(Q.k);
-  if (s < 0) return false;
-  const DcxSeq& D = DCX[s];
-  int m = f * D.n / Q.n; if (m >= D.n) m = D.n - 1;
-  static const int STAGE_W[4] = {32, 32, 38, 44};   // 金魚の絵の幅（fish_sprite_data.h の FSP[段階][idle].w）。新しい絵の金魚は 44
-  int st = stageOf(o); if (st < 0 || st > 3) st = 3;
-  real sc = (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * STAGE_W[st] / 44.0;
-  BlitOpt bo; bo.scale = sc; bo.mirror = o.nor(F_dir, 1) >= 0;   // 絵は左向き
-  blit(ctx, codexFrame(s, m, colorOf(o)), x, y, bo);
-  return true;
-}
-
-// 死んだあと（浮く・沈む）の見た目：variant が新しい絵のある死に方なら、最後のコマで描く（傾き rot はそのまま）
-bool drawCodexAfter(Canvas& ctx, real x, real y, const Opts& o) {
-  if (!useSpriteFish || !useCodexDie || o.has(F_die) || !o.b(F_variant)) return false;
-  int s = codexSeq(o.str(F_variant));
-  if (s < 0) return false;
-  const DcxSeq& D = DCX[s];
-  static const int STAGE_W[4] = {32, 32, 38, 44};
-  int st = stageOf(o); if (st < 0 || st > 3) st = 3;
-  real sc = (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * STAGE_W[st] / 44.0;
-  BlitOpt bo; bo.scale = sc; bo.mirror = o.nor(F_dir, 1) >= 0; bo.rot = o.nor(F_rot, 0);
-  blit(ctx, codexFrame(s, D.n - 1, colorOf(o)), x, y, bo);
-  return true;
-}
-
-// コマ表（アセット）の名前 → 新しい絵の名前。コマ表で動く 12 種（寿司・おばけ・ハト・磨きすぎ・結末 7 種）
-static const char* codexAssetKey(const char* name) {
-  if (!name) return nullptr;
-  if (!strcmp(name, "possessed_ghost")) return "possessed";
-  static const char* const SAME[] = {"overpolished", "sushi", "pigeon", "stone", "split", "overeat", "fishman", "oldage", "dragon", "giant",
-                                     "squashed", "kicked", "loach"};   // この 3 つは台本（game_event.cpp）が fish.asset にじかに入れる
-  for (auto k : SAME) if (!strcmp(name, k)) return k;
-  return nullptr;
-}
-// 巨大化：前の絵（46x67）は 1.8 倍で再生していた。新しい絵は 120x150 で、コマの中で大きくなるので小さめに
-static real codexAssetK(const char* key) { return !strcmp(key, "giant") ? 0.45 : 1.0; }
-bool codexAssetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n) {
-  const char* k = codexAssetKey(name); if (!k || !codexHasSeq(k)) return false;
-  const DcxSeq& D = DCX[codexSeq(k)]; real K = codexAssetK(k);
-  *w = D.w * K; *h = D.h * K; *ax = (real)D.ox / D.w; *ay = (real)D.oy / D.h; *n = D.n;
-  return true;
-}
-// drawAsset の代わり（色・向き・大きさ・回転・コマ・うすさ）。絵は左向き
-bool drawCodexAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& a) {
-  const char* k = codexAssetKey(name); if (!k || !codexHasSeq(k)) return false;
-  int s = codexSeq(k); const DcxSeq& D = DCX[s];
-  int fr = a.frame == INT_MIN ? D.n - 1 : std::max(0, std::min(D.n - 1, a.frame));
-  Opts co; if (a.color) co.set(F_color, a.color);
-  BlitOpt bo; bo.scale = (a.scale ? a.scale : 1) * codexAssetK(k); bo.mirror = (a.dir ? a.dir : -1) > 0; bo.rot = a.rot;
-  real a0 = ctx.globalAlpha;
-  if (a.alpha >= 0) ctx.globalAlpha = a0 * a.alpha;
-  blit(ctx, codexFrame(s, fr, colorOf(co)), x, y, bo);
-  ctx.globalAlpha = a0;
-  return true;
-}
-// 金魚の「コマ表」用：新しい絵があればそれ、なければ今までの絵
-bool fishAssetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n) { return codexAssetBox(name, w, h, ax, ay, n) || assetBox(name, w, h, ax, ay, n); }
-bool drawFishAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& a) { return drawCodexAsset(ctx, name, x, y, a) || drawAsset(ctx, name, x, y, a); }
-
-// 死亡カードの絵の窓（126x83）。key の絵があれば (x,y) に描いて true。体色は color（orange lime …）
-bool drawCodexCard(Canvas& ctx, const char* key, int x, int y, const char* color) {
-  if (!useSpriteFish || !useCodexDie || !key) return false;
-  const DcxCard* D = nullptr;
-  for (int i = 0; i < DCX_NCARD; i++) if (!strcmp(DCX_CARD[i].k, key)) D = &DCX_CARD[i];
-  if (!D) return false;
-  int col = 0;
-  for (int i = 0; i < CO_COUNT; i++) if (color && !strcmp(color, COLOR_NAMES[i])) col = i;
-  Col map[256];
-  codexMap(map, col);
-  const int W = 126, N = 126 * 83;
-  const uint8_t* p = DCX_RLE + D->ofs;
-  for (int i = 0; i < N; p += 2) {   // 続きは行をまたぐことがある：行ごとに切って塗る
-    int n = p[0] + 1; Col c = map[p[1]];
-    while (n > 0 && i < N) { int xx = i % W, run = std::min(n, W - xx); rectc(ctx, x + xx, y + i / W, run, 1, c); i += run; n -= run; }
-  }
-  return true;
-}
-
 // ---------- drawDie ----------
 void drawDie(Canvas& ctx, real x, real y, const Opts& o) {
   int k = o.dieK; const DieSeq& Q = DIE_SEQ[k]; int n = Q.n;
   int f = o.dieF; f = f < 0 ? 0 : f >= n ? n - 1 : f;
-  if (drawCodexDie(ctx, x, y, o, Q, f)) return;
   const DiePose& P = DIE_POSE[Q.start + f]; bool hold = f == n - 1;
   Opts q;
   static const F KEEP[] = {F_color, F_stage, F_dir, F_scale, F_rot, F_sx, F_sy, F_t, F_fx, F_legLen, F_wag};

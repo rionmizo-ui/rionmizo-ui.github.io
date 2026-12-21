@@ -89,7 +89,6 @@ static int colorIndex(const char* color) {
   return 0;
 }
 
-bool drawCodexCard(Canvas& ctx, const char* key, int x, int y, const char* color);   // die.cpp
 void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const char* color) {
   const Cause* cs = causeId >= 0 ? &CAUSES[causeId] : nullptr;
   real cx = 80, x = 10, y = 40, w = 140, h = 146; bool ending = cs && cs->kind == ENDING;
@@ -112,8 +111,7 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
 
   real bw = 126, bh = 83, bx = cx - bw / 2, by = headerY + 21;
   cr(ctx, bx - 2, by - 2, bw + 4, bh + 4, pc(O));
-  if (causeId >= 0 && causeId < C_COUNT && drawCodexCard(ctx, CAUSES[causeId].id, CARD_WX, CARD_WY, color)) {}   // Codex が描いた絵（die.cpp。試し中）
-  else if (causeId >= 0 && causeId < C_COUNT && drawExBaked(ctx, EX_CARD[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW)) {}   // 描き直した絵・あとから足した絵
+  if (causeId >= 0 && causeId < C_COUNT && drawExBaked(ctx, EX_CARD[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW)) {}   // 描き直した絵・あとから足した絵
   else if (causeId >= 0 && bakedIdx(causeId) >= 0) drawBaked(ctx, CARD_IMG[bakedIdx(causeId)][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW);
   else if (causeId >= 0 && causeId < C_COUNT) drawExtraArt(ctx, causeId, CARD_WX, CARD_WY, CARD_WW, CARD_WH, color);
   else rectc(ctx, bx, by, bw, bh, WATER);

@@ -82,18 +82,11 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   }
   catAngry = true; sfx("meow"); fish.free = false;
   fish.ex = EX("eyes=surprised mouth=o mark=!");
+  hasPaw = true; pawFish = false; pawX = fish.x; pawY = -40;
   real fy = fish.y;
-  if (codexHasSeq("cat")) {   // Codex の絵：猫の手が上から来て金魚をつかみ、そのまま持ち上げる（手もコマの中に描いてある）
-    co_yield tween(0.45, [this](real p) { dieAt(C_CAT, p * 0.66); });
-    splashAt(fish.x, 40);
-    co_yield tween(0.8, [this, fy](real p) { dieAt(C_CAT, 0.67 + p * 0.33); fish.y = fy - ease(p) * (fy + 60); catA = 1 - p; });
-    fish.dieK = -1; fish.vis = false;
-  } else {
-    hasPaw = true; pawFish = false; pawX = fish.x; pawY = -40;
-    co_yield tween(0.3, [this, fy](real p) { pawY = -40 + (fy - 14 + 40) * p * p; pawX = fish.x; });
-    fish.vis = false; pawFish = true; fish.ex = Opts(); splashAt(pawX, 40);
-    co_yield tween(0.8, [this, fy](real p) { pawY = (fy - 14) - ease(p) * (fy + 60); catA = 1 - p; });
-  }
+  co_yield tween(0.3, [this, fy](real p) { pawY = -40 + (fy - 14 + 40) * p * p; pawX = fish.x; });
+  fish.vis = false; pawFish = true; fish.ex = Opts(); splashAt(pawX, 40);
+  co_yield tween(0.8, [this, fy](real p) { pawY = (fy - 14) - ease(p) * (fy + 60); catA = 1 - p; });
   hasPaw = false; hasCat = false;
   int d = co_yield deathSettle(C_CAT); co_return d;
 }
@@ -832,17 +825,6 @@ Co Game::visitDeath(CauseId id) {
       v.jump = true; sfx("bonk"); pushText("ゲシッ", v.x, v.y - 14, 0.9, 0xffffff);
       fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T;
       real x0 = fish.x, y0 = fish.y;
-      if (codexHasSeq("kicked")) {   // Codex の絵：けられて回りながら手前へ（1・2 コマ目）→ ガラスにべちゃっ（3 コマ目の大きな顔）→ ずり落ちる
-        fish.ex = Opts(); fish.opts = Opts(); fish.asset = "kicked"; fish.assetFrame = 0;
-        co_yield tween(0.5, [this, x0, y0](real p) { fish.assetScale = 1 + 0.6 * p; fish.assetFrame = jmin(1.0, p * 1.6); fish.x = x0 + (80 - x0) * p; fish.y = y0 + (100 - y0) * p; });
-        v.jump = false; sfx("koton"); fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1));
-        pushText("べちゃっ", 80, 50, 1.4, 0xffd23a, true);
-        fish.assetFrame = 2; fish.assetScale = 1.8;
-        co_yield 1.0;
-        co_yield tween(1.6, [this](real p) { fish.y = 100 + 50 * p * p; fish.assetScale = 1.8 - 0.8 * p; });
-        fish.assetFrame = NAN; fish.assetScale = 1; fish.eyes = "x";
-        int r = co_yield deathSettle(id); co_return r;
-      }
       co_yield tween(0.5, [this, x0, y0](real p) { fish.opts = Opts(); fish.opts.set(F_scale, jround((1 + 1.5 * p) * 20) / 20); fish.x = x0 + (80 - x0) * p; fish.y = y0 + (100 - y0) * p; fish.rot = p * JS_PI * 2; });
       v.jump = false; fish.rot = 0; sfx("koton"); fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1));
       pushText("べちゃっ", 80, 50, 1.4, 0xffd23a, true);
@@ -886,12 +868,7 @@ Co Game::visitDeath(CauseId id) {
       fish.dir = fish.face = -d; fish.ex = EX("eyes=tight mouth=wavy");
       sfx("pu");
       { static const real SY[2] = {0.7, 0.45};
-        bool cx = codexHasSeq("squashed");   // Codex の絵：2・3 コマ目でつぶれる
-        for (int k = 0; k < 2; k++) {
-          if (cx) { fish.ex = Opts(); fish.asset = "squashed"; fish.assetScale = 1; fish.assetFrame = k + 1; fish.y = y + 18; }
-          else { fish.ex.set(F_sx, 1 + (1 - SY[k]) * 0.4).set(F_sy, SY[k]); fish.y = y + 18 + (1 - SY[k]) * 6; }
-          vis.y = y + 11 + (1 - SY[k]) * 4; co_yield 0.12; }
-        if (cx) fish.assetFrame = NAN; }   // このあとは最後のコマのまま
+        for (int k = 0; k < 2; k++) { fish.ex.set(F_sx, 1 + (1 - SY[k]) * 0.4).set(F_sy, SY[k]); fish.y = y + 18 + (1 - SY[k]) * 6; vis.y = y + 11 + (1 - SY[k]) * 4; co_yield 0.12; } }
       fish.ex = Opts(); fish.x = x - d * 18;
       fish.opts = Opts(); fish.opts.parse("variant=squashed eyes=tight mouth=wavy scale=1 swimF=0"); fish.y = y + 20; vis.y = y + 11;
       sfx("koton");
@@ -916,13 +893,6 @@ Co Game::visitDeath(CauseId id) {
       fish.ex = EX("eyes=closed mouth=grin");
       co_yield tween(0.65, [this, x0, y0, x, dir](real p) { fish.x = x0 + (x - x0) * ease(p); fish.y = y0 + (SAND_Y - 22 - y0) * ease(p); fish.rot = dir * p * JS_PI / 2; });
       sfx("pop"); sandPuff(x, SAND_Y, 10);
-      if (codexHasSeq("loach")) {   // Codex の絵：コマに砂山が描いてある。砂山の下が砂の上に来る高さで、頭から 3 コマでもぐる
-        fish.rot = 0; fish.ex = Opts(); fish.opts = Opts(); fish.asset = "loach"; fish.assetScale = 1; fish.assetFrame = 0; fish.y = SAND_Y - 22;
-        co_yield tween(2.4, [this, x](real p) { fish.assetFrame = jmin(2.0, p * 2.4); fish.x = x + (p < 0.85 ? jround(sin(p * 50) * 2 * (1 - p)) : 0); if (p > 0.3 && frand() < 0.15) sandPuff(x + rnd(-8, 8), SAND_Y, 3); });
-        fish.assetFrame = NAN; fish.x = x;
-        sfx("koton");
-        int r = co_yield deathSettle(id, true); co_return r;
-      }
       real depth = SAND_Y + 11;
       co_yield tween(0.42, [this, depth](real p) { fish.y = SAND_Y - 22 + (depth - SAND_Y + 22) * ease(p); });
       co_yield tween(2.1, [this, depth, dir](real p) { fish.rot = dir * JS_PI / 2 + sin(p * 56) * 0.24 * (1 - p); fish.y = depth - fabs(sin(p * 32)) * 3 * (1 - p); });
