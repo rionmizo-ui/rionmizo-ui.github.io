@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # user_props2h.py — ユーザーの死に方の絵から、ゲームが自分で動かす小物（猫の手・UFO）を切り出して src/art_props_data.h にする
+# ナマズのお客さん（art/incoming/user_visitors の絵）もここで cf0〜cf6 にする：0,1＝泳ぐ　2〜5＝口をあける　6＝おなかいっぱい
+#   どのコマも「口（くちびるの色のまん中）」が中心から 前へ 32・上へ 2 になるようにそろえる（game_event.cpp の mx()/my() と同じ）
 # 使い方（kingyo/firmware で）：python3 tools/user_props2h.py   （numpy・scipy・Pillow が要る）
 # 小物：(名前, 絵, コマ, 切り方, 中心)
 #   above_fish … 金魚より上だけ（猫の手が下りてきた所）　drop_water … 水しぶき・水面を消す　all … そのまま
@@ -20,6 +22,37 @@ PROPS = [
     ('ufo', 'abducted', 19, 'ufo', 'center'),          # UFO
     ('ufofish', 'abducted', 20, 'ufo', 'center'),      # 金魚をのせた UFO
 ]
+
+VSRC = os.path.join(ROOT, 'art', 'incoming', 'user_visitors', 'frames')
+CATFISH = [('idle', 0), ('idle', 1), ('idle', 3), ('idle', 4), ('idle', 6), ('idle', 7), ('eat_fish', 10)]
+CF_W = 68            # ナマズの横はば（ドット）
+LIP = (247, 138, 111)
+# 手描きのかげ（おなかの灰色・体のむら）を 1 色にまとめる
+CF_MERGE = {(205, 213, 215): (255, 205, 160), (89, 98, 122): (77, 81, 108), (128, 138, 166): (115, 124, 154),
+            (177, 161, 147): (255, 205, 160), (150, 30, 20): (60, 30, 20), (128, 100, 85): (60, 30, 20), (221, 116, 95): LIP}
+
+def catfish_items():
+    fr = [np.asarray(Image.open(os.path.join(VSRC, 'catfish_%s_%02d.png' % k)).convert('RGBA')) for k in CATFISH]
+    xs = np.where((fr[0][..., 3] > 0).any(0))[0]
+    # 色表は「げっぷ」のコマ（eat_fish 11）もまぜて作る（この組み合わせで CF_MERGE の色が出る）
+    extra = np.asarray(Image.open(os.path.join(VSRC, 'catfish_eat_fish_11.png')).convert('RGBA'))
+    sc = CF_W / (xs.max() - xs.min() + 1); pal = D.build_palette(fr[:6] + [fr[6], extra], k=10)
+    items = []; ref = None
+    for i, f in enumerate(fr):
+        px = D.to_pixels(f, sc, pal)
+        for a, b in CF_MERGE.items():
+            m = (px[..., 3] > 0) & np.all(px[..., :3] == a, -1); px[m, :3] = b
+        bb = Image.fromarray(px).getbbox(); px = px[bb[1]:bb[3], bb[0]:bb[2]]
+        h, w = px.shape[:2]
+        if ref is None:   # 1 コマめ：口のまん中から中心を決め、しっぽの先・下はしからの距離を覚える
+            ly, lx = np.where(np.all(px[..., :3] == LIP, -1) & (px[..., 3] > 0))
+            mx, my = int(lx.mean()), int(ly.mean())
+            ox, oy = mx + 32, my + 2
+            ref = (w - ox, h - oy)
+        else:             # ほかのコマ：しっぽの先と下はしでそろえる
+            ox, oy = w - ref[0], h - ref[1]
+        items.append(('cf%d' % i, px, ox, oy))
+    return items
 
 def load(did):
     files = sorted(glob.glob(os.path.join(D.SRC, did + '_*.png')))
@@ -57,6 +90,7 @@ def main():
         h, w = px.shape[:2]
         ox, oy = (w // 2, h - 1) if anc == 'bottom' else (w // 2, h // 2)
         items.append((name, px, ox, oy))
+    items += catfish_items()
     pal = [None]
     def index(c):
         if c not in pal: pal.append(c)
@@ -72,7 +106,7 @@ def main():
         rows.append((name, px.shape[1], px.shape[0], ox, oy, off))
     body = pal.index(tuple(D.FISH_PAL[1])) if tuple(D.FISH_PAL[1]) in pal else 0
     belly = pal.index(tuple(D.FISH_PAL[2])) if tuple(D.FISH_PAL[2]) in pal else 0
-    L = ['// art_props_data.h — tools/user_props2h.py がユーザーの死に方の絵から切り出した小物（猫の手・UFO）（手で書きかえない）',
+    L = ['// art_props_data.h — tools/user_props2h.py がユーザーの死に方の絵から切り出した小物（猫の手・UFO・ナマズ）（手で書きかえない）',
          '#pragma once', '#include <stdint.h>', 'namespace kingyo {',
          'static const uint32_t UPR_PAL[%d] = {%s};' % (len(pal), ', '.join('0' if c is None else '0x%02x%02x%02x' % c for c in pal)),
          'static const int UPR_NPAL = %d, UPR_BODY = %d, UPR_BELLY = %d;' % (len(pal), body, belly),

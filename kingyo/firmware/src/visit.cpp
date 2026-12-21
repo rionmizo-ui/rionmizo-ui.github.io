@@ -665,6 +665,13 @@ void drawFrogTongue(Canvas& ctx, real mx, real my, real tx, real ty, real k) {
 void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly) {
   real op = std::max((real)0, std::min((real)1, open));
   int f = op > 0.05 ? 2 + std::min(3, (int)floor(op * 4)) : (belly ? 6 : ((int)floor(t * 3) & 1));
+  // ユーザーの絵のナマズ（cf0〜cf6。左向き。口が中心から前へ 32・上へ 2）
+  static const char* CF[7] = {"cf0", "cf1", "cf2", "cf3", "cf4", "cf5", "cf6"};
+  if (hasProp("cf0")) {
+    real bob = belly ? 0 : R(sin(t * 2.2) * 1);
+    drawProp(ctx, CF[f], x, y + bob, nullptr, dir > 0);
+    return;
+  }
   AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 1; a.frame = f; a.sy = belly ? 1.08 : 1;
   drawAsset(ctx, "catfish", x, y + (belly ? 1 : 0), a);
 }
