@@ -6,6 +6,7 @@
 ## Codex の担当
 
 - 指示は `kingyo/firmware/TODO_FOR_CODEX.md` に書かれる（`## [X#1] 未 …`）。**ここに「未」があるものだけ**やる
+- 例外：ユーザーが `kingyo/firmware/art_prompts/CODEX_ART_TASK.md`（絵の指示書）を渡したときは、TODO になくても、その指示書の「やり方」に従って絵を描いてよい
 - 結果は `kingyo/firmware/CODEX_LOG.md` の一番上に `## [K#1] 日時 X#1 の結果：…` で書く
 - やり終えたら TODO_FOR_CODEX.md のその見出しの「未」を「済」にし、CODEX_LOG.md と一緒に commit・push する
   - commit の件名は `codex: K#1 …` で始める

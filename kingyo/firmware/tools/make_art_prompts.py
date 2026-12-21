@@ -77,6 +77,39 @@ def prior_paths(it):
     return ", ".join(f"`kingyo/firmware/art/ref_gpt/{n:02d}_{REF_FILES[n]}.png`" for n in prior(it))
 
 
+# ゲームの今の画面・絵（art/ref_game/）。場面・大きさ・動きの流れの参考。絵柄は古い（目 1 つ）のでまねしない
+GAME_DIR = os.path.join(ROOT, "art", "ref_game")
+PROP_GAME = {"house_cat": "event_cat", "cat_paw": "event_cat", "bulb": "event_blackout", "mystery": "event_mystery", "ufo": "event_ufo",
+             "chef_hand": "event_sushi", "meteor": "event_meteor", "ghost": "event_ghost", "hook": "event_hook", "heat": "event_heat",
+             "camera": "event_photo", "magic": "event_magic", "pigeon_fly": "event_magic", "vacuum": "death_sucked", "bird": "death_bird",
+             "balloon_string": "death_floataway", "duck_toy": "death_duck", "net": "death_netted", "brush": "death_overpolished"}
+
+
+def game_refs(it):
+    k, g = it["key"], it["group"]
+    c = []
+    if g == "3. 死因 47 種":
+        base = k.rsplit("_", 1)[0]
+        c = [f"death_{base}"] + ([f"card_{base}"] if k.endswith("_card") else [])
+    elif g == "4. お客さん":
+        c = ["visitor_" + ("frog" if k.startswith("frog") else k)]
+    elif g == "5. イベントの道具":
+        c = [PROP_GAME[k]] if k in PROP_GAME else []
+    elif g == "2. 金魚の基本":
+        sz = k.split("_")[0]
+        c = [f"fish_{sz}_swim", f"fish_{sz}_turn", f"fish_{sz}_eat"] if sz in ("adult44", "young38", "child32") else ["fish_adult44_swim"]
+    else:
+        if k.startswith("icon_"): c = ["icon_" + k[5:]]
+        elif k.endswith("_small"): c = ["small_" + k[:-6], "card_" + k[:-6], "death_" + k[:-6]]
+        elif k.endswith("_cell"): c = ["cell_" + k[:-5], "card_" + k[:-5], "death_" + k[:-5]]
+        elif k == "logo": c = ["logo"]
+    return [x + ".png" for x in c if os.path.exists(os.path.join(GAME_DIR, x + ".png"))]
+
+
+def game_paths(it):
+    return ", ".join(f"`kingyo/firmware/art/ref_game/{x}`" for x in game_refs(it))
+
+
 PRIOR_EN = ("Image 2 is my own earlier drawing of this same subject. Keep its poses, timing, ideas and character design, "
             "but redraw it cleanly in the exact style, colors and pixel size of image 1, with the frame count and size given here.")
 PRIOR_JA = "2 枚目は、同じものを前に自分で描いた絵。ポーズ・動きの流れ・アイデア・キャラの見た目は残し、1 枚目の画風・色・ドットの大きさで、ここに書いたコマ数と大きさに描き直す。"
@@ -526,7 +559,7 @@ def codex_prompt_en(it):
     face = " Goldfish faces left." if it["face"] else ""
     return (
         f"Task: create the pixel art `kingyo/firmware/art/incoming/codex/{it['key']}.png` for the kingyo goldfish game. "
-        "First run `git pull`. Read `kingyo/firmware/ART_SPEC.md` (sections 1-2 and the section for this item) and match the existing goldfish "
+        "First run `git pull`. Read `kingyo/firmware/ART_SPEC.md` for the scene (its old one-eye fish description is outdated: the style reference wins) and match the goldfish "
         "in `kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` in style (two googly eyes, red lips, peach belly, stubby feet, thick dark outline). "
         f"Size: {n} frame(s) of exactly {w}x{h} pixels in one horizontal row (image {w * n}x{h}), RGBA. {bg_en(it)} "
         "1 pixel = 1 dot, no anti-aliasing, no semi-transparent pixels. "
@@ -534,6 +567,7 @@ def codex_prompt_en(it):
         "Use orange (hue 14-48 degrees) only for the goldfish body; props must avoid that hue range. "
         f"Content: {it['en']}{face} "
         + (f"My earlier drawing(s) of this subject: {prior_paths(it)}. Keep their poses, timing and ideas, but redraw them in the style reference's look at this exact size. " if prior(it) else "")
+        + (f"Current in-game screens for scene, size and timing only (old art style, do NOT copy their look): {game_paths(it)}. " if game_refs(it) else "")
         + f"Also write a 4x enlarged preview `art/incoming/codex/{it['key']}_x4.png`. "
         "Write the result at the top of `kingyo/firmware/CODEX_LOG.md` (what you drew, sizes, anything unsure with a confidence level). "
         "Do not edit any other files. Do not upload to the ESP32. Do not put real names or PC user paths in files or commits."
@@ -545,7 +579,7 @@ def codex_prompt_ja(it):
     face = "金魚は左向き。" if it["face"] else ""
     return (
         f"やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/{it['key']}.png` を作る。"
-        "最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、"
+        "最初に `git pull`。`kingyo/firmware/ART_SPEC.md` で場面を読み（金魚の見た目の説明は古い。画風の参考を優先）、"
         "`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。"
         f"大きさ：1 コマ {w}×{h} ドットぴったりを {n} コマ横 1 列（画像は {w * n}×{h}）、RGBA。{bg_ja(it)}"
         "1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。"
@@ -553,6 +587,7 @@ def codex_prompt_ja(it):
         "オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。"
         f"中身：{it['ja']}{face}"
         + (f"前に描いた絵：{prior_paths(it)}。ポーズ・動きの流れ・アイデアは残し、画風の参考の見た目で、この大きさぴったりに描き直す。" if prior(it) else "")
+        + (f"今のゲームの画面（場面・大きさ・動きの流れの参考だけ。絵柄は古いのでまねしない）：{game_paths(it)}。" if game_refs(it) else "")
         + f"4 倍に大きくした確認用 `art/incoming/codex/{it['key']}_x4.png` も作る。"
         "結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。"
         "ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。"
@@ -632,6 +667,9 @@ def write_html():
     enc(os.path.join(refdir, "style_ref_goldfish.png"), "style_ref_goldfish.png")
     for n, sl in REF_FILES.items():
         enc(os.path.join(refdir, f"{n:02d}_{sl}.png"), f"{n:02d}_{sl}.png")
+    for it in ITEMS:
+        for g in game_refs(it):
+            if g not in imgs: enc(os.path.join(GAME_DIR, g), g)
     E = html.escape
     out = ['<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
            '<title>金魚の絵：画像とプロンプト全部</title><style>',
@@ -651,12 +689,14 @@ def write_html():
         for it in [x for x in ITEMS if x["group"] == group]:
             names = ["style_ref_goldfish.png"] + [f"{n:02d}_{REF_FILES[n]}.png" for n in prior(it)]
             figs = "".join(f'<figure><img data-k="{nm}" alt="{nm}"><br>{nm}<br><a class="b" data-dl="{nm}">保存</a></figure>' for nm in names)
+            gfig = "".join(f'<figure><img data-k="{nm}" alt="{nm}"><br>{nm}</figure>' for nm in game_refs(it))
+            gdiv = f'<details><summary>今のゲームの画面（見るだけ・添付しない）</summary><div class="att">{gfig}</div></details>' if gfig else ""
             out.append(f'<div class="it"><h3>{E(it["name"])}（{it["n"]} コマ・{it["w"]}×{it["h"]}）</h3>'
-                       f'<div>添付する画像（{len(names)} 枚）</div><div class="att">{figs}</div>'
+                       f'<div>添付する画像（{len(names)} 枚）</div><div class="att">{figs}</div>{gdiv}'
                        f'<textarea readonly>{E(image_prompt_en(it))}</textarea><button onclick="cp(this)">英語をコピー</button>'
                        f'<details><summary>日本語訳</summary><p>{E(image_prompt_ja(it))}</p></details></div>')
     out.append('<h2 id="gal">画像の一覧（原寸に近い大きさ）</h2><div class="gal">')
-    for nm in imgs:
+    for nm in [x for x in imgs if not x[:1].isalpha() or x.startswith("style")]:
         out.append(f'<p>{nm}<br><img data-k="{nm}" alt="{nm}"><br><a class="b" data-dl="{nm}">保存</a></p>')
     out.append('</div></main><script>const I=' + json.dumps(imgs) + ';'
                'document.querySelectorAll("[data-k]").forEach(e=>e.src="data:image/png;base64,"+I[e.dataset.k]);'
@@ -668,4 +708,56 @@ def write_html():
 
 
 write_html()
+
+# Codex がこのファイル 1 つを渡されるだけで作業を始められる指示書と、検査用の一覧（JSON）
+def write_codex_task():
+    man = []
+    for it in ITEMS:
+        man.append(dict(key=it["key"], name=it["name"], group=it["group"], frames=it["n"], w=it["w"], h=it["h"],
+                        opaque=it["key"].endswith("_card"), out=f"art/incoming/codex/{it['key']}.png"))
+    with open(os.path.join(ROOT, "art_prompts", "codex_manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(man, f, ensure_ascii=False, indent=0)
+    L = ["# CODEX_ART_TASK.md — 金魚ゲームの絵を描く（Codex への指示書）", "",
+         "**Codex へ：このファイルを渡されたら、下の「やり方」に従ってすぐ作業を始めてください。質問で止まらず、迷った所は確信度つきで CODEX_LOG.md に書いて先へ進む。**", "",
+         "（このファイルは `python3 tools/make_art_prompts.py` で作る。手で書きかえない）", "",
+         "## やり方（毎回これを守る）", "",
+         "1. `git pull` する（`.git` に書けない設定なら飛ばしてよい）。作業する場所は `kingyo/firmware/`。",
+         "2. 下の「項目の一覧」を上から見て、`art/incoming/codex/<key>.png` が**まだ無い項目**を 10 個まで選ぶ（1 回の作業は 10 個まで）。",
+         "3. 1 項目ずつ、Python と Pillow で **1 ドットずつ** PNG を作る。描画のスクリプトは `art/incoming/codex/src/<key>.py` に置く（あとで直せるように）。",
+         "4. 同じ絵を 4 倍に拡大した確認用 `art/incoming/codex/<key>_x4.png` も作る（拡大は最近傍法）。",
+         "5. `python3 tools/check_codex_art.py` を実行し、エラーが出た項目は直す。",
+         "6. 4 倍の確認用を自分で開いて見る。参考の絵と見くらべて、ぎょろ目 2 つ・赤いくちびる・足・太い輪郭がそろっているか確かめる。",
+         "7. `CODEX_LOG.md` の一番上に `## [K#番号] 日時 絵 N 個の結果：…` で、描いた項目・自信のない所（確信度：高／中／低）・検査の結果を書く。",
+         "8. commit・push する（件名は `codex: K#番号 絵 …`）。PC の Claude から `codex exec` で呼ばれたとき（`.git` に書けない）は commit せずに止まる。",
+         "", "## 守ること", "",
+         "- 画風は `art/ref_gpt/style_ref_goldfish.png` に合わせる（ぎょろ目 2 つ・赤いだ円のくちびる・ピーチのおなか・小さな足 2 つ・太い暗い輪郭・頭は左）。**これがいちばん優先**。",
+         "- 色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。",
+         "- オレンジ（色相 14〜48°）は金魚の体だけに使う（ゲームがその色を金魚の 6 色にぬりかえる）。道具やほかの生き物はその範囲をさける。",
+         "- 大きさ：1 コマ W×H ドットぴったりを、コマ数ぶん横 1 列に並べる（画像の幅＝W×コマ数）。どのコマも体の中心は同じ位置。",
+         "- 背景は透明（アルファは 0 か 255 だけ。半透明なし）。**カード（`_card`）だけは不透明**で、うすい青緑の水槽の背景を描く。",
+         "- なめらか処理・ぼかし・グラデーションは使わない。",
+         "- 参考の絵は 3 種類：",
+         "  - 画風の参考 `art/ref_gpt/style_ref_goldfish.png`：見た目はこれに合わせる",
+         "  - 前の絵 `art/ref_gpt/NN_*.png`：ポーズ・動きの流れ・アイデアを残す（大きさとコマ数はこの指示書に合わせる）",
+         "  - 今のゲームの画面 `art/ref_game/*.png`：場面・大きさのつり合い・動きの流れを見るだけ。**金魚の絵柄は古い（目 1 つ）ので、まねしない**",
+         "- `ART_SPEC.md` は場面の説明として読んでよい。ただし金魚の見た目の説明は古いので、画風の参考を優先する。",
+         "- 書いてよいのは `art/incoming/codex/` の中と `CODEX_LOG.md` だけ。ほかのファイルは書きかえない。",
+         "- ESP32 への書き込み・シリアル操作はしない。PR は作らない。実名・PC のユーザー名のパスをファイルや commit に入れない。",
+         "", "## 項目の一覧（上から順にやる）", ""]
+    for gi, group in enumerate(GROUP_FILE):
+        L += [f"### {group}", ""]
+        for it in [x for x in ITEMS if x["group"] == group]:
+            refs = ["`art/ref_gpt/style_ref_goldfish.png`（画風）"]
+            refs += [f"`art/ref_gpt/{n:02d}_{REF_FILES[n]}.png`（前の絵）" for n in prior(it)]
+            refs += [f"`art/ref_game/{g}`（今のゲーム・見るだけ）" for g in game_refs(it)]
+            L += [f"#### `{it['key']}` {it['name']}", "",
+                  f"- 出力：`art/incoming/codex/{it['key']}.png`（{it['n']} コマ × {it['w']}×{it['h']} ＝ 画像 {it['w'] * it['n']}×{it['h']}・{'不透明' if it['key'].endswith('_card') else '背景透明'}）",
+                  f"- 参考：{'、'.join(refs)}",
+                  f"- 中身：{it['ja']}{'（金魚は左向き）' if it['face'] else ''}",
+                  f"- Content (EN): {it['en']}", ""]
+    with open(os.path.join(ROOT, "art_prompts", "CODEX_ART_TASK.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(L))
+
+
+write_codex_task()
 print(len(ITEMS), "items")
