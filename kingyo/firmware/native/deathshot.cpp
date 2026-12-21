@@ -42,8 +42,18 @@ int main(int argc, char** argv) {
   char fn[256];
   for (int id = 0; id < C_COUNT; id++) {
     if (argc > 2) { bool want = false; for (int a = 2; a < argc; a++) if (!strcmp(argv[a], CAUSES[id].id)) want = true; if (!want) continue; }
-    if (id == C_NETTED) continue;   // 網ですくう操作が要る（evshot / monkey で見る）
     Game* g = startGame(300 + id);
+    if (id == C_NETTED) {   // 網ですくう：すくえるまで網を入れつづけ、最後の 50 コマを残す
+      std::vector<std::vector<pix_t>> fr; double t = 0, next = 0, pressAt = 0;
+      while (t < 240 && g->mode != M_CARD) {
+        if (t >= pressAt && g->mode == M_PLAY && !g->busy) { g->pressNow(B_NET); pressAt = t + 2.5; }
+        g->update(DT); t += DT;
+        if (t >= next) { next += 0.2; g->render(c); fr.emplace_back(fb, fb + 160 * 240); if (fr.size() > 50) fr.erase(fr.begin()); }
+      }
+      snprintf(fn, sizeof fn, "%s/death_%02d_%s.ppm", out, id, CAUSES[id].id); writePPM(fn, fr, 10);
+      printf("%2d %-12s frames=%zu mode=%d t=%.0f\n", id, CAUSES[id].id, fr.size(), (int)g->mode, t);
+      delete g; continue;
+    }
     if (CAUSES[id].kind == ENDING) g->debugEnding((CauseId)id); else g->debugDeath((CauseId)id);
     std::vector<std::vector<pix_t>> fr;
     double t = 0, next = 0;

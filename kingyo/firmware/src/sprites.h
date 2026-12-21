@@ -53,6 +53,7 @@ struct AssetOpt {
   bool wave = false; real waveT = 0, waveAmp = 2, waveLen = 0.25, waveSpeed = 8;
 };
 bool hasAsset(const char* name);
+void warmAsset(const char* name, const char* color);
 bool assetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n);
 bool drawAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& o = AssetOpt());
 

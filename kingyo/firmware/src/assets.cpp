@@ -134,6 +134,8 @@ static const uint32_t* tinted(const uint32_t* src, int n, uint32_t tint, real ta
 }
 
 bool hasAsset(const char* name) { return rawOf(name) != nullptr; }
+// 色ちがいを先に作っておく（2026-12-21：寿司の変身の始まりで一度だけ重くなるのを、板前の手が下りてくる間にすませる）
+void warmAsset(const char* name, const char* color) { const AssetRaw* a = rawOf(name); if (a) assetPixels(a, infoOf(name), color ? color : "orange"); }
 bool assetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n) {
   const AssetRaw* a = rawOf(name); if (!a) return false;
   const AssetInfo* inf = infoOf(name); int fr = inf ? inf->frames : 1;

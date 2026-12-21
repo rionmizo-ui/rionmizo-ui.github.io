@@ -211,6 +211,7 @@ Co Game::evUfo() {   // UFO：網で押さえる
 Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   evNeed = B_CLEAN; evLimit = 3.0;
   hasChef = true; chefX = clampd(fish.x + 20, 40, 130); chefY = -50; sfx("blink"); audio.duck(4);
+  warmAsset("sushi", fish.color);   // 2026-12-21: 寿司の絵の色ちがいを先に作る（変身の始まりで止まって見えないように）
   fish.free = false; fish.ex = EX("eyes=teary mouth=wavy sweat=true");
   pushText("へい、らっしゃい", 80, 40, 1.6, 0xffffff);
   co_yield tween(0.8, [this](real p) { chefY = -50 + (fish.y - 26 + 50) * ease(p); chefX = fish.x + 20; });
@@ -232,7 +233,7 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   co_yield tween(0.25, [this, fy](real p) { chefY = fy - 26 + 10 * p; });
   hasChef = false; fish.dir = fish.face = 1; fish.turnP = 0; fish.opts = Opts(); fish.rot = 0;
   for (int k = 0; k < 3; k++) setTimeoutT([this] { audio.tone(200, 0.08, W_SQUARE, 0.2); fx.push_back(mk(FX_STAR, fish.x, fish.y + 10, T, 0.3)); }, 0.8 + k * 0.45);
-  co_yield playSeq("sushi", 3.0, 1, NAN);
+  co_yield playSeq("sushi", 3.0, 1, NAN, true);   // 2026-12-21: コマを重ねてなめらかに（ラグく見えないように）
   fish.eyes = "x";
   pushText("へい、おまち！", 80, 60, 1.8, 0xffd23a, true); sfx("fanfare");
   co_yield 1.2;
@@ -243,13 +244,20 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
 }
 Co Game::evMeteor() {   // 隕石：指ではじく
   evNeed = B_TOUCH; evLimit = 2.8;
+  { // 魚が上のほうにいると隕石がすぐぶつかって見えないので、少し下へ（隕石が画面を横切る時間を長く）
+    real fx0 = fish.x, fy0 = fish.y, fx1 = clampd(fish.x, 40, 100), fy1 = jmax(fish.y, 120.0);
+    fish.free = false;
+    if (fy1 != fy0 || fx1 != fx0) co_yield tween(0.4, [this, fx0, fy0, fx1, fy1](real p) { fish.x = fx0 + (fx1 - fx0) * ease(p); fish.y = fy0 + (fy1 - fy0) * ease(p); });
+  }
   real tx = fish.x, ty = fish.y;
-  hasMeteor = true; meteorX = tx + 90; meteorY = -30; sfx("grow"); audio.duck(4);
+  hasMeteor = true; meteorX = tx + 70; meteorY = -10; sfx("grow"); audio.duck(4);
+  pushText("ひゅ〜", clampd(tx + 40, 20, 140), 40, 1.2, 0xffd23a);   // 2026-12-21: 隕石が来るのを分かりやすく（大きく・火の尾・最後にぶつかる所を見せる）
   fish.ex = EX("eyes=surprised mouth=o sweat=true"); fish.look = "up"; fish.free = false;
   evT0 = T;
   co_yield Until([this, tx, ty] {
-    real p = jmin(1.0, (T - evT0) / evLimit); meteorX = tx + 90 * (1 - p); meteorY = -30 + (ty + 30) * p;
-    if (frand() < 0.6) fx.push_back(mk(FX_STEAM, meteorX + 6, meteorY - 6, T, 0.5));
+    real p = jmin(1.0, (T - evT0) / evLimit); meteorX = tx + 70 * (1 - p); meteorY = -10 + (ty - 14 + 10) * p;
+    if (frand() < 0.6) fx.push_back(mk(FX_STEAM, meteorX + 9, meteorY - 9, T, 0.5));
+    if (frand() < 0.5) { Fx f = mk(FX_FIRE, meteorX + 8 + rnd(0, 8), meteorY - 8 - rnd(0, 8), T, 0.25); f.dir = -1; fx.push_back(f); }
     return evResult != 0 || p >= 1;
   });
   fish.look = nullptr;
@@ -264,7 +272,12 @@ Co Game::evMeteor() {   // 隕石：指ではじく
     fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin("ホームラン！ +1", 1); co_yield 0.8;
     co_return 0;
   }
-  fx.push_back(mk(FX_FLASH, 0, 0, T, 0.2)); sfx("zap"); sfx("koton"); shakeAmp = 4; hasMeteor = false;
+  { real mx0 = meteorX, my0 = meteorY;   // 最後のひと息で魚にぶつかる
+    co_yield tween(0.18, [this, mx0, my0](real p) { meteorX = mx0 + (fish.x + 4 - mx0) * p; meteorY = my0 + (fish.y - 4 - my0) * p; }); }
+  fx.push_back(mk(FX_FLASH, 0, 0, T, 0.2)); sfx("zap"); sfx("koton"); shakeAmp = 4;
+  pushText("ドーン！", 80, 60, 1.2, 0xff8a3a, true);
+  for (int i = 0; i < 10; i++) fx.push_back(mk(FX_STAR, fish.x + cos(i * 0.63) * 18, fish.y + sin(i * 0.63) * 12, T, 0.5));
+  co_yield 0.3; hasMeteor = false;
   co_yield dieTo(C_METEOR);
   fish.opts = Opts(); fish.opts.parse("variant=meteor meteor=true"); fish.eyes = "x"; fish.ex = Opts();
   for (int i = 0; i < 14; i++) fx.push_back(mk(FX_STEAM, fish.x + rnd(-16, 16), fish.y + rnd(-8, 8), T + i * 0.04, 0.8));
@@ -1004,7 +1017,7 @@ void Game::drawEventLayer() {
   if (hasPaw) drawCatPaw(c, jround(pawX), jround(pawY), pawFish, fish.color);
   if (hasUfo) { if (ufoBeam > 0) drawBeam(c, jround(ufoX), jround(ufoY + 8), ufoBeam, T); drawUFO(c, jround(ufoX), jround(ufoY), T); }
   if (hasChef) drawChefHand(c, jround(chefX), jround(chefY), T, true);
-  if (hasMeteor) drawMeteor(c, jround(meteorX), jround(meteorY), T, 1.3);
+  if (hasMeteor) drawMeteor(c, jround(meteorX), jround(meteorY), T, 2);
   if (hasGhost) { c.globalAlpha = clampd(ghostA, 0, 1); drawGhost(c, jround(ghostX), jround(ghostY + sin(T * 3) * 2), T, ghostAngry, fish.x > ghostX ? 1 : -1); c.globalAlpha = 1; }
   if (hasCat) { c.globalAlpha = clampd(catA, 0, 1); drawCatShadow(c, jround(catX), jround(catY), T, catAngry, catFlee); c.globalAlpha = 1; }
   if (dark > 0) {

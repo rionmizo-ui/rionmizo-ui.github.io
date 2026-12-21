@@ -266,20 +266,28 @@ Co Game::actNet() {
   net.wet = true;
   if (r.caught) {
     fish.free = false; fish.eyes = "dizzy";
-    bool caught = false;
+    bool caught = false;   // 2026-12-21: すくわれたら、あわててじたばた（前は目を回してじっとしていた）
     co_yield tween(0.35, [this, ty, &caught](real p) {
       net.y = ty + 16 - 12 * ease(p);
       if (!caught && p > 0.45) { caught = true; fish.inNet = true; sfx("splash"); }
       if (caught) { fish.x = net.x + 2 + sin(T * 18) * 1.2; fish.y = net.y + 14; net.sag = 1; }
     });
-    for (int k = 0; k < 4; k++) co_yield tween(0.18, [this](real p) { fish.x = net.x + sin(p * JS_PI * 2) * 3; net.tilt = sin(p * JS_PI * 2) * 0.08; });
-    co_yield 0.25;
+    fish.eyes = "normal"; fish.ex = EX("eyes=surprised mouth=o sweat=true mark=!"); fish.surpT = T;
+    pushText("じたばた", net.x, net.y - 4, 1.4, 0xffffff);
+    for (int k = 0; k < 6; k++) {
+      fish.dir = fish.face = k % 2 ? 1 : -1; fish.turnP = 0;
+      if (k % 2 == 0) { sfx("splash"); for (int i = 0; i < 3; i++) { Fx f; f.k = FX_DROP; f.x = net.x + rnd(-10, 10); f.y = net.y + 8; f.vx = rnd(-30, 30); f.vy = rnd(-50, -25); f.t = T; f.d = 0.4; fx.push_back(f); } }
+      co_yield tween(0.16, [this, k](real p) { fish.x = net.x + 2 + sin(p * JS_PI * 2) * 3; fish.y = net.y + 14 - sin(p * JS_PI) * (k % 2 ? 3 : 5); fish.rot = sin(p * JS_PI * 2) * 0.3; net.tilt = sin(p * JS_PI * 2) * 0.1; });
+    }
+    fish.rot = 0; fish.ex = EX("eyes=teary mouth=wavy sweat=true");
+    co_yield 0.15;
     real y0 = net.y;
     co_yield tween(1.0, [this, y0](real p) {
       real e = p * p; net.y = y0 + (-60 - y0) * e; net.tilt = 0.25 * e;
       if (net.y < WATER) net.drip = true;
-      if (fish.inNet) { fish.x = net.x + 2 + sin(T * 10) * 1; fish.y = net.y + 14; }
+      if (fish.inNet) { fish.x = net.x + 2 + sin(T * 22) * 2; fish.y = net.y + 14 - fabs(sin(T * 14)) * 2; int dd = sin(T * 9) > 0 ? 1 : -1; fish.dir = fish.face = dd; }
     });
+    fish.ex = Opts();
     fish.inNet = false; hasNet = false;
     fish.vis = false;
     g->die(C_NETTED); causeId = C_NETTED; mode = M_DEAD;
