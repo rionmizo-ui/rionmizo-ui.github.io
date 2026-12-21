@@ -249,7 +249,10 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   co_yield tween(0.25, [this, fy](real p) { chefY = fy - 26 + 10 * p; });
   hasChef = false; fish.dir = fish.face = 1; fish.turnP = 0; fish.opts = Opts(); fish.rot = 0;
   for (int k = 0; k < 3; k++) setTimeoutT([this] { audio.tone(200, 0.08, W_SQUARE, 0.2); fx.push_back(mk(FX_STAR, fish.x, fish.y + 10, T, 0.3)); }, 0.8 + k * 0.45);
-  co_yield playSeq("sushi", 3.0, 1, NAN, true);   // 2026-12-21: コマを重ねてなめらかに（ラグく見えないように）
+  if (artIndex("sushi") >= 0) {   // ユーザーの絵：板前の手がなでて、にぎって、シャリにのせる
+    co_yield artTo("sushi", 1.1);
+    fish.opts = Opts(); fish.opts.parse("variant=sushi");
+  } else co_yield playSeq("sushi", 3.0, 1, NAN, true);   // 2026-12-21: コマを重ねてなめらかに（ラグく見えないように）
   fish.eyes = "x";
   pushText("へい、おまち！", 80, 60, 1.8, 0xffd23a, true); sfx("fanfare");
   co_yield 1.2;
@@ -326,6 +329,11 @@ Co Game::evGhost() {   // おばけ：餌で気をそらす
   co_yield tween(0.4, [this, gx, gy](real p) { ghostX = gx + (fish.x - gx) * p; ghostY = gy + (fish.y - gy) * p; });
   hasGhost = false; fx.push_back(mk(FX_FLASH, 0, 0, T, 0.15)); sfx("zap");
   fish.dir = fish.face = -1; fish.turnP = 0; fish.ex = Opts(); fish.opts = Opts();
+  if (artIndex("possessed") >= 0) {   // ユーザーの絵：魂が体に入って、おばけの金魚になり、ひとだまと消えていく
+    co_yield artTo("possessed", 1.1);
+    fish.vis = false;
+    int d = co_yield deathSettle(C_POSSESSED); co_return d;
+  }
   co_yield playSeq("possessed_ghost", 2.8, 1, NAN);
   fish.opts = Opts(); fish.opts.parse("variant=possessed ghost=true"); fish.eyes = "closed"; fish.ex = Opts();
   co_yield 0.8;
