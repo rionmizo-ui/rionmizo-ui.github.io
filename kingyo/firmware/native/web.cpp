@@ -57,6 +57,12 @@ EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fish
   audio.init();
 }
 EXPORT(kg_frame) void kg_frame(double dt) { game->frame(dt); }
+// 確認用：遊んでいる最中（M_PLAY）に、死に方 id をすぐ起こす（結末は結末の流れ）。起こせたら 1。公開のページからは呼ばない
+EXPORT(kg_debug) int kg_debug(int id) {
+  if (!game || id < 0 || id >= C_COUNT || game->mode != M_PLAY) return 0;
+  if (CAUSES[id].kind == ENDING) game->debugEnding((CauseId)id); else game->debugDeath((CauseId)id);
+  return 1;
+}
 EXPORT(kg_need_render) int kg_need_render() { return game->needRender() ? 1 : 0; }
 EXPORT(kg_render) pix_t* kg_render() { game->render(canvas); return fb; }
 EXPORT(kg_press) void kg_press(int b) { if (b >= 0 && b < BUTTON_COUNT) game->press((Button)b); }
