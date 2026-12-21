@@ -3,6 +3,7 @@
 #   どちらも「英語のプロンプト」と「日本語訳」を別のコードブロックで出す。省略なしでそのままコピペできる
 #   使い方：python3 tools/make_art_prompts.py（kingyo/firmware で）
 import os
+import json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -613,4 +614,58 @@ def write_deaths_copy():
 
 
 write_deaths_copy()
+
+# 全部を 1 つの HTML に：画像（画風の参考＋前の絵）とプロンプト（英語＋日本語訳）。コピーボタン・保存ボタンつき
+def write_html():
+    import base64, io, html
+    from PIL import Image
+    refdir = os.path.join(ROOT, "art", "ref_gpt")
+    imgs = {}
+
+    def enc(path, name):
+        im = Image.open(path).convert("RGBA")
+        im.thumbnail((1000, 1000), Image.LANCZOS)
+        im = im.quantize(colors=48, method=Image.FASTOCTREE)   # 色を減らして軽くする（見た目はほぼ同じ）
+        b = io.BytesIO(); im.save(b, "PNG", optimize=True)
+        imgs[name] = base64.b64encode(b.getvalue()).decode()
+
+    enc(os.path.join(refdir, "style_ref_goldfish.png"), "style_ref_goldfish.png")
+    for n, sl in REF_FILES.items():
+        enc(os.path.join(refdir, f"{n:02d}_{sl}.png"), f"{n:02d}_{sl}.png")
+    E = html.escape
+    out = ['<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+           '<title>金魚の絵：画像とプロンプト全部</title><style>',
+           'body{font-family:sans-serif;margin:0;background:#f4f4f7;color:#222}main{max-width:900px;margin:auto;padding:12px}',
+           'h1{font-size:20px}h2{font-size:18px;margin-top:28px;border-bottom:2px solid #f37017}h3{font-size:15px;margin:0 0 6px}',
+           '.it{background:#fff;border-radius:10px;padding:10px;margin:10px 0;box-shadow:0 1px 3px #0002}',
+           '.att{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.att figure{margin:0;text-align:center;font-size:12px}',
+           '.att img{height:90px;background:#ccd;border-radius:6px;image-rendering:pixelated}',
+           'textarea{width:100%;height:110px;font-size:12px;box-sizing:border-box}button,a.b{font-size:14px;padding:6px 12px;margin:4px 4px 0 0;border-radius:6px;border:1px solid #888;background:#fff;color:#222;text-decoration:none;display:inline-block}',
+           'details{margin-top:6px;font-size:13px}nav a{margin-right:10px}.gal img{max-width:100%;background:#ccd;image-rendering:pixelated}',
+           '</style></head><body><main>',
+           '<h1>金魚の絵：画像とプロンプト全部</h1>',
+           '<p>使い方：項目ごとに「添付する画像」を保存して画像AIに添付し、「英語をコピー」で文をコピーして貼る。日本語訳は中身の確認用。</p>',
+           '<nav>' + "".join(f'<a href="#g{i}">{E(g)}</a>' for i, g in enumerate(GROUP_FILE)) + '<a href="#gal">画像の一覧</a></nav>']
+    for gi, group in enumerate(GROUP_FILE):
+        out.append(f'<h2 id="g{gi}">{E(group)}</h2>')
+        for it in [x for x in ITEMS if x["group"] == group]:
+            names = ["style_ref_goldfish.png"] + [f"{n:02d}_{REF_FILES[n]}.png" for n in prior(it)]
+            figs = "".join(f'<figure><img data-k="{nm}" alt="{nm}"><br>{nm}<br><a class="b" data-dl="{nm}">保存</a></figure>' for nm in names)
+            out.append(f'<div class="it"><h3>{E(it["name"])}（{it["n"]} コマ・{it["w"]}×{it["h"]}）</h3>'
+                       f'<div>添付する画像（{len(names)} 枚）</div><div class="att">{figs}</div>'
+                       f'<textarea readonly>{E(image_prompt_en(it))}</textarea><button onclick="cp(this)">英語をコピー</button>'
+                       f'<details><summary>日本語訳</summary><p>{E(image_prompt_ja(it))}</p></details></div>')
+    out.append('<h2 id="gal">画像の一覧（原寸に近い大きさ）</h2><div class="gal">')
+    for nm in imgs:
+        out.append(f'<p>{nm}<br><img data-k="{nm}" alt="{nm}"><br><a class="b" data-dl="{nm}">保存</a></p>')
+    out.append('</div></main><script>const I=' + json.dumps(imgs) + ';'
+               'document.querySelectorAll("[data-k]").forEach(e=>e.src="data:image/png;base64,"+I[e.dataset.k]);'
+               'document.querySelectorAll("[data-dl]").forEach(a=>{a.href="data:image/png;base64,"+I[a.dataset.dl];a.download=a.dataset.dl;});'
+               'function cp(b){const t=b.previousElementSibling;t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(()=>document.execCommand("copy"));b.textContent="コピーしました";setTimeout(()=>b.textContent="英語をコピー",1500);}'
+               '</script></body></html>')
+    with open(os.path.join(ROOT, "art_prompts", "ALL_IMAGES_AND_PROMPTS.html"), "w", encoding="utf-8") as f:
+        f.write("\n".join(out))
+
+
+write_html()
 print(len(ITEMS), "items")
