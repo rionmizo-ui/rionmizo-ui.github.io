@@ -899,24 +899,27 @@ Co Game::visitDeath(CauseId id) {
       fish.opts = Opts(); fish.opts.parse("wag=0 swimF=0");
       sfx("koton");
       int r = co_yield deathSettle(id, true); co_return r; }
-    case C_CATFISH: {   // ナマズがぬーっと近づいてきて、大きな口でひとのみ
-      // 2026-12-21: 前はその場で吸いこむだけだった。魚のすぐそばまで寄ってから、口をがばっと開けて飲みこむ
+    case C_CATFISH: {   // 魚がナマズの口のそばへ寄っていって、ひとのみにされる
+      // 2026-12-21: ナマズはその場。魚のほうが「なにかな？」と口の前まで泳いでいく → がばっと飲みこまれる
       v.pauseUntil = T + 99; v.eat = true;
-      fish.free = false;   // 魚はその場でとまる（ナマズが寄ってくる）
-      { real fx1 = vis.x < 80 ? 108 : 52, fy1 = clampd(fish.y, 70, FLOOR - 30), fx0 = fish.x, fy0 = fish.y;   // ナマズが画面からはみ出さないよう、ナマズと反対の側へ少し動いてとまる
-        co_yield tween(0.4, [this, fx0, fy0, fx1, fy1](real p) { fish.x = fx0 + (fx1 - fx0) * ease(p); fish.y = fy0 + (fy1 - fy0) * ease(p); }); }
       int d = fish.x >= v.x ? 1 : -1; v.vx = d * 0.01;   // 魚のほうを向く
-      fish.dir = fish.face = -d; fish.turnP = 0;
+      { // 口が画面の外にならないよう、ナマズを少し内側へ
+        real vx0 = v.x, vy0 = v.y, vx1 = d > 0 ? clampd(v.x, 30, 90) : clampd(v.x, 70, 130), vy1 = clampd(v.y, 70, FLOOR - 8);
+        if (vx1 != vx0 || vy1 != vy0) co_yield tween(0.6, [this, vx0, vy0, vx1, vy1](real p) { vis.x = vx0 + (vx1 - vx0) * ease(p); vis.y = vy0 + (vy1 - vy0) * ease(p); });
+      }
+      fish.free = false;
       auto mx = [this, d] { return vis.x + d * 32; };
       auto my = [this] { return vis.y - 2; };
-      { // 口が魚の 10px 手前に来るまで、ゆっくり寄る
-        real vx0 = v.x, vy0 = v.y;
-        real tx = clampd(fish.x - d * 42, 20, 140), ty = clampd(fish.y + 2, 50, FLOOR - 8);
-        pushText("ぬーっ", vx0, vy0 - 20, 1.2, 0xffffff);
-        co_yield tween(1.4, [this, vx0, vy0, tx, ty](real p) { real e = ease(p); vis.x = vx0 + (tx - vx0) * e; vis.y = vy0 + (ty - vy0) * e + sin(p * JS_PI * 3) * 1.5; });
+      { real fx0 = fish.x, fy0 = fish.y, fx1 = mx() + d * 14, fy1 = my();
+        fish.dir = fish.face = fx1 >= fx0 ? 1 : -1; fish.turnP = 0;
+        fish.ex = EX("eyes=sparkle mouth=o mark=?");
+        pushText("なにかな？", fx0, fy0 - 18, 1.2, 0xffffff);
+        co_yield tween(1.5, [this, fx0, fy0, fx1, fy1](real p) { real e = ease(p); fish.x = fx0 + (fx1 - fx0) * e; fish.y = fy0 + (fy1 - fy0) * e + sin(p * JS_PI * 3) * 2; });
+        fish.dir = fish.face = -d; fish.turnP = 0;
+        co_yield 0.4;
       }
       fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T; sfx("pu");
-      co_yield 0.5;
+      co_yield 0.3;
       co_yield tween(0.25, [this](real p) { vis.open = ease(p); });
       sfx("suck"); pushText("がばっ", mx(), my() - 22, 0.9, 0xffd23a, true);
       real x0 = fish.x, y0 = fish.y;

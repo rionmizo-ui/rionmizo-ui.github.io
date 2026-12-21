@@ -220,7 +220,7 @@ static Grid* buildChefHand(bool knife) {
   g->K = O; g->nkeep = 0;
   return cache[knife] = g;
 }
-static Grid* chefFace() {
+[[maybe_unused]] static Grid* chefFace() {   // 2026-12-21: 今は使わない（板前は手だけ）。顔をもどすときのために残す
   static Grid* g = nullptr;
   if (g) return g;
   g = new Grid(28, 24, 14, 12);
@@ -245,7 +245,7 @@ void drawChefHand(Canvas& ctx, real x, real y, real t, bool knife) {
   for (real fy = bot - 4; fy > top; fy -= 7) rectc(ctx, x0 + 1, fy, R(sw * 0.4), 1, C(0xe6ecf2));
   rectc(ctx, x0, bot - 2, sw, 2, C(0xcfd8e2));
   BlitOpt bo; bo.mirror = dir > 0;
-  if (len >= 28) blit(ctx, chefFace(), x + 3 * -dir, y - 20, bo);
+  // 2026-12-21: 板前は手だけ（顔は出さない）
   blit(ctx, buildChefHand(knife), x, y, bo);
   if (knife) {
     real gp = fmod(fmod(t * 0.8, 1.0) + 1, 1.0), gx = x + dir * R(8 + gp * 28);
