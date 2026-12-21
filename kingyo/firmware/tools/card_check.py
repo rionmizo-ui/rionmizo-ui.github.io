@@ -15,7 +15,7 @@ EDGE = (0x3c, 0x1e, 0x14)
 CARD = os.path.join('art', 'new', 'card')
 MIN_MARGIN = 3
 MAX_RATIO = 0.80  # X#17: ゲームの金魚を 2 倍で貼るので 0.80 まで
-NO_MARGIN = ('46',)  # 巨大化は画面いっぱいでよい
+NO_MARGIN = ('giant',)  # 巨大化は画面いっぱいでよい
 
 
 def check(path):
@@ -62,7 +62,7 @@ def main():
         bad = []
         if dots > 0:
             bad.append('dots')
-        if margin < MIN_MARGIN and not cid.startswith(NO_MARGIN):
+        if margin < MIN_MARGIN and cid not in NO_MARGIN:
             bad.append('margin')
         if ratio > MAX_RATIO:
             bad.append('ratio')
