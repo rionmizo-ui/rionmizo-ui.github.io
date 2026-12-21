@@ -947,8 +947,10 @@ Co Game::visitDeath(CauseId id) {
       co_yield tween(0.25, [this](real p) { vis.open = ease(p); });
       sfx("suck"); pushText("がばっ", mx(), my() - 22, 0.9, 0xffd23a, true);
       real x0 = fish.x, y0 = fish.y;
+      // 2026-12-21: 魚は小さくしない（ポーズは縮む前のコマまで）。ナマズを魚より手前にかいて、口の奥へ入っていくように見せる
       co_yield tween(0.6, [this, x0, y0, d, mx, my](real p) {
-        dieAt(C_CATFISH, p); real q = p * p; fish.x = x0 + (mx() - x0) * q; fish.y = y0 + (my() - y0) * q;
+        dieAt(C_CATFISH, p * 0.45); real q = p * p, ex = mx() - d * 24;
+        fish.x = x0 + (ex - x0) * q; fish.y = y0 + (my() - y0) * q;
         if (frand() < 0.5) fx.push_back(mkDrop(mx() + d * rnd(6, 20), my() + rnd(-8, 8), -d * 40, 0, T, 0.3));
       });
       fish.vis = false; fish.dieK = -1; sfx("gulp");
@@ -1005,7 +1007,7 @@ void Game::drawVisitorBack() {   // 砂の上・水中のもの（魚より奥�
     case VK_SHRIMP: drawShrimp(c, x, y, T, v.vx > 0 ? 1 : -1, v.jump); break;
     case VK_TURTLE: if (!v.falling) { if (v.look) drawTurtleLook(c, x, y, sgn(v.vx), v.blink); else drawTurtle(c, x, y, T, sgn(v.vx)); } break;
     case VK_LOACH: drawLoach(c, x, y, T, dir, v.dig, v.happy); break;
-    case VK_CATFISH: drawCatfish(c, x, y, T, dir, v.open, v.belly); break;
+    case VK_CATFISH: if (!catfishFront()) drawCatfish(c, x, y, T, dir, v.open, v.belly); break;
     case VK_FROG:
       drawFrogTongue(c, x + dir * 15, y - 3, v.tgx, v.tgy, v.eat ? v.open : 0);
       drawFrog(c, x, y, T, dir, v.jump, v.puff, v.eat && v.open > 0, v.belly);
@@ -1017,6 +1019,7 @@ void Game::drawVisitorFront() {   // ガラスに張りつくもの（魚より�
   if (!hasVis) return;
   Canvas& c = *ctx; Vis& v = vis; real x = jround(v.x), y = jround(v.y);
   if (v.kind == VK_TURTLE && v.falling) { if (v.look) drawTurtleLook(c, x, y, sgn(v.vx), v.blink); else drawTurtle(c, x, y, T, sgn(v.vx)); }
+  if (v.kind == VK_CATFISH && catfishFront()) drawCatfish(c, x, y, T, v.vx >= 0 ? 1 : -1, v.open, v.belly);   // 飲みこむ間は魚より手前
   if (v.kind == VK_SNAIL) drawSnail(c, x, y, T, atan2(v.vy, v.vx), v.hideUntil > T);
 }
 void Game::drawEventBack() {   // 魚より奥のイベントの小物

@@ -210,6 +210,7 @@ class Game {
   void lipAt(int f, real* x, real* y) const;
   void setDie(const char* k, real f);
   void drawVisitorBack();
+  bool catfishFront() const { return hasVis && vis.kind == VK_CATFISH && vis.eat && vis.open > 0.01; }
   void drawVisitorFront();
   void drawXo();
   void drawEventBack();
