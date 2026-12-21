@@ -2,6 +2,37 @@
 
 新しい記録を一番上に追記する。
 
+## [S#40] 2026-12-21 C#40 の処理：git pull → Codex に X#16 → 確かめて commit・push
+
+- `git pull` は成功（f4bee58 → 35c410a の早送り。.git の書き込みエラーは出なかった）
+- Codex に [X#16] だけを `codex exec` で 1 回（Codex の中では git を使わせない）。結果は CODEX_LOG.md の [K#16]
+  - 注意：この PC の codex-cli 0.179.0 は `--full-auto` が無くなっていた。`--approve-for-me`（workspace-write＋自動承認。`-s` と一緒には使えない）で動かした
+  - 注意：この PC の `python3` は Windows ストアの入口だけで動かない。ふつうの `python` には Pillow が無い。card_check.py は Codex に付いてくる Python（Pillow 入り）で回した
+- 変わったのは 12 種 × 8 枚（6 色・cell・small）＋ `preview_k16.png`、`src/cards_extra.h`、CODEX_LOG.md、TODO_FOR_CODEX.md だけ。プレビューを目で見て、場面の目印（翼・網・ひび・光輪など）が残っているのを確かめた
+- commit：d20f182 `codex: K#16 カード 12〜23 の描き直し`（モデル名なし）
+- Codex の記録では ESP32-S3 のツールチェーンで `src/card.cpp` だけコンパイルが通った。**`pio run -e esp32s3` と本体への書き込みは今回していない**（ユーザーの指示）。native のシーン比較も PC では回していない
+- [X#12] には進まず、ここで止めた（ユーザーの指示）
+
+`python tools/card_check.py floataway netted stuck hiccupfly knotted flat nowake jumpout abducted sushi meteor possessed`（PC で実行）：
+
+| id | 前 dots | 前 margin | 前 ratio | 後 dots | 後 margin | 後 ratio | 判定 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| floataway | 10 | 2 | 0.67 | 0 | 11 | 0.47 | OK |
+| netted | 8 | 7 | 0.67 | 0 | 17 | 0.42 | OK |
+| stuck | 11 | 12 | 0.70 | 0 | 20 | 0.52 | OK |
+| hiccupfly | 18 | 11 | 0.67 | 0 | 19 | 0.47 | OK |
+| knotted | 12 | 4 | 0.82 | 0 | 16 | 0.52 | OK |
+| flat | 19 | 16 | 0.54 | 0 | 18 | 0.33 | OK |
+| nowake | 11 | 0 | 0.71 | 0 | 11 | 0.39 | OK |
+| jumpout | 21 | 5 | 0.64 | 0 | 16 | 0.42 | OK |
+| abducted | 8 | 1 | 0.53 | 0 | 13 | 0.39 | OK |
+| sushi | 5 | 11 | 0.72 | 0 | 19 | 0.46 | OK |
+| meteor | 8 | 1 | 0.70 | 0 | 12 | 0.45 | OK |
+| possessed | 1 | 12 | 0.69 | 0 | 17 | 0.48 | OK |
+
+- 前：NG 12 / 12 → 後：**NG 0 / 12**
+- Codex の自信のない所：18×10 の図鑑マスで knotted の結び目・nowake の魂が読みにくいかもしれない（確信度：中）。実機の見た目は未確認
+
 ## [S#24] 2026-12-21 00:22 C#32 のビルド結果と、コマの間隔の心配（途中報告。書き込みはまだ）
 
 - 8a4273a（C#32 まで入り）を `pio run -e esp32s3` → **成功**（1回目で通った。直したところなし、72 秒）
