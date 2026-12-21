@@ -100,6 +100,10 @@ void drawGauge(Canvas& ctx, real value, real max);
 void drawMeteor(Canvas& ctx, real x, real y, real t, real size);
 void drawCrater(Canvas& ctx, real x, real y, real t);
 void drawDie(Canvas& ctx, real x, real y, const Opts& o);
+// ユーザーの絵から作った死に際のドット絵（die_art.cpp）。artIndex は絵がなければ -1
+int artIndex(const char* k); int artCount(int s); int artTop(int s); int artBot(int s);
+void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o);
+bool drawArtAfter(Canvas& ctx, real x, real y, const Opts& o);
 
 // お客さん・イベントの小物（visit.cpp）
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);

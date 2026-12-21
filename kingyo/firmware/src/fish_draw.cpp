@@ -381,6 +381,7 @@ static int pickSprite(const Opts& o, bool isFront, int frame, const char* mk, in
 void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   Opts o = opts;
   if (o.has(F_die) && dieExists(o.dieK)) { drawDie(ctx, x, y, o); return; }
+  if (drawArtAfter(ctx, x, y, o)) return;   // die_art.cpp：ユーザーの絵の死に方の、死んだあとの姿
   if (o.is(F_variant, "split") && o.isFalse(F_split) && o.v[F_turn].t == V_NUM && o.num(F_turn) == 0 && o.nor(F_scale, 1) < 1 && o.v[F_sx].t == V_NUM && o.num(F_sx) == 1 && o.v[F_sy].t == V_NUM && o.num(F_sy) == 1) return;
   if (o.b(F_variant)) { const Opts* vd = variantOf(o.str(F_variant)); if (vd) o = merge(*vd, o); }
   if (o.b(F_photo)) { drawPolaroid(ctx, x, y, o); return; }

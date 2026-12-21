@@ -43,7 +43,7 @@ struct FishSt {
   const char* color = "orange"; bool cruise = false; const char* look = nullptr; std::vector<std::pair<real, real>> wps;
   real shakeUntil = 0, splitHead = 0; int face = 1; real turnP = 0, sq = 0, sx = 1, sy = 1, chewUntil = 0, blinkAt = 2, blinkUntil = 0;
   Opts ex; real exSx = 1, exSy = 1; real swimPh = 0, eatT = -9, surpT = -9; int rollF = INT_MIN;
-  int dieK = -1, dieF = 0; const char* asset = nullptr; real assetFrame = NAN, assetScale = 1; bool hermit = false, inNet = false;
+  int dieK = -1, dieF = 0; int artK = -1, artF = 0; const char* asset = nullptr; real assetFrame = NAN, assetScale = 1; bool hermit = false, inNet = false;
 };
 
 class Game {
@@ -169,6 +169,8 @@ class Game {
   Co suddenDeath(CauseId id, bool already = false);
   Co dieTo(CauseId id, real slow = 1);          // 死に際のコマを 0 から最後まで送る
   void dieAt(CauseId id, real p);               // 進み p(0〜1) のコマを出す
+  Co artTo(const char* key, real slow = 1);      // ユーザーの絵の死に際のコマを最初から最後まで送る（die_art.cpp）
+  void artAt(const char* key, real p);          // 進み p(0〜1) の絵のコマを出す
   Co gestureDeath(CauseId id, int side);          // しぐさ中の突然死（つまり・しゃっくり・結び目・ぺたん・うたた寝）
   Co deathSettle(CauseId id, bool stay = false);
   Co collectTask();

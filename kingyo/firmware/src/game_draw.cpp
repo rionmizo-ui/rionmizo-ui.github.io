@@ -235,6 +235,12 @@ void Game::drawFishEnt() {
     return;
   }
   real TQ = floor(T * 24) / 24;
+  if (fish.artK >= 0) {   // ユーザーの絵の死に際のコマ（die_art.cpp）
+    Opts od; od.set(F_color, fish.color).set(F_stage, stage).set(F_dir, fish.face).set(F_rot, fish.rot);
+    if (fish.opts.b(F_scale)) od.copyField(fish.opts, F_scale);
+    drawArt(*ctx, RN(fish.x + fish.ox), RN(fish.y + fish.oy), fish.artK, fish.artF, od);
+    return;
+  }
   if (fish.dieK >= 0) {   // 死に際のコマ（目・口・飾りはコマ側が決める）
     Opts od; od.dieK = fish.dieK; od.dieF = fish.dieF; od.v[F_die].t = V_NUM;
     od.set(F_color, fish.color).set(F_stage, stage).set(F_dir, fish.face).set(F_t, TQ);

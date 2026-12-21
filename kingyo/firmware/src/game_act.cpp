@@ -184,9 +184,12 @@ Co Game::actClean() {
       hasBrush = false; hasWipes = false;
       fish.dir = fish.face = -1; fish.turnP = 0; fish.opts = Opts(); fish.ex = Opts();
       for (int k = 0; k < 4; k++) setTimeoutT([] { sfx("brush"); }, 0.3 + k * 0.5);
-      fish.asset = "overpolished";
-      co_yield tween(3.0, [this](real p) { fish.assetFrame = jmin(5.0, p * 6); });
-      fish.assetFrame = NAN;
+      if (artIndex("overpolished") >= 0) co_yield artTo("overpolished", 1.3);   // ユーザーの絵：スポンジでこすられて真っ白に
+      else {
+        fish.asset = "overpolished";
+        co_yield tween(3.0, [this](real p) { fish.assetFrame = jmin(5.0, p * 6); });
+        fish.assetFrame = NAN;
+      }
       sfx("death");
       int rr = co_yield suddenDeath(C_OVERPOLISHED, true); co_return rr;
     }
@@ -310,6 +313,7 @@ Co Game::actNet() {
 // ---------------- 途中死（main.js 2294〜2378行：dieTo・DEATH_ANIM、1900行 gestDeath・GDEATH） ----------------
 // 死に際のコマを0から最後のポーズまで送る（溜めの3コマはゆっくり）
 Co Game::dieTo(CauseId id, real slow) {
+  if (artIndex(CAUSES[id].id) >= 0) { int r = co_yield artTo(CAUSES[id].id, slow); co_return r; }   // ユーザーの絵があればそちら
   int k = dieSeqIndex(CAUSES[id].id);
   if (k < 0 || !fish.vis) co_return 0;
   fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0;
@@ -320,6 +324,24 @@ Co Game::dieTo(CauseId id, real slow) {
   }
   fish.dieK = -1;
   co_return 0;
+}
+// ユーザーの絵のコマ：はじめの 2 コマ（まだふつうの金魚）は少し長め、あとは 1 コマ 0.11 秒
+Co Game::artTo(const char* key, real slow) {
+  int s = artIndex(key);
+  if (s < 0 || !fish.vis) co_return 0;
+  fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
+  int n = artCount(s);
+  for (int m = 0; m < n; m++) {
+    fish.artK = s; fish.artF = m;
+    co_yield (m < 2 ? 0.18 : 0.11) * slow;
+  }
+  fish.artK = -1;
+  co_return 0;
+}
+void Game::artAt(const char* key, real p) {
+  int s = artIndex(key); if (s < 0) return;
+  int n = artCount(s);
+  fish.ex = Opts(); fish.rollF = INT_MIN; fish.dieK = -1; fish.artK = s; fish.artF = std::max(0, std::min(n - 1, (int)floor(p * n)));
 }
 void Game::dieAt(CauseId id, real p) {
   int k = dieSeqIndex(CAUSES[id].id); if (k < 0) return;
@@ -397,6 +419,20 @@ Co Game::suddenDeath(CauseId id, bool already) {
       co_yield dieTo(id); fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=dizzy flip=true");
       break;
     case C_BUBBLEGONE: {   // 2026-12-21: 体がぷくぷく泡になってほどけ、消える
+      if (artIndex("bubblegone") >= 0) {   // ユーザーの絵：泡に包まれ→はじけて目だけ→目が砂に落ちる。落ちるコマで砂まで下りる
+        int s = artIndex("bubblegone"), n = artCount(s); real y0 = fish.y, y1 = SAND_Y + 1 - artBot(s);
+        fish.ex = Opts(); fish.rot = 0; fish.turnP = 0;
+        for (int m = 0; m < n; m++) {
+          fish.artK = s; fish.artF = m;
+          if (m == 16) { sfx("pop"); for (int i = 0; i < 6; i++) bubbles.push_back({fish.x + rnd(-10, 10), fish.y + rnd(-8, 8), (real)(1 + (int)(frand() * 2)), rnd(-30, -14)}); }
+          if (m >= 17 && m <= 20) { real a = fish.y, b = y0 + (y1 - y0) * (m - 16) / 4.0; co_yield tween(0.14, [this, a, b](real p) { fish.y = a + (b - a) * p * p; }); }
+          else co_yield m < 2 ? 0.18 : 0.11;
+          if (m == 20) { sfx("koton"); sandPuff(fish.x, SAND_Y, 6); }
+        }
+        fish.artK = -1; fish.opts = Opts(); fish.opts.parse("variant=bubblegone");
+        pushText("ぷくぷく…", fish.x, jmax(40.0, y0 - 30), 1.4, 0xffffff);
+        int r = co_yield deathSettle(id, true); co_return r;
+      }
       co_yield dieTo(id);
       fish.opts = Opts(); fish.opts.parse("variant=bubblegone bubbly=true"); fish.eyes = "x"; sfx("bubble");
       real x0 = fish.x, y0 = fish.y;
@@ -503,6 +539,7 @@ Co Game::gestureDeath(CauseId id, int side) {
       co_yield dieTo(id, 1.2);
       fish.eyes = "closed"; fish.opts = Opts(); fish.opts.parse("variant=nowake soul=false");
       co_yield 0.6; sfx("yawn");
+      if (artIndex("nowake") >= 0) { int r = co_yield deathSettle(id, true); co_return r; }   // ユーザーの絵は魂が抜ける所までコマにある
       hasSoul = true; soulX = fish.x; soulY = fish.y - 6;
       real x0 = soulX, y0 = soulY;
       co_yield tween(3.5, [this, x0, y0](real p) { soulY = y0 + (-30 - y0) * p; soulX = x0 + sin(p * 8) * 6; });
@@ -521,6 +558,8 @@ Co Game::deathSettle(CauseId id, bool stay) {
     if (id != C_DIZZY && id != C_OVERPOLISHED && !fish.opts.b(F_frozen) && !fish.opts.b(F_burnt) && !fish.opts.b(F_zen)) fish.eyes = "x";
     bubbles.push_back({fish.x, fish.y - 6, 2, -10});
     bool sink = c.fl == SINK; real ty = sink ? SAND_Y - (id == C_METEOR ? 5 : 10) : WATER + 10;
+    { int as = fish.opts.b(F_variant) ? artIndex(fish.opts.str(F_variant)) : -1;   // ユーザーの絵：姿の上が水面に、下が砂につく高さ
+      if (as >= 0) ty = sink ? SAND_Y + 1 - artBot(as) : WATER + 1 - artTop(as); }
     real y0 = fish.y, x0 = fish.x, r0 = fish.rot;
     co_yield tween(sink ? 2.0 : 2.6, [this, y0, x0, r0, ty, sink](real p) { fish.y = y0 + (ty - y0) * (sink ? p * p : ease(p)); fish.x = x0 + sin(p * 5) * 4 * (1 - p * 0.5); fish.rot = r0 + sin(p * 4) * 0.12; });
     fish.rot = 0;
