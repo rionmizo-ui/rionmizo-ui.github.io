@@ -56,6 +56,9 @@ bool hasAsset(const char* name);
 void warmAsset(const char* name, const char* color);
 bool assetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n);
 bool drawAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& o = AssetOpt());
+// 金魚がコマ表で変身するとき用（die.cpp）：Codex の新しい絵があればそちら（possessed_ghost→possessed）
+bool fishAssetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n);
+bool drawFishAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& o = AssetOpt());
 
 // UI（ui.cpp）
 void drawIcon(Canvas& ctx, real x, real y, const char* icon);

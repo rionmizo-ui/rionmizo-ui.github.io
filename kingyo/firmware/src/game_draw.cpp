@@ -224,7 +224,7 @@ void Game::drawFishEnt() {
   if (fish.inNet && fish.asset && (causeId == C_OVEREAT || causeId == C_FISHMAN)) {   // 2026-12-21: 40 食べすぎ・41 魚人は網の中でも結末の姿のまま
     AssetOpt a; a.color = fish.color; a.dir = fish.face; a.scale = (fish.assetScale ? fish.assetScale : 1) * 0.8;
     a.rot = fish.face * 0.3 + net.tilt + sin(T * 9) * 0.06;
-    drawAsset(*ctx, fish.asset, RN(fish.x), RN(fish.y), a);
+    drawFishAsset(*ctx, fish.asset, RN(fish.x), RN(fish.y), a);
     return;
   }
   if (fish.inNet) {
@@ -270,15 +270,15 @@ void Game::drawFishEnt() {
     AssetOpt base; base.color = fish.color; base.dir = (int)o.num(F_dir); base.scale = sc;
     real ay = y + (o.is(F_eyes, "x") ? 0 : bob);
     real bw, bh, bax, bay; int bn;
-    if (assetBox(fish.asset, &bw, &bh, &bax, &bay, &bn)) ay = jmin(ay, SAND_Y + 3 - RN((bh * (1 - bay)) * sc));
+    if (fishAssetBox(fish.asset, &bw, &bh, &bax, &bay, &bn)) ay = jmin(ay, SAND_Y + 3 - RN((bh * (1 - bay)) * sc));
     if (fish.opts.b(F_flip)) base.rot = JS_PI;
     if (!std::isnan(fish.assetFrame)) {
       int f0 = (int)floor(fish.assetFrame); real a = fish.assetFrame - f0;
-      AssetOpt o1 = base; o1.frame = f0; drawAsset(*ctx, fish.asset, x, ay, o1);
-      if (a > 0.01) { AssetOpt o2 = base; o2.frame = f0 + 1; o2.alpha = a; drawAsset(*ctx, fish.asset, x, ay, o2); }
+      AssetOpt o1 = base; o1.frame = f0; drawFishAsset(*ctx, fish.asset, x, ay, o1);
+      if (a > 0.01) { AssetOpt o2 = base; o2.frame = f0 + 1; o2.alpha = a; drawFishAsset(*ctx, fish.asset, x, ay, o2); }
       return;
     }
-    drawAsset(*ctx, fish.asset, x, ay, base);
+    drawFishAsset(*ctx, fish.asset, x, ay, base);
     return;
   }
   if (fish.hermit && fish.dieK < 0) {

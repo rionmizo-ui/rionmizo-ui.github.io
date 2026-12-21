@@ -588,7 +588,7 @@ static Fx dropFx(real x, real y, real vx, real vy, real t, real d) { Fx f; f.k =
 // コマ表を順に再生（コマが変わるたびに小さく弾む。となりのコマへ重ねてつなぐ）
 Co Game::playSeq(const char* name, real d, real sc, real yTo, bool smooth) {
   real bw, bh, bax, bay; int n;
-  if (!assetBox(name, &bw, &bh, &bax, &bay, &n)) co_return 0;
+  if (!fishAssetBox(name, &bw, &bh, &bax, &bay, &n)) co_return 0;
   fish.asset = name; fish.assetScale = sc; fish.assetFrame = 0;
   real y0 = fish.y, y1 = std::isnan(yTo) ? y0 : yTo;
   auto last = std::make_shared<int>(0); sfx("grow");

@@ -463,6 +463,40 @@ bool drawCodexAfter(Canvas& ctx, real x, real y, const Opts& o) {
   return true;
 }
 
+// コマ表（アセット）の名前 → 新しい絵の名前。コマ表で動く 12 種（寿司・おばけ・ハト・磨きすぎ・結末 7 種）
+static const char* codexAssetKey(const char* name) {
+  if (!name) return nullptr;
+  if (!strcmp(name, "possessed_ghost")) return "possessed";
+  static const char* const SAME[] = {"overpolished", "sushi", "pigeon", "stone", "split", "overeat", "fishman", "oldage", "dragon", "giant",
+                                     "squashed", "kicked", "loach"};   // この 3 つは台本（game_event.cpp）が fish.asset にじかに入れる
+  for (auto k : SAME) if (!strcmp(name, k)) return k;
+  return nullptr;
+}
+// 巨大化：前の絵（46x67）は 1.8 倍で再生していた。新しい絵は 120x150 で、コマの中で大きくなるので小さめに
+static real codexAssetK(const char* key) { return !strcmp(key, "giant") ? 0.45 : 1.0; }
+bool codexAssetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n) {
+  const char* k = codexAssetKey(name); if (!k || !codexHasSeq(k)) return false;
+  const DcxSeq& D = DCX[codexSeq(k)]; real K = codexAssetK(k);
+  *w = D.w * K; *h = D.h * K; *ax = (real)D.ox / D.w; *ay = (real)D.oy / D.h; *n = D.n;
+  return true;
+}
+// drawAsset の代わり（色・向き・大きさ・回転・コマ・うすさ）。絵は左向き
+bool drawCodexAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& a) {
+  const char* k = codexAssetKey(name); if (!k || !codexHasSeq(k)) return false;
+  int s = codexSeq(k); const DcxSeq& D = DCX[s];
+  int fr = a.frame == INT_MIN ? D.n - 1 : std::max(0, std::min(D.n - 1, a.frame));
+  Opts co; if (a.color) co.set(F_color, a.color);
+  BlitOpt bo; bo.scale = (a.scale ? a.scale : 1) * codexAssetK(k); bo.mirror = (a.dir ? a.dir : -1) > 0; bo.rot = a.rot;
+  real a0 = ctx.globalAlpha;
+  if (a.alpha >= 0) ctx.globalAlpha = a0 * a.alpha;
+  blit(ctx, codexFrame(s, fr, colorOf(co)), x, y, bo);
+  ctx.globalAlpha = a0;
+  return true;
+}
+// 金魚の「コマ表」用：新しい絵があればそれ、なければ今までの絵
+bool fishAssetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n) { return codexAssetBox(name, w, h, ax, ay, n) || assetBox(name, w, h, ax, ay, n); }
+bool drawFishAsset(Canvas& ctx, const char* name, real x, real y, const AssetOpt& a) { return drawCodexAsset(ctx, name, x, y, a) || drawAsset(ctx, name, x, y, a); }
+
 // 死亡カードの絵の窓（126x83）。key の絵があれば (x,y) に描いて true。体色は color（orange lime …）
 bool drawCodexCard(Canvas& ctx, const char* key, int x, int y, const char* color) {
   if (!useSpriteFish || !useCodexDie || !key) return false;

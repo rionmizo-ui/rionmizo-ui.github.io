@@ -7,6 +7,7 @@
 - [C#44]〜[C#47] といっしょにやってよい（ビルドも書き込みも 1 回で足りる）。`git pull` してから
 - **書き込み（upload）はユーザーが OK した**（2026-12-21、クラウドの会話で「Build and flash first」）。ただし書き込む直前に、ESP32 がつながっているかとポート（前は COM7）をユーザーに一言たずねてからにする。書き込んだあとも、終わったことをユーザーに伝える
 - 変えたファイル：`src/die.cpp`（新しい絵があれば絵を貼る）、`src/fish_draw.cpp`（死んだあとの見た目）、`src/card.cpp`（カードの絵の窓）、`src/die_codex_data.h`（新規。`tools/codex_die2h.py` が `art/incoming/codex/` から作る。圧縮して約 200KB）、`src/game_event.cpp`（猫の手）、`src/game_act.cpp`（吸い込み・コケ・人間不信）、`src/game_draw.cpp`（人間不信の砂山）、`src/sprites.h`（codexHasSeq）
+- **追加（同じ日・同じ C#48 でまとめて）**：死ぬ場面をさらに 14 種、新しい絵にした（磨きすぎ・寿司・おばけ・ハト・石化・分裂・食べすぎ・魚人・大往生・竜・巨大化＝コマ表の仕組み、カメ・エビ・ドジョウ＝台本）。`die_codex_data.h` は約 268KB に。変えたファイルは上と同じ（`die.cpp` に fishAssetBox／drawFishAsset、`game_act.cpp` の playSeq、`game_draw.cpp` の金魚のコマ表、`game_event.cpp` のカメ・エビ・ドジョウ）。まだビルドしていなければ、この版でビルド・書き込みすればよい。すでに書き込んだあとなら、もう一度ビルド・書き込み（書き込む前にユーザーに一言）
 - カードはカエル以外の 46 枚。死ぬ場面は 30 種（網・アヒルは死に際のコマを使わない別の演出なのでそのまま）。前の描き方に戻すときは `die.cpp` の `useCodexDie` を false
 - やること：
   1. `pio run -e esp32s3`。Flash・RAM の使用量を前（Flash 55.3%）とくらべて書く。エラーなら書き込まずに止まって LOCAL_LOG に書く

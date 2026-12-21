@@ -20,7 +20,11 @@ CARD_SKIP = {"frog"}   # カエルはユーザーが描きなおし中
 # 死に際のコマを新しい絵にする死に方（die_data.h の DIE_SEQ にあるもの）
 SEQ_KEYS = ["instant", "poison", "frozen", "flower", "burnt", "shock", "sucked", "cat", "bird", "dizzy", "bubblegone",
             "floataway", "stuck", "knotted", "flat", "nowake", "jumpout", "abducted", "meteor", "fished", "boiled", "photo",
-            "haircut", "catfish", "bug", "moss", "skeleton", "golden", "hermit", "babies"]
+            "haircut", "catfish", "bug", "moss", "skeleton", "golden", "hermit", "babies",
+            # 2026-12-21: コマ表（アセット）で動いていた 12 種。assets の名前 → この名前（possessed_ghost→possessed など）は die.cpp の codexAssetKey
+            "overpolished", "sushi", "possessed", "pigeon", "stone", "split", "overeat", "fishman", "oldage", "dragon", "giant",
+            # 台本でコマを使うもの（game_event.cpp：カメ・エビ・ドジョウ）
+            "squashed", "kicked", "loach"]
 # 入れないもの：netted（ゲームでは網の場面に死に際のコマを使わない）・duck（ブラシでアヒルに入れかわる別の演出）
 # cat・sucked は台本（game_event.cpp evCat・game_act.cpp actClean）でコマを使う。moss は 5 段階をコマに合わせる
 BODY, BELLY = (0xfe, 0x8b, 0x1a), (0xff, 0xd8, 0xb8)   # 体の色に合わせて塗りかえる色
