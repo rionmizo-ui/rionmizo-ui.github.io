@@ -2,7 +2,7 @@
 
 新しい指示を一番上に書く。決まりはリポジトリ直下の AGENTS.md と kingyo/firmware/BRIDGE.md。
 
-**やる順番：番号の小さい「未」から順にやる**（[X#1] → [X#2] → …）。1つ終わるごとに CODEX_LOG.md に書いて commit・push する。
+**やる順番：番号の小さい「未」から順にやる**（[X#1] → [X#2] → …）。ただし見出しに「先にやる」とあるものはそれを先に。1つ終わるごとに CODEX_LOG.md に書いて commit・push する。
 
 ## 絵の指示の共通事項（[X#2] 以降）
 
@@ -12,6 +12,16 @@
 - 置き場所：`kingyo/firmware/art/new/<区分>/<大きさ>_<名前>.png`（大きさは child32・young38・adult44）
 - 絵を作る Python などの道具を作ったら `kingyo/firmware/tools/` に置いてよい。**ゲームのプログラム（src/）への組み込みはしない**（クラウドの Claude がやる）
 - CODEX_LOG.md には、作ったファイルの一覧、全部を並べた確認用の画像（4倍に拡大、`art/new/<区分>/preview.png`）、自信のない所（確信度付き）を書く
+
+## [X#16] 未 2026-12-21 K#11 のカード（12〜23 番）を注意どおりに描き直す（**[X#12] より先にやる**）
+
+K#11 は `git pull` が通らないまま描いたので、[X#10] の「共通」にある「K#10 を見て分かった注意」（体の中の点々・ギザギザの縁・ふちで切らない・大きさ）が入っていない。12〜23 番をその注意どおりに描き直す。場面の中身（翼・網・ひび・光輪など）は K#11 のままでよい。
+- 数で確かめる道具を足した：`python3 tools/card_check.py floataway netted stuck hiccupfly knotted flat nowake jumpout abducted sushi meteor possessed`
+  - `dots`（体の中の点々）＝ 0、`margin`（ふちとのすき間）≧ 3、`ratio`（体の高さ ÷ カードの高さ）≦ 0.55 くらい。K#11 は 12 枚とも NG（点々 1〜21 個、高さ 0.53〜0.82、nowake・abducted・meteor・floataway はふちに 0〜2 ドット）
+  - 小さくすると場面の目印が見えにくくなるときは、ratio は 0.6 までならよい（CODEX_LOG.md に理由を書く）。dots と margin は必ず守る
+- 描き直したら `python3 tools/card_recolor.py --force` → `python3 tools/cards_extra2h.py`、確認用 `art/new/card/preview_k16.png`。`card_check.py` の結果の表も CODEX_LOG.md に貼る
+- CODEX_LOG.md に `## [K#16] …`。件名 `codex: K#16 カード 12〜23 の描き直し`
+- このあとの [X#12]・[X#13]・[X#15] も、終わる前に `card_check.py` で確かめる
 
 ## [X#15] 未 2026-12-21 K#10 のカード（0〜11 番）の手直し
 
