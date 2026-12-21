@@ -1,6 +1,6 @@
 # 画像生成 AI 用のプロンプト
 
-ChatGPT・Gemini などの画像生成にそのまま貼る。**毎回、参考の金魚の絵を添付する**。添付する参考の絵：`art/ref_for_ai/adult44_idle_x10.png`（横向き）・`adult44_front_x10.png`（正面）・`adult44_swim_x10.png`（泳ぎ）
+ChatGPT・Gemini などの画像生成にそのまま貼る。**毎回、参考の金魚の絵を添付する**。添付する画風の参考：`style_ref_goldfish.png`（食べる金魚 12 コマ）。その項目に前に描いた絵（下の「前の絵」）があれば、それも 2 枚目に添付する
 
 画像生成 AI はぴったりのドット数で出せないことが多い。出てきた絵は `kingyo/firmware/art/incoming/<日付>/` に置けば、クラウドの Claude がマス目に合わせて縮め、色をそろえてゲームに入れる。
 

@@ -9,22 +9,26 @@ ROOT = os.path.dirname(HERE)
 
 # ---------------- 共通 ----------------
 STYLE_EN = (
-    "Pixel art sprite for a cute goldfish-keeping handheld game (screen 160x240). "
-    "Match the attached reference goldfish exactly: chubby round body, big round eyes (white #ffffff with black pupils #140f0f), "
-    "thick red lips (#e63c28, dark part #961e14), light cream belly (#ffcda0), forked tail, "
-    "body orange #f5821e with shade #dc6419 and highlight #ffaf5a, dark brown 1-pixel outline #3c1e14. "
-    "Flat colors (one shade and one highlight per color), light from the top-left. "
-    "Hard pixel edges: no anti-aliasing, no blur, no soft shadows, no gradients, no semi-transparent pixels. "
+    "Pixel art sprite for a cute, goofy goldfish-keeping handheld game (screen 160x240). "
+    "Match the attached style reference goldfish exactly: a chubby, almost round orange goldfish seen from the side with its head on the LEFT, "
+    "TWO big round googly eyes side by side on the face (white with a small black dot pupil), thick red oval lips with a dark line for the mouth, "
+    "a curved line on the cheek, a light peach belly, a small dorsal fin and a fan-shaped tail with thin line marks, "
+    "and two tiny stubby orange feet under the body. "
+    "Colors: body #fe8b1a, body shade #f37017, belly #ffd8b8, lips #f04a2a, eye white #ffffff, pupils and outline near-black brown #1e0a05. "
+    "Thick dark outline around every shape, bold chunky pixels, flat colors (one shade per color), simple and readable. "
+    "Hard pixel edges: no anti-aliasing, no blur, no soft shadows, no gradients, no glow, no semi-transparent pixels. "
     "Every pixel is a clean square on one grid, and the pixel size is the same in every frame. "
     "No text, no numbers, no frame borders, no watermark."
 )
 STYLE_JA = (
-    "かわいい金魚育成ゲーム（画面 160×240）のドット絵。"
-    "添付した金魚の絵とまったく同じ絵柄にする：ずんぐりまるい体、大きなまるい目（白目 #ffffff・黒目 #140f0f）、"
-    "厚い赤いくちびる（#e63c28、濃い所 #961e14）、明るいクリームのおなか（#ffcda0）、二股の尾、"
-    "体はオレンジ #f5821e（かげ #dc6419・光 #ffaf5a）、輪郭はこげ茶 #3c1e14 で 1 ドット。"
-    "色はべた塗り（1 色につきかげ 1・光 1）、光は左上から。"
-    "ふちはくっきり：ぼかし・なめらか処理・やわらかい影・グラデーション・半透明の画素は使わない。"
+    "かわいくてとぼけた金魚育成ゲーム（画面 160×240）のドット絵。"
+    "添付した画風の参考の金魚とまったく同じ絵柄にする：ほぼまんまるのオレンジの金魚を横から見て、頭は左。"
+    "顔には大きなまるいぎょろ目が 2 つ並ぶ（白目に小さな黒い点の黒目）、厚い赤いだ円のくちびるに口の線、"
+    "ほっぺに曲線、明るいピーチ色のおなか、細い線の入った小さな背びれと扇形の尾、"
+    "体の下に小さなずんぐりしたオレンジの足が 2 つ。"
+    "色：体 #fe8b1a、体のかげ #f37017、おなか #ffd8b8、くちびる #f04a2a、白目 #ffffff、黒目と輪郭は黒に近いこげ茶 #1e0a05。"
+    "どの形にも太い暗い輪郭、大きめのドット、べた塗り（1 色につきかげ 1）、かんたんで見やすく。"
+    "ふちはくっきり：ぼかし・なめらか処理・やわらかい影・グラデーション・光のにじみ・半透明の画素は使わない。"
     "どの画素も 1 つのマス目にのった正方形で、どのコマでもドットの大きさは同じ。"
     "文字・数字・枠・すかしは入れない。"
 )
@@ -38,7 +42,33 @@ COLOR_JA = (
     "だからオレンジは金魚の体だけに使う。道具やほかの生き物はその範囲をさける"
     "（赤は 14° より下、黄色は 50° より上のレモン寄り、茶色は暗く、緑・青・灰色は自由）。"
 )
-REF_NOTE_JA = "添付する参考の絵：`art/ref_for_ai/adult44_idle_x10.png`（横向き）・`adult44_front_x10.png`（正面）・`adult44_swim_x10.png`（泳ぎ）"
+REF_NOTE_JA = "添付する画風の参考：`style_ref_goldfish.png`（食べる金魚 12 コマ）。その項目に前に描いた絵（下の「前の絵」）があれば、それも 2 枚目に添付する"
+
+# 前に GPT で描いた参考画像（ref_overview.png の番号）。ある項目は、その絵も添付して描き直す
+PRIOR = {
+    "overpolished": [5], "stone": [6], "sushi": [7], "pigeon": [8], "oldage": [9], "bird": [10],
+    "possessed": [17, 29], "fishman": [18, 27], "dragon": [19, 26], "overeat": [20, 16], "split": [21, 25],
+    "skeleton": [28], "loach": [23], "catfish": [12, 15], "cat": [22],
+    "turtle": [11], "house_cat": [13], "cat_paw": [22], "pigeon_fly": [8], "chef_hand": [7], "magic": [8],
+    "frog_sit": [2], "frog_swim": [1], "frog_hop": [3], "frog_croak": [2], "frog_tongue": [4], "frog_full": [2], "frog_friend": [2],
+    "adult44_swim": [31], "young38_swim": [31], "child32_swim": [31], "adult44_turn": [31], "young38_turn": [31], "child32_turn": [31],
+    "adult44_eat": [30], "young38_eat": [30], "child32_eat": [30], "adult44_faces": [31], "adult44_mouths": [30],
+    "g_yawn": [31], "g_tail": [31], "g_sneeze": [31], "g_nap": [31], "t_spin": [31], "t_jump": [31], "t_rocket": [31],
+    "t_pet": [32], "g_show": [32],
+}
+
+
+def prior(it):
+    k = it["key"]
+    for suf in ("_seq", "_card", "_small", "_cell"):
+        if k.endswith(suf):
+            k = k[: -len(suf)]
+    return PRIOR.get(k, [])
+
+
+PRIOR_EN = ("Image 2 is my own earlier drawing of this same subject. Keep its poses, timing, ideas and character design, "
+            "but redraw it cleanly in the exact style, colors and pixel size of image 1, with the frame count and size given here.")
+PRIOR_JA = "2 枚目は、同じものを前に自分で描いた絵。ポーズ・動きの流れ・アイデア・キャラの見た目は残し、1 枚目の画風・色・ドットの大きさで、ここに書いたコマ数と大きさに描き直す。"
 
 
 def sheet_en(n, w, h):
@@ -470,12 +500,14 @@ def bg_ja(it):
 
 def image_prompt_en(it):
     face = " The goldfish faces LEFT." if it["face"] else ""
-    return " ".join([STYLE_EN, bg_en(it), COLOR_EN, sheet_en(it["n"], it["w"], it["h"]), "Content: " + it["en"] + face])
+    extra = [PRIOR_EN] if prior(it) else []
+    return " ".join([STYLE_EN, bg_en(it), COLOR_EN, sheet_en(it["n"], it["w"], it["h"]), "Content: " + it["en"] + face] + extra)
 
 
 def image_prompt_ja(it):
     face = "金魚は左向き。" if it["face"] else ""
-    return "".join([STYLE_JA, bg_ja(it), COLOR_JA, sheet_ja(it["n"], it["w"], it["h"]), "中身：" + it["ja"], face])
+    extra = [PRIOR_JA] if prior(it) else []
+    return "".join([STYLE_JA, bg_ja(it), COLOR_JA, sheet_ja(it["n"], it["w"], it["h"]), "中身：" + it["ja"], face] + extra)
 
 
 def codex_prompt_en(it):
@@ -484,10 +516,10 @@ def codex_prompt_en(it):
     return (
         f"Task: create the pixel art `kingyo/firmware/art/incoming/codex/{it['key']}.png` for the kingyo goldfish game. "
         "First run `git pull`. Read `kingyo/firmware/ART_SPEC.md` (sections 1-2 and the section for this item) and match the existing goldfish "
-        "in `kingyo/firmware/art/new/ref/adult44_idle.png` (also `_front`, `_swim`, `_open`) pixel for pixel in style. "
+        "in `kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` in style (two googly eyes, red lips, peach belly, stubby feet, thick dark outline). "
         f"Size: {n} frame(s) of exactly {w}x{h} pixels in one horizontal row (image {w * n}x{h}), RGBA. {bg_en(it)} "
         "1 pixel = 1 dot, no anti-aliasing, no semi-transparent pixels. "
-        "Palette: body #f5821e, shade #dc6419, highlight #ffaf5a, belly #ffcda0, lips #e63c28 / #961e14, pupils #140f0f, whites #ffffff, outline #3c1e14. "
+        "Palette: body #fe8b1a, shade #f37017, belly #ffd8b8, lips #f04a2a, whites #ffffff, pupils and outline #1e0a05. "
         "Use orange (hue 14-48 degrees) only for the goldfish body; props must avoid that hue range. "
         f"Content: {it['en']}{face} "
         f"Also write a 4x enlarged preview `art/incoming/codex/{it['key']}_x4.png`. "
@@ -502,10 +534,10 @@ def codex_prompt_ja(it):
     return (
         f"やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/{it['key']}.png` を作る。"
         "最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、"
-        "`kingyo/firmware/art/new/ref/adult44_idle.png`（`_front`・`_swim`・`_open` も）の金魚と、ドット単位で同じ絵柄にする。"
+        "`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。"
         f"大きさ：1 コマ {w}×{h} ドットぴったりを {n} コマ横 1 列（画像は {w * n}×{h}）、RGBA。{bg_ja(it)}"
         "1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。"
-        "色：体 #f5821e・かげ #dc6419・光 #ffaf5a・おなか #ffcda0・くちびる #e63c28／#961e14・黒目 #140f0f・白目 #ffffff・輪郭 #3c1e14。"
+        "色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。"
         "オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。"
         f"中身：{it['ja']}{face}"
         f"4 倍に大きくした確認用 `art/incoming/codex/{it['key']}_x4.png` も作る。"
@@ -529,7 +561,9 @@ def write(kind, title, intro, fn_en, fn_ja):
         fname = f"{kind}_{stem}.md"
         out = [f"# {title}：{group}", "", intro, ""] + head
         for it in items:
-            out += [f"## {it['name']}（`{it['key']}`・{it['n']} コマ・{it['w']}×{it['h']}）", "",
+            pr = prior(it)
+            mark = f"・前の絵あり：{'・'.join(f'{x:02d}' for x in pr)}" if pr else ""
+            out += [f"## {it['name']}（`{it['key']}`・{it['n']} コマ・{it['w']}×{it['h']}{mark}）", "",
                     "英語のプロンプト", "", "```text", fn_en(it), "```", "",
                     "日本語訳", "", "```text", fn_ja(it), "```", ""]
         with open(os.path.join(outdir, fname), "w", encoding="utf-8") as f:
@@ -551,7 +585,7 @@ write("CODEX", "Codex 用のプロンプト",
 def write_deaths_copy():
     items = [it for it in ITEMS if it["group"] == D]
     out = ["# 死因 47 種：コピペ用（英語のプロンプトだけ）", "",
-           "1 つのコードブロックが 1 枚分。画像AIに 1 つずつ貼る。毎回、参考の金魚 `art/ref_for_ai/adult44_idle_x10.png` を添付する。",
+           "1 つのコードブロックが 1 枚分。画像AIに 1 つずつ貼る。毎回、画風の参考 `style_ref_goldfish.png` を添付する。見出しに「前の絵あり」とある項目は、その絵も 2 枚目に添付する。",
            "日本語訳は [IMAGE_2_deaths.md](IMAGE_2_deaths.md)。背景が透明にならないときは、最後に次の 1 文を足す：", "",
            "```text", "If a transparent background is not possible, use a solid flat magenta background (#ff00ff) instead, with no other color touching it.", "```", "",
            "| No. | 死因 | 変化のコマ | カード |", "|---|---|---|---|"]
@@ -559,7 +593,9 @@ def write_deaths_copy():
         out.append(f"| {no} | {name} | {n} コマ・{w}×{h} | 126×83 |")
     out.append("")
     for it in items:
-        out += [f"## {it['name']}", "", "```text", image_prompt_en(it), "```", ""]
+        pr = prior(it)
+        mark = f"（前の絵あり：{'・'.join(f'{x:02d}' for x in pr)}）" if pr else ""
+        out += [f"## {it['name']}{mark}", "", "```text", image_prompt_en(it), "```", ""]
     with open(os.path.join(ROOT, "art_prompts", "IMAGE_2_deaths_copy.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(out))
 
