@@ -1,4 +1,5 @@
 // fish_draw.cpp — sprites.js 2092〜2262（VARIANTS・キャッシュ・手描きコマ）と 3098〜3268（drawFish・頭上の記号・まわりの演出）
+#include <algorithm>
 #include "spr.h"
 #include "sprites.h"
 #include "fish_sprite_data.h"
@@ -41,7 +42,7 @@ const Opts* variantOf(const char* id) {
 }
 
 static const F FLAG_KEYS[] = {F_bubbly, F_spiky, F_white, F_frozen, F_burnt, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_wrinkles, F_puff, F_balloon,
-  F_spark, F_shine, F_glitch, F_blush, F_stuck, F_knot, F_flat, F_bald, F_round, F_sushi, F_ghost, F_zen, F_meteor};
+  F_spark, F_shine, F_glitch, F_blush, F_stuck, F_knot, F_flat, F_bald, F_round, F_sushi, F_zen, F_meteor};
 
 // ---------- キャッシュ（600 枚をこえたら捨てる。捨てた絵は次の drawFish まで生かしておく） ----------
 static std::unordered_map<std::string, Grid*> fishCache;
@@ -342,9 +343,12 @@ static Grid* spriteGrid(int st, int id, const Pal* p) {
   });
 }
 // 形が変わる飾り（とげ・苔・骨・花など）があるときは、前の描き方のまま
+// 新しい金魚の上に「飾り」として重ねられるもの（体の形は変えないもの）
+static const F OVERLAY[] = {F_bubbly, F_spiky, F_flower, F_moss, F_belly, F_meteor, F_wings, F_glitch, F_frozen, F_legs, F_sushi, F_zen};
+static bool overlayOutsideOnly(const Opts& o) { return o.b(F_frozen) || o.b(F_legs) || o.b(F_sushi) || o.b(F_zen); }   // 体の内側は新しい絵のまま
 static bool spriteOk(const Opts& o) {
-  static const F SHAPE[] = {F_bubbly, F_spiky, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_puff, F_balloon, F_glitch, F_stuck, F_knot, F_flat,
-    F_bald, F_round, F_sushi, F_ghost, F_zen, F_meteor, F_legs, F_wings, F_hermit, F_split, F_splitBody, F_trim, F_frozen};   // 凍ったときは氷をのせる前の描き方で
+  static const F SHAPE[] = {F_bubbly, F_spiky, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_glitch, F_knot, F_flat,
+    F_bald, F_round, F_sushi, F_zen, F_meteor, F_legs, F_wings, F_hermit, F_split, F_splitBody, F_trim, F_frozen};   // ふくらむ（puff・balloon）は新しい絵をふくらませる。凍ったときは新しい絵を凍った色で、氷の箱だけ重ねる
   for (F f : SHAPE) if (o.b(f)) return false;
   if (o.gm) return false;   // 死に際のコマ（_dk・色まぜ・裏返り）は、新しい絵に色と傾きをのせて描く
   return true;
@@ -441,20 +445,87 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
     // 向きを変える途中（斜め）は、斜めの絵があれば縮めずにそれを使う（ふつうの顔のときだけ）
     bool turnArt = FSP_HAS_NEW_SWIM[st] && !isFront && !isQ && ac < 0.9 && (id == FSP_idle || id == FSP_swim || (id >= FSP_tail0 && id <= FSP_tail3));
     if (turnArt) id = FSP_turnq;
-    const Pal* sp = (o.pal || o.b(F_palette) || o.b(F_white) || o.b(F_frozen) || o.b(F_burnt) || fcol != CO_orange) ? palOf(o) : nullptr;
+    const Pal* sp = (o.pal || o.b(F_ghost) || o.b(F_palette) || o.b(F_white) || o.b(F_frozen) || o.b(F_burnt) || fcol != CO_orange) ? palOf(o) : nullptr;
     Grid* g = spriteGrid(st, id, sp);
     real sqx2 = (isFront || isQ) ? 1 : turnArt ? qx / tsx : qx / tsx * jmax(0.55, tsx);   // 向きを変える途中は横を少し縮める
     // 死に際の裏返り（_roll）は、たてに縮めて「横に転がる」ように見せる
     real sqy2 = o.b(F__roll) ? q20(qy * jmax(0.5, 1 - 0.5 * fabs(o.num(F__roll))), 0.15, 3) : qy;
+    if (o.b(F_puff) || o.b(F_balloon)) { sqx2 = q20(sqx2 * 1.15, 0.15, 3); sqy2 = q20(sqy2 * 1.4, 0.15, 3); }   // ふくらんだ
     if (sqx2 != 1 || sqy2 != 1) { Grid* g0 = g; char k2[64]; snprintf(k2, sizeof k2, "SP|%d|%d|%p|q%d,%d", st, id, (const void*)sp, (int)jround(sqx2 * 20), (int)jround(sqy2 * 20)); g = cached(k2, [&]() { return squeeze(g0, jround(sqx2 * 20) / 20, jround(sqy2 * 20) / 20, 0, 0); }); }
     BlitOpt sbo = bo; sbo.mirror = (isFront || isQ) ? false : !mirror; sbo.offx = 0;   // 絵は左向き
     real ga0 = ctx.globalAlpha;
+    if (o.b(F_ghost)) ctx.globalAlpha = ga0 * (0.78 + 0.08 * sin(tt * 3));
     g->soft = softK;
+    const bool cut = o.b(F_stuck) && !isFront && !isQ;   // ガラスに刺さった：頭の先をガラスの向こうに（見えなくする）
+    if (cut) {
+      real d = mirror ? -1 : 1, cx = R(x + d * (S.cx - 1 - S.vc) * sc);
+      ctx.save(); ctx.beginPath();
+      if (d > 0) ctx.rect(x - 200, y - 200, cx - (x - 200), 400); else ctx.rect(cx, y - 200, 200 + (x - cx) + 200, 400);
+      ctx.clip();
+    }
     blit(ctx, g, x, y, sbo);
+    if (cut) ctx.restore();
     ctx.globalAlpha = ga0;
     if (!o.isFalse(F_fx)) drawFishFx(ctx, x, y, o, sc, S, tt, &fxInfo);
     if (o.b(F_mark)) drawFishMark(ctx, x, y, o, sc, S, tt, &fxInfo);
     return;
+  }
+  static int overlayDepth = 0;
+  if (useSpriteFish && !overlayDepth) {
+    // 古い描き方で「飾りあり」と「飾りなし」を作り、ちがう画素（＝飾り）だけを、新しい金魚の上に重ねる
+    Opts ob = o; bool any = false;
+    for (F f : OVERLAY) if (o.b(f)) { ob.unset(f); any = true; }
+    if (o.gm) { ob.gm = nullptr; ob.v[F__gm].t = V_NULL; any = true; }   // 死に際の小物（くちばし・羽・とげ・色の切りかえ）
+    if (any && spriteOk(ob)) {
+      const Pal* po = palOf(o);
+      if (po != palOf(ob)) { ob.pal = po; ob.v[F__pal].t = V_NUM; }   // 凍った色・苔の色などは体にも入れる
+      if (o.b(F_wings) && !o.isFalse(F_fx)) drawWings(ctx, x, y, o, sc, S, tt, fxInfo.front, fxInfo.fx, fxInfo.fy, fxInfo.mirror);
+      if (o.b(F_legs) && !o.b(F_skeleton)) {
+        real ll = o.isNull(F_legLen) ? 24 : jmax(2, R(o.nor(F_legLen, 0)));
+        std::string lkey = std::to_string(st) + "|legs|" + std::to_string(frame) + "|" + jnum(ll) + "|" + (fcol != CO_orange ? std::string("c") + COLOR_NAMES[fcol] : "") + (o.b(F__dk) ? "|D" + jstr(o, F__dk) : "");
+        Grid* lg = cached(lkey, [&]() { return buildLegs(o, frame, S, ll); });
+        BlitOpt lbo = bo;
+        if (isFront) { lbo.offx = S.cx - 1; lbo.mirror = false; }
+        real lqx = isFront ? q20(o.isNull(F_sx) ? 1 : o.num(F_sx), 0.15, 3) : qx;
+        if (lqx != 1 || qy != 1) { Grid* lg0 = lg; real lofx = lbo.offx; lg = cached(lkey + "|q" + jnum(lqx) + "," + jnum(qy) + (isFront ? "F" : ""), [&]() { return squeeze(lg0, lqx, qy, lofx, 0); }); }
+        blit(ctx, lg, x, y, lbo);
+      }
+      Opts os = ob; os.setb(F_fx, false); os.unset(F_mark); os.unset(F_variant);   // variant はもう o に混ぜてある（混ぜ直すと飾りがもどる）
+      overlayDepth++; drawFish(ctx, x, y, os); overlayDepth--;
+      std::string qk = "|q" + jnum(qx) + "," + jnum(qy) + sqk + (o.b(F_meteor) ? "|bump" : "");
+      Grid* deco = cached(key + qk + "|deco", [&]() -> Grid* {
+        std::vector<Grid*> tmp;   // とちゅうで作った写し（あとで消す）
+        auto proc = [&](const Opts& q, const std::string& k) {
+          Grid* g0 = cached(k, [&]() {
+            Grid* gb0 = isQ ? buildQuarter(q, frame, S, tframe) : isFront ? buildFront(q, frame, S, tframe) : buildFish(q, frame, S, nullptr, tframe);
+            return q.gm ? q.gm(gb0, q, S, frame, tframe, isFront) : gb0;
+          });
+          if (qx != 1 || qy != 1) { g0 = squeeze(g0, qx, qy, sqx, sqy); tmp.push_back(g0); }
+          if (q.b(F_meteor)) { g0 = addBump(g0, S, isFront, bo.offx, qx); tmp.push_back(g0); }
+          return g0;
+        };
+        Grid* gf = proc(o, key);
+        Grid* gb = proc(ob, key + "|base");
+        Grid* d = new Grid(gf->w, gf->h, gf->ox, gf->oy);
+        // 体の内側は、古い金魚に使われている色（目・口・体）以外だけ（苔・花びらなど）。古い顔が新しい顔に重ならないように
+        const bool outOnly = overlayOutsideOnly(o);
+        std::vector<Col> fishCols;
+        for (int i = 0; i < gb->w * gb->h; i++) { Col q = gb->c[i]; if (q && std::find(fishCols.begin(), fishCols.end(), q) == fishCols.end()) fishCols.push_back(q); }
+        for (int yy = 0; yy < gf->h; yy++)
+          for (int xx = 0; xx < gf->w; xx++) {
+            Col cf = gf->c[yy * gf->w + xx];
+            int bx = xx - gf->ox + gb->ox, by = yy - gf->oy + gb->oy;
+            Col cb = (bx >= 0 && by >= 0 && bx < gb->w && by < gb->h) ? gb->c[by * gb->w + bx] : 0;
+            if (cf && cf != cb && (!cb || (!outOnly && std::find(fishCols.begin(), fishCols.end(), cf) == fishCols.end()))) d->c[yy * gf->w + xx] = cf;
+          }
+        for (Grid* t : tmp) delete t;
+        return d;
+      });
+      blit(ctx, deco, x, y, bo);
+      if (!o.isFalse(F_fx)) drawFishFx(ctx, x, y, o, sc, S, tt, &fxInfo);
+      if (o.b(F_mark)) drawFishMark(ctx, x, y, o, sc, S, tt, &fxInfo);
+      return;
+    }
   }
   if (o.b(F_wings) && !o.isFalse(F_fx)) drawWings(ctx, x, y, o, sc, S, tt, fxInfo.front, fxInfo.fx, fxInfo.fy, fxInfo.mirror);
   if (o.b(F_flat) || o.b(F_knot)) {
