@@ -164,7 +164,7 @@ void drawUFO(Canvas& ctx, real x, real y, real t) {
   blit(ctx, buildUFO(fr), x, y + R(sin(t * 3)));
 }
 void drawBeam(Canvas& ctx, real x, real y, real len, real t) {
-  x = R(x); y = R(y); len = std::max((real)1, R(len)); real w = 26;
+  x = R(x); y = R(y); len = std::max((real)1, R(len)); real w = 50;   // 2026-12-21: 光線を太く（前は 26）
   real fl = 0.04 * sin(t * 9);
   for (int yy = 0; yy < len; yy++) {
     real k = yy / len, hw = R((w * 0.5 + w * 0.5 * k) / 2);
@@ -176,7 +176,7 @@ void drawBeam(Canvas& ctx, real x, real y, real len, real t) {
     real ph = fmod(t * 0.7 + i / 3.0, 1.0), ry = R(len * (1 - ph)), hw2 = R((w * 0.5 + w * 0.5 * (ry / len)) / 2);
     for (real xx = -hw2; xx <= hw2; xx += 2) alphaRect(ctx, x + xx, y + ry, 1, 1, 231, 255, 232, 0.55 * (1 - ph * 0.6));
   }
-  for (int j = 0; j < 6; j++) { real pp = fmod(t * 0.5 + j / 6.0, 1.0), kx = (hash(j, 3) - 0.5) * w * 0.7; rectc(ctx, x + R(kx * (0.5 + pp * 0.5)), y + R(len * (1 - pp)), 1, 1, (j & 1) ? WHITE : C(0xf0ffb0)); }
+  for (int j = 0; j < 10; j++) { real pp = fmod(t * 0.5 + j / 10.0, 1.0), kx = (hash(j, 3) - 0.5) * w * 0.7; rectc(ctx, x + R(kx * (0.5 + pp * 0.5)), y + R(len * (1 - pp)), 1, 1, (j & 1) ? WHITE : C(0xf0ffb0)); }
 }
 
 // ================= 板前の手 =================
@@ -451,7 +451,7 @@ static Grid* buildShrimp(int fr, bool jump) {
 }
 void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump) {
   int fr = (int)floor(t * 8) & 3;
-  BlitOpt bo; bo.mirror = dir < 0;
+  BlitOpt bo; bo.mirror = dir < 0; bo.scale = 1.5;   // 2026-12-21: エビをひとまわり大きく
   blit(ctx, buildShrimp(jump ? 0 : fr, jump), x, y, bo);
 }
 

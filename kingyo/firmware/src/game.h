@@ -178,7 +178,7 @@ class Game {
   Co endingTask(CauseId id);
   Co endingAnim(CauseId id);
   Co settleY(real ty, real dur);
-  Co playSeq(const char* name, real d, real sc, real yTo);
+  Co playSeq(const char* name, real d, real sc, real yTo, bool smooth = false);
   void applyLook(CauseId id, bool on);
   void growFx(int stage);
   Co gShowOff();

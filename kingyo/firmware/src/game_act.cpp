@@ -577,16 +577,17 @@ Co Game::settleY(real ty, real dur) {
 }
 static Fx dropFx(real x, real y, real vx, real vy, real t, real d) { Fx f; f.k = FX_DROP; f.x = x; f.y = y; f.vx = vx; f.vy = vy; f.t = t; f.d = d; return f; }
 // コマ表を順に再生（コマが変わるたびに小さく弾む。となりのコマへ重ねてつなぐ）
-Co Game::playSeq(const char* name, real d, real sc, real yTo) {
+Co Game::playSeq(const char* name, real d, real sc, real yTo, bool smooth) {
   real bw, bh, bax, bay; int n;
   if (!assetBox(name, &bw, &bh, &bax, &bay, &n)) co_return 0;
   fish.asset = name; fish.assetScale = sc; fish.assetFrame = 0;
   real y0 = fish.y, y1 = std::isnan(yTo) ? y0 : yTo;
   auto last = std::make_shared<int>(0); sfx("grow");
-  co_yield tween(d, [this, n, y0, y1, last](real p) {
+  // smooth：コマとコマのあいだを最初から最後まで重ねて（クロスフェード）、ぴょこぴょこ跳ねさせない（2026-12-21 ハト）
+  co_yield tween(d, [this, n, y0, y1, last, smooth](real p) {
     real u = p * (n - 1); int i = (int)floor(u); real fr = u - i;
-    fish.assetFrame = jmin((real)(n - 1), i + jmax(0.0, jmin(1.0, (fr - 0.55) / 0.45)));
-    if (i != *last) { *last = i; fish.sq = 0.7; sfx(i % 2 ? "pet" : "blink"); }
+    fish.assetFrame = jmin((real)(n - 1), i + (smooth ? fr * fr * (3 - 2 * fr) : jmax(0.0, jmin(1.0, (fr - 0.55) / 0.45))));
+    if (i != *last) { *last = i; if (!smooth) fish.sq = 0.7; sfx(i % 2 ? "pet" : "blink"); }
     fish.y = y0 + (y1 - y0) * ease(p);
   });
   fish.assetFrame = NAN;

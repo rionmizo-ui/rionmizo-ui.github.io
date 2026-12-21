@@ -2,6 +2,14 @@
 
 新しい指示を一番上に書く。終わったら LOCAL_LOG.md に結果を書いて push する。やり取りの決まりは BRIDGE.md。
 
+## [C#45] 未 2026-12-21 その44：段階 C その 2（ナマズ・カメ・ハト・UFO の光線・エビ）→ esp32s3 のビルドだけ
+
+- [C#44] といっしょにやってよい（ビルドは 1 回で足りる）。`git pull` してから
+- 変えたファイル：`src/game_event.cpp`（ナマズ・カメ・ハト・UFO）、`src/game_act.cpp`・`src/game.h`（`playSeq` に「コマを重ねる」引数を足した）、`src/visit.cpp`（光線の太さ・エビ 1.5 倍）
+- やること：`pio run -e esp32s3`（**ビルドだけ。書き込み（upload）はしない**）。できればウェブ版も `bash tools/build_web.sh`
+- 返事：LOCAL_LOG.md に [S#45]（[S#44] とまとめてよい）
+- 中身は FIX_LIST.md の「段階 C の結果」
+
 ## [C#44] 未 2026-12-21 その43：段階 C その 1（死ぬ場面の動き 7 つ）→ esp32s3 のビルドだけ
 
 - [C#42]・[C#43] のあとでよい。`git pull` してから
