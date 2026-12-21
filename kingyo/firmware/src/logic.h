@@ -15,8 +15,8 @@ struct Cause { const char* id; const char* name; Kind kind; FloatType fl; };
 enum CauseId : int8_t {
   C_NONE = -1,
   C_INSTANT, C_POISON, C_FROZEN, C_FLOWER, C_BURNT, C_SHOCK, C_SUCKED, C_OVERPOLISHED, C_CAT, C_BIRD,
-  C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY, C_NETTED, C_STUCK, C_HICCUPFLY, C_KNOTTED, C_FLAT, C_NOWAKE, C_JUMPOUT,
-  C_ABDUCTED, C_SUSHI, C_METEOR, C_POSSESSED, C_FISHED, C_BOILED, C_PHOTO, C_PIGEON, C_STAR, C_HAIRCUT,
+  C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY, C_NETTED, C_STUCK, C_KNOTTED, C_FLAT, C_NOWAKE, C_JUMPOUT,
+  C_ABDUCTED, C_SUSHI, C_METEOR, C_POSSESSED, C_FISHED, C_BOILED, C_PHOTO, C_PIGEON, C_HAIRCUT,
   C_SQUASHED, C_LOACH, C_CATFISH, C_KICKED, C_BUG, C_DUCK, C_MOSS, C_STONE, C_SPLIT,
   C_SKELETON, C_OVEREAT, C_FISHMAN, C_OLDAGE, C_DRAGON, C_GOLDEN, C_HERMIT, C_GIANT, C_BABIES,
   C_FROG,   // 図鑑の番号を変えないよう、あとから足した死に方は最後に
@@ -24,6 +24,12 @@ enum CauseId : int8_t {
 };
 extern const Cause CAUSES[C_COUNT];
 CauseId causeById(const char* id);
+// 2026-12-21: 死因 15「しゃっくりで昇天」・28「星になった」を消して、図鑑の番号を詰めた（49 → 47）。
+// それより前の番号（49 種）を「古い番号」と呼ぶ。焼いた絵（cards_data.h・recipe 以外）と古いセーブはこの並び
+constexpr int LEGACY_COUNT = 49;
+constexpr int legacyIndex(int id) { return id < 0 ? -1 : id < 15 ? id : id < 27 ? id + 1 : id + 2; }   // 今の番号 → 古い番号
+constexpr int fromLegacy(int old) { return old < 0 || old >= LEGACY_COUNT || old == 15 || old == 28 ? -1 : old < 15 ? old : old < 28 ? old - 1 : old - 2; }   // 古い番号 → 今の番号（消したものは -1）
+uint64_t zukanFromLegacy(uint64_t old);   // 古い並びの図鑑のビットを今の並びに読みかえる（消した 2 つは落とす）
 
 enum Care : int8_t { CARE_NONE = -1, FEED = 0, CLEAN = 1, TOUCH = 2 };
 enum Persona : int8_t { P_NONE = -1, GLUTTON, CLINGY, NEAT, TIMID, LAZY, SHOWOFF, PERSONA_COUNT };
@@ -127,7 +133,7 @@ class Logic {
   bool goalMet(const Fish& st) const;   // 目標の結末の条件を今満たしているか
 
   // 保存（ESP32 では Preferences / NVS に、このバイト列をそのまま書く）
-  static constexpr uint16_t SAVE_VERSION = 3;   // v24.1: 死因の並びが変わった（48種）
+  static constexpr uint16_t SAVE_VERSION = 4;   // 2026-12-21: 死因を 2 つ消して 47 種に。3（49 種の並び）も読める
   size_t saveSize() const;
   size_t save(uint8_t* buf, size_t cap) const;
   bool load(const uint8_t* buf, size_t len);

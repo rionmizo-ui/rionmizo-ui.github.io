@@ -40,11 +40,10 @@ var GoldfishLogic = (function () {
     ['netted',       'すくえちゃった',   'sudden', 'gone'],
     // 追加：ひまなときのしぐさの最中に起きる突然死（しぐさ1回につき P.gesture）
     ['stuck',        'ガラスに刺さった', 'sudden', 'float'],
-    ['hiccupfly',    'しゃっくりで昇天', 'sudden', 'gone'],
     ['knotted',      '結んじゃった',     'sudden', 'sink'],
     ['flat',         'ぺらぺら',         'sudden', 'float'],
     ['nowake',       '起きなかった',     'sudden', 'sink'],
-    // 追加：特殊イベント（地震）で反応できなかったとき
+    // 追加：芸「ロケット」ではしゃぎすぎて水槽の外へ（2026-12-21 から。前は地震イベント）
     ['jumpout',      '飛び出した',       'sudden', 'gone'],
     // 追加：お客さんイベントで失敗したとき
     ['abducted',     '宇宙人にさらわれた', 'sudden', 'gone'],
@@ -56,7 +55,6 @@ var GoldfishLogic = (function () {
     ['boiled',       'のぼせた',         'sudden', 'float'],
     ['photo',        '写真になった',     'sudden', 'sink'],
     ['pigeon',       'ハトにされた',     'sudden', 'gone'],
-    ['star',         '星になった',       'sudden', 'gone'],
     // v19：遊びにくる生き物（お客さん）とのふれあいで起きる突然死（1回の訪問につき P.visit）
     ['haircut',      '散髪されすぎ',     'sudden', 'float'],   // カニ
     ['squashed',     'カメにつぶされた', 'sudden', 'sink'],
@@ -109,13 +107,13 @@ var GoldfishLogic = (function () {
   ];
 
   const VISIT_ACC = { crab: 'haircut', turtle: 'squashed', loach: 'loach', catfish: 'catfish', shrimp: 'kicked' };   // v22
-  const GESTURE_ACC = { bonk: 'stuck', hiccup: 'hiccupfly', tail: 'knotted', sneeze: 'flat', nap: 'nowake' };   // v22: のぞきこむ（peek）の事故「こっち側に来た」はなくした
+  const GESTURE_ACC = { bonk: 'stuck', tail: 'knotted', sneeze: 'flat', nap: 'nowake' };   // v22: のぞきこむ（peek）の事故「こっち側に来た」はなくした
   // 突然死の確率（企画書の約2倍に引き上げ。企画書の値は P_SPEC）
   // v18: 突然死29種がなるべく同じくらいずつ出るように見直し（シミュレーションと自動プレイで確認）
   //  登場即死 8→2%、餌の事故 各1→0.4%、掃除 吸い込み3→6%・磨きすぎ2→1.2%、網 5→6%、しぐさ 8→20%
   //  ふれあいの事故は反応ごと（TOUCH_P）。撫でる(猫)は反応が出やすいぶん低め、ジャンプ・膨らむは高め
   const P = { instant: 0.02, feedEach: 0.004, cleanEach: 0.12, overpolish: 0.012, touch: 0.12, net: 0.06, gesture: 0.3, visit: 0.35 };   // v24.2：ひと休み中は事故なしのため、しぐさ・お客さんの事故がほぼ出ていなかった（100人パネル）。しぐさ18→30%・お客さん22→35%   // v23 P6：ひと休み中は事故が起きないぶん、しぐさ 8→18%・お客さん 12→22%。掃除の吸い込み 6→12%（一度も出ていなかった）   // v22: お客さん 15→12%（なかよしの出番をふやす）   // v20: しぐさ 20→8%・お客さん 30→15%（出会う回数がふえたぶん下げた。idle_sim2.js と自動プレイで調整）
-  const TOUCH_P = { cat: 0.035, bird: 0.098, dizzy: 0.075, bubblegone: 0.09, floataway: 0.105, knotted: 0.068, nowake: 0.09, star: 0.068, rocketBird: 0.075 };   // v23 P6：芸を20→15種に減らしたぶん（死ぬ芸に当たる回数が約1.33倍）、全部を0.75倍に
+  const TOUCH_P = { cat: 0.035, bird: 0.098, dizzy: 0.075, bubblegone: 0.09, floataway: 0.105, knotted: 0.068, nowake: 0.09, jumpout: 0.068, rocketBird: 0.075 };   // v23 P6：芸を20→15種に減らしたぶん（死ぬ芸に当たる回数が約1.33倍）、全部を0.75倍に
   const P_SPEC = { instant: 0.05, feedEach: 0.005, cleanEach: 0.0125, touch: 0.025, net: 0.025, gesture: 0.03 };
   const GROW_SEC = 3;     // v24: 1匹の寿命を約80秒→約40秒に（6→3秒）。v20: のんびり成長。放置で泳いでいると6秒ごとにゲージ+1（idle_sim2.js の最適値）
   const HUNGER_SEC = 5;    // 通常遊泳で腹持ちが1粒分減る秒数（企画書10秒。お腹を空きやすく）
@@ -127,7 +125,7 @@ var GoldfishLogic = (function () {
   const FEED_ACC = ['poison', 'frozen', 'flower', 'burnt', 'shock'];      // 各 P.feedEach
   const CLEAN_ACC = ['sucked', 'overpolished'];                           // 各 P.cleanEach
   const TOUCH_ACC = ['cat', 'bird', 'dizzy', 'bubblegone', 'floataway'];  // REACTIONS の先頭5つに対応、P.touch
-  const TRICK_ACC = { hoop: 'knotted', deadplay: 'nowake', rocket: 'star' };
+  const TRICK_ACC = { hoop: 'knotted', deadplay: 'nowake', rocket: 'jumpout' };   // 2026-12-21: 星になった・しゃっくりで昇天はなくした
   // ふれあいの反応。先頭5つは企画書の反応（それぞれ事故あり）、残りは追加の芸
   const REACTIONS = ['pet', 'jump', 'spin', 'bubble', 'puff', 'hoop', 'deadplay', 'ball', 'limbo', 'heartswim', 'sing',
     'sumo', 'rocket', 'moonwalk'];
@@ -353,7 +351,8 @@ var GoldfishLogic = (function () {
         const ai = REACTIONS.indexOf(reaction);
         const accId = ai < TOUCH_ACC.length ? TOUCH_ACC[ai] : TRICK_ACC[reaction] || null;
         const roll = accId ? rng() : 1;
-        const firstChance = TOUCH_P[accId] || P.touch;
+        let firstChance = TOUCH_P[accId] || P.touch;
+        if (accId === 'jumpout' && s.touchStreak >= 3) firstChance *= 2;   // はしゃぎすぎ（続けてふれあう）と飛び出しやすい
         let accident = roll < firstChance ? accId : null;
         if (!accident && reaction === 'rocket' && roll < firstChance + TOUCH_P.rocketBird) accident = 'bird';
         pendTouch = { hungry: false };
@@ -542,11 +541,11 @@ var GoldfishLogic = (function () {
     burnt: ['ごはん', 'p:feedEach'], shock: ['ごはん', 'p:feedEach'], sucked: ['よごれた時のそうじ', 'p:cleanEach'], overpolished: ['きれいな時のそうじ', 'p:overpolish'],
     cat: ['ふれあいで「撫でる」', 't:cat'], bird: ['ふれあいで「ジャンプ」', 't:bird'], dizzy: ['ふれあいで「回転」', 't:dizzy'],
     bubblegone: ['ふれあいで「泡」', 't:bubblegone'], floataway: ['ふれあいで「ふくらむ」', 't:floataway'], netted: ['網', 'p:net'],
-    stuck: ['放置→しぐさ「ごつん」', 'p:gesture'], hiccupfly: ['放置→しぐさ「しゃっくり」', 'p:gesture'], knotted: ['しぐさ「しっぽ追い」', 'p:gesture'],
-    flat: ['放置→しぐさ「くしゃみ」', 'p:gesture'], nowake: ['しぐさ「うたた寝」', 'p:gesture'], star: ['ふれあいで「ロケット」', 't:star'],
+    stuck: ['放置→しぐさ「ごつん」', 'p:gesture'], knotted: ['しぐさ「しっぽ追い」', 'p:gesture'],
+    flat: ['放置→しぐさ「くしゃみ」', 'p:gesture'], nowake: ['しぐさ「うたた寝」', 'p:gesture'], jumpout: ['ふれあいで「ロケット」', 't:jumpout'],
     haircut: ['お客さん「カニ」', 'p:visit'], squashed: ['お客さん「カメ」', 'p:visit'], loach: ['お客さん「ドジョウ」', 'p:visit'],
     catfish: ['お客さん「ナマズ」', 'p:visit'], kicked: ['お客さん「エビ」', 'p:visit'],
-    jumpout: ['地震で', '網を押さない'], abducted: ['UFOで', '網を押さない'], sushi: ['板前の手で', 'そうじを押さない'], meteor: ['隕石で', 'ふれあいを押さない'],
+    abducted: ['UFOで', '網を押さない'], sushi: ['板前の手で', 'そうじを押さない'], meteor: ['隕石で', 'ふれあいを押さない'],
     possessed: ['おばけで', 'ごはんを押さない'], fished: ['釣り針で', 'ごはんを押さない'], boiled: ['猛暑で', 'そうじを押さない'],
     photo: ['カメラで', 'ふれあいを押さない'], pigeon: ['手品師で', '網を押さない'],
   };

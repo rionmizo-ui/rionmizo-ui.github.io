@@ -44,12 +44,13 @@ static int16_t abuf[8192];
 static void saveGame(const Logic& g) { js_save((uint32_t)g.zukan, (uint32_t)(g.zukan >> 32), g.fishNo, g.gifts); }
 
 extern "C" {
-EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo, int gifts) {
+EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo, int gifts, int zv) {   // zv：図鑑の並びの版（2 = 47 種。0 = それより前の 49 種）
   canvas.attach(fb);
   canvas.text = &text;
   seedRandom(seed);
   game = new Game();
-  game->g->zukan = (((uint64_t)zhi << 32) | zlo) & ((1ULL << C_COUNT) - 1);
+  uint64_t z = ((uint64_t)zhi << 32) | zlo;
+  game->g->zukan = (zv >= 2 ? z : zukanFromLegacy(z)) & ((1ULL << C_COUNT) - 1);
   game->g->fishNo = fishNo;
   game->g->gifts = (uint8_t)(gifts & 0x7f);
   game->onSave = saveGame;

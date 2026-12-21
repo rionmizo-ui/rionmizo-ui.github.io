@@ -17,7 +17,8 @@ static void sfx(const char* n) { audio.play(n); }
 static Fx mk(FxK k, real x, real y, real t, real d) { Fx f; f.k = k; f.x = x; f.y = y; f.t = t; f.d = d; return f; }
 static Fx mkDrop(real x, real y, real vx, real vy, real t, real d) { Fx f = mk(FX_DROP, x, y, t, d); f.vx = vx; f.vy = vy; return f; }
 
-enum EvKind { E_CAT, E_BLACKOUT, E_QUAKE, E_MYSTERY, E_UFO, E_CHEF, E_METEOR, E_GHOST, E_HOOK, E_HEAT, E_CAMERA, E_MAGIC, E_N };
+enum EvKind { E_CAT, E_BLACKOUT, E_MYSTERY,   // 2026-12-21: 地震（E_QUAKE）はなくした
+  E_UFO, E_CHEF, E_METEOR, E_GHOST, E_HOOK, E_HEAT, E_CAMERA, E_MAGIC, E_N };
 static const char* const EV_ICON[4] = {"food", "clean", "touch", "net"};
 
 // ---------------- イベントの始まりと終わり ----------------
@@ -35,7 +36,7 @@ Co Game::eventTask(int kind) {
   Co sub;
   switch (kind) {
     case E_CAT: sub = evCat(); break;           case E_BLACKOUT: sub = evBlackout(); break;
-    case E_QUAKE: sub = evQuake(); break;       case E_MYSTERY: sub = evMystery(); break;
+    case E_MYSTERY: sub = evMystery(); break;
     case E_UFO: sub = evUfo(); break;           case E_CHEF: sub = evChef(); break;
     case E_METEOR: sub = evMeteor(); break;     case E_GHOST: sub = evGhost(); break;
     case E_HOOK: sub = evHook(); break;         case E_HEAT: sub = evHeat(); break;
@@ -124,42 +125,6 @@ Co Game::evBlackout() {   // 停電：ふれあいで落ちつかせる
   co_yield tween(0.6, [this](real p) { dark = 0.86 * (1 - p); });
   co_yield 0.6;
   co_return 0;
-}
-Co Game::evQuake() {   // 地震：飛び出した魚を網で受けとめる
-  evNeed = B_NET; evLimit = 2.6;
-  sfx("grow"); audio.duck(4); shakeAmp = 3;
-  fish.ex = EX("eyes=surprised mouth=o sweat=true");
-  co_yield 0.7;
-  fish.free = false; fish.vis = true;
-  real x0 = fish.x, y0 = fish.y; int side = x0 < 80 ? -1 : 1;
-  splash(fish.x, WATER); sfx("jump");
-  evT0 = T;
-  co_yield Until([this, x0, y0, side] {
-    real p = jmin(1.0, (T - evT0) / evLimit);
-    real q = jmax(0.0, p - 0.62);
-    fish.x = x0 + side * 100 * p; fish.y = y0 + (-10 - y0) * sin(jmin(1.0, p * 1.6) * JS_PI / 2) + 120 * q * q;
-    fish.rot = side * p * JS_PI * 2;
-    return evResult != 0 || p >= 1;
-  });
-  shakeAmp = 0;
-  if (!evResult) evResult = 3;
-  if (evResult == 1) {
-    evOk();
-    hasNet = true; net = NetObj(); net.x = fish.x + 30; net.y = fish.y - 30; net.tilt = -0.3; net.sag = 0.3;
-    sfx("net");
-    real fx0 = fish.x, fy0 = fish.y;
-    co_yield tween(0.25, [this, fx0, fy0](real p) { net.x = fx0 + 30 * (1 - p); net.y = fy0 - 30 + 44 * p; });
-    fish.rot = 0; fish.inNet = true; net.sag = 1; sfx("splash");
-    co_yield tween(0.8, [this, fx0, fy0](real p) { net.x = fx0 + (80 - fx0) * ease(p); net.y = fy0 + 14 + (110 - fy0) * ease(p); fish.x = net.x + 2; fish.y = net.y + 14; net.tilt = 0.3 * sin(p * JS_PI); });
-    fish.inNet = false; hasNet = false; splashAt(80, 30);
-    fish.x = 80; fish.y = 120; fish.tx = 80; fish.ty = 120; fish.eyes = "normal";
-    fish.ex = EX("eyes=dizzy mouth=wavy"); co_yield 0.6;
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin("ナイスキャッチ！ +1", 1); co_yield 0.9;
-    co_return 0;
-  }
-  fish.rot = 0; co_yield dieTo(C_JUMPOUT, 0.8); fish.vis = false; sfx("koton");
-  pushText("ぴちっ…", side < 0 ? 24 : 136, 40, 1.4, 0xffffff);
-  int d = co_yield deathSettle(C_JUMPOUT); co_return d;
 }
 Co Game::evMystery() {   // なぞの粒：網で取る？ 食べさせる？（当たりならゲージ+3、はずれは毒）
   evNeed = B_NET; evLimit = 4;
@@ -455,7 +420,7 @@ Co Game::evHeat() {   // 猛暑：そうじ（水かえ・氷）で冷やす
   fish.free = false;
   for (int i = 0; i < 8; i++) fx.push_back(mk(FX_STEAM, fish.x + rnd(-14, 14), fish.y - 10, T + i * 0.15, 0.9));
   co_yield dieTo(C_BOILED);
-  fish.opts = Opts(); fish.opts.parse("variant=boiled boiled=true eyes=calm mouth=smile blush=true");
+  fish.opts = Opts(); fish.opts.parse("variant=boiled boiled=true eyes=x mouth=smile blush=true");   // 2026-12-21: のぼせたら目は ×
   pushText("いい湯だな〜", fish.x, fish.y - 30, 1.8, 0xffffff, true); sfx("yawn");
   co_yield 0.8;
   hasSun = false; heat = 0; thermo = NAN;

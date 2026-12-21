@@ -86,6 +86,27 @@ static void testSaveLoad() {
   // 図鑑の余分なビットは消える
   bad = buf; uint64_t z = ~0ULL; memcpy(bad.data() + 4, &z, 8);
   CHECK(h.load(bad.data(), bad.size()) && h.zukan == (C_COUNT >= 64 ? ~0ULL : (1ULL << C_COUNT) - 1), "余分なビットが残る zukan=%llx", (unsigned long long)h.zukan);
+
+  // 2026-12-21: 49 種の並びの古いセーブ（版 3）は、今の 47 種の並びに読みかえる
+  static const char* const OLD49[LEGACY_COUNT] = {"instant", "poison", "frozen", "flower", "burnt", "shock", "sucked", "overpolished", "cat", "bird",
+    "dizzy", "bubblegone", "floataway", "netted", "stuck", "hiccupfly", "knotted", "flat", "nowake", "jumpout",
+    "abducted", "sushi", "meteor", "possessed", "fished", "boiled", "photo", "pigeon", "star", "haircut",
+    "squashed", "loach", "catfish", "kicked", "bug", "duck", "moss", "stone", "split",
+    "skeleton", "overeat", "fishman", "oldage", "dragon", "golden", "hermit", "giant", "babies", "frog"};
+  CHECK(C_COUNT == LEGACY_COUNT - 2, "C_COUNT=%d", (int)C_COUNT);
+  for (int i = 0; i < C_COUNT; i++) {
+    CHECK(!strcmp(CAUSES[i].id, OLD49[legacyIndex(i)]), "legacyIndex(%d)=%d %s", i, legacyIndex(i), CAUSES[i].id);
+    CHECK(fromLegacy(legacyIndex(i)) == i, "fromLegacy(legacyIndex(%d))", i);
+  }
+  CHECK(fromLegacy(15) < 0 && fromLegacy(28) < 0 && fromLegacy(49) < 0 && fromLegacy(-1) < 0, "消した番号が残る");
+  CHECK(causeById("hiccupfly") == C_NONE && causeById("star") == C_NONE, "消した死因が見つかる");
+  bad = buf; uint16_t v3 = 3; memcpy(bad.data() + 2, &v3, 2);
+  uint64_t zo = (1ULL << 15) | (1ULL << 16) | (1ULL << 28) | (1ULL << 29) | (1ULL << 48) | (1ULL << 0);
+  memcpy(bad.data() + 4, &zo, 8); bad[12] = 48;   // 最後の結末 = 古い 48 番（カエル）
+  CHECK(h.load(bad.data(), bad.size()), "版 3 が読めない");
+  CHECK(h.zukan == ((1ULL << C_KNOTTED) | (1ULL << C_HAIRCUT) | (1ULL << C_FROG) | 1ULL), "版 3 の図鑑の読みかえ zukan=%llx", (unsigned long long)h.zukan);
+  CHECK(h.lastEnding == C_FROG, "版 3 の最後の結末 %d", h.lastEnding);
+  CHECK(h.s.questN != 1 || (h.s.quests[0] >= 0 && h.s.quests[0] < C_COUNT), "版 3 の目標");
 }
 
 // 5. でたらめに遊んでも、値が範囲から出ない・満タンで結末が決まる・目標の結末がだいたい GOAL_P の割合で出る

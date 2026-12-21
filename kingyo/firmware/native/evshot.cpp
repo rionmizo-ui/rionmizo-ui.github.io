@@ -41,14 +41,15 @@ static void shoot(Game* g, Canvas& c, double sec, double every, std::vector<std:
     if (t >= next) { next += every; g->render(c); fr.emplace_back(fb, fb + 160 * 240); }
   }
 }
-static const Button NEED[12] = {B_CLEAN, B_TOUCH, B_NET, B_NET, B_NET, B_CLEAN, B_TOUCH, B_FEED, B_FEED, B_CLEAN, B_TOUCH, B_NET};
+static const Button NEED[11] = {B_CLEAN, B_TOUCH, B_NET, B_NET,   // 2026-12-21: 地震を消したので 11 種
+  B_CLEAN, B_TOUCH, B_FEED, B_FEED, B_CLEAN, B_TOUCH, B_NET};
 static const CauseId VDEATH[Game::VK_COUNT] = {C_NONE, C_HAIRCUT, C_KICKED, C_SQUASHED, C_LOACH, C_CATFISH, C_FROG};
 
 int main(int argc, char** argv) {
   const char* out = argc > 1 ? argv[1] : ".";
   Canvas c; c.attach(fb);
   char fn[256];
-  for (int k = 0; k < 12; k++) for (int ok = 0; ok < 2; ok++) {
+  for (int k = 0; k < 11; k++) for (int ok = 0; ok < 2; ok++) {
     Game* g = startGame(100 + k);
     g->g->s.gauge = 1; g->startEvent(k);
     std::vector<std::vector<pix_t>> fr; bool pressed = false;

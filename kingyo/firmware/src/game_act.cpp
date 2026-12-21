@@ -388,8 +388,33 @@ Co Game::suddenDeath(CauseId id, bool already) {
     case C_DIZZY:
       co_yield dieTo(id); fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=dizzy flip=true");
       break;
-    case C_STUCK: case C_HICCUPFLY: case C_KNOTTED: case C_FLAT: case C_NOWAKE: {
+    case C_STUCK: case C_KNOTTED: case C_FLAT: case C_NOWAKE: {
       int r = co_yield gestureDeath(id, 0); co_return r; }
+    case C_JUMPOUT: {   // 2026-12-21: 芸「ロケット」ではしゃぎすぎ。ぴょん、ぴょんと水面で跳ねて、3 回目で水槽の外へ（前は地震イベント）
+      int side = fish.x < 80 ? -1 : 1;
+      fish.dir = fish.face = side; fish.turnP = 0;
+      fish.ex = EX("eyes=sparkle mouth=grin blush=true"); sfx("boing");
+      real y0 = fish.y, ys = WATER + 10;
+      co_yield tween(0.5, [this, y0, ys](real p) { fish.y = y0 + (ys - y0) * ease(p); });
+      for (int k = 0; k < 2; k++) {   // ぴょん、ぴょん（2 回目のほうが高い）
+        real hgt = 18 + k * 8, xa = fish.x, d = 0.55 + k * 0.1;
+        splash(fish.x, WATER); sfx("jump");
+        pushText("ぴょん", clampd(fish.x + side * 10, 20, 140), WATER - 18 - k * 8, 0.8, 0xffffff);
+        co_yield tween(d, [this, ys, hgt, xa, side](real p) { fish.y = ys - hgt * sin(p * JS_PI); fish.x = xa + side * 8 * p; fish.rot = side * (p - 0.5) * 0.6; });
+        fish.rot = 0; splash(fish.x, WATER); sfx("splash"); fish.sq = 1.3;
+        co_yield 0.2;
+      }
+      fish.ex = EX("eyes=surprised mouth=o sweat=true");   // 3 回目：勢いあまって縁を越える（もとの地震と同じ飛び方）
+      real x1 = fish.x, y1 = fish.y;
+      splash(fish.x, WATER); sfx("jump");
+      co_yield tween(1.4, [this, x1, y1, side](real p) {
+        real q = jmax(0.0, p - 0.62);
+        fish.x = x1 + side * 100 * p; fish.y = y1 + (-10 - y1) * sin(jmin(1.0, p * 1.6) * JS_PI / 2) + 120 * q * q;
+        fish.rot = side * p * JS_PI * 2;
+      });
+      fish.rot = 0; fish.vis = false; co_yield 0.3; sfx("koton");   // 外の床に落ちた音（死に際のコマは画面の外なので送らない）
+      pushText("ぽちゃん…", side < 0 ? 24 : 136, 40, 1.4, 0xffffff);
+      int r = co_yield deathSettle(id); co_return r; }
     default:
       if (!already) { co_yield dieTo(id); sfx("death"); }
       fish.eyes = "x"; deathLook(fish, id);
@@ -413,15 +438,6 @@ Co Game::gestureDeath(CauseId id, int side) {
       fx.push_back(mkFx(FX_STAR, crackX, crackY, T, 0.8));
       co_yield 0.8;
       int r = co_yield deathSettle(id, true); co_return r; }
-    case C_HICCUPFLY: {   // 最後のしゃっくりで昇天
-      sfx("hic"); sfx("boing"); fish.sq = 1.4; fish.eyes = "closed";
-      co_yield tween(0.3, [this](real p) { fish.oy = -jround(sin(p * JS_PI) * 10); });
-      co_yield dieTo(id);
-      fish.oy = 0; fish.opts = Opts(); fish.opts.parse("variant=hiccupfly halo=true wings=true"); sfx("fanfare");
-      real x0 = fish.x, y0 = fish.y;
-      co_yield tween(3.2, [this, x0, y0](real p) { fish.y = y0 + (-40 - y0) * p; fish.x = x0 + sin(p * 9) * 6; });
-      fish.vis = false;
-      int r = co_yield deathSettle(id); co_return r; }
     case C_KNOTTED: {   // しっぽを追いすぎて結んじゃう
       sfx("spin"); fish.free = false;
       co_yield tween(0.6, [this](real p) { fish.rot = fish.face * p * JS_PI * 4; });
@@ -571,7 +587,9 @@ Co Game::endingTask(CauseId id) {
     {C_SPLIT, "split", 3.4, 1, false}, {C_DRAGON, "dragon", 3.4, 1, false}, {C_FISHMAN, "fishman", 3.6, 1, true}, {C_GIANT, "giant", 3.6, 1.8, false}};
   const SeqEnd* se = nullptr; for (auto& q : SEQ) if (q.id == id) se = &q;
   if (se) {
-    fish.dir = fish.face = -1; fish.turnP = 0; fish.opts = Opts(); fish.eyes = "normal";
+    // 2026-12-21: 37 石化・38 分裂・40 食べすぎ・41 魚人は、水槽の中だけ向きを反対（右向き）に。カードの絵はそのまま
+    int dir = id == C_STONE || id == C_SPLIT || id == C_OVEREAT || id == C_FISHMAN ? 1 : -1;
+    fish.dir = fish.face = dir; fish.turnP = 0; fish.opts = Opts(); fish.eyes = "normal";
     co_yield playSeq(se->name, se->d, se->sc, se->sand ? SAND_Y - 36 : NAN);
   } else if (id != C_DUCK) {
     static const real beats[8] = {0.55, 0.5, 0.42, 0.36, 0.3, 0.24, 0.19, 0.15};

@@ -30,7 +30,7 @@ static const VariantDef VARIANT_DEFS[] = {
   {"knotted", "knot=true eyes=dizzy mouth=wavy"}, {"flat", "flat=true eyes=x mouth=o"}, {"nowake", "eyes=closed soul=true"},
   {"overhere", "gone=true eyes=wide"}, {"jumpout", "eyes=surprised sweat=true"}, {"golden", "palette=gold shine=true sparkle=true eyes=smug"},
   {"hermit", "hermit=true"}, {"abducted", "eyes=surprised mouth=o"}, {"meteor", "meteor=true"}, {"possessed", "ghost=true"},
-  {"babies", "mom=true"}, {"fished", "eyes=x mouth=o rot=-1.57 gone=true"}, {"boiled", "boiled=true eyes=calm mouth=smile blush=true"},
+  {"babies", "mom=true"}, {"fished", "eyes=x mouth=o rot=-1.57 gone=true"}, {"boiled", "boiled=true eyes=x mouth=smile blush=true"},
   {"photo", "photo=true"}, {"pigeon", "gone=true"}, {"star", "gone=true"}};
 static const int NVAR = sizeof(VARIANT_DEFS) / sizeof(VARIANT_DEFS[0]);
 const Opts* variantOf(const char* id) {

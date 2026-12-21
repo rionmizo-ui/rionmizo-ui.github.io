@@ -1,7 +1,7 @@
 // fishref.cpp — Codex に渡す見本を書き出す（パソコン用）
 //   ./fishref outdir
 //   outdir/fish_<表情>_<色>.ppm … 新しい金魚（泳ぎの絵）を 1 倍で。背景はマゼンタ（透明にする色）
-//   outdir/oldcard_<番号>.ppm   … いまのカードの絵の窓（126×83、オレンジ）
+//   outdir/oldcard_<番号>.ppm   … いまのカードの絵の窓（126×83、オレンジ）。番号は古い番号（2026-12-21 より前の 49 種の並び）
 //   outdir/oldstate_<名前>.ppm   … 形が変わる金魚の、いまの（古い描き方の）絵。2 倍（Codex に描き直してもらう見本）
 #include "game.h"
 #include "sprites.h"
@@ -44,7 +44,7 @@ int main(int, char** argv) {
   for (int id = 0; id < C_COUNT; id++) {
     c.setFill(0x5ecfb4); c.fillRect(0, 0, 160, 240);
     drawCard(c, id, false, id + 1, C_COUNT, "orange");
-    char fn[64]; snprintf(fn, sizeof fn, "/oldcard_%02d.ppm", id); save(out + fn, 17, 65, 126, 83);
+    char fn[64]; snprintf(fn, sizeof fn, "/oldcard_%02d.ppm", legacyIndex(id));   // 番号は古い番号（49 種の並び。TODO_FOR_CODEX の ref10/oldcard_NN と同じ） save(out + fn, 17, 65, 126, 83);
   }
   return 0;
 }

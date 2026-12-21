@@ -13,13 +13,13 @@ const Cause CAUSES[C_COUNT] = {
   {"sucked", "吸い込まれた", SUDDEN, GONE}, {"overpolished", "磨きすぎ", SUDDEN, FLOAT_UP}, {"cat", "猫の手だった", SUDDEN, GONE},
   {"bird", "鳥のおやつ", SUDDEN, GONE}, {"dizzy", "回りすぎ", SUDDEN, FLOAT_UP}, {"bubblegone", "泡と消えた", SUDDEN, GONE},
   {"floataway", "浮いたまま", SUDDEN, GONE}, {"netted", "すくえちゃった", SUDDEN, GONE},
-  {"stuck", "ガラスに刺さった", SUDDEN, FLOAT_UP}, {"hiccupfly", "しゃっくりで昇天", SUDDEN, GONE},
+  {"stuck", "ガラスに刺さった", SUDDEN, FLOAT_UP},
   {"knotted", "結んじゃった", SUDDEN, SINK}, {"flat", "ぺらぺら", SUDDEN, FLOAT_UP}, {"nowake", "起きなかった", SUDDEN, SINK},
   {"jumpout", "飛び出した", SUDDEN, GONE},
   {"abducted", "宇宙人にさらわれた", SUDDEN, GONE}, {"sushi", "寿司にされた", SUDDEN, GONE}, {"meteor", "隕石直撃", SUDDEN, SINK},
   {"possessed", "おばけになった", SUDDEN, GONE},
   {"fished", "釣られた", SUDDEN, GONE}, {"boiled", "のぼせた", SUDDEN, FLOAT_UP}, {"photo", "写真になった", SUDDEN, SINK},
-  {"pigeon", "ハトにされた", SUDDEN, GONE}, {"star", "星になった", SUDDEN, GONE},
+  {"pigeon", "ハトにされた", SUDDEN, GONE},
   {"haircut", "散髪されすぎ", SUDDEN, FLOAT_UP}, {"squashed", "カメにつぶされた", SUDDEN, SINK},
   {"loach", "まねして抜けなくなった", SUDDEN, GONE}, {"catfish", "ナマズにのまれた", SUDDEN, GONE},
   {"kicked", "エビにけられた", SUDDEN, SINK},
@@ -40,6 +40,12 @@ CauseId causeById(const char* id) {
   return C_NONE;
 }
 
+uint64_t zukanFromLegacy(uint64_t old) {
+  uint64_t z = 0;
+  for (int i = 0; i < LEGACY_COUNT; i++) { int n = fromLegacy(i); if (n >= 0 && ((old >> i) & 1)) z |= 1ULL << n; }
+  return z;
+}
+
 const char* const PERSONA_IDS[PERSONA_COUNT] = {"glutton", "clingy", "neat", "timid", "lazy", "showoff"};
 const char* const PERSONA_NAMES[PERSONA_COUNT] = {"くいしんぼう", "あまえんぼう", "きれいずき", "ビビり", "のんびり", "おちょうしもの"};
 const char* const REACTION_IDS[REACTION_COUNT] = {"pet", "jump", "spin", "bubble", "puff", "hoop", "deadplay", "ball",
@@ -49,7 +55,7 @@ const char* const REACTION_IDS[REACTION_COUNT] = {"pet", "jump", "spin", "bubble
 const Params P = {0.02, 0.004, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
 
 namespace {
-struct TouchP { double cat, bird, dizzy, bubblegone, floataway, knotted, nowake, star, rocketBird; };
+struct TouchP { double cat, bird, dizzy, bubblegone, floataway, knotted, nowake, jumpout, rocketBird; };
 const TouchP TOUCH_P = {0.035, 0.098, 0.075, 0.09, 0.105, 0.068, 0.09, 0.068, 0.075};
 const CauseId FEED_ACC[5] = {C_POISON, C_FROZEN, C_FLOWER, C_BURNT, C_SHOCK};
 const CauseId TOUCH_ACC[5] = {C_CAT, C_BIRD, C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY};
@@ -64,12 +70,12 @@ double touchP(CauseId id) {
   switch (id) {
     case C_CAT: return TOUCH_P.cat; case C_BIRD: return TOUCH_P.bird; case C_DIZZY: return TOUCH_P.dizzy;
     case C_BUBBLEGONE: return TOUCH_P.bubblegone; case C_FLOATAWAY: return TOUCH_P.floataway; case C_KNOTTED: return TOUCH_P.knotted;
-    case C_NOWAKE: return TOUCH_P.nowake; case C_STAR: return TOUCH_P.star;
+    case C_NOWAKE: return TOUCH_P.nowake; case C_JUMPOUT: return TOUCH_P.jumpout;
     default: return P.touch;
   }
 }
 CauseId trickAcc(Reaction r) {
-  switch (r) { case R_HOOP: return C_KNOTTED; case R_DEADPLAY: return C_NOWAKE; case R_ROCKET: return C_STAR; default: return C_NONE; }
+  switch (r) { case R_HOOP: return C_KNOTTED; case R_DEADPLAY: return C_NOWAKE; case R_ROCKET: return C_JUMPOUT; default: return C_NONE; }
 }
 
 // 結末の条件と重み（JS の ENDING_RULES と同じ順番）
@@ -286,6 +292,7 @@ TouchResult Logic::startTouch() {
   CauseId accId = ai < 5 ? TOUCH_ACC[ai] : trickAcc(reaction);
   double roll = accId != C_NONE ? rng() : 1;
   double firstChance = accId != C_NONE ? touchP(accId) : P.touch;
+  if (accId == C_JUMPOUT && s.touchStreak >= 3) firstChance *= 2;   // 2026-12-21: はしゃぎすぎ（続けてふれあう）と飛び出しやすい
   CauseId accident = roll < firstChance ? accId : C_NONE;
   if (accident == C_NONE && reaction == R_ROCKET && roll < firstChance + TOUCH_P.rocketBird) accident = C_BIRD;
   pendTouch_ = true; pendTouchHungry_ = false; pendTouchRefused_ = false;
@@ -332,8 +339,8 @@ bool Logic::press(Button b, double tSec) {
 }
 
 CauseId Logic::gestureAccident(Gesture g) {
-  static const CauseId GA[5] = {C_STUCK, C_HICCUPFLY, C_KNOTTED, C_FLAT, C_NOWAKE};
-  if (g >= G_OTHER || !alive()) return C_NONE;
+  static const CauseId GA[5] = {C_STUCK, C_NONE, C_KNOTTED, C_FLAT, C_NOWAKE};   // 2026-12-21: しゃっくりの事故（しゃっくりで昇天）はなくした
+  if (g >= G_OTHER || GA[g] == C_NONE || !alive()) return C_NONE;
   return rng() < P.gesture ? GA[g] : C_NONE;
 }
 
@@ -461,14 +468,20 @@ bool Logic::load(const uint8_t* buf, size_t len) {
   if (len != saveSize() || buf[0] != 'K' || buf[1] != 'G') return false;
   const uint8_t* p = buf + 2;
   uint16_t v; memcpy(&v, p, 2); p += 2;
-  if (v != SAVE_VERSION) return false;
+  if (v != SAVE_VERSION && v != 3) return false;
   uint64_t z; memcpy(&z, p, 8); p += 8;
   int8_t le = (int8_t)*p++;
+  bool legacy = v == 3;   // 49 種の並び：図鑑・最後の結末・死因・目標の結末を今の番号に読みかえる
   int32_t no; memcpy(&no, p, 4); p += 4;
   int32_t st; memcpy(&st, p, 4); p += 4;
   uint16_t fs; memcpy(&fs, p, 2); p += 2;
   if (fs != sizeof(Fish)) return false;
   Fish f; memcpy(&f, p, sizeof(Fish));
+  if (legacy) {
+    z = zukanFromLegacy(z); le = (int8_t)fromLegacy(le);
+    f.cause = (CauseId)fromLegacy(f.cause);
+    if (f.questN == 1) f.quests[0] = (int8_t)fromLegacy(f.quests[0]);
+  }
   if (f.cause >= C_COUNT || f.persona >= PERSONA_COUNT || f.comboN > 3 || f.questN > 3) return false;
   // その25 より前のセーブは quests にお題の番号（0〜10）が入っている。図鑑を消さないよう、目標回数に読みかえる
   if (f.questN == 1) {   // 目標の結末：一覧にない番号なら目標なしにする

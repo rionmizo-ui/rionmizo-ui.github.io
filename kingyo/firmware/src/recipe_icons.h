@@ -23,39 +23,37 @@ static const RecipeIcons RECIPE_ICONS[] = {
   {"@t_puff 1/10", "@t_puff"},                     // 12 ふれあい「ふくらむ」
   {"@net 1/17", "@net"},                           // 13 網
   {"@clock @g_bonk 1/3", "@g_bonk"},               // 14 放置→ごつん
-  {"@clock @g_hiccup 1/3", "@g_hiccup"},           // 15 放置→しゃっくり
-  {"@clock @g_tail 1/3", "@g_tail"},               // 16 放置→しっぽ追い
-  {"@clock @g_sneeze 1/3", "@g_sneeze"},           // 17 放置→くしゃみ
-  {"@clock @g_nap 1/3", "@g_nap"},                 // 18 放置→うたた寝
-  {"@ev_quake @net!", "@ev_quake"},                // 19 地震で網を押さない
-  {"@ev_ufo @net!", "@ev_ufo"},                    // 20 UFO で網を押さない
-  {"@ev_chef @clean!", "@ev_chef"},                // 21 板前の手でそうじを押さない
-  {"@ev_meteor @touch!", "@ev_meteor"},            // 22 隕石でふれあいを押さない
-  {"@ev_ghost @food!", "@ev_ghost"},               // 23 おばけでごはんを押さない
-  {"@ev_hook @food!", "@ev_hook"},                 // 24 釣り針でごはんを押さない
-  {"@ev_heat @clean!", "@ev_heat"},                // 25 猛暑でそうじを押さない
-  {"@ev_camera @touch!", "@ev_camera"},            // 26 カメラでふれあいを押さない
-  {"@ev_magic @net!", "@ev_magic"},                // 27 手品師で網を押さない
-  {"@t_rocket 1/15", "@t_rocket"},                 // 28 ふれあい「ロケット」
-  {"@v_crab @touch", "@v_crab"},                      // 29 お客さん カニ
-  {"@v_turtle @touch", "@v_turtle"},                  // 30 お客さん カメ
-  {"@v_loach @touch", "@v_loach"},                    // 31 お客さん ドジョウ
-  {"@v_catfish @touch", "@v_catfish"},                // 32 お客さん ナマズ
-  {"@v_shrimp @touch", "@v_shrimp"},                  // 33 お客さん エビ
-  {"@btn 4/1s", "@btn"},                           // 34 同じボタンを 1 秒に 4 回
-  {"@clean 3^ @touch 2_", "@clean"},               // 35 そうじ 3 回以上・ふれあい 2 回以下
-  {"@clean 0", "@clean!"},                         // 36 そうじ 0 回
-  {"@angry 28^", "@angry"},                        // 37 ストレス 28 以上
-  {"@touch 1_ @food 4_", "@touch!"},               // 38 ふれあい 1 回以下・ごはん 4 回以下
-  {"@food 2_", "@hungry"},                         // 39 ごはん 2 回以下
-  {"@food 6^", "@food"},                           // 40 ごはん 6 回以上
-  {"@touch 6^", "@touch"},                         // 41 ふれあい 6 回以上
-  {"@full", "@full"},                              // 42 ふつうに育てる（いつでも出る）
-  {"@food 3^ @touch 3^ @clean 2^ @want 3^", "@want"},   // 43 バランス（よごれ 0 も要る）
-  {"@p_gold @hungry!", "@p_gold"},                 // 44 金の粒・腹ぺこにしない
-  {"@net 2^", "@net"},                             // 45 網 2 回以上
-  {"@food 4^ @touch 4^", "@food @touch"},          // 46 ごはん 4・ふれあい 4 回以上
-  {"@food 2^ @touch 2^ @clean 2^", "@food @touch @clean"},   // 47 3 つの世話
-  {"@v_frog @touch", "@v_frog"},                   // 48 お客さん カエル（合図の外でふれあい）
+  {"@clock @g_tail 1/3", "@g_tail"},               // 15 放置→しっぽ追い
+  {"@clock @g_sneeze 1/3", "@g_sneeze"},           // 16 放置→くしゃみ
+  {"@clock @g_nap 1/3", "@g_nap"},                 // 17 放置→うたた寝
+  {"@t_rocket 1/15", "@t_rocket"},                 // 18 ふれあい「ロケット」ではしゃぎすぎ（2026-12-21 まで地震）
+  {"@ev_ufo @net!", "@ev_ufo"},                    // 19 UFO で網を押さない
+  {"@ev_chef @clean!", "@ev_chef"},                // 20 板前の手でそうじを押さない
+  {"@ev_meteor @touch!", "@ev_meteor"},            // 21 隕石でふれあいを押さない
+  {"@ev_ghost @food!", "@ev_ghost"},               // 22 おばけでごはんを押さない
+  {"@ev_hook @food!", "@ev_hook"},                 // 23 釣り針でごはんを押さない
+  {"@ev_heat @clean!", "@ev_heat"},                // 24 猛暑でそうじを押さない
+  {"@ev_camera @touch!", "@ev_camera"},            // 25 カメラでふれあいを押さない
+  {"@ev_magic @net!", "@ev_magic"},                // 26 手品師で網を押さない
+  {"@v_crab @touch", "@v_crab"},                      // 27 お客さん カニ
+  {"@v_turtle @touch", "@v_turtle"},                  // 28 お客さん カメ
+  {"@v_loach @touch", "@v_loach"},                    // 29 お客さん ドジョウ
+  {"@v_catfish @touch", "@v_catfish"},                // 30 お客さん ナマズ
+  {"@v_shrimp @touch", "@v_shrimp"},                  // 31 お客さん エビ
+  {"@btn 4/1s", "@btn"},                           // 32 同じボタンを 1 秒に 4 回
+  {"@clean 3^ @touch 2_", "@clean"},               // 33 そうじ 3 回以上・ふれあい 2 回以下
+  {"@clean 0", "@clean!"},                         // 34 そうじ 0 回
+  {"@angry 28^", "@angry"},                        // 35 ストレス 28 以上
+  {"@touch 1_ @food 4_", "@touch!"},               // 36 ふれあい 1 回以下・ごはん 4 回以下
+  {"@food 2_", "@hungry"},                         // 37 ごはん 2 回以下
+  {"@food 6^", "@food"},                           // 38 ごはん 6 回以上
+  {"@touch 6^", "@touch"},                         // 39 ふれあい 6 回以上
+  {"@full", "@full"},                              // 40 ふつうに育てる（いつでも出る）
+  {"@food 3^ @touch 3^ @clean 2^ @want 3^", "@want"},   // 41 バランス（よごれ 0 も要る）
+  {"@p_gold @hungry!", "@p_gold"},                 // 42 金の粒・腹ぺこにしない
+  {"@net 2^", "@net"},                             // 43 網 2 回以上
+  {"@food 4^ @touch 4^", "@food @touch"},          // 44 ごはん 4・ふれあい 4 回以上
+  {"@food 2^ @touch 2^ @clean 2^", "@food @touch @clean"},   // 45 3 つの世話
+  {"@v_frog @touch", "@v_frog"},                   // 46 お客さん カエル（合図の外でふれあい）
 };
 }  // namespace kingyo

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """死に方の絵（カード・図鑑のマス・下の説明）を art/new/card/*.png から src/cards_extra.h にする。
-- 図鑑 49 番から（cards_data.h に焼いた絵がないもの）は、ここが本物の絵になる
-- 48 番までも、ここに PNG を置けば cards_data.h の絵の代わりにこちらを使う（描き直したお客さんなど）
+- 図鑑 47 番（カエル。cards_data.h に焼いた絵がないもの）は、ここが本物の絵になる
+- 46 番までも、ここに PNG を置けば cards_data.h の絵の代わりにこちらを使う（描き直したお客さんなど）
 
 使い方（kingyo/firmware で）:  python3 tools/cards_extra2h.py
 絵の置き場所：art/new/card/
@@ -23,7 +23,7 @@ SRC = os.path.join(ROOT, 'art', 'new', 'card')
 OUT = os.path.join(ROOT, 'src', 'cards_extra.h')
 COLORS = ['orange', 'lime', 'pink', 'yellow', 'sky', 'purple']
 WATER = (0x5e, 0xcf, 0xb4)
-NBAKED = 48   # cards_data.h に入っている死に方の数（CARD_NCAUSE）
+NBAKED = 46   # cards_data.h に焼いた絵がある死に方の数（今の番号で。2026-12-21 に 15・28 番を消して 48 → 46。cards_data.h は古い 49 種の並びのまま）
 
 
 def cause_ids():
@@ -69,7 +69,7 @@ def main():
         if c[0] >= 0 or cell[-1] >= 0 or small[-1] >= 0 or len(card) > NBAKED: have.append('%s(card=%s cell=%s small=%s)' % (cid, 'ok' if c[0] >= 0 else '-', 'ok' if cell[-1] >= 0 else '-', 'ok' if small[-1] >= 0 else '-'))
     n = len(ids)
     L = ['// cards_extra.h — tools/cards_extra2h.py が art/new/card/*.png から作る（手で直さない）',
-         '// 死に方の番号（CauseId）ごとの絵。-1 ＝ ここに絵がない（48 番までは cards_data.h、49 番からは card.cpp がその場で描く）',
+         '// 死に方の番号（CauseId）ごとの絵。-1 ＝ ここに絵がない（46 番までは cards_data.h、47 番からは card.cpp がその場で描く。番号は図鑑の No.）',
          '#pragma once', '#include <stdint.h>', 'namespace kingyo {',
          'static const int EX_N = %d;   // C_COUNT と同じ' % len(ids),
          'static const int16_t EX_CARD[%d][6] = {%s};' % (n, ', '.join('{%s}' % ','.join(map(str, c)) for c in card)),

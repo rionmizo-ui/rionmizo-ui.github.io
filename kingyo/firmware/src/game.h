@@ -192,7 +192,7 @@ class Game {
   Co waitResp();
   void evWin(const char* s, int n);
   void evOk();
-  Co evCat(); Co evBlackout(); Co evQuake(); Co evMystery(); Co evUfo(); Co evChef();
+  Co evCat(); Co evBlackout(); Co evMystery(); Co evUfo(); Co evChef();
   Co evMeteor(); Co evGhost(); Co evHook(); Co evHeat(); Co evCamera(); Co evMagic();
   Co gVisitor(int vid);
   Co gVisitorLook(int vid);

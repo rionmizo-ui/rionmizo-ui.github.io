@@ -109,7 +109,7 @@ void Game::pressNow(Button btn) {
     int n = C_COUNT;
     if (btn == B_FEED) { zukanCur = (zukanCur + n - 1) % n; sfx("blink"); }
     else if (btn == B_TOUCH) { zukanCur = (zukanCur + 1) % n; sfx("blink"); }
-    else if (btn == B_CLEAN) { int Cc = n > 48 ? 7 : 6; zukanCur = zukanCur + Cc < n ? zukanCur + Cc : zukanCur % Cc; sfx("blink"); }
+    else if (btn == B_CLEAN) { int Cc = 6; /* card.cpp drawZukan の列の数（ZK_COLS）と同じ */ zukanCur = zukanCur + Cc < n ? zukanCur + Cc : zukanCur % Cc; sfx("blink"); }
     else { mode = zukanFrom >= 0 ? (Mode)zukanFrom : M_CARD; zukanFrom = -1; sfx("blink"); }
     zukanDetail = false;
     return;

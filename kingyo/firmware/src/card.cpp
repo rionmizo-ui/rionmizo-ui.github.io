@@ -20,13 +20,24 @@ static void cr(Canvas& ctx, real x, real y, real w, real h, Paint p) {   // card
 }
 static Paint pc(Col c) { return paintOf(c); }
 
-// ---- 焼いた絵がない、あとから足した死に方（ID が CARD_NCAUSE 以上）は、その場で描く ----
-static_assert(C_COUNT - CARD_NCAUSE == 1, "あとから足した死に方の表（EX_HINT など）を増やす");
+// cards_data.h（焼いた絵・ヒント・おしかた）は古い番号（49 種の並び。logic.h の legacyIndex）で引く
+static_assert(CARD_NCAUSE == LEGACY_COUNT - 1, "cards_data.h は 49 種の並びの先頭 48 種");
+// ---- 焼いた絵がない、あとから足した死に方（古い番号が CARD_NCAUSE 以上）は、その場で描く ----
+static_assert(legacyIndex(C_COUNT - 1) - CARD_NCAUSE == 0, "あとから足した死に方の表（EX_HINT など）を増やす");
 static_assert(EX_N == C_COUNT, "python3 tools/cards_extra2h.py を動かす");
+static int bakedIdx(int id) { int k = legacyIndex(id); return k >= 0 && k < CARD_NCAUSE ? k : -1; }   // 焼いた絵の番号（なければ -1）
 static const char* const EX_HINT[] = {"カエルが来たら"};
 static const char* const EX_RECIPE[][3] = {{"お客さん「カエル」", "合図の外でふれあい", nullptr}};
-static const char* hintOf(int id) { return id < CARD_NCAUSE ? CAUSE_HINT[id] : EX_HINT[id - CARD_NCAUSE]; }
-static const char* recipeOf(int id, int line) { return id < CARD_NCAUSE ? CAUSE_RECIPE[id][line] : EX_RECIPE[id - CARD_NCAUSE][line]; }
+// 2026-12-21: 「飛び出した」は地震イベントをやめて、芸「ロケット」ではしゃぎすぎたときに起きる（焼いたヒントを上書き）
+static const char* const JUMPOUT_RECIPE[3] = {"ふれあいで「ロケット」", "15回に1回（続けると2倍）", nullptr};
+static const char* hintOf(int id) {
+  if (id == C_JUMPOUT) return "はしゃぎすぎると";
+  int k = bakedIdx(id); return k >= 0 ? CAUSE_HINT[k] : EX_HINT[legacyIndex(id) - CARD_NCAUSE];
+}
+static const char* recipeOf(int id, int line) {
+  if (id == C_JUMPOUT) return JUMPOUT_RECIPE[line];
+  int k = bakedIdx(id); return k >= 0 ? CAUSE_RECIPE[k][line] : EX_RECIPE[legacyIndex(id) - CARD_NCAUSE][line];
+}
 // 絵の窓（x,y,w,h）に、その死に方の場面を描く。中身はカードの窓（126×83）の大きさで作り、窓に合わせて縮める
 static void drawExtraArt(Canvas& ctx, int id, real x, real y, real w, real h, const char* color) {
   rectc(ctx, x, y, w, h, WATER);
@@ -101,8 +112,8 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
   real bw = 126, bh = 83, bx = cx - bw / 2, by = headerY + 21;
   cr(ctx, bx - 2, by - 2, bw + 4, bh + 4, pc(O));
   if (causeId >= 0 && causeId < C_COUNT && drawExBaked(ctx, EX_CARD[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW)) {}   // 描き直した絵・あとから足した絵
-  else if (causeId >= 0 && causeId < CARD_NCAUSE) drawBaked(ctx, CARD_IMG[causeId][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW);
-  else if (causeId >= CARD_NCAUSE && causeId < C_COUNT) drawExtraArt(ctx, causeId, CARD_WX, CARD_WY, CARD_WW, CARD_WH, color);
+  else if (causeId >= 0 && bakedIdx(causeId) >= 0) drawBaked(ctx, CARD_IMG[bakedIdx(causeId)][colorIndex(color)], CARD_WX, CARD_WY, CARD_WW);
+  else if (causeId >= 0 && causeId < C_COUNT) drawExtraArt(ctx, causeId, CARD_WX, CARD_WY, CARD_WW, CARD_WH, color);
   else rectc(ctx, bx, by, bw, bh, WATER);
 
   real ry = by + bh + 3, rh = 17, rx = x + 10, rw = w - 20;
@@ -175,7 +186,7 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
     }
     real iy = y + (compact ? R((ch - 7) / 2.0) : 12);
     if (has && drawExBaked(ctx, EX_CELL[k], x + 2, y + 2, 18)) {}
-    else if (has && k < CARD_NCAUSE) drawBaked(ctx, CELL_IMG[k], x + (ZK_CELL[k][0] - (ZK_GX + col * ZK_CW)), y + (ZK_CELL[k][1] - (ZK_GY + row * (ZK_CH + ZK_GAP))), ZK_CELL[k][2]);   // 番号より先に（番号を上に重ねる）
+    else if (has && bakedIdx(k) >= 0) drawBaked(ctx, CELL_IMG[bakedIdx(k)], x + (ZK_CELL[k][0] - (ZK_GX + col * ZK_CW)), y + (ZK_CELL[k][1] - (ZK_GY + row * (ZK_CH + ZK_GAP))), ZK_CELL[k][2]);   // 番号より先に（番号を上に重ねる）
     else if (has) drawExtraCell(ctx, k, x + cw / 2.0 - 1, y + 6, 0.36);
     ctx.setFill(has ? 0x3a7a74 : 0xa89c84); ctx.font(7);
     ctx.fillText(std::to_string(k + 1).c_str(), x + cw / 2.0 - 1, y + ch - (compact ? 4 : 5));
@@ -208,7 +219,7 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     std::string num = std::to_string(cur + 1);
     if (has) {
       if (drawExBaked(ctx, EX_SMALL[cur], SMALL_X, SMALL_Y, SMALL_W)) {}
-      else if (cur < CARD_NCAUSE) drawBaked(ctx, SMALL_IMG[cur], SMALL_X, SMALL_Y, SMALL_W);
+      else if (bakedIdx(cur) >= 0) drawBaked(ctx, SMALL_IMG[bakedIdx(cur)], SMALL_X, SMALL_Y, SMALL_W);
       else drawExtraArt(ctx, cur, SMALL_X, SMALL_Y, SMALL_W, SMALL_H, "orange");
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
       ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);

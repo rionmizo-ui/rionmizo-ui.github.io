@@ -230,7 +230,7 @@ static void drawVolume(uint32_t now) {
 }
 static void saveGame(const Logic& g) {
   // 変わったときだけ書く（フラッシュの書き込み回数を減らす）
-  if (prefs.getULong64("zukan", 0) != g.zukan) prefs.putULong64("zukan", g.zukan);
+  if (prefs.getULong64("zukan2", 0) != g.zukan) prefs.putULong64("zukan2", g.zukan);   // 2026-12-21 から 47 種の並び（古い "zukan" は 49 種の並び）
   if (prefs.getInt("fishNo", 0) != g.fishNo) prefs.putInt("fishNo", g.fishNo);
   if (prefs.getUChar("gifts", 0) != g.gifts) prefs.putUChar("gifts", g.gifts);
   Serial.printf("saved  zukan=%d fishNo=%d gifts=%02x\n", g.zukanCount(), g.fishNo, g.gifts);
@@ -283,7 +283,11 @@ void setup() {
   game = new Game();
   // セーブ：図鑑と匹数と、お客さんにもらった飾り（NVS の "kingyo"）。電源を切っても残る
   prefs.begin("kingyo", false);
-  game->g->zukan = prefs.getULong64("zukan", 0) & ((1ULL << C_COUNT) - 1);
+  if (prefs.isKey("zukan2")) game->g->zukan = prefs.getULong64("zukan2", 0) & ((1ULL << C_COUNT) - 1);
+  else {   // 2026-12-21 より前のセーブ（49 種の並び）：今の並びに読みかえて書き直す。古いキーは消す
+    game->g->zukan = zukanFromLegacy(prefs.getULong64("zukan", 0));
+    prefs.putULong64("zukan2", game->g->zukan); prefs.remove("zukan");
+  }
   game->g->fishNo = prefs.getInt("fishNo", 0);
   game->g->gifts = prefs.getUChar("gifts", 0) & 0x7f;   // 7 種（カエルのスイレンまで）
   volLv = prefs.getInt("vol", 2) & 3;
