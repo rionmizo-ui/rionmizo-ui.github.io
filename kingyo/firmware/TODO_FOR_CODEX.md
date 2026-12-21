@@ -97,6 +97,8 @@ K#10 の 12 枚は新しい金魚になってよくなった。ただ次の所�
 | 35 | `duck` | アヒルに交代 | 結末 | `ref10/oldcard_35.png` |
 
 - 29 番（haircut）・31 番（loach）は K#9 で描いた絵がある。新しい金魚にそろえて描き直す（上書きしてよい）
+- 終わる前に `python3 tools/card_check.py fished boiled photo pigeon star haircut squashed loach catfish kicked bug duck` で NG 0 を確かめ、表を CODEX_LOG.md に貼る（K#16 と同じ。K#16 はクラウドの確認でも OK だった）
+- K#16 を見た小さい注意：水滴などの小物もカードのふちまで出さない。説明用（34×28）でも金魚がふちに寄りすぎないようにする
 - CODEX_LOG.md に `## [K#12] …`。件名 `codex: K#12 死因カード その3`
 
 ## [X#11] 済 2026-12-21 死因カードを新しい金魚で描き直す（その2／4：12〜23 番）
