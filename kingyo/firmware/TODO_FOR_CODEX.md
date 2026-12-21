@@ -13,7 +13,7 @@
 - 絵を作る Python などの道具を作ったら `kingyo/firmware/tools/` に置いてよい。**ゲームのプログラム（src/）への組み込みはしない**（クラウドの Claude がやる）
 - CODEX_LOG.md には、作ったファイルの一覧、全部を並べた確認用の画像（4倍に拡大、`art/new/<区分>/preview.png`）、自信のない所（確信度付き）を書く
 
-## [X#16] 未 2026-12-21 K#11 のカード（12〜23 番）を注意どおりに描き直す（**[X#12] より先にやる**）
+## [X#16] 済 2026-12-21 K#11 のカード（12〜23 番）を注意どおりに描き直す（**[X#12] より先にやる**）
 
 K#11 は `git pull` が通らないまま描いたので、[X#10] の「共通」にある「K#10 を見て分かった注意」（体の中の点々・ギザギザの縁・ふちで切らない・大きさ）が入っていない。12〜23 番をその注意どおりに描き直す。場面の中身（翼・網・ひび・光輪など）は K#11 のままでよい。
 - 数で確かめる道具を足した：`python3 tools/card_check.py floataway netted stuck hiccupfly knotted flat nowake jumpout abducted sushi meteor possessed`
