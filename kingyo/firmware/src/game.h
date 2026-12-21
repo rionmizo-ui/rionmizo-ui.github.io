@@ -90,7 +90,7 @@ class Game {
   bool hasCat = false, catAngry = false, catFlee = false; real catX = 0, catY = 0, catA = 0;
   bool hasPaw = false, pawFish = false; real pawX = 0, pawY = 0;
   bool hasMpel = false, mpelNet = false; real mpelX = 0, mpelY = 0;
-  bool hasUfo = false; real ufoX = 0, ufoY = 0, ufoBeam = 0;
+  bool hasUfo = false, ufoFish = false; real ufoX = 0, ufoY = 0, ufoBeam = 0;
   bool hasChef = false; real chefX = 0, chefY = 0;
   bool hasMeteor = false; real meteorX = 0, meteorY = 0;
   bool hasCrater = false; real craterX = 0, craterY = 0;

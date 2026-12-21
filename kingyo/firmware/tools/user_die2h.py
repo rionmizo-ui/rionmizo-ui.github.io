@@ -16,6 +16,7 @@ OUT = os.path.join(ROOT, 'src', 'die_art_data.h')
 USE = {
     'poison': (20, 20), 'frozen': (19, 17), 'flower': (23, 23), 'burnt': (20, 20), 'shock': (20, 20),
     'dizzy': (20, 20), 'boiled': (20, 20, 6), 'overpolished': (20, 20), 'nowake': (23, 15), 'bubblegone': (23, 23),
+    'floataway': (26, 26), 'sucked': (23, 23),   # 浮いたまま：ひもが出るまで（そのあと上へ飛ぶのはゲームが動かす）。吸い込まれた：最後は空の管
 }
 BODY, BELLY = (245, 130, 30), (255, 205, 160)   # 体色に合わせて塗りかえる色（die_sheet2px.py の FISH_PAL）
 

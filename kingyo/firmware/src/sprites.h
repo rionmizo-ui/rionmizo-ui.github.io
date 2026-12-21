@@ -104,13 +104,14 @@ void drawDie(Canvas& ctx, real x, real y, const Opts& o);
 int artIndex(const char* k); int artCount(int s); int artTop(int s); int artBot(int s);
 void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o);
 bool drawArtAfter(Canvas& ctx, real x, real y, const Opts& o);
+bool hasProp(const char* k); bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color = nullptr, bool mirror = false); Col propMainColor(const char* k);
 
 // お客さん・イベントの小物（visit.cpp）
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);
 void drawCatShadow(Canvas& ctx, real x, real y, real t, bool angry, bool flee);
 void drawMysteryPellet(Canvas& ctx, real x, real y, real t);
 void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon);
-void drawUFO(Canvas& ctx, real x, real y, real t);
+void drawUFO(Canvas& ctx, real x, real y, real t, bool withFish = false, const char* color = nullptr);
 void drawBeam(Canvas& ctx, real x, real y, real len, real t);
 void drawChefHand(Canvas& ctx, real x, real y, real t, bool knife);
 void drawGhost(Canvas& ctx, real x, real y, real t, bool angry, int dir);

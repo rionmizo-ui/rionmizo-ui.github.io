@@ -58,6 +58,19 @@ static void alphaRect(Canvas& ctx, real x, real y, real w, real h, int r, int g,
 // ================= 猫 =================
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color) {   // (x,y)＝肉球
   x = R(x); y = R(y);
+  if (hasProp("catpaw")) {   // ユーザーの絵の手（die_art.cpp）：水槽の外から黒い腕がのびてくる。つかんだら金魚ごと「catgrab」
+    static Col fur = propMainColor("catpaw");
+    const char* k = withFish ? "catgrab" : "catpaw";
+    real top = withFish ? y + 12 - 21 : y - 18;   // 手の絵の上のはし（ここまで腕をのばす）
+    if (top > -2) {
+      real aw = 22;
+      rectc(ctx, x - aw / 2, -2, aw, top + 4, fur);
+      rectc(ctx, x - aw / 2 - 1, -2, 1, top + 4, C(0x140e10)); rectc(ctx, x + aw / 2, -2, 1, top + 4, C(0x140e10));
+      rectc(ctx, x - aw / 2 + 3, -2, 1, top + 4, C(0x5a5058));   // 毛のつや
+    }
+    drawProp(ctx, k, x, withFish ? y + 12 : y, color);
+    return;
+  }
   if (withFish) { Opts o; o.parse("scale=0.7 eyes=x t=0 rot=0.2 dir=1 fx=false"); if (color) o.set(F_color, color); drawFish(ctx, x + 1, y + 13, o); }
   real top = y - 43;
   if (top > 0) { rectc(ctx, x - 7, 0, 14, top + 1, FK); rectc(ctx, x - 5, 0, 10, top + 1, C(0x3a3036)); }
@@ -159,7 +172,8 @@ static Grid* buildUFO(int fr) {
   g->K = O; g->keep[0] = C(0x111111); g->nkeep = 1;
   return cache[fr] = g;
 }
-void drawUFO(Canvas& ctx, real x, real y, real t) {
+void drawUFO(Canvas& ctx, real x, real y, real t, bool withFish, const char* color) {
+  if (drawProp(ctx, withFish && hasProp("ufofish") ? "ufofish" : "ufo", x, y + 4 + R(sin(t * 3)), color)) return;   // ユーザーの絵の UFO
   int fr = (((int)floor(t * 8) % 6) + 6) % 6;
   blit(ctx, buildUFO(fr), x, y + R(sin(t * 3)));
 }

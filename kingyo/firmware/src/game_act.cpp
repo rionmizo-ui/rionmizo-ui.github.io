@@ -163,7 +163,8 @@ Co Game::actClean() {
   if (r.accident == C_SUCKED) {   // TODO: 掃除機の演出。いまは短い代わり
     sfx("suck"); audio.duck(3);
     fish.free = false;
-    co_yield tween(1.2, [this](real p) { fish.y -= p * 2; fish.sx = 1 + p * 0.4; });
+    if (artIndex("sucked") >= 0) { fish.dir = fish.face; co_yield artTo("sucked"); }   // ユーザーの絵：上から管が来て、吸われて管の中を上っていく
+    else co_yield tween(1.2, [this](real p) { fish.y -= p * 2; fish.sx = 1 + p * 0.4; });
     fish.vis = false; hasWipes = true; wipes = {{80, 120, 200}}; wipeDirt = 0;
     int rr = co_yield deathSettle(C_SUCKED); co_return rr;
   }
@@ -448,6 +449,20 @@ Co Game::suddenDeath(CauseId id, bool already) {
       for (int i = 0; i < 8; i++) bubbles.push_back({fish.x + rnd(-4, 4), fish.y + rnd(-4, 4), (real)(1 + (int)(frand() * 2)), rnd(-30, -14)});
       pushText("ぷくぷく…", x0, jmax(40.0, y0 - 30), 1.4, 0xffffff);
       break; }
+    case C_FLOATAWAY:   // ユーザーの絵：ぷくーっとまん丸→ひもが出る→ふわふわ上へ、水面をぬけて空へ
+      if (artIndex("floataway") >= 0) {
+        sfx("grow");
+        co_yield dieTo(id);
+        fish.opts = Opts(); fish.opts.parse("variant=floataway");
+        real x0 = fish.x, y0 = fish.y; sfx("blink");
+        co_yield tween(3.0, [this, x0, y0](real p) { fish.y = y0 + (-50 - y0) * p * p; fish.x = x0 + sin(p * 9) * 6; fish.rot = sin(p * 9) * 0.12; if (fish.y < WATER && fish.y > WATER - 4) splashAt(fish.x, 10); });
+        fish.rot = 0; fish.vis = false; sfx("pop");
+        pushText("ふわ〜…", x0, 40, 1.4, 0xffffff);
+        int r = co_yield deathSettle(id); co_return r;
+      }
+      if (!already) { co_yield dieTo(id); sfx("death"); }
+      fish.eyes = "x"; deathLook(fish, id);
+      break;
     case C_STUCK: case C_KNOTTED: case C_FLAT: case C_NOWAKE: {
       int r = co_yield gestureDeath(id, 0); co_return r; }
     case C_JUMPOUT: {   // 2026-12-21: 芸「ロケット」ではしゃぎすぎ。ぴょん、ぴょんと水面で跳ねて、3 回目で水槽の外へ（前は地震イベント）

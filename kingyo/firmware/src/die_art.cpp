@@ -4,6 +4,7 @@
 #include "sprites.h"
 #include "die_art_data.h"
 #include <map>
+#include <string>
 
 namespace kingyo {
 
@@ -57,4 +58,44 @@ bool drawArtAfter(Canvas& ctx, real x, real y, const Opts& o) {
   return true;
 }
 
+}  // namespace kingyo
+
+// ---------- 小物（art_props_data.h：猫の手・UFO。tools/user_props2h.py） ----------
+#include "art_props_data.h"
+namespace kingyo {
+static Grid* propGrid(const char* k, int col) {
+  static std::map<std::string, Grid*> memo;
+  std::string key = std::string(k) + "|" + std::to_string(col);
+  auto it = memo.find(key);
+  if (it != memo.end()) return it->second;
+  const UprItem* D = nullptr;
+  for (int i = 0; i < UPR_N; i++) if (!strcmp(UPR[i].k, k)) D = &UPR[i];
+  if (!D) return memo[key] = nullptr;
+  Grid* g = new Grid(D->w, D->h, D->ox, D->oy);
+  Col map[256];
+  for (int i = 0; i < UPR_NPAL; i++) map[i] = C(UPR_PAL[i]);
+  if (col > CO_orange && col < CO_COUNT) { map[UPR_BODY] = FISH_PALETTES[col].B; map[UPR_BELLY] = FISH_PALETTES[col].P; }
+  map[0] = 0;
+  const uint8_t* p = UPR_RLE + D->ofs;
+  for (int i = 0, N = D->w * D->h; i < N; p += 2) for (int r = p[0] + 1; r-- && i < N;) g->c[i++] = map[p[1]];
+  return memo[key] = g;
+}
+bool hasProp(const char* k) { return useArtDie && useSpriteFish && propGrid(k, 0); }
+// 小物 k を (x,y)（小物の中心。猫の手は肉球の先）に。color は金魚の体色（中に金魚がいる小物だけ使う）
+bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color, bool mirror) {
+  if (!useArtDie || !useSpriteFish) return false;
+  Opts o; if (color) o.set(F_color, color);
+  Grid* g = propGrid(k, colorOf(o));
+  if (!g) return false;
+  BlitOpt bo; bo.mirror = mirror;
+  blit(ctx, g, x, y, bo);
+  return true;
+}
+// 小物 k のいちばん多い色（猫の腕の毛の色に使う）
+Col propMainColor(const char* k) {
+  Grid* g = propGrid(k, 0); if (!g) return C(0x2a2226);
+  std::map<Col, int> n; Col best = C(0x2a2226); int bn = 0;
+  for (int i = 0; i < g->w * g->h; i++) if (g->c[i] >> 24) { int v = ++n[g->c[i]]; if (v > bn) { bn = v; best = g->c[i]; } }
+  return best;
+}
 }  // namespace kingyo

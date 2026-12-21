@@ -63,7 +63,7 @@ def build_palette(frames, k=12):
         extra = [c for c in extra if not orangeish(c)]
     return np.array(FISH_PAL + extra, float)
 
-def to_pixels(f, sc, pal):
+def to_pixels(f, sc, pal, keep_dark=False):
     h, w = f.shape[:2]
     tw, th = round(w * sc), round(h * sc)
     # 手描きのざらざら（クレヨンのむら）を消してから色を選ぶ
@@ -87,7 +87,9 @@ def to_pixels(f, sc, pal):
             v = blk[blk > 0]
             cnt = np.bincount(v, minlength=len(pal) + 1)
             dk = sum(cnt[i] for i in dark)
-            if dk >= len(blk) * 0.25:
+            if keep_dark:
+                out[y, x] = int(cnt.argmax())
+            elif dk >= len(blk) * 0.25:
                 out[y, x] = 1                # 縁（こげ茶）
             else:
                 cnt[list(dark)] = 0 if dk < len(blk) * 0.25 else cnt[list(dark)]

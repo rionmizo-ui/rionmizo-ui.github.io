@@ -84,9 +84,23 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   fish.ex = EX("eyes=surprised mouth=o mark=!");
   hasPaw = true; pawFish = false; pawX = fish.x; pawY = -40;
   real fy = fish.y;
+  if (hasProp("catpaw")) {   // ユーザーの絵の手：水槽の外から腕がびょーんとのびて（行きすぎてもどる）、金魚をつかんで引っこむ
+    co_yield 0.25;
+    sfx("jump"); splashAt(fish.x, 40);
+    co_yield tween(0.32, [this, fy](real p) {
+      real q = p - 1, e = 1 + 2.70158 * q * q * q + 1.70158 * q * q;   // 行きすぎてもどる
+      pawY = -40 + (fy - 12 + 40) * e; pawX = fish.x;
+    });
+    fish.vis = false; pawFish = true; fish.ex = Opts(); sfx("gulp");
+    real px0 = pawX;
+    co_yield tween(0.3, [this, px0](real p) { pawX = px0 + jround(sin(p * 30) * 2 * (1 - p)); });   // つかんで、じたばた
+    pawX = px0; splashAt(pawX, 40);
+    co_yield tween(0.55, [this, fy](real p) { pawY = (fy - 12) - p * p * (fy + 80); catA = 1 - p; });
+  } else {
   co_yield tween(0.3, [this, fy](real p) { pawY = -40 + (fy - 14 + 40) * p * p; pawX = fish.x; });
   fish.vis = false; pawFish = true; fish.ex = Opts(); splashAt(pawX, 40);
   co_yield tween(0.8, [this, fy](real p) { pawY = (fy - 14) - ease(p) * (fy + 60); catA = 1 - p; });
+  }
   hasPaw = false; hasCat = false;
   int d = co_yield deathSettle(C_CAT); co_return d;
 }
@@ -204,8 +218,10 @@ Co Game::evUfo() {   // UFO：網で押さえる
   co_yield tween(1.2, [this](real p) { dieAt(C_ABDUCTED, p * 0.6); });
   co_yield tween(0.9, [this, fy](real p) { fish.y = fy - (fy - ufoY) * p * p; dieAt(C_ABDUCTED, 0.6 + p * 0.4); });
   fish.dieK = -1; fish.vis = false; fish.rot = 0; fish.opts = Opts(); ufoBeam = 0; sfx("pop"); audio.tone(900, 0.5, W_SQUARE, 0.1, 0, 3);
-  co_yield tween(0.6, [this](real p) { ufoX += 8 * p * 4; ufoY -= 2; });
-  hasUfo = false;
+  ufoFish = true;   // ユーザーの絵：金魚をのせた UFO が去っていく
+  co_yield 0.35;
+  co_yield tween(0.9, [this](real p) { ufoX += 8 * p * 4; ufoY -= 2; });
+  hasUfo = false; ufoFish = false;
   int d = co_yield deathSettle(C_ABDUCTED); co_return d;
 }
 Co Game::evChef() {   // 板前の手：掃除のブラシで払う
@@ -1018,7 +1034,7 @@ void Game::drawXo() {   // v16 の小物（魚より手前）
 void Game::drawEventLayer() {
   Canvas& c = *ctx;
   if (hasPaw) drawCatPaw(c, jround(pawX), jround(pawY), pawFish, fish.color);
-  if (hasUfo) { if (ufoBeam > 0) drawBeam(c, jround(ufoX), jround(ufoY + 8), ufoBeam, T); drawUFO(c, jround(ufoX), jround(ufoY), T); }
+  if (hasUfo) { if (ufoBeam > 0) drawBeam(c, jround(ufoX), jround(ufoY + 8), ufoBeam, T); drawUFO(c, jround(ufoX), jround(ufoY), T, ufoFish, fish.color); }
   if (hasChef) drawChefHand(c, jround(chefX), jround(chefY), T, true);
   if (hasMeteor) drawMeteor(c, jround(meteorX), jround(meteorY), T, 2);
   if (hasGhost) { c.globalAlpha = clampd(ghostA, 0, 1); drawGhost(c, jround(ghostX), jround(ghostY + sin(T * 3) * 2), T, ghostAngry, fish.x > ghostX ? 1 : -1); c.globalAlpha = 1; }
