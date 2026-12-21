@@ -409,7 +409,7 @@ void drawPolaroid(Canvas& ctx, real x, real y, const Opts& o) {
 
 // ---------- Codex が描いた死に際のコマ（die_codex_data.h。tools/codex_die2h.py） ----------
 extern bool useSpriteFish;   // fish_draw.cpp。PC のテスト（JS と同じ絵か比べる）では false → 今までの描き方
-bool useCodexDie = true;     // false にすると今までの描き方に戻る
+bool useCodexDie = false;    // 2026-12-21 ユーザーの希望で Codex の前の絵に戻した。true にすると Codex の新しい絵（カード 46 枚・死ぬ場面 44 種）
 static int codexSeq(const char* k) {
   for (int i = 0; i < DCX_N; i++) if (!strcmp(DCX[i].k, k)) return i;
   return -1;
