@@ -17,11 +17,12 @@ SRC = os.path.join(ROOT, "art", "incoming", "codex")
 OUT = os.path.join(ROOT, "src", "die_codex_data.h")
 MANIFEST = os.path.join(ROOT, "art_prompts", "codex_manifest.json")
 CARD_SKIP = {"frog"}   # カエルはユーザーが描きなおし中
-# 死に際のコマを新しい絵にする死に方（die_data.h の DIE_SEQ にあるもの）。ゲームの小道具と重なるものは外す
-SEQ_KEYS = ["instant", "poison", "frozen", "flower", "burnt", "shock", "bird", "dizzy", "bubblegone", "floataway",
-            "stuck", "knotted", "flat", "nowake", "jumpout", "abducted", "meteor", "fished", "boiled", "photo", "haircut", "catfish"]
-# 外したもの（2026-12-21 に deathshot で見た）：cat（ゲームの猫の手と二重）・sucked（吸い込み口が金魚といっしょに浮く）・
-#   netted（金魚が見えなくなる）・結末 7 種 bug duck moss skeleton golden hermit babies（ゲームがコマをくり返して前の絵とちらつく）
+# 死に際のコマを新しい絵にする死に方（die_data.h の DIE_SEQ にあるもの）
+SEQ_KEYS = ["instant", "poison", "frozen", "flower", "burnt", "shock", "sucked", "cat", "bird", "dizzy", "bubblegone",
+            "floataway", "stuck", "knotted", "flat", "nowake", "jumpout", "abducted", "meteor", "fished", "boiled", "photo",
+            "haircut", "catfish", "bug", "moss", "skeleton", "golden", "hermit", "babies"]
+# 入れないもの：netted（ゲームでは網の場面に死に際のコマを使わない）・duck（ブラシでアヒルに入れかわる別の演出）
+# cat・sucked は台本（game_event.cpp evCat・game_act.cpp actClean）でコマを使う。moss は 5 段階をコマに合わせる
 BODY, BELLY = (0xfe, 0x8b, 0x1a), (0xff, 0xd8, 0xb8)   # 体の色に合わせて塗りかえる色
 
 

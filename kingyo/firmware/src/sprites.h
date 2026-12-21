@@ -100,6 +100,7 @@ void drawGauge(Canvas& ctx, real value, real max);
 void drawMeteor(Canvas& ctx, real x, real y, real t, real size);
 void drawCrater(Canvas& ctx, real x, real y, real t);
 void drawDie(Canvas& ctx, real x, real y, const Opts& o);
+bool codexHasSeq(const char* k);   // die.cpp：死に方 k に Codex の新しい絵のコマがあり、使うか
 
 // お客さん・イベントの小物（visit.cpp）
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);

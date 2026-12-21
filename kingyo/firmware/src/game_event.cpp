@@ -82,11 +82,18 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   }
   catAngry = true; sfx("meow"); fish.free = false;
   fish.ex = EX("eyes=surprised mouth=o mark=!");
-  hasPaw = true; pawFish = false; pawX = fish.x; pawY = -40;
   real fy = fish.y;
-  co_yield tween(0.3, [this, fy](real p) { pawY = -40 + (fy - 14 + 40) * p * p; pawX = fish.x; });
-  fish.vis = false; pawFish = true; fish.ex = Opts(); splashAt(pawX, 40);
-  co_yield tween(0.8, [this, fy](real p) { pawY = (fy - 14) - ease(p) * (fy + 60); catA = 1 - p; });
+  if (codexHasSeq("cat")) {   // Codex の絵：猫の手が上から来て金魚をつかみ、そのまま持ち上げる（手もコマの中に描いてある）
+    co_yield tween(0.45, [this](real p) { dieAt(C_CAT, p * 0.66); });
+    splashAt(fish.x, 40);
+    co_yield tween(0.8, [this, fy](real p) { dieAt(C_CAT, 0.67 + p * 0.33); fish.y = fy - ease(p) * (fy + 60); catA = 1 - p; });
+    fish.dieK = -1; fish.vis = false;
+  } else {
+    hasPaw = true; pawFish = false; pawX = fish.x; pawY = -40;
+    co_yield tween(0.3, [this, fy](real p) { pawY = -40 + (fy - 14 + 40) * p * p; pawX = fish.x; });
+    fish.vis = false; pawFish = true; fish.ex = Opts(); splashAt(pawX, 40);
+    co_yield tween(0.8, [this, fy](real p) { pawY = (fy - 14) - ease(p) * (fy + 60); catA = 1 - p; });
+  }
   hasPaw = false; hasCat = false;
   int d = co_yield deathSettle(C_CAT); co_return d;
 }

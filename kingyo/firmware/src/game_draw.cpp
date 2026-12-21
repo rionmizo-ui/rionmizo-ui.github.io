@@ -281,7 +281,10 @@ void Game::drawFishEnt() {
     drawAsset(*ctx, fish.asset, x, ay, base);
     return;
   }
-  if (fish.hermit && fish.dieK < 0) { drawHermit(*ctx, x, SAND_Y + 2, T); return; }
+  if (fish.hermit && fish.dieK < 0) {
+    if (codexHasSeq("hermit")) { drawFish(*ctx, x, SAND_Y - 18, o); return; }   // Codex の絵の最後のコマ（砂山から目だけ）。砂山の下が砂の上に来る高さ
+    drawHermit(*ctx, x, SAND_Y + 2, T); return;
+  }
   if (fish.glitch) {
     int j = ((int)(T * 8)) % 3; static const int JX[3] = {0, 3, -2};
     x += JX[j];

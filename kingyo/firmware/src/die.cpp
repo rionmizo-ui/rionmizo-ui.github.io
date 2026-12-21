@@ -414,6 +414,7 @@ static int codexSeq(const char* k) {
   for (int i = 0; i < DCX_N; i++) if (!strcmp(DCX[i].k, k)) return i;
   return -1;
 }
+bool codexHasSeq(const char* k) { return useSpriteFish && useCodexDie && codexSeq(k) >= 0; }   // 台本が「新しい絵のコマで動かすか」を決めるのに使う
 static void codexMap(Col* map, int col) {   // 色の番号 → 色。だいだいは絵の色のまま、ほかの体色は体とお腹を塗りかえる
   for (int i = 0; i < DCX_NPAL; i++) map[i] = C(DCX_PAL[i]);
   if (col > CO_orange && col < CO_COUNT) { map[DCX_BODY] = FISH_PALETTES[col].B; map[DCX_BELLY] = FISH_PALETTES[col].P; }
