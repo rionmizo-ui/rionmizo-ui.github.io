@@ -420,6 +420,7 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   for (F f : FLAG_KEYS) if (o.b(f)) { key += "|"; key += F_NAMES[f]; }
   if (o.b(F_spiky)) key += "|sk" + jstr(o, F_spiky);
   if (o.b(F_legs)) key += "|L";
+  if (o.type(F_moss) == V_NUM && o.num(F_moss) < 1) key += "|ms" + std::to_string((int)jround(o.num(F_moss) * 20));   // 生えかけのコケ（5% きざみ）
   if (o.b(F_flower)) key += "|fs" + (o.isNull(F_flowerStage) ? std::string("3") : jnum(R(o.nor(F_flowerStage, 0))));
   if (tframe != frame) key += "|w" + std::to_string(tframe);
   if (o.b(F_brows)) key += "|b" + jstr(o, F_brows);

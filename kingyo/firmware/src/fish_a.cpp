@@ -339,15 +339,29 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
   // 苔
   if (o.b(F_moss)) {
     Col MD = C(0x2a6a2a), MO = C(0x1a4a20);
+    // 2026-12-21: moss に 0〜1 の数を入れると、その割合だけ生える（もわもわ広がる途中）。true は全部
+    real amt = o.type(F_moss) == V_NUM ? jclamp(jround(o.num(F_moss) * 20) / 20, 0, 1) : 1;
+    bool full = amt >= 1;
     std::vector<Col> cells(g->c, g->c + g->w * g->h);
     for (int my2 = -g->oy; my2 < g->h - g->oy; my2++)
       for (int mx2 = -g->ox; mx2 < g->w - g->ox; mx2++) {
         Col col = cells[(my2 + g->oy) * g->w + mx2 + g->ox];
         if (!col || col == p->W || col == PUPIL || col == MOUTH_IN || col == TONGUE) continue;
+        if (!full && hash((mx2 >> 2) + 31, (my2 >> 2) + 17) * 0.75 + hash(mx2 + 5, my2 + 9) * 0.25 > amt) continue;
         if (col == K) { g->seti(mx2, my2, MO); continue; }
         real n = hash(mx2 >> 1, my2 >> 1) * 0.6 + hash(mx2, my2) * 0.4;
         g->seti(mx2, my2, n > 0.82 ? MD : n > 0.42 ? WEED : n > 0.2 ? WEED_L : C(0xa8d860));
       }
+    if (!full) {   // 途中：ふさを少しだけ。目と飾りはまだ
+      for (int ti = 0; ti < (int)cells.size(); ti++) {
+        if (cells[ti] != K) continue;
+        int tx3 = (ti % g->w) - g->ox, ty3 = (ti / g->w) - g->oy;
+        if (hash(tx3 * 7, ty3 * 13) > 1 - 0.12 * amt * amt && hash((tx3 >> 2) + 31, (ty3 >> 2) + 17) * 0.75 < amt) {
+          real box[4] = {(real)tx3 - 2, (real)ty3 - 2, (real)tx3 + 2, (real)ty3 + 2};
+          g->stamp([&](int x, int y) -> Col { real dx = x + 0.5 - tx3, dy = y + 0.5 - ty3; return dx * dx + dy * dy > 2.2 ? 0 : dy < -0.5 ? WEED_L : WEED; }, MO, box);
+        }
+      }
+    } else {
     std::vector<Pt> tufts;
     for (int ti = 0; ti < (int)cells.size(); ti++) {
       if (cells[ti] != K) continue;
@@ -402,6 +416,7 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
         g->set(fx9, fyy, C(0xffd84a));
       }
     }
+    }   // full
   }
   // 焦げ
   if (o.b(F_burnt)) {
