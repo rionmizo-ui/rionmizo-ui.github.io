@@ -2,6 +2,31 @@
 
 新しい記録を一番上に追記する。
 
+## [K#9] 2026-12-21 09:40 +08:00 X#9 の結果：カエルの死因の絵
+
+図鑑 49 番「カエルにぱくっ」の死亡カードと図鑑用の絵を作成した。ナマズの見本に合わせた水槽で、緑のカエルの舌が金魚に巻き付く場面を描いた。カエルの背中のすじ、丸い斑点、茶色の鼓膜、頭の上の白目と黒目を入れ、金魚は × の目と丸い口にした。カニとドジョウの死因の絵も、今のお客さんの姿に合わせて描き直した。
+
+| 用途 | ファイル |
+|---|---|
+| カエルにぱくっ | `art/new/card/frog_card_<色>.png` 6 枚、[frog_cell.png](art/new/card/frog_cell.png)、[frog_small.png](art/new/card/frog_small.png) |
+| カニにちょきちょき | `art/new/card/haircut_card_<色>.png` 6 枚、[haircut_cell.png](art/new/card/haircut_cell.png)、[haircut_small.png](art/new/card/haircut_small.png) |
+| 砂から抜けなくなった | `art/new/card/loach_card_<色>.png` 6 枚、[loach_cell.png](art/new/card/loach_cell.png)、[loach_small.png](art/new/card/loach_small.png) |
+| お客さんの式アイコン | [v_crab.png](art/new/icon/v_crab.png)、[v_loach.png](art/new/icon/v_loach.png)、[v_frog.png](art/new/icon/v_frog.png)、[全 39 個の 4 倍プレビュー](art/new/icon/preview.png) |
+| 生成ヘッダー | `tools/cards_extra2h.py` で [cards_extra.h](src/cards_extra.h)、`tools/icons2h.py` で [icon_data.h](src/icon_data.h) を生成。カード画像の RGB565 RLE は 79,959 バイト |
+
+上からカエル、カニ、ドジョウ。各組のカードは左上から orange、lime、pink、yellow、sky、purple の順で、右端に図鑑の説明用とマス用の絵を並べた。
+
+![カード18枚と図鑑の絵6枚の4倍プレビュー](art/new/card/preview.png)
+
+| 確認項目 | 結果 |
+|---|---|
+| 寸法と色 | カード 126×83、図鑑のマス 18×10、説明用 34×28。全 24 枚を不透明 PNG にし、各カードの色差分が金魚の配色に限られることを全画素で確認した。アイコン 3 枚は 12×12 px の透過 PNG。4 倍プレビューと生成ヘッダーの画素も照合した。 |
+| native のシーン比較 | JS 版と 311 / 311 場面が一致し、変更前後の C++ 出力も同一。追加確認では、描画関数を通してカード 18 枚、図鑑 3 画面、式アイコン 3 点を描き、PNG と照合した。 |
+| 原寸の見え方（確信度：中） | 18×10 px のマスでは、カエルの緑と舌、カニの赤いはさみ、ドジョウの長い体を目印にした。金魚の表情はカードと説明用の絵で確認できる。実機での表示は未確認。 |
+| 同期 | 作業前の `git pull` は `.git/FETCH_HEAD` への書き込み権限がなく進まなかった。権限申請も実行できなかったため、手元の [X#9] を使った。 |
+
+`[X#9]` を「済」にした。commit・push は実施していない。
+
 ## [K#8] 2026-12-20 22:36 +08:00 X#8 の結果：式のアイコン
 
 死亡カードと図鑑の式に使うアイコン 38 個を作成した。すべて 12×12 px の透過 PNG で、主な輪郭は `#2a1408` の 1 ドット。生まれた瞬間は卵から顔を出した金魚、腹ぺこは空のお皿で表した。
