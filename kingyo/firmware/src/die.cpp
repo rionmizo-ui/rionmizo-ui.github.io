@@ -3,6 +3,7 @@
 #include "spr.h"
 #include "sprites.h"
 #include "die_data.h"
+#include "die_codex_data.h"
 #include <map>
 #include <string>
 
@@ -406,10 +407,85 @@ void drawPolaroid(Canvas& ctx, real x, real y, const Opts& o) {
   }
 }
 
+// ---------- Codex が描いた死に際のコマ（die_codex_data.h。tools/codex_die2h.py） ----------
+extern bool useSpriteFish;   // fish_draw.cpp。PC のテスト（JS と同じ絵か比べる）では false → 今までの描き方
+bool useCodexDie = true;     // false にすると今までの描き方に戻る
+static int codexSeq(const char* k) {
+  for (int i = 0; i < DCX_N; i++) if (!strcmp(DCX[i].k, k)) return i;
+  return -1;
+}
+static Grid* codexFrame(int s, int m, int col) {   // s 番の m コマ目を体色 col で
+  static std::map<int, Grid*> memo;
+  int key = (s * 64 + m) * CO_COUNT + col;
+  auto it = memo.find(key);
+  if (it != memo.end()) return it->second;
+  const DcxSeq& D = DCX[s];
+  Grid* g = new Grid(D.w, D.h, D.ox, D.oy);
+  Col map[256];
+  for (int i = 0; i < DCX_NPAL; i++) map[i] = i ? C(DCX_PAL[i]) : 0;
+  if (col != CO_orange) { map[DCX_BODY] = FISH_PALETTES[col].B; map[DCX_BELLY] = FISH_PALETTES[col].P; }   // だいだいは絵の色のまま
+  const uint8_t* px = D.px + m * D.w * D.h;
+  for (int i = 0; i < D.w * D.h; i++) g->c[i] = map[px[i]];
+  memo[key] = g;
+  return g;
+}
+// 新しい絵があれば描いて true。コマは死に際の長さ（n コマ）に合わせてのばす
+static bool drawCodexDie(Canvas& ctx, real x, real y, const Opts& o, const DieSeq& Q, int f) {
+  if (!useSpriteFish || !useCodexDie) return false;
+  int s = codexSeq(Q.k);
+  if (s < 0) return false;
+  const DcxSeq& D = DCX[s];
+  int m = f * D.n / Q.n; if (m >= D.n) m = D.n - 1;
+  static const int STAGE_W[4] = {32, 32, 38, 44};   // 金魚の絵の幅（fish_sprite_data.h の FSP[段階][idle].w）。新しい絵の金魚は 44
+  int st = stageOf(o); if (st < 0 || st > 3) st = 3;
+  real sc = (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * STAGE_W[st] / 44.0;
+  BlitOpt bo; bo.scale = sc; bo.mirror = o.nor(F_dir, 1) >= 0;   // 絵は左向き
+  blit(ctx, codexFrame(s, m, colorOf(o)), x, y, bo);
+  return true;
+}
+
+// 死んだあと（浮く・沈む）の見た目：variant が新しい絵のある死に方なら、最後のコマで描く（傾き rot はそのまま）
+bool drawCodexAfter(Canvas& ctx, real x, real y, const Opts& o) {
+  if (!useSpriteFish || !useCodexDie || o.has(F_die) || !o.b(F_variant)) return false;
+  int s = codexSeq(o.str(F_variant));
+  if (s < 0) return false;
+  const DcxSeq& D = DCX[s];
+  static const int STAGE_W[4] = {32, 32, 38, 44};
+  int st = stageOf(o); if (st < 0 || st > 3) st = 3;
+  real sc = (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * STAGE_W[st] / 44.0;
+  BlitOpt bo; bo.scale = sc; bo.mirror = o.nor(F_dir, 1) >= 0; bo.rot = o.nor(F_rot, 0);
+  blit(ctx, codexFrame(s, D.n - 1, colorOf(o)), x, y, bo);
+  return true;
+}
+
+// 死亡カードの絵の窓（126x83）。key の絵があれば (x,y) に描いて true。体色は color（orange lime …）
+bool drawCodexCard(Canvas& ctx, const char* key, int x, int y, const char* color) {
+  if (!useSpriteFish || !useCodexDie || !key) return false;
+  const DcxCard* D = nullptr;
+  for (int i = 0; i < DCX_NCARD; i++) if (!strcmp(DCX_CARD[i].k, key)) D = &DCX_CARD[i];
+  if (!D) return false;
+  int col = 0;
+  for (int i = 0; i < CO_COUNT; i++) if (color && !strcmp(color, COLOR_NAMES[i])) col = i;
+  Col map[256];
+  for (int i = 0; i < DCX_NPAL; i++) map[i] = C(DCX_PAL[i]);
+  if (col != CO_orange) { map[DCX_BODY] = FISH_PALETTES[col].B; map[DCX_BELLY] = FISH_PALETTES[col].P; }
+  const int W = 126, H = 83;
+  for (int yy = 0; yy < H; yy++) {
+    const uint8_t* row = D->px + yy * W;
+    for (int xx = 0; xx < W;) {
+      int n = 1; while (xx + n < W && row[xx + n] == row[xx]) n++;
+      rectc(ctx, x + xx, y + yy, n, 1, map[row[xx]]);
+      xx += n;
+    }
+  }
+  return true;
+}
+
 // ---------- drawDie ----------
 void drawDie(Canvas& ctx, real x, real y, const Opts& o) {
   int k = o.dieK; const DieSeq& Q = DIE_SEQ[k]; int n = Q.n;
   int f = o.dieF; f = f < 0 ? 0 : f >= n ? n - 1 : f;
+  if (drawCodexDie(ctx, x, y, o, Q, f)) return;
   const DiePose& P = DIE_POSE[Q.start + f]; bool hold = f == n - 1;
   Opts q;
   static const F KEEP[] = {F_color, F_stage, F_dir, F_scale, F_rot, F_sx, F_sy, F_t, F_fx, F_legLen, F_wag};
