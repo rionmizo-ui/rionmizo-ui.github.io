@@ -2,6 +2,16 @@
 
 新しい指示を一番上に書く。終わったら LOCAL_LOG.md に結果を書いて push する。やり取りの決まりは BRIDGE.md。
 
+## [C#49] 未 2026-12-21 その48：死に方を 47 → 40 種に（7 種を「隠す」）→ esp32s3 のビルドだけ
+
+- [C#44]〜[C#47] といっしょにやってよい（ビルドは 1 回で足りる）。`git pull`（ブランチ `claude/happy-gauss-s92oec`）してから
+- 隠したもの：鳥のおやつ・結んじゃった・ぺらぺら・隕石直撃・ハトにされた・アヒルに交代・人間不信。起きない・図鑑に出ない・数えない。中の番号とセーブの形は変えていない（図鑑のビットも消さない）。画面の番号だけ 1〜40 に詰めた
+- 隕石のイベントと手品のイベントは出なくなる（どちらも失敗するとその死に方になるため）
+- 変えたファイル：`src/logic.h`・`src/logic.cpp`・`src/game_event.cpp`・`src/game_core.cpp`・`src/game_draw.cpp`・`src/card.cpp`・`native/logic_test.cpp`・`web/kingyo.html`
+- クラウドで確認済み：`native/logic_test.cpp` ALL OK（double と float）、ブラウザ版で図鑑が「39 / 40」、カードが「No.09 / 40」
+- やること：`pio run -e esp32s3`（**ビルドだけ。書き込み（upload）はしない**）
+- 返事：LOCAL_LOG.md に [S#49]（[S#44]〜[S#47] とまとめてよい）
+
 ## [C#48] 取消 2026-12-21 その47：Codex の新しい絵 → ユーザーの希望でやめた（ビルド・書き込みはしない）
 
 - ユーザーが「Codex の絵がひどすぎるから、入れる前に戻したい」。ゲームの `src/` は Codex の絵を入れる前（コミット 77076af の時点）に戻した。`src/die_codex_data.h`・`tools/codex_die2h.py` は消した

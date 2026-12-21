@@ -31,6 +31,23 @@ constexpr int legacyIndex(int id) { return id < 0 ? -1 : id < 15 ? id : id < 27 
 constexpr int fromLegacy(int old) { return old < 0 || old >= LEGACY_COUNT || old == 15 || old == 28 ? -1 : old < 15 ? old : old < 28 ? old - 1 : old - 2; }   // 古い番号 → 今の番号（消したものは -1）
 uint64_t zukanFromLegacy(uint64_t old);   // 古い並びの図鑑のビットを今の並びに読みかえる（消した 2 つは落とす）
 
+// 2026-12-21: 死に方を 47 → 40 種に。消す 7 種は番号もセーブもそのままで「隠す」（起きない・図鑑に出ない・数えない）。
+// 画面に出す番号（図鑑の No.・カードの番号）だけ 1〜SHOWN_COUNT に詰める。もどすときは causeHidden から外すだけ
+constexpr bool causeHidden(int id) {
+  return id == C_BIRD || id == C_KNOTTED || id == C_FLAT || id == C_METEOR || id == C_PIGEON || id == C_DUCK || id == C_HERMIT;
+}
+constexpr int shownNo(int id) {   // 今の番号 → 画面の番号（1 から）。隠したものと範囲の外は 0
+  if (id < 0 || id >= C_COUNT || causeHidden(id)) return 0;
+  int n = 0; for (int i = 0; i <= id; i++) if (!causeHidden(i)) n++;
+  return n;
+}
+constexpr int SHOWN_COUNT = shownNo(C_COUNT - 1);
+constexpr int shownToId(int k) {   // 画面の並びの k 番目（0 から） → 今の番号。範囲の外は -1
+  for (int i = 0, n = 0; i < C_COUNT; i++) if (!causeHidden(i)) { if (n == k) return i; n++; }
+  return -1;
+}
+static_assert(SHOWN_COUNT == 40, "死に方は 40 種");
+
 enum Care : int8_t { CARE_NONE = -1, FEED = 0, CLEAN = 1, TOUCH = 2 };
 enum Persona : int8_t { P_NONE = -1, GLUTTON, CLINGY, NEAT, TIMID, LAZY, SHOWOFF, PERSONA_COUNT };
 extern const char* const PERSONA_IDS[PERSONA_COUNT];
@@ -68,7 +85,7 @@ struct Fish {
 constexpr int QUEST_MAX[3] = {3, 2, 3};   // 目標の最大（餌はやりすぎると死ぬので 3 まで、掃除はよごれないとできないので 2 まで）
 // その28: 金魚が来たときの目標は「まだ見ていない結末 1 つのおしかた」。questN == 1 のとき quests[0] がその結末の番号
 //   （おせわの回数で決まる結末だけ。全部見たら、その25 の回数の目標 questN == 3 にもどる）
-constexpr CauseId GOAL_ENDINGS[] = {C_DUCK, C_MOSS, C_STONE, C_SPLIT, C_SKELETON, C_OVEREAT, C_FISHMAN, C_DRAGON, C_HERMIT, C_GIANT, C_BABIES};
+constexpr CauseId GOAL_ENDINGS[] = {C_MOSS, C_STONE, C_SPLIT, C_SKELETON, C_OVEREAT, C_FISHMAN, C_DRAGON, C_GIANT, C_BABIES};   // 2026-12-21: アヒル・人間不信は隠したので外した
 constexpr int GOAL_N = sizeof(GOAL_ENDINGS) / sizeof(GOAL_ENDINGS[0]);
 constexpr double GOAL_P = 0.8;   // 満タンのとき目標の結末の条件を満たしていれば、この割合でその結末にする（残りはふつうのくじ。重みの倍率では、アヒル 2000 などに負けて 3〜5 割にしかならなかった）
 

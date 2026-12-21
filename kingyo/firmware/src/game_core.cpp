@@ -93,7 +93,7 @@ void Game::press(Button btn) {
   pressNow(btn);
 }
 void Game::openZukan(int from) {
-  zukanFrom = from; mode = M_ZUKAN; zukanDetail = false; zukanCur = causeId >= 0 ? causeId : 0; sfx("card");
+  zukanFrom = from; mode = M_ZUKAN; zukanDetail = false; zukanCur = shownNo(causeId) > 0 ? shownNo(causeId) - 1 : 0; sfx("card");   // zukanCur は画面の並び（隠した死に方をとばした 0〜SHOWN_COUNT-1）
 }
 void Game::pressNow(Button btn) {
   g->press(btn, T);
@@ -106,7 +106,7 @@ void Game::pressNow(Button btn) {
     return;
   }
   if (mode == M_ZUKAN) {
-    int n = C_COUNT;
+    int n = SHOWN_COUNT;
     if (btn == B_FEED) { zukanCur = (zukanCur + n - 1) % n; sfx("blink"); }
     else if (btn == B_TOUCH) { zukanCur = (zukanCur + 1) % n; sfx("blink"); }
     else if (btn == B_CLEAN) { int Cc = 6; /* card.cpp drawZukan の列の数（ZK_COLS）と同じ */ zukanCur = zukanCur + Cc < n ? zukanCur + Cc : zukanCur % Cc; sfx("blink"); }

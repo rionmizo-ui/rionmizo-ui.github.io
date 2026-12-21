@@ -160,21 +160,21 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
   ctx.setFill(RGBA(29, 77, 74, 0.7)); ctx.fillRect(0, 0, 160, 240);
   rectc(ctx, 5, 6, 150, 228, O); rectc(ctx, 4, 7, 152, 226, O);
   rectc(ctx, 5, 7, 150, 226, CREAM);
-  int n = 0; for (int i = 0; i < C_COUNT; i++) if ((found >> i) & 1) n++;
+  int n = 0; for (int i = 0; i < C_COUNT; i++) if (!causeHidden(i) && ((found >> i) & 1)) n++;
   rectc(ctx, 5, 7, 150, 16, C(0x3a9a8a)); rectc(ctx, 5, 23, 150, 1, O);
   ctx.textBaseline = TB_MIDDLE; ctx.textAlign = TA_CENTER;
   ctx.setFill(0xfff8e8); ctx.font(10);
-  std::string title = "ずかん  " + std::to_string(n) + " / " + std::to_string(C_COUNT);
+  std::string title = "ずかん  " + std::to_string(n) + " / " + std::to_string(SHOWN_COUNT);
   ctx.fillText(title.c_str(), 80, 15.5);
   // マスが 8 段より多いときは、すき間をつめて下の枠にかからないようにする
-  const int COLS = ZK_COLS, cw = ZK_CW, rows = (C_COUNT + ZK_COLS - 1) / ZK_COLS, ch = rows > 8 ? ZK_CH - 1 : ZK_CH, gap = rows > 8 ? ZK_GAP - 1 : ZK_GAP;
+  const int COLS = ZK_COLS, cw = ZK_CW, rows = (SHOWN_COUNT + ZK_COLS - 1) / ZK_COLS, ch = rows > 8 ? ZK_CH - 1 : ZK_CH, gap = rows > 8 ? ZK_GAP - 1 : ZK_GAP;
   const bool compact = ZK_COMPACT;
-  int nTot = C_COUNT > 24 ? C_COUNT : 24;
-  for (int k = 0; k < nTot; k++) {
-    int col = k % COLS, row = k / COLS;
+  int nTot = SHOWN_COUNT > 24 ? SHOWN_COUNT : 24;
+  for (int k = 0; k < nTot; k++) {   // k は画面の並び。id がその死に方の番号（隠したものはとばす）
+    int col = k % COLS, row = k / COLS, id = shownToId(k);
     int x = ZK_GX + col * cw, y = ZK_GY + row * (ch + gap);
-    bool has = k < C_COUNT && ((found >> k) & 1);
-    bool sel = k == cursor, ending = k < C_COUNT && CAUSES[k].kind == ENDING;
+    bool has = id >= 0 && ((found >> id) & 1);
+    bool sel = k == cursor, ending = id >= 0 && CAUSES[id].kind == ENDING;
     Col edge = sel ? C(0xd88a10) : O;
     rectc(ctx, x + 1, y, cw - 3, ch, edge); rectc(ctx, x, y + 1, cw - 1, ch - 2, edge);
     rectc(ctx, x + 1, y + 1, cw - 3, ch - 2, has ? (ending ? C(0xc8eee2) : C(0xbfeee2)) : C(0xe0d6c0));
@@ -185,9 +185,9 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
       rectc(ctx, x + 1, y + 1, 1, ch - 2, yl); rectc(ctx, x + cw - 3, y + 1, 1, ch - 2, yl);
     }
     real iy = y + (compact ? R((ch - 7) / 2.0) : 12);
-    if (has && drawExBaked(ctx, EX_CELL[k], x + 2, y + 2, 18)) {}
-    else if (has && bakedIdx(k) >= 0) drawBaked(ctx, CELL_IMG[bakedIdx(k)], x + (ZK_CELL[k][0] - (ZK_GX + col * ZK_CW)), y + (ZK_CELL[k][1] - (ZK_GY + row * (ZK_CH + ZK_GAP))), ZK_CELL[k][2]);   // 番号より先に（番号を上に重ねる）
-    else if (has) drawExtraCell(ctx, k, x + cw / 2.0 - 1, y + 6, 0.36);
+    if (has && drawExBaked(ctx, EX_CELL[id], x + 2, y + 2, 18)) {}
+    else if (has && bakedIdx(id) >= 0) drawBaked(ctx, CELL_IMG[bakedIdx(id)], x + (ZK_CELL[id][0] - (ZK_GX + id % COLS * ZK_CW)), y + (ZK_CELL[id][1] - (ZK_GY + id / COLS * (ZK_CH + ZK_GAP))), ZK_CELL[id][2]);   // 番号より先に（番号を上に重ねる）
+    else if (has) drawExtraCell(ctx, id, x + cw / 2.0 - 1, y + 6, 0.36);
     ctx.setFill(has ? 0x3a7a74 : 0xa89c84); ctx.font(7);
     ctx.fillText(std::to_string(k + 1).c_str(), x + cw / 2.0 - 1, y + ch - (compact ? 4 : 5));
     if (!has) { ctx.setFill(0x8a7e68); ctx.font(compact ? 10 : 11, F_MARU); ctx.fillText("？", x + cw / 2.0 - 1, iy); }
@@ -204,19 +204,20 @@ static std::string fitText(Canvas& ctx, std::string t, real w) {
 }
 
 // 図鑑の下の枠（main.js drawZukanUI）。uiBox は game_draw.cpp と同じ形
-void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
+void drawZukanUI(Canvas& ctx, uint64_t found, int shown) {   // shown は画面の並び（0 から）
   static const uint32_t UI_O = 0x2a1408;
   auto uiBox = [&](real x, real y, real w, real h, uint32_t fill) {
     ctx.setFill(UI_O); ctx.fillRect(x + 1, y, w - 2, h); ctx.fillRect(x, y + 1, w, h - 2);
     ctx.setFill(fill); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
   };
   ctx.textAlign = TA_CENTER;
+  int cur = shownToId(shown);
   if (cur >= 0 && cur < C_COUNT) {
     const Cause& c = CAUSES[cur];
     bool has = (found >> cur) & 1; const real Y0 = 194;
     uiBox(9, Y0, 142, 34, 0xfff8e8);
     ctx.textAlign = TA_LEFT;
-    std::string num = std::to_string(cur + 1);
+    std::string num = std::to_string(shown + 1);
     if (has) {
       if (drawExBaked(ctx, EX_SMALL[cur], SMALL_X, SMALL_Y, SMALL_W)) {}
       else if (bakedIdx(cur) >= 0) drawBaked(ctx, SMALL_IMG[bakedIdx(cur)], SMALL_X, SMALL_Y, SMALL_W);

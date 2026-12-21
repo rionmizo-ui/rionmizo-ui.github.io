@@ -29,6 +29,20 @@ static void checkRanges(const Logic& g, const char* where) {
   CHECK(isfinite(s.gauge) && isfinite(s.satiety) && isfinite(s.stress) && isfinite(s.dirt) && isfinite(s.swimTime), "%s NaN/inf", where);
   CHECK(s.questN == 1 || s.questN == 3, "%s questN=%d", where, s.questN);
   if (s.phase == DEAD || s.phase == DONE) CHECK(s.cause >= 0 && s.cause < C_COUNT, "%s cause=%d", where, s.cause);
+  if (s.phase != ALIVE) CHECK(!causeHidden(s.cause), "%s 隠した死に方 cause=%d", where, s.cause);
+  if (s.questN == 1) CHECK(!causeHidden(s.quests[0]), "%s 目標が隠した結末 %d", where, s.quests[0]);
+}
+
+// 0. 隠した死に方（2026-12-21、47 → 40 種）：画面の番号が 1〜40 にすきまなく並ぶ
+static void testHidden() {
+  static const CauseId HID[7] = {C_BIRD, C_KNOTTED, C_FLAT, C_METEOR, C_PIGEON, C_DUCK, C_HERMIT};
+  int nh = 0; for (int i = 0; i < C_COUNT; i++) nh += causeHidden(i);
+  CHECK(nh == 7 && SHOWN_COUNT == C_COUNT - 7, "隠した数 %d", nh);
+  for (CauseId h : HID) CHECK(causeHidden(h) && shownNo(h) == 0, "隠していない %d", h);
+  for (int k = 0; k < SHOWN_COUNT; k++) { int id = shownToId(k); CHECK(id >= 0 && !causeHidden(id) && shownNo(id) == k + 1, "shownToId(%d)=%d", k, id); }
+  CHECK(shownToId(SHOWN_COUNT) == -1 && shownNo(-1) == 0, "範囲の外");
+  CHECK(shownNo(C_CAT) == 9 && shownNo(C_DIZZY) == 10 && shownNo(C_FROG) == 40, "画面の番号 cat=%d dizzy=%d frog=%d", shownNo(C_CAT), shownNo(C_DIZZY), shownNo(C_FROG));
+  for (int i = 0; i < GOAL_N; i++) CHECK(!causeHidden(GOAL_ENDINGS[i]), "目標に隠した結末 %d", GOAL_ENDINGS[i]);
 }
 
 // 1. 図鑑のビットが足りる
@@ -61,10 +75,12 @@ static void testNewFishGoal() {
 // 3. 図鑑に載せる
 static void testRecord() {
   Rng a{1}, b{2}; Logic g(rnd, &a, rnd, &b);
-  CHECK(g.record(C_DUCK) == true, "1回目は新しい");
-  CHECK(g.record(C_DUCK) == false, "2回目は新しくない");
-  CHECK(g.inZukan(C_DUCK) && g.zukanCount() == 1, "zukanCount=%d", g.zukanCount());
+  CHECK(g.record(C_MOSS) == true, "1回目は新しい");
+  CHECK(g.record(C_MOSS) == false, "2回目は新しくない");
+  CHECK(g.inZukan(C_MOSS) && g.zukanCount() == 1, "zukanCount=%d", g.zukanCount());
   CHECK(g.record(C_NONE) == false && g.zukanCount() == 1, "C_NONE は載らない");
+  g.zukan |= 1ULL << C_DUCK;   // 前のセーブに残っている、隠した死に方のビット：消さないが数えない
+  CHECK(g.zukanCount() == 1, "隠した死に方を数えた zukanCount=%d", g.zukanCount());
 }
 
 // 4. セーブと読み込み
@@ -127,6 +143,7 @@ static void testRandomPlay() {
         else if (r < 0.95) { TouchResult t = g.startTouch(); if (g.s.phase == ALIVE && !t.refused && !t.hungry) g.finishTouch(); }
         else if (r < 0.97) g.net();
         else if (r < 0.98) g.questEvent(rnd(&a) < 0.5);
+        else if (r < 0.985) { CauseId x = g.gestureAccident((Gesture)(int)(rnd(&a) * 5)); CHECK(!causeHidden(x), "gestureAccident=%d", x); if (x != C_NONE) g.die(x); }
         else g.addStress(rnd(&a) * 30 - 10);
         checkRanges(g, "play");
         if (g.s.phase == ALIVE && g.isFull()) {
@@ -150,7 +167,7 @@ static void testRandomPlay() {
 }
 
 int main() {
-  testZukanBits(); testNewFishGoal(); testRecord(); testSaveLoad(); testRandomPlay();
+  testHidden(); testZukanBits(); testNewFishGoal(); testRecord(); testSaveLoad(); testRandomPlay();
   printf("%d checks, %d NG\n", checks, fails);
   if (fails) { printf("FAILED\n"); return 1; }
   printf("ALL OK\n"); return 0;

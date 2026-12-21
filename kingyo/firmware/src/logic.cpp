@@ -290,11 +290,12 @@ TouchResult Logic::startTouch() {
   }
   int ai = reaction;
   CauseId accId = ai < 5 ? TOUCH_ACC[ai] : trickAcc(reaction);
+  if (causeHidden(accId)) accId = C_NONE;   // 2026-12-21: 隠した死に方（鳥・結んじゃった）は起きない
   double roll = accId != C_NONE ? rng() : 1;
   double firstChance = accId != C_NONE ? touchP(accId) : P.touch;
   if (accId == C_JUMPOUT && s.touchStreak >= 3) firstChance *= 2;   // 2026-12-21: はしゃぎすぎ（続けてふれあう）と飛び出しやすい
   CauseId accident = roll < firstChance ? accId : C_NONE;
-  if (accident == C_NONE && reaction == R_ROCKET && roll < firstChance + TOUCH_P.rocketBird) accident = C_BIRD;
+  if (accident == C_NONE && reaction == R_ROCKET && !causeHidden(C_BIRD) && roll < firstChance + TOUCH_P.rocketBird) accident = C_BIRD;
   pendTouch_ = true; pendTouchHungry_ = false; pendTouchRefused_ = false;
   if (reaction != R_PET) s.tricks++;
   TouchResult r = {false, false, reaction, accident};
@@ -340,7 +341,7 @@ bool Logic::press(Button b, double tSec) {
 
 CauseId Logic::gestureAccident(Gesture g) {
   static const CauseId GA[5] = {C_STUCK, C_NONE, C_KNOTTED, C_FLAT, C_NOWAKE};   // 2026-12-21: しゃっくりの事故（しゃっくりで昇天）はなくした
-  if (g >= G_OTHER || GA[g] == C_NONE || !alive()) return C_NONE;
+  if (g >= G_OTHER || GA[g] == C_NONE || causeHidden(GA[g]) || !alive()) return C_NONE;   // 2026-12-21: 結んじゃった・ぺらぺらは隠した
   return rng() < P.gesture ? GA[g] : C_NONE;
 }
 
@@ -360,7 +361,7 @@ int Logic::candidates(const Fish& st, Candidate* out) const {
   int n = 0;
   for (int i = 0; i < RULE_N; i++) {
     const Rule& r = ENDING_RULES[i];
-    if (!r.test(st)) continue;
+    if (causeHidden(r.id) || !r.test(st)) continue;   // 2026-12-21: アヒル・人間不信は隠した
     double w = r.w;
     if (r.id == C_BUG) w *= mind(400, fdpow(1 + st.bugPoints, 2));
     if (!inZukan(r.id)) w *= st.questN == 3 && st.qDone == 7 ? 4 : 2;
@@ -444,7 +445,7 @@ uint8_t Logic::checkQuests() {
   return got;
 }
 
-int Logic::zukanCount() const { int n = 0; for (int i = 0; i < C_COUNT; i++) n += (zukan >> i) & 1; return n; }
+int Logic::zukanCount() const { int n = 0; for (int i = 0; i < C_COUNT; i++) if (!causeHidden(i)) n += (zukan >> i) & 1; return n; }   // 隠したものは数えない（ビットはセーブに残す）
 
 // 保存の形：'K''G' 版(2) 図鑑(8) 前回(1) 何匹目(4) 魚の大きさ(2) 魚(そのまま)
 size_t Logic::saveSize() const { return 2 + 2 + 8 + 1 + 4 + 4 + 2 + sizeof(Fish); }

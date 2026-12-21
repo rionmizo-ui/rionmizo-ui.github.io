@@ -24,7 +24,10 @@ static const char* const EV_ICON[4] = {"food", "clean", "touch", "net"};
 // ---------------- イベントの始まりと終わり ----------------
 void Game::updateEvent() {
   if (mode != M_PLAY || busy || ev || gest.live || T < evAt || g->s.gauge < 1) return;
-  startEvent((int)(frand() * (int)E_N));
+  // 2026-12-21: 隕石（死に方「隕石直撃」）と手品（「ハトにされた」）は、その死に方を隠したので出さない
+  static const int EV_ON[] = {E_CAT, E_BLACKOUT, E_MYSTERY, E_UFO, E_CHEF, E_GHOST, E_HOOK, E_HEAT, E_CAMERA};
+  static_assert(!causeHidden(C_ABDUCTED) && causeHidden(C_METEOR) && causeHidden(C_PIGEON), "EV_ON を見直す");
+  startEvent(EV_ON[(int)(frand() * (int)(sizeof(EV_ON) / sizeof(EV_ON[0])))]);
 }
 void Game::startEvent(int kind) {
   if (gest.live) endGesture();
