@@ -46,8 +46,8 @@ REF_NOTE_JA = "添付する画風の参考：`style_ref_goldfish.png`（食べ�
 
 # 前に GPT で描いた参考画像（ref_overview.png の番号）。ある項目は、その絵も添付して描き直す
 PRIOR = {
-    "overpolished": [5], "stone": [6], "sushi": [7], "pigeon": [8], "oldage": [9], "bird": [10],
-    "possessed": [17, 29], "fishman": [18, 27], "dragon": [19, 26], "overeat": [20, 16], "split": [21, 25],
+    "overpolished": [5], "stone": [6], "sushi": [7], "pigeon": [8], "oldage": [9], "bird": [10, 14],
+    "possessed": [17, 29], "fishman": [18, 27], "dragon": [19, 26], "overeat": [20, 16, 24], "split": [21, 25],
     "skeleton": [28], "loach": [23], "catfish": [12, 15], "cat": [22],
     "turtle": [11], "house_cat": [13], "cat_paw": [22], "pigeon_fly": [8], "chef_hand": [7], "magic": [8],
     "frog_sit": [2], "frog_swim": [1], "frog_hop": [3], "frog_croak": [2], "frog_tongue": [4], "frog_full": [2], "frog_friend": [2],

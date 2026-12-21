@@ -846,7 +846,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/cat_cell.png` for
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/cat_cell.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 18×10 ドットぴったりを 1 コマ横 1 列（画像は 18×10）、RGBA。背景は完全に透明。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：18×10 の図鑑のマス（No.9）：金魚の最後の姿の形。18×10 で見分けられるように。4 倍に大きくした確認用 `art/incoming/codex/cat_cell_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.10 鳥のおやつ：図鑑の小さいカード（`bird_small`・1 コマ・34×28・前の絵あり：10）
+## No.10 鳥のおやつ：図鑑の小さいカード（`bird_small`・1 コマ・34×28・前の絵あり：10・14）
 
 英語のプロンプト
 
@@ -860,7 +860,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/bird_small.png` f
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/bird_small.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 34×28 ドットぴったりを 1 コマ横 1 列（画像は 34×28）、RGBA。背景は完全に透明。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：34×28 の図鑑の小さいカード（No.10）：金魚の最後の姿だけを中央に、小さくても分かるように。4 倍に大きくした確認用 `art/incoming/codex/bird_small_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.10 鳥のおやつ：図鑑のマス（`bird_cell`・1 コマ・18×10・前の絵あり：10）
+## No.10 鳥のおやつ：図鑑のマス（`bird_cell`・1 コマ・18×10・前の絵あり：10・14）
 
 英語のプロンプト
 
@@ -1658,7 +1658,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/skeleton_cell.png
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/skeleton_cell.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 18×10 ドットぴったりを 1 コマ横 1 列（画像は 18×10）、RGBA。背景は完全に透明。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：18×10 の図鑑のマス（No.38）：金魚の最後の姿の形。18×10 で見分けられるように。4 倍に大きくした確認用 `art/incoming/codex/skeleton_cell_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.39 食べすぎ：図鑑の小さいカード（`overeat_small`・1 コマ・34×28・前の絵あり：20・16）
+## No.39 食べすぎ：図鑑の小さいカード（`overeat_small`・1 コマ・34×28・前の絵あり：20・16・24）
 
 英語のプロンプト
 
@@ -1672,7 +1672,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/overeat_small.png
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/overeat_small.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 34×28 ドットぴったりを 1 コマ横 1 列（画像は 34×28）、RGBA。背景は完全に透明。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：34×28 の図鑑の小さいカード（No.39）：金魚の最後の姿だけを中央に、小さくても分かるように。4 倍に大きくした確認用 `art/incoming/codex/overeat_small_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.39 食べすぎ：図鑑のマス（`overeat_cell`・1 コマ・18×10・前の絵あり：20・16）
+## No.39 食べすぎ：図鑑のマス（`overeat_cell`・1 コマ・18×10・前の絵あり：20・16・24）
 
 英語のプロンプト
 

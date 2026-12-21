@@ -48,7 +48,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/vacuum.png` for t
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/vacuum.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 30×40 ドットぴったりを 1 コマ横 1 列（画像は 30×40）、RGBA。背景は完全に透明。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：上から下りてくる、灰青のプラスチックの掃除機のホースとノズル。4 倍に大きくした確認用 `art/incoming/codex/vacuum_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## 道具：鳥（`bird`・5 コマ・40×30・前の絵あり：10）
+## 道具：鳥（`bird`・5 コマ・40×30・前の絵あり：10・14）
 
 英語のプロンプト
 

@@ -258,7 +258,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/cat_card.png` for
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/cat_card.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 126×83 ドットぴったりを 1 コマ横 1 列（画像は 126×83）、RGBA。背景は不透明：カード全体にうすい青緑のかんたんな水槽の中。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：死因カードの絵（126×83、うすい青緑の水槽の中のかんたんな背景）：大きな猫の手につかまれて水から出される、びっくりした金魚。金魚は左向き。4 倍に大きくした確認用 `art/incoming/codex/cat_card_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.10 鳥のおやつ：変化のコマ（`bird_seq`・4 コマ・64×56・前の絵あり：10）
+## No.10 鳥のおやつ：変化のコマ（`bird_seq`・4 コマ・64×56・前の絵あり：10・14）
 
 英語のプロンプト
 
@@ -272,7 +272,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/bird_seq.png` for
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/bird_seq.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 64×56 ドットぴったりを 4 コマ横 1 列（画像は 256×56）、RGBA。背景は完全に透明。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：コマ：1 水から飛び出す金魚、2 鳥（白と灰色のカモメ風。オレンジは使わない）が急降下、3 くちばしで金魚をくわえる、4 鳥が飛び去り、羽が 1 枚ひらひら落ちる。金魚は左向き。4 倍に大きくした確認用 `art/incoming/codex/bird_seq_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.10 鳥のおやつ：カード（`bird_card`・1 コマ・126×83・前の絵あり：10）
+## No.10 鳥のおやつ：カード（`bird_card`・1 コマ・126×83・前の絵あり：10・14）
 
 英語のプロンプト
 
@@ -1070,7 +1070,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/skeleton_card.png
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/skeleton_card.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 126×83 ドットぴったりを 1 コマ横 1 列（画像は 126×83）、RGBA。背景は不透明：カード全体にうすい青緑のかんたんな水槽の中。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：死因カードの絵（126×83、うすい青緑の水槽の中のかんたんな背景）：おなかが鳴る、骨だけの金魚。金魚は左向き。4 倍に大きくした確認用 `art/incoming/codex/skeleton_card_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.39 食べすぎ：変化のコマ（`overeat_seq`・6 コマ・60×52・前の絵あり：20・16）
+## No.39 食べすぎ：変化のコマ（`overeat_seq`・6 コマ・60×52・前の絵あり：20・16・24）
 
 英語のプロンプト
 
@@ -1084,7 +1084,7 @@ Task: create the pixel art `kingyo/firmware/art/incoming/codex/overeat_seq.png` 
 やること：金魚ゲーム kingyo のドット絵 `kingyo/firmware/art/incoming/codex/overeat_seq.png` を作る。最初に `git pull`。`kingyo/firmware/ART_SPEC.md`（1・2 章と、この項目の所）を読み、`kingyo/firmware/art/ref_gpt/style_ref_goldfish.png` の金魚と同じ絵柄にする（ぎょろ目 2 つ・赤いくちびる・ピーチのおなか・小さな足・太い暗い輪郭）。大きさ：1 コマ 60×52 ドットぴったりを 6 コマ横 1 列（画像は 360×52）、RGBA。背景は完全に透明。1 画素＝1 ドット、なめらか処理なし、半透明の画素なし。色：体 #fe8b1a・かげ #f37017・おなか #ffd8b8・くちびる #f04a2a・白目 #ffffff・黒目と輪郭 #1e0a05。オレンジ（色相 14〜48°）は金魚の体だけ。道具はその範囲をさける。中身：コマ：5 段でまるくふくらみ、6 まんまるに太った金魚が「げぷっ」。金魚は左向き。4 倍に大きくした確認用 `art/incoming/codex/overeat_seq_x4.png` も作る。結果は `kingyo/firmware/CODEX_LOG.md` の一番上に書く（描いたもの・大きさ・自信のない所は確信度つき）。ほかのファイルは書きかえない。ESP32 への書き込みはしない。実名や PC のユーザー名のパスをファイルや commit に入れない。
 ```
 
-## No.39 食べすぎ：カード（`overeat_card`・1 コマ・126×83・前の絵あり：20・16）
+## No.39 食べすぎ：カード（`overeat_card`・1 コマ・126×83・前の絵あり：20・16・24）
 
 英語のプロンプト
 
