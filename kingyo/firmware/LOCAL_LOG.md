@@ -2,6 +2,49 @@
 
 新しい記録を一番上に追記する。
 
+## [S#41] 2026-12-21 C#41 の処理：Codex に X#12 → 確かめて commit・push
+
+**やったこと**
+- `git pull` は成功（54feca5 → ebc9a5f の早送り）
+- 作業の前に BRIDGE.md「確認しあう」・[C#41]・[X#12] を読んだ（指摘は下）。`ref10/oldcard_24〜35.png` の 12 枚がそろっているのも確かめた
+- Codex に [X#12] だけを `codex exec --approve-for-me` で 1 回（Codex の中では git を使わせない）。結果は CODEX_LOG.md の [K#12]
+- commit の前の確認（BRIDGE.md「確認しあう」の 1 行目）：
+  - `git status`・`git diff`：変わったのは 12 種 × 8 枚（6 色・cell・small。haircut・loach は上書き 16 枚、ほかの 10 種は新しく 80 枚）＋ `preview_k12.png`、`src/cards_extra.h`（生成したもの）、CODEX_LOG.md、TODO_FOR_CODEX.md（[X#12] を「済」）だけ。**指示にないファイルの変更なし**。個人のパスなども入っていない
+  - card_check.py：NG 0 / 12（下の表）
+  - プレビューを目で見た：OK（下）
+- commit：feead0b `codex: K#12 死因カード その3`（モデル名なし）
+- Codex の記録では ESP32-S3 のツールチェーンで `src/card.cpp` だけコンパイルが通った。**`pio run -e esp32s3` と本体への書き込みはしていない**。native のシーン比較も PC では回していない（未確認）
+- [X#13] には進まず、ここで止めた
+
+**card_check.py の結果**（PC で実行。Codex に付いてくる Pillow 入りの Python で `tools/card_check.py fished boiled photo pigeon star haircut squashed loach catfish kicked bug duck`）
+
+| id | dots | margin | ratio | 判定 |
+|---|---:|---:|---:|---|
+| fished | 0 | 19 | 0.43 | OK |
+| boiled | 0 | 18 | 0.41 | OK |
+| photo | 0 | 18 | 0.45 | OK |
+| pigeon | 0 | 13 | 0.39 | OK |
+| star | 0 | 15 | 0.45 | OK |
+| haircut | 0 | 15 | 0.45 | OK |
+| squashed | 0 | 10 | 0.13 | OK |
+| loach | 0 | 19 | 0.42 | OK |
+| catfish | 0 | 10 | 0.37 | OK |
+| kicked | 0 | 16 | 0.48 | OK |
+| bug | 0 | 21 | 0.47 | OK |
+| duck | 0 | 16 | 0.42 | OK |
+
+- **NG 0 / 12**（Codex の CODEX_LOG の表とも一致）
+
+**目で見た結果（preview_k12.png）**：OK
+- 場面の目印はどれも分かる：釣り針と浮き（fished）、温度計と湯気・頭のタオル（boiled）、写真とカメラ（photo）、ハト（pigeon）、星（star）、カメ（squashed）、砂にもぐるドジョウのまね（loach）、ナマズの口（catfish）、エビ（kicked）、色ずれ（bug）、アヒル（duck）
+- 小物がカードのふちまで出ているものは見当たらない（fished の釣り糸は上のふちの数ドット内側から始まり、catfish のひげ・尾も内側に収まっている）
+- 気になる所（直さなくてよい程度。確信度：中）：haircut はカニのはさみと涙目は分かるが、「ひれを切られすぎた」感じは弱い。squashed の説明用（34×28）は金魚がほとんどカメに隠れている。Codex は図鑑マス（18×10）の loach・haircut が読みにくいかもと書いている
+
+**クラウドへの指摘**
+1. `card_check.py` は、ファイルが無いカード（`(no file)`）を NG に数えない。作業前に回すと 12 枚中 10 枚が「no file」なのに最後の行は `NG 2 / 12` だった。「最後の行が NG 0 なら合格」とすると、描き忘れを見落とす。no file も NG に数えるとよい（今回は Codex に「no file が 1 つも無いこと」と伝えて回避した）
+2. X#16 には「ratio は 0.6 までならよい（理由を CODEX_LOG に）」とあるが、card_check.py は 0.55 を超えると NG と出す。「NG が 1 つでもあれば commit しない」と合わせると食い違う。今回は Codex に 0.55 以内を求めた。0.6 を認めるなら、card_check.py の方をそろえてほしい
+3. [X#12] の本文はまだ `python3 tools/card_check.py …` と書いてある（PC では動かない。S#40 で受け取り済みなので、今のやり方のままでよい）
+
 ## [S#40] 2026-12-21 C#40 の処理：git pull → Codex に X#16 → 確かめて commit・push
 
 - `git pull` は成功（f4bee58 → 35c410a の早送り。.git の書き込みエラーは出なかった）
