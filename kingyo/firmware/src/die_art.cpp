@@ -136,23 +136,28 @@ void drawCatBehind(Canvas& ctx, real x, real y, real k, real haze, real lx, real
   for (int i = 0; i < 2; i++) for (int j = 0; j < 3; j++) { int v = (WC[i] >> (16 - 8 * j)) & 255; key[i][j] = v + (DT[j] - v) * a / 256; }
   const int h1 = (int)(haze * 256), h0 = 256 - h1, tx = (int)jround(ctx.m[4]), ty = (int)jround(ctx.m[5]);
   const int y0 = (int)jmax(28.0, floor(y - g->oy * k)), y1 = 230, x0 = (int)jmax(0.0, floor(x - g->ox * k)), x1 = (int)jmin((real)Canvas::W, ceil(x + (g->w - g->ox) * k));
+  int16_t us[Canvas::W]; for (int sx = x0; sx < x1; sx++) us[sx] = (int16_t)floor((sx + 0.5 - x) / k + g->ox);   // 横の対応は 1 回だけ計算する
+  Col lastC = 0; pix_t lastP = 0, lastR = 0; bool lastW = false;   // となりと同じ色なら、前の答えを使う（猫も水も同じ色が続くので、ほとんどこれですむ）
   for (int sy = y0; sy < y1; sy++) {
     int v = (int)floor((sy + 0.5 - y) / k + g->oy), Y = sy + ty; const bool neck = v >= g->h - 4; if (v < 0 || Y < 0 || Y >= Canvas::H) continue;
+    const real gy = v - g->oy + 0.5; const bool nearEye = fabs(gy - py[0]) < 6 || fabs(gy - py[1]) < 6;
     for (int sx = x0; sx < x1; sx++) {
-      int u = (int)floor((sx + 0.5 - x) / k + g->ox), X = sx + tx; if (u < 0 || u >= g->w || X < 0 || X >= Canvas::W) continue;
+      int u = us[sx], X = sx + tx; if (u < 0 || u >= g->w || X < 0 || X >= Canvas::W) continue;
       Col col = v < g->h ? g->c[v * g->w + u] : 0;
       if (neck && !(col >> 24)) { int n = abs(u - g->ox), w = 34 + (v - g->h) / 3; if (n > w) continue; col = n > w - 3 ? C(0x3c1e14) : n < 15 ? C(0xf8eeee) : C(0x3e363c); }   // 顔の下は、首と胸（砂のうしろまで）
       if (!(col >> 24)) continue;
-      pix_t& P = ctx.fb[Y * Canvas::W + X]; int b[3]; split(P, b); bool water = false;
+      pix_t& P = ctx.fb[Y * Canvas::W + X]; real gx = u - g->ox + 0.5;
+      if (nearEye) for (int e = 0; e < 2; e++) { real ax = gx - px[e], ay = gy - py[e]; if (ax * ax + ay * ay < 36) col = (ax < -1 && ax > -4 && ay < -1 && ay > -4) ? C(0xffffff) : C(0x3c1e14); }
+      if (col == lastC && P == lastP) { if (lastW) P = lastR; continue; }
+      lastC = col; lastP = P;
+      int b[3]; split(P, b); bool water = false;
       for (int i = 0; i < 2 && !water; i++) water = abs(b[0] - key[i][0]) < 10 && abs(b[1] - key[i][1]) < 10 && abs(b[2] - key[i][2]) < 10;
-      if (!water) continue;
-      real gx = u - g->ox + 0.5, gy = v - g->oy + 0.5;
-      for (int e = 0; e < 2; e++) { real ax = gx - px[e], ay = gy - py[e]; if (ax * ax + ay * ay < 36) col = (ax < -1 && ax > -4 && ay < -1 && ay > -4) ? C(0xffffff) : C(0x3c1e14); }
+      lastW = water; if (!water) continue;
       int r = (((col >> 16) & 255) * h0 + b[0] * h1) >> 8, G = (((col >> 8) & 255) * h0 + b[1] * h1) >> 8, B = ((col & 255) * h0 + b[2] * h1) >> 8;
 #ifdef CANVAS_RGB888
-      P = (pix_t)(r << 16 | G << 8 | B);
+      P = lastR = (pix_t)(r << 16 | G << 8 | B);
 #else
-      P = (pix_t)((r >> 3) << 11 | (G >> 2) << 5 | (B >> 3));
+      P = lastR = (pix_t)((r >> 3) << 11 | (G >> 2) << 5 | (B >> 3));
 #endif
     }
   }

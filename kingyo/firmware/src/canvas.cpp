@@ -263,6 +263,22 @@ void Canvas::drawImage(const Image& img, real sx, real sy, real sw, real sh, rea
   if (px1 > W - 1) px1 = W - 1;
   if (py1 > H - 1) py1 = H - 1;
   real ga = globalAlpha;
+  if (m[1] == 0 && m[2] == 0) {   // 回転なし（ほとんどの場合）：横の対応は 1 回だけ計算する。はっきりした点は直接塗る（答えは下と同じ。速さのため）
+    int16_t ix[W];
+    for (int px = px0; px <= px1; px++) { real u = (ia * (px + 0.5 - m[4]) - dx) / dw; int i = u < 0 || u >= 1 ? -1 : (int)floor(sx + u * sw); ix[px] = i >= img.w ? -1 : i; }
+    for (int py = py0; py <= py1; py++) {
+      real v = (id * (py + 0.5 - m[5]) - dy) / dh; if (v < 0 || v >= 1) continue;
+      int iy = (int)floor(sy + v * sh); if (iy < 0 || iy >= img.h) continue;
+      const uint32_t* src = img.px + iy * img.w; pix_t* row = fb + py * W;
+      for (int px = px0; px <= px1; px++) {
+        if (ix[px] < 0) continue;
+        uint32_t c = src[ix[px]]; int aa = c >> 24;
+        if (aa == 255 && ga >= 1) { if (clipOk(px, py)) row[px] = fromRGB(c & 0xffffff); }
+        else if (aa) blend(px, py, c & 0xffffff, ga * aa / 255.0);
+      }
+    }
+    return;
+  }
   for (int py = py0; py <= py1; py++) {
     for (int px = px0; px <= px1; px++) {
       real qx = px + 0.5 - m[4], qy = py + 0.5 - m[5];
@@ -279,7 +295,12 @@ void Canvas::drawImage(const Image& img, real sx, real sy, real sw, real sh, rea
   }
 }
 
-void Canvas::copyFrom(const pix_t* src) {
+void Canvas::copyFrom(const pix_t* src, int tx, int ty) {
+  if (tx || ty) {
+    const int x0 = tx > 0 ? tx : 0, n = W - abs(tx); if (n <= 0) return;
+    for (int y = ty > 0 ? ty : 0; y < H && y - ty < H; y++) memcpy(fb + y * W + x0, src + (y - ty) * W + x0 - tx, sizeof(pix_t) * n);
+    return;
+  }
   if (clipIdx < 0) { memcpy(fb, src, sizeof(pix_t) * W * H); return; }
   const uint8_t* mk = clipMask[clipIdx];
   for (int i = 0; i < W * H; i++) if (mk[i]) fb[i] = src[i];

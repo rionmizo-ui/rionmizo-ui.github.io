@@ -90,7 +90,7 @@ static void initSand() {
 }
 real sandY(real x) { initSand(); int i = (int)jmax(0.0, jmin(159.0, R(x))); return sandHeights[i]; }
 
-void drawSandFront(Canvas& ctx, real t, int dirt, const Crater* crater) {
+void drawSandFront(Canvas& ctx, real t, int dirt) {
   initSand();
   // 手前の砂は毎コマ同じ絵なので、1回だけ描いて「塗るドットとその色」を覚えて写す（速さのため。答えは同じ）
   static pix_t* sfPix = nullptr; static uint8_t* sfMask = nullptr; static int sfState = 0;   // 0=未 1=使える 2=使えない（半透明あり）
@@ -120,14 +120,6 @@ void drawSandFront(Canvas& ctx, real t, int dirt, const Crater* crater) {
   if (dirt >= 3) {
     ctx.setFill(RGBA(70, 90, 30, 0.55));
     for (int x = 0; x < 160; x += 2) if (hash(x, 99) > 0.4) ctx.fillRect(x, sandY(x) + 1, 2, 2 + (dirt - 3) * 2);
-  }
-  if (crater) {
-    ctx.save(); ctx.beginPath();
-    for (int i = (int)jmax(0.0, crater->x - 28); i < jmin(160.0, crater->x + 28); i++) {
-      real y = sandY(i);
-      ctx.rect(i, y, 1, 240 - y);
-    }
-    ctx.clip(); drawCrater(ctx, crater->x, crater->y, t); ctx.restore();
   }
 }
 
@@ -202,7 +194,7 @@ void drawTankPart(Canvas& ctx, real t, int dirt, int part) {
       }
     }
   }
-  drawSandFront(ctx, t, dirt, nullptr);
+  drawSandFront(ctx, t, dirt);
   drawDecor(ctx, t, 2);   // 図鑑の飾り。背景の写しに入れておくので、毎コマは描かない
 }
 
@@ -298,35 +290,6 @@ void drawDrop(Canvas& ctx, real x, real y) {
   Col d = C(0x2a6a9a);
   rectc(ctx, x, y - 1, 1, 1, d); rectc(ctx, x - 1, y, 3, 1, d); rectc(ctx, x - 2, y + 1, 5, 2, d); rectc(ctx, x - 1, y + 3, 3, 1, d);
   rectc(ctx, x, y, 1, 1, C(0xbfe8ff)); rectc(ctx, x - 1, y + 1, 3, 2, C(0x8ad0ff)); rectc(ctx, x - 1, y + 1, 1, 1, C(0xffffff));
-}
-void drawSuctionLines(Canvas& ctx, real x, real y, real t) {
-  x = R(x); y = R(y);
-  for (int i = 0; i < 7; i++) {
-    real a = JS_PI * (0.18 + i * 0.64 / 6);
-    real ca = cos(a), sa = sin(a);
-    for (int d = 7; d < 34; d++) {
-      real m = fmod(d + t * 50 + i * 3, 9);
-      if (m < 4) { ctx.setFill(RGBA(255, 255, 255, fix2(1 - d / 60.0))); ctx.fillRect(x + R(ca * d), y + R(sa * d), 1, 1); }
-    }
-    real dd = 30 - fmod(t * 30 + i * 11, 26);
-    ctx.setFill(i % 2 ? RGBA(90, 110, 40, 0.9) : RGBA(120, 90, 50, 0.9));
-    ctx.fillRect(x + R(ca * dd), y + R(sa * dd), 2, 2);
-  }
-  ctx.setFill(RGBA(255, 255, 255, 0.9));
-  int sp = ((int)floor(t * 10)) % 4;
-  ctx.fillRect(x - 4 + sp, y + 2, 2, 1); ctx.fillRect(x + 3 - sp, y + 4, 2, 1);
-}
-void drawSplash(Canvas& ctx, real x, real y, real t) {
-  t = jmax(0.0, jmin(1.0, t)); x = R(x); y = R(y);
-  real h = sin(t * JS_PI);
-  for (int i = -3; i <= 3; i++) {
-    if (!i) continue;
-    real px = x + i * (2 + t * 4), py = y - R(h * (9 - abs(i) * 2));
-    rectc(ctx, R(px), py, 2, 2, C(0xffffff)); rectc(ctx, R(px), py + 2, 2, 1, C(0xbff4ea));
-  }
-  real rw = R(4 + t * 12);
-  rectc(ctx, x - rw, y, rw * 2, 1, C(0xe8fff8));
-  if (t > 0.3) { rectc(ctx, x - rw - 2, y + 1, 3, 1, C(0xbff4ea)); rectc(ctx, x + rw - 1, y + 1, 3, 1, C(0xbff4ea)); }
 }
 void drawFlame(Canvas& ctx, real x, real y, int dir, real t) {
   dir = dir < 0 ? -1 : 1; x = R(x); y = R(y);
@@ -439,37 +402,6 @@ void drawBubble(Canvas& ctx, real x, real y, real r) {
 
 
 // ---- 隕石と砂のくぼみ ----
-void drawMeteor(Canvas& ctx, real x, real y, real t, real size) {
-  if (!size) size = 1;
-  real r = 5.5 * size; int fr = (int)floor(t * 10);
-  for (int i = 12; i >= 0; i--) {
-    real k = i / 12.0, d = r * (0.4 + k * 4.4);
-    real cx = x + d * 0.74, cy = y - d * 0.67;
-    real rr = jmax(0.7, r * (1 - k * 0.83) * (0.8 + hash(i, fr) * 0.32));
-    disc(ctx, cx, cy, rr + size, P_(0xff4927));
-    disc(ctx, cx, cy, rr * 0.66, P_(0xffdd28));
-  }
-  disc(ctx, x, y, r + 1, P_(O & 0xffffff));
-  disc(ctx, x, y, r, P_(0xb8a1b9));
-  disc(ctx, x - r * 0.38, y - r * 0.2, r * 0.26, P_(0x775467));
-  disc(ctx, x + r * 0.35, y + r * 0.15, r * 0.29, P_(0x775467));
-  disc(ctx, x - r * 0.1, y + r * 0.55, r * 0.2, P_(0x775467));
-}
-void drawCrater(Canvas& ctx, real x, real y, real t) {
-  x = R(x); y = R(y);
-  ellipse(ctx, x, y, 22, 6, O);
-  ellipse(ctx, x, y, 21, 5, SAND_D);
-  ellipse(ctx, x, y - 1, 20, 4, C(0xffd8a0));
-  ellipse(ctx, x, y, 16, 3.4, C(0xa86a3a));
-  ellipse(ctx, x, y + 1, 12, 2.4, C(0x7a4a2a));
-  ellipse(ctx, x, y + 1, 7, 1.4, C(0x3a2820));
-  static const int Q[5][2] = {{-24, -1}, {-21, 2}, {23, 0}, {26, -2}, {-27, 3}};
-  for (int i = 0; i < 5; i++) rectc(ctx, x + Q[i][0], y + Q[i][1], i & 1 ? 1 : 2, 1, i & 1 ? C(0xa86a3a) : SAND_D);
-  int fr = (int)floor(t * 8);
-  for (int e = 0; e < 3; e++) if (hash(e, fr) > 0.4) rectc(ctx, x + R((hash(e + 5, fr) - 0.5) * 16), y + R(hash(fr, e) * 2), 1, 1, e & 1 ? C(0xffd040) : C(0xff6a20));
-  rectc(ctx, x - 15, y - 6, 3, 2, C(0xffd8a0));
-  rectc(ctx, x + 17, y - 7, 2, 2, C(0xffd8a0));
-}
 
 // ---------- UI ----------
 void drawGauge(Canvas& ctx, real value, real max) {

@@ -35,11 +35,11 @@ N netOpts(const NetOpt& o) {
 inline nf netR(nf v, const N& n) { nf b = sqrtf(fmaxf(0.f, 1.f - v * v)); return n.rx * b * (1.f + 0.1f * n.sag * sinf(PI_F * v)); }
 // sin の早見表（1024 等分＋直線つなぎ）。ずれは 0.00001 以下＝網の大きさで 0.0003 ドット。網 1 コマで sin を約 1 万回呼ぶため
 struct SinTab { nf v[1026]; SinTab() { for (int i = 0; i < 1026; i++) v[i] = sinf(i * (PI2_F / 1024.f)); } };
+static const SinTab ST;   // 関数の中に置くと、呼ぶたびに「作ったか」の確認が入って遅い
 inline nf fsin(nf a) {
-  static const SinTab T;
   nf q = a * (1024.f / PI2_F); int i = (int)q; if (q < i) i--;
   nf f = q - i; i &= 1023;
-  return T.v[i] + (T.v[i + 1] - T.v[i]) * f;
+  return ST.v[i] + (ST.v[i + 1] - ST.v[i]) * f;
 }
 inline nf fcos(nf a) { return fsin(a + PI_F / 2); }
 inline void netPtR(nf th, nf v, nf r, const N& n, nf& px, nf& py) {   // r = netR(v, n)
@@ -50,8 +50,8 @@ inline void netPt(nf th, nf v, const N& n, nf& px, nf& py) { netPtR(th, v, netR(
 inline void netTo(nf x, nf y, const N& n, nf lx, nf ly, nf& qx, nf& qy) {
   qx = x + lx * n.c - ly * n.s; qy = y + lx * n.s + ly * n.c;
 }
-// sin(th) > 0 か（th は 0..約8.4）
-inline bool upper(nf th) { nf r = fmodf(th, PI2_F); if (r < 0) r += PI2_F; return r > 0.f && r < PI_F; }
+// sin(th) > 0 か（th は -1.6..約8.4 なので、割り算（fmodf）は使わず 1 周ぶん足すか引くだけ）
+inline bool upper(nf r) { if (r >= PI2_F) r -= PI2_F; else if (r < 0) r += PI2_F; return r > 0.f && r < PI_F; }
 // 点の重なりを1回にする（JS の seen{}）。(x,y) のまわり 192×192 だけ見る（大網でも足りる大きさ）。外は毎回描く（起きない）
 struct Seen {
   static uint8_t m[192 * 192 / 8]; int ox, oy;   // 一度に 1 つだけ使う

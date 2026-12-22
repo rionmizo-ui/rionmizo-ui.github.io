@@ -5,7 +5,8 @@ from PIL import Image
 root = os.path.join(os.path.dirname(__file__), '..', '..')
 out = ['// assets_data.h — tools/asset2h.py が assets/*.png から作る。手で直さない', '#pragma once', '#include "real.h"', '#include <stdint.h>', 'namespace kingyo {']
 names = []
-SKIP = {'pigeon', 'gull'}   # 2026-12-22 に消した死に方（ハトにされた・鳥のおやつ）の絵。PNG は残し、本体には入れない
+SKIP = {'pigeon', 'gull',   # 2026-12-22 に消した死に方（ハトにされた・鳥のおやつ）の絵。PNG は残し、本体には入れない
+        'giant', 'overeat', 'fishman', 'split', 'dragon', 'skeleton', 'loach_fish', 'cat', 'catpaw', 'overpolished', 'sushi'}   # 2026-12-22: ユーザーの絵（die_art_data.h）に替わって、もう出ない絵
 for f in sorted(glob.glob(os.path.join(root, 'assets', '*.png'))):
     n = os.path.splitext(os.path.basename(f))[0]
     if n in SKIP: continue

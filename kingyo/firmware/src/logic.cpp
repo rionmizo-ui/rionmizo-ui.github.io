@@ -46,10 +46,6 @@ uint64_t zukanFromLegacy(uint64_t old) {
   return z;
 }
 
-const char* const PERSONA_IDS[PERSONA_COUNT] = {"glutton", "clingy", "neat", "timid", "lazy", "showoff"};
-const char* const PERSONA_NAMES[PERSONA_COUNT] = {"くいしんぼう", "あまえんぼう", "きれいずき", "ビビり", "のんびり", "おちょうしもの"};
-const char* const REACTION_IDS[REACTION_COUNT] = {"pet", "jump", "spin", "bubble", "puff", "hoop", "deadplay", "ball",
-  "limbo", "heartswim", "sing", "sumo", "rocket", "moonwalk"};
 
 
 const Params P = {0.02, 0.004, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
@@ -354,7 +350,6 @@ CauseId Logic::visitorResult(Visitor v, bool ok) {
 int Logic::ateGold() { s.goldEaten++; return bonus(2); }
 void Logic::addStress(double n) { s.stress = clampd(s.stress + n, 0, STRESS_MAX); if (s.stress > s.maxStress) s.maxStress = s.stress; }
 int Logic::bonus(int n) { int up = 0; for (int i = 0; i < n; i++) if (gaugeUp()) up++; return up; }
-Care Logic::favorite() const { return s.persona == GLUTTON ? FEED : s.persona == CLINGY ? TOUCH : s.persona == NEAT ? CLEAN : CARE_NONE; }
 
 int Logic::candidates(const Fish& st, Candidate* out) const {
   int n = 0;
@@ -414,14 +409,6 @@ bool Logic::record(CauseId id) {
   return isNew;
 }
 
-int Logic::thought() const {
-  if (!alive()) return 0;
-  if (s.satiety <= 0) return 1;
-  if (s.dirt >= 3) return 2;
-  if (s.stress >= 80) return 3;
-  if (s.stress <= 10) return 4;
-  return 0;
-}
 
 void Logic::questEvent(bool isEvent) { if (!alive()) return; if (isEvent) s.evOk++; else s.friends++; }
 bool Logic::goalMet(const Fish& st) const {

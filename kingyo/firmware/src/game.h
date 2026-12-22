@@ -179,7 +179,6 @@ class Game {
   Co dieTo(CauseId id, real slow = 1);          // 死に際のコマを 0 から最後まで送る
   void dieAt(CauseId id, real p);               // 進み p(0〜1) のコマを出す
   Co artTo(const char* key, real slow = 1);      // ユーザーの絵の死に際のコマを最初から最後まで送る（die_art.cpp）
-  void artAt(const char* key, real p);          // 進み p(0〜1) の絵のコマを出す
   Co gestureDeath(CauseId id, int side);          // しぐさ中の突然死（つまり・しゃっくり・結び目・ぺたん・うたた寝）
   Co deathSettle(CauseId id, bool stay = false);
   Co collectTask();
@@ -190,8 +189,7 @@ class Game {
   Co endingAnim(CauseId id);
   bool hasEndingArt(CauseId id) const; Co endingArt(CauseId id); Co artRun(int s, int a, int b, real dt, real shake); Co artFall(real dur, int puff);   // ユーザーの絵の結末
   Co settleY(real ty, real dur);
-  Co playSeq(const char* name, real d, real sc, real yTo, bool smooth = false);
-  void applyLook(CauseId id, bool on);
+  Co playSeq(const char* name, real d);
   void growFx(int stage);
   Co gShowOff();
   Co gLeftover();

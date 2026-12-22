@@ -30,16 +30,11 @@ static void callFn(Canvas& ctx, char* s) {
   else if (nm == "drawLightning") drawLightning(ctx, a[0], a[1], a[2]);
   else if (nm == "drawSparkles") drawSparkles(ctx, a[0], a[1], a[2], a[3]);
   else if (nm == "drawDrop") drawDrop(ctx, a[0], a[1]);
-  else if (nm == "drawSuctionLines") drawSuctionLines(ctx, a[0], a[1], a[2]);
-  else if (nm == "drawSplash") drawSplash(ctx, a[0], a[1], a[2]);
   else if (nm == "drawFlame") drawFlame(ctx, a[0], a[1], (int)a[2], a[3]);
   else if (nm == "drawPop") drawPop(ctx, a[0], a[1], a[2], a[3]);
-  else if (nm == "drawMeteor") drawMeteor(ctx, a[0], a[1], a[2], a[3]);
-  else if (nm == "drawCrater") drawCrater(ctx, a[0], a[1], a[2]);
   else if (nm == "drawThought") drawThought(ctx, a[0], a[1], str[2].c_str(), a[3]);
   else if (nm == "drawIconSlot") drawIconSlot(ctx, str[0].empty() ? nullptr : str[0].c_str());
   else if (nm == "drawIcon") drawIcon(ctx, a[0], a[1], str[2].c_str());
-  else if (nm == "drawBadge") drawBadge(ctx, a[0], a[1], str[2].c_str());
   else if (nm == "drawBrush") drawBrush(ctx, a[0], a[1], a[2]);
   else if (nm == "drawNetBack" || nm == "drawNetFront") {   // call drawNetBack x y t sag tilt wet drip
     NetOpt o; o.t = a[2]; o.sag = a[3]; o.tilt = a[4]; o.wet = a[5] != 0; o.drip = a[6] != 0;

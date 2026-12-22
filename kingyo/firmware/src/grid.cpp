@@ -130,19 +130,6 @@ static Grid* softCopy(Grid* g) {
   return s;
 }
 
-Grid* art(const char* const* rows, int nrows, const Col* legend) {
-  int h = nrows, w = 0;
-  for (int i = 0; i < h; i++) { int L = (int)strlen(rows[i]); if (L > w) w = L; }
-  Grid* g = new Grid(w, h, w >> 1, h >> 1);
-  for (int j = 0; j < h; j++) {
-    int L = (int)strlen(rows[j]);
-    for (int i = 0; i < L; i++) {
-      unsigned char ch = (unsigned char)rows[j][i];
-      if (ch != '.' && ch != ' ' && legend[ch]) g->c[j * w + i] = legend[ch];
-    }
-  }
-  return g;
-}
 
 Grid* minify(Grid* g, real s) {
   int s20 = iround(s * 20);

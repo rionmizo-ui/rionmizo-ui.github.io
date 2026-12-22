@@ -71,7 +71,6 @@ struct Grid {
 };
 
 // ASCII アート → Grid。legend は文字→色の表（256 個）
-Grid* art(const char* const* rows, int nrows, const Col* legend256);
 Grid* minify(Grid* g, real s);
 Grid* scale2x(const Grid* g);
 const int* bbox(Grid* g);

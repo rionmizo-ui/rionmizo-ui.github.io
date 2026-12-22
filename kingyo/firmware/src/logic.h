@@ -42,14 +42,11 @@ uint64_t zukanFromLegacy(uint64_t old);   // 古い並びの図鑑のビット�
 
 enum Care : int8_t { CARE_NONE = -1, FEED = 0, CLEAN = 1, TOUCH = 2 };
 enum Persona : int8_t { P_NONE = -1, GLUTTON, CLINGY, NEAT, TIMID, LAZY, SHOWOFF, PERSONA_COUNT };
-extern const char* const PERSONA_IDS[PERSONA_COUNT];
-extern const char* const PERSONA_NAMES[PERSONA_COUNT];
 enum Phase : uint8_t { ALIVE, DEAD, ENDING_PHASE, DONE };
 enum Reaction : int8_t {
   R_NONE = -1, R_PET, R_JUMP, R_SPIN, R_BUBBLE, R_PUFF, R_HOOP, R_DEADPLAY, R_BALL,
   R_LIMBO, R_HEARTSWIM, R_SING, R_SUMO, R_ROCKET, R_MOONWALK, REACTION_COUNT
 };
-extern const char* const REACTION_IDS[REACTION_COUNT];
 enum Gesture : uint8_t { G_BONK, G_HICCUP, G_TAIL, G_SNEEZE, G_NAP, G_OTHER };
 enum Visitor : uint8_t { V_CRAB, V_TURTLE, V_LOACH, V_CATFISH, V_SHRIMP, V_FROG, V_OTHER };
 enum Button : uint8_t { B_FEED, B_CLEAN, B_TOUCH, B_NET, BUTTON_COUNT };
@@ -123,14 +120,12 @@ class Logic {
   int ateGold();
   void addStress(double n);
   int bonus(int n);
-  Care favorite() const;
   bool isFull() const { return s.gauge >= GAUGE_MAX; }
   int candidates(const Fish& st, Candidate* out) const;   // out は 14 以上の長さ
   CauseId leaning() const;
   CauseId decideEnding();
   void die(CauseId id);
   bool record(CauseId id);  // 戻り値：図鑑に新しく載ったか
-  int thought() const;      // 0なし 1=food 2=dirty 3=angry 4=heart
   bool inZukan(CauseId id) const { return id >= 0 && (zukan >> id) & 1ULL; }
   int zukanCount() const;   // 消した死に方は数えない
   // お題。checkQuests は新しく達成したお題の番号をビットで返す（bit i = i 番目。0=餌 1=掃除 2=ふれあい）

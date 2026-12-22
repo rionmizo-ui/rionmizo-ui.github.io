@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 using namespace kingyo;
+extern "C" __attribute__((weak)) void soundMark();   // 音の時刻表を作る時だけ（native/soundlog.cpp）
 static pix_t fb[160 * 240];
 static const double DT = 1.0 / 30;
 struct Trig { const char* id; int ev, vis; };   // イベント・お客さんから起きるもの。ほかは debugDeath／debugEnding
@@ -36,6 +37,7 @@ int main(int argc, char** argv) {
   else if (vis >= 0) { g->forceVisitor = vis; g->visitAt = g->T; }
   else if (CAUSES[k].kind == ENDING) g->debugEnding((CauseId)k); else g->debugDeath((CauseId)k);
   std::string b = std::string(out) + "/" + id + "_" + col; FILE *r = fopen((b + ".raw").c_str(), "wb"), *t = fopen((b + ".txt").c_str(), "w");
+  if (soundMark) soundMark();
   double el = 0, next = 0; bool pressed = false, wasIn = false; int after = 0;
   bool scoop = argc > 6 && !strcmp(argv[6], "net"); int nw = 0;
   while (el < (scoop ? 50 : 25) && g->mode != M_CARD && after < (scoop ? 600 : 270)) {

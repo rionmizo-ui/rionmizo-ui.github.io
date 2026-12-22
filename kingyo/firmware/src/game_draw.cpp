@@ -66,12 +66,13 @@ static void tankStep(TankCache* e, int upTo) {
 }
 static void drawTankCached(Canvas& c, real T, int dirt) {
   real k = floor(T * TANK_FPS), tq = k / TANK_FPS;
-  if (!c.isIdentity()) { drawTank(c, tq, dirt); return; }   // 揺れている時はそのまま描く
+  int tx = 0, ty = 0;
+  if (!c.intOffset(tx, ty) || ((tx || ty) && c.hasClip())) { drawTank(c, tq, dirt); return; }   // 画面がゆれている時も、描いてある 1 枚をずらして写す（前は毎コマ描き直していた）
   TankCache* e = tankFind(tq, dirt);
   if (!e) { drawTank(c, tq, dirt); return; }
   bool ready = e->part >= TANK_PARTS;
   tankStep(e, TANK_PARTS);
-  c.copyFrom(e->px);
+  c.copyFrom(e->px, tx, ty);
   if (!ready) return;   // このコマはもう描き直しをした。次の分は次のコマから
   if (TankCache* n = tankFind((k + 1) / TANK_FPS, dirt)) tankStep(n, n->part < TANK_PARTS ? n->part + 1 : TANK_PARTS);
 }
@@ -133,8 +134,8 @@ void Game::render(Canvas& c) {
   if (hasHole) drawHole();
   if (hasNozzle) drawVacuum();
   drawVisitorFront();
-  drawSandFront(c, T, dirt, nullptr);
-  if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
+  drawSandFront(c, T, dirt);
+  if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt); c.restore(); }
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
   if (hasNet) netDraw(drawNetFront);
@@ -181,14 +182,14 @@ void Game::render(Canvas& c) {
       if (T - cardT >= 0.8 && g->s.questN == 1 && g->s.quests[0] >= 0) {   // 目標の結末：その式。なれたら ✓、なれなかったらうすく
         const char* f = RECIPE_ICONS[g->s.quests[0]].recipe; bool d = causeId == g->s.quests[0];
         int sc = formulaScale(f, 130), w = formulaWidth(f, sc) + 18;
-        uiBox(80 - w / 2, 180, w, 16, P_(d ? 0xfff0a8 : 0xfff8e0));
-        c.globalAlpha = d ? 1 : 0.4; drawFormula(c, 80 - 4, 188, f, 0xc0501a, sc); c.globalAlpha = 1;
-        if (d) drawGlyph(c, 80 + w / 2 - 9, 186, 'v', 1, 0xe08a10);
+        uiBox(80 - w / 2, 183, w, 14, P_(d ? 0xfff0a8 : 0xfff8e0));
+        c.globalAlpha = d ? 1 : 0.4; drawFormula(c, 80 - 4, 190, f, 0xc0501a, sc); c.globalAlpha = 1;
+        if (d) drawGlyph(c, 80 + w / 2 - 9, 188, 'v', 1, 0xe08a10);
       }
       if (T - cardT >= 0.8 && g->s.questN == 3) {   // お題の結果：アイコン 3 つ。できたものは ✓、できなかったものはうすく
-        uiBox(45, 180, 70, 16, P_(0xfff8e0));
+        uiBox(45, 183, 70, 14, P_(0xfff8e0));   // カードの札（浮いた・沈んだ）を隠さない高さ
         for (int i = 0; i < 3; i++) {
-          real x = 58 + i * 22, y = 188; bool d = (g->s.qDone >> i) & 1;
+          real x = 58 + i * 22, y = 190; bool d = (g->s.qDone >> i) & 1;
           c.globalAlpha = d ? 1 : 0.4; drawIcon(c, x, y, QUEST_ICON[i]); c.globalAlpha = 1;
           if (d) drawGlyph(c, x + 7, y - 2, 'v', 1, 0xe08a10);
         }

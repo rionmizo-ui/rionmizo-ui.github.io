@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """死に方の絵（カード・図鑑のマス・下の説明）を art/new/card/*.png から src/cards_extra.h にする。
-- 図鑑 47 番（カエル。cards_data.h に焼いた絵がないもの）は、ここが本物の絵になる
-- 46 番までも、ここに PNG を置けば cards_data.h の絵の代わりにこちらを使う（描き直したお客さんなど）
+- カードの絵は 40 枚ともここから（cards_data.h に焼いていた古い絵は 2026-12-22 に消した）
 
 使い方（kingyo/firmware で）:  python3 tools/cards_extra2h.py
 絵の置き場所：art/new/card/
@@ -10,7 +9,7 @@
   <id>_small.png      図鑑の下の説明の絵    34x28
   （<id> は logic.cpp の CAUSES の id。例 frog）
 - どれもふちまで塗る（透明は使わない。透明な所は水の色 #5ecfb4 にする）
-- 絵がまだない死に方は、ゲームがその場で描く仮の絵になる（card.cpp drawExtraArt）
+- 1 枚でも足りないと card.cpp の static_assert でビルドが止まる（絵のないカードを出さないため）
 - 形は cards_data.h と同じ：RGB565 の色の、横 1 列ごとの「同じ色の続き」（数-1, 色の下位, 色の上位）
 """
 import os
@@ -23,7 +22,6 @@ SRC = os.path.join(ROOT, 'art', 'new', 'card')
 OUT = os.path.join(ROOT, 'src', 'cards_extra.h')
 COLORS = ['orange', 'lime', 'pink', 'yellow', 'sky', 'purple']
 WATER = (0x5e, 0xcf, 0xb4)
-NBAKED = 46   # cards_data.h に焼いた絵がある死に方の数（今の番号で。2026-12-21 に 15・28 番を消して 48 → 46。cards_data.h は古い 49 種の並びのまま）
 
 
 RETIRED = {'bird', 'knotted', 'flat', 'meteor', 'pigeon', 'duck', 'hermit'}   # 2026-12-22 に消した死に方。番号は残し、絵は入れない（logic.h の causeRetired）
@@ -69,15 +67,15 @@ def main():
         card.append(c)
         cell.append(add(os.path.join(SRC, '%s_cell.png' % cid), 18, 10))
         small.append(add(os.path.join(SRC, '%s_small.png' % cid), 34, 28))
-        if c[0] >= 0 or cell[-1] >= 0 or small[-1] >= 0 or len(card) > NBAKED: have.append('%s(card=%s cell=%s small=%s)' % (cid, 'ok' if c[0] >= 0 else '-', 'ok' if cell[-1] >= 0 else '-', 'ok' if small[-1] >= 0 else '-'))
+        if c[0] >= 0 or cell[-1] >= 0 or small[-1] >= 0: have.append('%s(card=%s cell=%s small=%s)' % (cid, 'ok' if c[0] >= 0 else '-', 'ok' if cell[-1] >= 0 else '-', 'ok' if small[-1] >= 0 else '-'))
     n = len(ids)
     L = ['// cards_extra.h — tools/cards_extra2h.py が art/new/card/*.png から作る（手で直さない）',
-         '// 死に方の番号（CauseId）ごとの絵。-1 ＝ ここに絵がない（46 番までは cards_data.h、47 番からは card.cpp がその場で描く。番号は図鑑の No.）',
+         '// 死に方の番号（CauseId）ごとの絵。-1 ＝ 絵がない（ゲームから消した死に方）',
          '#pragma once', '#include <stdint.h>', 'namespace kingyo {',
          'static const int EX_N = %d;   // C_COUNT と同じ' % len(ids),
-         'static const int16_t EX_CARD[%d][6] = {%s};' % (n, ', '.join('{%s}' % ','.join(map(str, c)) for c in card)),
-         'static const int16_t EX_CELL[%d] = {%s};' % (n, ','.join(map(str, cell))),
-         'static const int16_t EX_SMALL[%d] = {%s};' % (n, ','.join(map(str, small))),
+         'static constexpr int16_t EX_CARD[%d][6] = {%s};' % (n, ', '.join('{%s}' % ','.join(map(str, c)) for c in card)),
+         'static constexpr int16_t EX_CELL[%d] = {%s};' % (n, ','.join(map(str, cell))),
+         'static constexpr int16_t EX_SMALL[%d] = {%s};' % (n, ','.join(map(str, small))),
          'static const uint32_t EX_OFS[%d] = {%s};' % (len(ofs), ','.join(map(str, ofs))),
          'static const uint8_t EX_RLE[%d] = {%s};' % (max(1, len(data)), ','.join(map(str, data)) or '0'),
          '}  // namespace kingyo', '']

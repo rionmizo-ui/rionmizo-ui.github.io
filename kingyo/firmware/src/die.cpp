@@ -17,7 +17,6 @@ int dieSeqIndex(const char* k) {
 bool dieExists(int k) { return k >= 0 && k < DIE_NSEQ; }
 int dieHold(int k) { return dieExists(k) ? DIE_SEQ[k].hold : 0; }
 int dieSub(int k) { return dieExists(k) ? DIE_SEQ[k].sub : 1; }
-int dieFps(int k) { return dieExists(k) ? DIE_SEQ[k].fps : 12; }
 
 // ---------- 色 ----------
 static Col hexMix(Col a, Col b, real k) {
@@ -147,12 +146,6 @@ static Grid* SKULL() {
   if (!g) g = artL({".ooooo.", "oWWWWWo", "oWKWKWo", "oWWWWWo", ".oWKWo.", ".oWWWo.", "..ooo.."}, Legend()('o', C(0x2a1a40))('W', C(0xf4f0ff))('K', C(0x2a1a40)));
   return g;
 }
-static Grid* SCALE1() {
-  static Grid* g = nullptr;
-  if (!g) g = artL({"..ooo..", ".oLLBo.", "oLBBBDo", "oBBDBDo", "oBDBDDo", ".oDDDo.", "..ooo.."}, Legend()('o', C(0x9a4a10))('L', C(0xffc070))('B', C(0xf08a30))('D', C(0xd4661f)));
-  return g;
-}
-void drawScale(Canvas& ctx, real x, real y, real rot) { BlitOpt bo; bo.rot = rot; blit(ctx, SCALE1(), x, y, bo); }
 static void alphaEllipse(Canvas& ctx, real x, real y, real rx, real ry, Col col, real a) {
   real a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * a; ellipse(ctx, x, y, rx, ry, col); ctx.globalAlpha = a0;
 }
@@ -476,10 +469,6 @@ void drawDie(Canvas& ctx, real x, real y, const Opts& o) {
 
 namespace kingyo {
 // ---------- 結末で使う小物（main.js の drawDuck / drawBaby） ----------
-void drawDuck(Canvas& ctx, real x, real y, real t) {
-  real by = R(sin(t * 3) * 1);
-  BlitOpt bo; blit(ctx, duckToy(), x, y + by, bo);
-}
 static Grid* buildBaby(int col, int fr) {   // 稚魚：まんまるの体・大きな目2つ・赤いくちびる・二股の尾
   static Grid* cache[CO_COUNT][2] = {};
   if (cache[col][fr]) return cache[col][fr];

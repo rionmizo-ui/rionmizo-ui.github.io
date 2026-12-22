@@ -154,7 +154,22 @@ def _bug():
 def _moss():
     px, off = frames_of('moss'); M = [(px[i], *off[i]) for i in range(2, 21)] + [(desand(px[i]), *off[i]) for i in (21, 22, 23)]
     for i in (16, 17, 18): M[i] = (desand(M[i][0]), M[i][1], M[i][2])
-    return (pack('moss', M, len(M) - 2))
+    p0, cx, cy = M[-1]; h, w = p0.shape[:2]; ys, xs = np.where(p0[..., 3] > 0); L = xs.min()   # 最後に、小さいキノコが 3 本ぽこぽこ生える（ユーザー 2026-12-22）
+    def top(x): return int(np.where(p0[:, x, 3] > 0)[0].min())   # その列の、コケのいちばん上
+    def shroom(a, x, k, red):   # k=0 芽 / 1 生えたて / 2 育った。x はコケの左はしから
+        G = (['.KKK.', 'KccdK', 'KKKKK', '.KsK.'], ['..KKK..', '.KcwcK.', 'KcccwdK', 'KKKKKKK', '..KsK..', '..KsK..'],
+             ['..KKKKK..', '.KcwccdK.', 'KccccwcdK', 'KwcccccdK', 'KKKKKKKKK', '..KsstK..', '..KsstK..'])[k]
+        C = {'K': (60, 30, 20), 'w': (255, 255, 255), 's': (255, 240, 210), 't': (230, 200, 160), 'c': (232, 60, 45) if red else (240, 170, 80), 'd': (180, 35, 35) if red else (200, 120, 50)}
+        X = L + x; y0 = top(X) + 2 - len(G)
+        for j, r in enumerate(G):
+            for i, q in enumerate(r):
+                if q != '.': a[y0 + j, X - len(r) // 2 + i] = (*C[q], 255)
+    pad = 6; p0 = np.pad(p0, ((pad, 0), (0, 0), (0, 0))); cy += pad
+    for st in ((0,), (2,), (2, 0), (2, 1), (2, 1, 0), (2, 1, 1)):
+        a = p0.copy()
+        for q, k in enumerate(st): shroom(a, (44, 10, 18)[q], k, q != 1)
+        M.append((a, cx, cy))
+    return (pack('moss', M, len(M) - 1))
 
 def _stonefear():
     return (pack('stonefear', pick('stone', [0, 1, 2, 3, 4, 5]), 5))

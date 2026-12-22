@@ -2,11 +2,11 @@
 """音を決めるための試聴ページ（sound/listen.html）を作る。音は本体と同じ計算（native/soundshot.cpp）の WAV から。
 使い方（kingyo/firmware で）: python3 tools/make_sound_page.py WAVのフォルダ   （ffmpeg が要る）"""
 import base64, html, re, subprocess, sys
-G = [('曲', [('b_main','水槽（遊んでいる間ずっと）'),('b_card','死因カード'),('b_tense','ピンチ用。作ってあるが今は鳴らない → 猫・UFO などの間に使う案'),('b_happy','うれしい時用。作ってあるが今は鳴らない → お客さんが来ている間に使う案')]),
+G = [('曲', [('b_main','水槽（遊んでいる間ずっと）'),('b_card','死因カード'),('b_tense','ピンチ：猫・UFO などの事件の間'),('b_happy','お客さんが来ている間')]),
  ('いつも鳴る音', [('s_boot','スタート'),('s_plop','新しい金魚が水に入る'),('s_drop','ごはんを入れる'),('s_chapon','粒が水に落ちる'),('s_eat','食べる'),('s_mogu','もぐもぐ'),('s_munch','ほおばる'),('s_gulp','のみこむ'),('s_brush','そうじ'),('s_net','網を入れる'),('s_pet','ふれあい・よろこぶ'),('s_nope','今はできない・失敗'),('s_blink','図鑑で選ぶ・小さい合図'),('s_card','カードが出る・なかよし'),('s_fanfare','成功・大きくいいこと'),('s_grow','大きくなる・変身')]),
  ('金魚のしぐさ', [('s_bubble','泡'),('s_pop','ぽんと出る'),('s_puff','ふくらむ'),('s_jump','ジャンプ'),('s_splash','水しぶき'),('s_boing','芸の始まり'),('s_dance','ダンス'),('s_smug','どや顔'),('s_yawn','あくび'),('s_hic','しゃっくり'),('s_sneeze','くしゃみ'),('s_pu','ぷるぷる・ぷっ'),('s_bonk','ぶつかる'),('s_koton','砂や床に落ちる')]),
- ('事件・死に際', [('s_death','死んだ時'),('s_zap','感電・UFO・停電・ガラスが割れる'),('s_suck','吸い込まれる・丸のみ'),('s_meow','猫・板前'),('s_ribbit','カエル')]),
- ('作ってあるが、今は鳴らない音', [('s_hint','ヒント'),('s_buzz','ブー'),('s_tweet','鳥'),('s_quack','アヒル'),('s_snore','いびき'),('s_spin','回転'),('s_twinkle','キラキラ')])]
+ ('事件・死に際', [('s_death','死んだ時'),('s_zap','感電・UFO・停電・ガラスが割れる'),('s_suck','吸い込まれる・丸のみ'),('s_meow','猫・板前'),('s_ribbit','カエル'),('s_spin','目が回る・竜がのぼる'),('s_twinkle','花・金ぴか・竜・おみやげのキラキラ'),('s_snore','起きない（いびき）'),('s_tweet','子だくさん（赤ちゃんの声）')]),
+ ('作ってあるが、今は鳴らない音', [('s_hint','ヒント'),('s_buzz','ブー'),('s_quack','アヒル')])]
 d = sys.argv[1]; e = html.escape; out = []
 have = {('b_' if a else 's_') + b for a, b in [(0, n) for n in re.findall(r'is\("([a-z]+)"\)', open('src/audio.cpp').read())] + [(1, n) for n in re.findall(r'^  \{"([a-z]+)", \d+, W_', open('src/audio.cpp').read(), re.M)]}
 assert have == {k for _, v in G for k, _ in v}, have ^ {k for _, v in G for k, _ in v}

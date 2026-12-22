@@ -236,7 +236,6 @@ Co Game::evUfo() {   // UFO：網で押さえる
 Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   evNeed = B_CLEAN; evLimit = 3.0;
   hasChef = true; chefX = clampd(fish.x + 20, 40, 130); chefY = -50; sfx("blink"); audio.duck(4);
-  warmAsset("sushi", fish.color);   // 2026-12-21: 寿司の絵の色ちがいを先に作る（変身の始まりで止まって見えないように）
   fish.free = false; fish.ex = EX("eyes=teary mouth=wavy sweat=true");
   co_yield tween(0.8, [this](real p) { chefY = -50 + (fish.y - 26 + 50) * ease(p); chefX = fish.x + 20; });
   evT0 = T;
@@ -257,7 +256,7 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   co_yield tween(0.25, [this, fy](real p) { chefY = fy - 26 + 10 * p; });
   hasChef = false; fish.dir = fish.face = 1; fish.turnP = 0; fish.opts = Opts(); fish.rot = 0;
   for (int k = 0; k < 3; k++) setTimeoutT([this] { audio.tone(200, 0.08, W_SQUARE, 0.2); fx.push_back(mk(FX_STAR, fish.x, fish.y + 10, T, 0.3)); }, 0.8 + k * 0.45);
-  if (artIndex("sushi") >= 0) {   // ユーザーの絵：板前の手がなでて、にぎって、シャリにのせる
+  {   // ユーザーの絵：板前の手がなでて、にぎって、シャリにのせる
     // 2026-12-22：寿司は大きく見せる（にぎられながら 1.4 倍まで。大きさごとのコマは tools/user_endings.py）
     int s = artIndex("sushi"), n = artCount(s);
     fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
@@ -267,7 +266,7 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
     }
     fish.artK = -1;
     fish.opts = Opts(); fish.opts.parse("variant=sushi");
-  } else co_yield playSeq("sushi", 3.0, 1, NAN, true);   // 2026-12-21: コマを重ねてなめらかに（ラグく見えないように）
+  }
   fish.eyes = "x";
   sfx("fanfare");
   co_yield 1.2;
@@ -301,36 +300,28 @@ Co Game::evGhost() {   // おばけ：餌で気をそらす
   co_yield tween(0.4, [this, gx, gy, fyg, fyt](real p) { fish.y = fyg + (fyt - fyg) * ease(p); ghostX = gx + (fish.x - gx) * p; ghostY = gy + (fish.y - gy) * p; });
   hasGhost = false; fx.push_back(mk(FX_FLASH, 0, 0, T, 0.15)); sfx("zap");
   fish.dir = fish.face = -1; fish.turnP = 0; fish.ex = Opts(); fish.opts = Opts();
-  if (artIndex("possessed") >= 0) {   // ユーザーの絵：魂が体に入って、おばけの金魚になり、ひとだまと消えていく
-    // 2026-12-22: 変わっていく途中だけ絵から（魂が背中から入る → 上から順に白くすける）。ぶるっと震えながら、行ったり来たりして染まる
-    int s = artIndex("possessed"); static const int8_t F[] = {0, 1, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5};
-    for (int i = 0; i < 12; i++) {
-      fish.artK = s; fish.artF = F[i]; if (i > 2) sfx(i % 2 ? "blink" : "pu");
-      if (i > 3) fx.push_back(mk(FX_STEAM, fish.x + rnd(-14, 14), fish.y - 8, T, 0.7));
-      co_yield tween(i < 3 ? 0.24 : 0.17, [this, i](real) { fish.ox = i > 2 ? jround(sin(T * 45)) : 0; });
-    }
-    fish.artK = -1; fish.ox = 0;
-    // そこから元の版：おばけの金魚になって、しっぽがひとだまに
-    fish.asset = "possessed_ghost"; fish.assetFrame = 3; sfx("grow");
-    real as0 = artStageScale(stageNow()) / artStageScale(3); fish.assetScale = as0;
-    co_yield tween(1.6, [this, as0](real p) { fish.assetScale = as0 + (1 - as0) * jmin(1.0, p * 3);   // 子どもの大きさから、ふわっとふくらむ
-      fish.assetFrame = 3 + 2 * jclamp(p * 1.2, 0, 1); fish.oy = jround(sin(p * 9) * 2); });
-    fish.assetFrame = NAN; fish.oy = 0; fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1));
-    co_yield 0.7;
-    real gy1 = fish.y, gx1 = fish.x;
-    co_yield tween(3.0, [this, gy1, gx1](real p) {
-      fish.y = gy1 - (gy1 + 40) * p * p; fish.x = gx1 + sin(p * 9) * 12;
-      if (frand() < 0.15) fx.push_back(mk(FX_STEAM, fish.x + 12, fish.y + 8, T, 0.7));
-    });
-    fish.vis = false; fish.asset = nullptr;
-    int d = co_yield deathSettle(C_POSSESSED); co_return d;
+  // ユーザーの絵：魂が体に入って、おばけの金魚になり、ひとだまと消えていく
+  // 2026-12-22: 変わっていく途中だけ絵から（魂が背中から入る → 上から順に白くすける）。ぶるっと震えながら、行ったり来たりして染まる
+  int s = artIndex("possessed"); static const int8_t F[] = {0, 1, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5};
+  for (int i = 0; i < 12; i++) {
+    fish.artK = s; fish.artF = F[i]; if (i > 2) sfx(i % 2 ? "blink" : "pu");
+    if (i > 3) fx.push_back(mk(FX_STEAM, fish.x + rnd(-14, 14), fish.y - 8, T, 0.7));
+    co_yield tween(i < 3 ? 0.24 : 0.17, [this, i](real) { fish.ox = i > 2 ? jround(sin(T * 45)) : 0; });
   }
-  co_yield playSeq("possessed_ghost", 2.8, 1, NAN);
-  fish.opts = Opts(); fish.opts.parse("variant=possessed ghost=true"); fish.eyes = "closed"; fish.ex = Opts();
-  co_yield 0.8;
-  real fy = fish.y, fx1 = fish.x;
-  co_yield tween(2.6, [this, fy, fx1](real p) { fish.y = fy - (fy + 40) * ease(p); fish.x = fx1 + sin(p * 8) * 10; });
-  fish.vis = false;
+  fish.artK = -1; fish.ox = 0;
+  // そこから元の版：おばけの金魚になって、しっぽがひとだまに
+  fish.asset = "possessed_ghost"; fish.assetFrame = 3; sfx("grow");
+  real as0 = artStageScale(stageNow()) / artStageScale(3); fish.assetScale = as0;
+  co_yield tween(1.6, [this, as0](real p) { fish.assetScale = as0 + (1 - as0) * jmin(1.0, p * 3);   // 子どもの大きさから、ふわっとふくらむ
+    fish.assetFrame = 3 + 2 * jclamp(p * 1.2, 0, 1); fish.oy = jround(sin(p * 9) * 2); });
+  fish.assetFrame = NAN; fish.oy = 0; fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1));
+  co_yield 0.7;
+  real gy1 = fish.y, gx1 = fish.x;
+  co_yield tween(3.0, [this, gy1, gx1](real p) {
+    fish.y = gy1 - (gy1 + 40) * p * p; fish.x = gx1 + sin(p * 9) * 12;
+    if (frand() < 0.15) fx.push_back(mk(FX_STEAM, fish.x + 12, fish.y + 8, T, 0.7));
+  });
+  fish.vis = false; fish.asset = nullptr;
   int d = co_yield deathSettle(C_POSSESSED); co_return d;
 }
 // 死に際のコマ（fished）のくちびるの位置。r と dy は sprites.js の fished のコマと同じ
@@ -424,7 +415,7 @@ Co Game::evHeat() {   // 猛暑：そうじ（水かえ・氷）で冷やす
     real p = jmin(1.0, (T - evT0) / evLimit);
     heat = 0.2 * p; thermo = 0.3 + 0.65 * p;
     if (frand() < 0.2) fx.push_back(mk(FX_STEAM, rnd(30, 130), WATER + 4, T, 0.8));
-    if (frand() < 0.12) bubbles.push_back({rnd(30, 130), FLOOR - 2, 1, -22});
+    if (frand() < 0.12) { bubbles.push_back({rnd(30, 130), FLOOR - 2, 1, -22}); if (frand() < 0.4) sfx("bubble"); }
     if (hypot(fish.tx - fish.x, fish.ty - fish.y) < 6) { fish.tx = rnd(30, 130); fish.ty = rnd(60, 190); }
     return evResult != 0 || p >= 1;
   });
@@ -520,7 +511,7 @@ void Game::updateVisitor(real dt, bool idle) {
   if (giftDrop.on) {   // もらった飾りが、ゆらゆら置き場まで落ちる
     GiftDrop& d = giftDrop; real tx = GIFT_X[d.kind], ty = sandY(tx) + 1;
     d.vy = jmin(d.vy + 80 * dt, (real)50); d.y += d.vy * dt; d.x += (tx - d.x) * jmin((real)1, dt * 2.5);
-    if (d.y >= ty) { d.on = false; sandPuff(tx, SAND_Y, 5); sfx("koton"); }
+    if (d.y >= ty) { d.on = false; sandPuff(tx, SAND_Y, 5); sfx("koton"); setTimeoutT([] { sfx("twinkle"); }, 0.3); }
   }
   if (mode != M_PLAY) { if (hasVis && mode != M_DEAD) hasVis = false; return; }
   if (!hasVis) {
@@ -561,7 +552,7 @@ void Game::updateVisitor(real dt, bool idle) {
       break;
     case VK_CRAB:
       if (!(v.pauseUntil > T)) v.x += v.vx * dt;
-      if (frand() < dt * 0.4) v.pauseUntil = jmax(v.pauseUntil, T + rnd(0.4, 1.0));
+      if (frand() < dt * 0.4) { if (!(v.pauseUntil > T) && !v.look) { sfx("blink"); setTimeoutT([] { sfx("blink"); }, 0.12); } v.pauseUntil = jmax(v.pauseUntil, T + rnd(0.4, 1.0)); }   // 止まる時に、かちかち
       if (v.x < -20 || v.x > W + 20) leave();
       break;
     case VK_TURTLE:
@@ -575,13 +566,13 @@ void Game::updateVisitor(real dt, bool idle) {
       if (v.digUntil > T) v.dig = jmin(1.0, v.dig + dt * 3);
       else { v.dig = jmax(0.0, v.dig - dt * 4); if (v.dig < 0.05 && !(v.pauseUntil > T)) v.x += v.vx * dt * (0.6 + 0.4 * sin(T * 9)); }
       if (!(v.pauseUntil > T) && fabs(v.vx) < 1) v.vx = (v.vx < 0 ? -1 : 1) * 22;
-      if (!(v.digUntil > T) && frand() < dt * 0.25) { v.digUntil = T + rnd(1.2, 2.2); sandPuff(v.x, SAND_Y, 5); }
+      if (!(v.digUntil > T) && frand() < dt * 0.25) { v.digUntil = T + rnd(1.2, 2.2); sandPuff(v.x, SAND_Y, 5); sfx("brush"); }
       if (v.x < -24 || v.x > W + 24) leave();
       break;
     case VK_CATFISH:
       if (!(v.pauseUntil > T)) { v.x += v.vx * dt; v.y = FLOOR - 16 + sin(T * 1.2) * 2; }
       if (!v.eat) v.open = v.yawnUntil > T ? jmin(1.0, v.open + dt * 2) : jmax(0.0, v.open - dt * 3);
-      if (!v.eat && frand() < dt * 0.12) v.yawnUntil = T + 1.2;
+      if (!v.eat && frand() < dt * 0.12) { if (!(v.yawnUntil > T)) sfx("yawn"); v.yawnUntil = T + 1.2; }
       if (v.x < -48 || v.x > W + 48) leave();
       break;
     case VK_FROG: {
@@ -606,7 +597,7 @@ void Game::updateVisitor(real dt, bool idle) {
     default: {
       v.hop += dt; real ph = fmod(v.hop, 0.9) / 0.9;
       v.x += v.vx * dt * (ph < 0.35 ? 2.2 : 0.3); v.y += sin(T * 2) * 4 * dt;
-      v.jump = ph < 0.35;
+      { bool j = ph < 0.35; if (j && !v.jump && ++v.full % 3 == 0) sfx("pop"); v.jump = j; }   // 3 回に 1 回だけ、ぴょん
       if (v.x < -20 || v.x > W + 20) leave();
       break; }
   }
@@ -895,7 +886,8 @@ Co Game::visitDeath(CauseId id) {
       pushSym("...", x + d * 17, v.y - 34, 1.6);
       co_yield 1.2; v.blink = true; co_yield 0.15; v.blink = false; co_yield 0.9;
       v.look = false; { real wx = v.x, wy = v.y, len = d > 0 ? W + 44 - wx : wx + 44;   // カメは何もなかったように、砂の上をのそのそ歩いて、画面の外へ消える（ユーザーの希望 2026-12-22）
-        co_yield tween(len / 26, [this, wx, wy, len, d](real p) { real q = p * len; vis.x = wx + d * q; vis.y = wy + 6 * jmin(1.0, jmax(0.0, (q - 26) / 14)) - fabs(sin(q * 0.35)) * 1.2; }); }
+        int st = 0; co_yield tween(len / 26, [this, wx, wy, len, d, &st](real p) { real q = p * len; if ((int)(q / 18) > st) { st++; sfx("mogu"); }   // のし、のし
+          vis.x = wx + d * q; vis.y = wy + 6 * jmin(1.0, jmax(0.0, (q - 26) / 14)) - fabs(sin(q * 0.35)) * 1.2; }); }
       hasVis = false; visitAt = T + rnd(18, 30);
       int r = co_yield deathSettle(id, true); co_return r; }
     case C_LOACH: {   // ドジョウのまね：ドジョウがもぐるのを見て、自分も砂へ。出られなくなる（ユーザーの決定 2026-12-22。前の丸のみはやめた）

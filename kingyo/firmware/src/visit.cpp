@@ -45,10 +45,6 @@ static real segDist2(real px, real py, real x0, real y0, real x1, real y1) {
   real t = L2 ? std::max((real)0, std::min((real)1, ((px - x0) * dx + (py - y0) * dy) / L2)) : 0;
   real qx = x0 + dx * t - px, qy = y0 + dy * t - py; return qx * qx + qy * qy;
 }
-static void star4(Canvas& ctx, real x, real y, real r, Col col, Col c2 = 0) {
-  rectc(ctx, x, y - r, 1, r * 2 + 1, col); rectc(ctx, x - r, y, r * 2 + 1, 1, col);
-  if (c2) rectc(ctx, x, y, 1, 1, c2);
-}
 static void outEllipse(Canvas& ctx, real x, real y, real rx, real ry, Col col) { ellipse(ctx, x, y, rx + 1, ry + 1, O); ellipse(ctx, x, y, rx, ry, col); }
 static void roundRect(Canvas& ctx, real x, real y, real w, real h, Col c) {   // cardRoundRect
   rectc(ctx, x + 2, y, w - 4, 1, c); rectc(ctx, x + 1, y + 1, w - 2, 1, c); rectc(ctx, x, y + 2, w, h - 4, c);
@@ -761,42 +757,7 @@ void drawCamera(Canvas& ctx, real x, real y, real t, bool flash, bool rec) {
   if (rec && ((int)floor(t * 3) & 1)) rectc(ctx, x + 14, y - 9, 2, 2, C(0xff3a3a));
   if (flash) { real a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.6; ellipse(ctx, x + 12, y - 15, 14, 9, C(0xffffe0)); ctx.globalAlpha = a0; }
 }
-static Grid* HAT() {
-  static Grid* g = nullptr;
-  if (g) return g;
-  g = new Grid(40, 34, 20, 30);
-  real b[4] = {-18, -29, 18, 2};
-  g->stamp([](int x, int y) -> Col {
-    real px = x + 0.5;
-    if (y >= -3 && y <= 0 && fabs(px) <= 16) return y == -3 ? C(0x81758b) : C(0x362a37);
-    if (y < -3 && y >= -26 && fabs(px) <= 10) {
-      if (y >= -9 && y <= -6) return C(0xff4e53);
-      if (px < -6) return C(0x4a4a60);
-      return C(0x2a2a3a);
-    }
-    if (y == -27 && fabs(px) <= 9) return C(0x4a4a60);
-    return 0;
-  }, O, b);
-  for (int y = -24; y < -10; y += 3) g->set(-8, y, C(0x7a7a96));
-  return g;
-}
-void drawTopHat(Canvas& ctx, real x, real y, real rot) { BlitOpt bo; bo.rot = rot; blit(ctx, HAT(), x, y, bo); }
 // 上から差しこむ白手袋。(x,y)=手の中心。wand=NAN ならステッキなし（数はステッキの角度）
-void drawGlove(Canvas& ctx, real x, real y, real wand, bool spark) {
-  x = R(x); y = R(y);
-  for (real yy = std::max((real)0, y - 120); yy < y - 6; yy++) { rectc(ctx, x - 5, yy, 11, 1, O); rectc(ctx, x - 4, yy, 9, 1, yy > y - 12 ? WHITE : C(0x2a2a3a)); }
-  rectc(ctx, x - 6, y - 12, 13, 3, O); rectc(ctx, x - 5, y - 11, 11, 1, WHITE);
-  ellipse(ctx, x + 5, y + 1, 3, 3, O); ellipse(ctx, x, y, 7, 6, O); ellipse(ctx, x, y, 6, 5, C(0xfff9ec));
-  ellipse(ctx, x + 5, y + 1, 2, 2, C(0xfff9ec));
-  for (int k = -1; k <= 1; k++) { rectc(ctx, x + k * 3 - 1, y + 4, 3, 3, O); rectc(ctx, x + k * 3, y + 4, 1, 2, C(0xf0f0f8)); }
-  rectc(ctx, x + 2, y - 3, 3, 1, C(0xd8d8e8)); rectc(ctx, x + 2, y + 1, 3, 1, C(0xd8d8e8));
-  if (!std::isnan(wand)) {
-    real ca = cos(wand), sa = sin(wand);
-    for (int d = -2; d < 20; d++) rectc(ctx, x + R(ca * d) - 1, y + R(sa * d) - 1, 3, 3, O);
-    for (int d = -2; d < 20; d++) rectc(ctx, x + R(ca * d), y + R(sa * d), 1, 1, d > 15 ? C(0xffda38) : C(0x6c5b7c));
-    if (spark) { real sx2 = x + R(ca * 22), sy2 = y + R(sa * 22); star4(ctx, sx2, sy2, 3, C(0xfff27a), WHITE); rectc(ctx, sx2 + 3, sy2 - 4, 1, 1, WHITE); }
-  }
-}
 
 
 // ================= お客さんがくれる飾り（オリジナル。四角を重ねて、外側をこげ茶でふちどる） =================

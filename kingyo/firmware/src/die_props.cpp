@@ -117,7 +117,8 @@ void drawFly(Canvas& ctx, real x, real y, real t) {
 // ---------- ガラスのひび（2052行） ----------
 void drawCrack(Canvas& ctx, real x, real y, real size) {
   if (!size) size = 1; x = R(x); y = R(y);
-  std::vector<std::pair<int, int>> pts;
+  static std::vector<std::pair<int, int>> pts; static real made = 0;   // 形は大きさだけで決まるので、同じ大きさの間は使い回す（毎コマ計算し直すと重い）
+  if (made != size) { pts.clear(); made = size;
   auto ray = [&](real a, real L, int seed) {
     for (int d = 1; d <= L; d++) {
       real jit = (hash(seed * 13 + (d >> 2), 5) - 0.5) * 1.6;
@@ -131,6 +132,7 @@ void drawCrack(Canvas& ctx, real x, real y, real size) {
     for (int d = 1; d <= L * 0.4; d++) pts.push_back({(int)R(bx + cos(a2) * d), (int)R(by + sin(a2) * d)});
   }
   for (int i = 0; i < 48; i++) { if (hash(i, 9) < 0.3) continue; real an = i / 48.0 * JS_PI * 2, rr = 4.5 * size * (1 + 0.15 * hash(i, 2)); pts.push_back({(int)R(cos(an) * rr), (int)R(sin(an) * rr)}); }
+  }
   for (auto& q : pts) rectp(ctx, x + q.first + 1, y + q.second + 1, 1, 1, RGBA(20, 60, 70, 0.35));
   for (auto& q : pts) rectc(ctx, x + q.first, y + q.second, 1, 1, C(0xffffff));
   rectc(ctx, x - 1, y - 1, 3, 3, C(0xdff8ff)); rectc(ctx, x, y, 1, 1, C(0xffffff));

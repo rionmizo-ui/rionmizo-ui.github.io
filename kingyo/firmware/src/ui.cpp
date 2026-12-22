@@ -167,21 +167,6 @@ void drawIconSlot(Canvas& ctx, const char* icon, uint32_t col) {
   if (col) { rectc(ctx, x + 1, y + 1, w - 2, 2, C(col)); rectc(ctx, x + 1, y + h - 3, w - 2, 2, C(col)); rectc(ctx, x + 1, y + 1, 2, h - 2, C(col)); rectc(ctx, x + w - 3, y + 1, 2, h - 2, C(col)); }   // 押したボタンの色
   if (icon) drawIcon(ctx, x + 10, y + 10, icon);
 }
-void drawBadge(Canvas& ctx, real x, real y, const char* label) {
-  if (!label) label = "";
-  int f0 = ctx.fontPx; FontFace ff = ctx.fontFace; bool fb = ctx.fontBold; TextAlign a0 = ctx.textAlign; TextBase b0 = ctx.textBaseline;
-  ctx.font(8, F_GOTH, true);
-  real tw = ceil(ctx.measureText(label));
-  real w = jmax(8.0, tw + 6), h = 11, x0 = R(x - w / 2), y0 = R(y - h / 2);
-  rectc(ctx, x0 + 1, y0, w - 2, 1, FK); rectc(ctx, x0 + 1, y0 + h - 1, w - 2, 1, FK);
-  rectc(ctx, x0, y0 + 1, 1, h - 2, FK); rectc(ctx, x0 + w - 1, y0 + 1, 1, h - 2, FK);
-  rectc(ctx, x0 + 1, y0 + 1, w - 2, h - 2, CREAM);
-  rectc(ctx, x0 + 1, y0 + h - 2, w - 2, 1, C(0xecdcb8));
-  rectp(ctx, x0 + 1, y0 + h, w - 1, 1, RGBA(42, 20, 8, 0.3));
-  ctx.setFill(FK & 0xffffff); ctx.textAlign = TA_CENTER; ctx.textBaseline = TB_MIDDLE;
-  ctx.fillText(label, x0 + w / 2, y0 + h / 2);
-  ctx.font(f0, ff, fb); ctx.textAlign = a0; ctx.textBaseline = b0;
-}
 
 // ブラシ（約2倍）。原点 (0,0) = 毛先の中心
 static Grid* BRUSH() {

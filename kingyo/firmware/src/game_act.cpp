@@ -379,11 +379,6 @@ Co Game::artTo(const char* key, real slow) {
   fish.artK = -1;
   co_return 0;
 }
-void Game::artAt(const char* key, real p) {
-  int s = artIndex(key); if (s < 0) return;
-  int n = artCount(s);
-  fish.ex = Opts(); fish.rollF = INT_MIN; fish.dieK = -1; fish.artK = s; fish.artF = std::max(0, std::min(n - 1, (int)floor(p * n)));
-}
 void Game::dieAt(CauseId id, real p) {
   int k = dieSeqIndex(CAUSES[id].id); if (k < 0) return;
   int hold = dieHold(k);
@@ -426,7 +421,7 @@ Co Game::suddenDeath(CauseId id, bool already) {
       setTimeoutT([this] { fx.push_back(mkFx(FX_FLASH, 0, 0, T, 0.12)); sfx("pop"); audio.tone(2400, 0.4, W_SINE, 0.2, 0, 0.5); }, 1.475);
       co_yield dieTo(id);
       fish.opts = Opts(); fish.opts.parse("variant=frozen frozen=true"); fish.eyes = "wide"; fish.sq = 1.2;
-      co_yield 0.4;
+      co_yield 0.4; sfx("death");
       break;
     case C_FLOWER:    // ほっぺの中で芽が出て、頭から花が咲く
       // 2026-12-22：花が生える前に、もぐもぐ（食べた種が口の中で芽を出す）
@@ -437,7 +432,7 @@ Co Game::suddenDeath(CauseId id, bool already) {
       for (int k = 0; k < 4; k++) setTimeoutT([] { sfx("blink"); }, 0.6 + k * 0.25);
       setTimeoutT([this] { for (int i = 0; i < 8; i++) { Fx f = mkFx(FX_PETAL, fish.x + rnd(-6, 6), fish.y - 16, T + i * 0.08, 1.6); f.vx = rnd(-14, 14); fx.push_back(f); } sfx("pet"); }, 1.475);
       co_yield dieTo(id);
-      fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=flower flower=true");
+      fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=flower flower=true"); sfx("twinkle"); setTimeoutT([] { sfx("death"); }, 0.6);
       break;
     case C_BURNT: {   // ほっぺが真っ赤→湯気→火を吹いて反動で後ろへ→黒焦げ
       sfx("gulp");
@@ -463,7 +458,8 @@ Co Game::suddenDeath(CauseId id, bool already) {
       break;
     case C_OVERPOLISHED: { int r = co_yield polishedDeath(); co_return r; }
     case C_DIZZY:
-      co_yield dieTo(id); fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=dizzy flip=true");
+      for (int i = 0; i < 4; i++) setTimeoutT([] { sfx("spin"); }, 0.1 + i * 0.5);
+      co_yield dieTo(id); sfx("death"); setTimeoutT([] { sfx("twinkle"); }, 0.9); fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=dizzy flip=true");
       for (int i = 0; i < 6; i++) fx.push_back(mkFx(FX_STAR, fish.x + cos(i * 1.05) * 18, fish.y - 4 + sin(i * 1.05) * 10, T + i * 0.12, 0.9));   // 目が回った星（絵の星は小さいと黒い点になるので、こちらで出す）
       break;
     case C_BUBBLEGONE: {   // 2026-12-21: 体がぷくぷく泡になってほどけ、消える
@@ -564,7 +560,7 @@ Co Game::suddenDeath(CauseId id, bool already) {
         fish.x = x1 + side * 100 * p; fish.y = y1 + (-10 - y1) * sin(jmin(1.0, p * 1.6) * JS_PI / 2) + 120 * q * q;
         fish.rot = side * p * JS_PI * 2;
       });
-      fish.rot = 0; fish.vis = false; co_yield 0.3; sfx("koton");   // 外の床に落ちた音（死に際のコマは画面の外なので送らない）
+      fish.rot = 0; fish.vis = false; co_yield 0.3; sfx("koton"); setTimeoutT([] { sfx("death"); }, 0.5);   // 外の床に落ちた音（死に際のコマは画面の外なので送らない）
       int r = co_yield deathSettle(id); co_return r; }
     default:
       if (!already) { co_yield dieTo(id); sfx("death"); }
@@ -596,6 +592,7 @@ Co Game::gestureDeath(CauseId id, int side) {
       fx.push_back(mkFx(FX_STAR, crackX - side * 10, crackY - 14, T, 0.8)); co_yield 0.8;
       int r = co_yield deathSettle(id, true); co_return r; }
     case C_NOWAKE: {   // うたた寝のまま、魂が抜ける
+      sfx("snore"); setTimeoutT([] { sfx("snore"); }, 1.1);
       co_yield dieTo(id, 1.2);
       fish.eyes = "closed"; fish.opts = Opts(); fish.opts.parse("variant=nowake soul=false");
       if (artIndex("nowake") < 0) co_yield 0.6;
@@ -603,13 +600,13 @@ Co Game::gestureDeath(CauseId id, int side) {
       real x0 = soulX, y0 = soulY;
       if (soulArt) { co_yield tween(0.9, [this, &y0](real p) { real e = ease(p); soulK = 0.3 + 0.7 * e; soulY = y0 - 22 * e; }); y0 = soulY; soulK = 1; }
       co_yield tween(0.8, [this, y0](real p) { soulY = y0 - 3 * sin(p * JS_PI); });   // ふわっと浮いて、体を見おろして
-      bool wet = false; int stars = 0;
+      sfx("twinkle"); bool wet = false; int stars = 0;
       co_yield tween(4.2, [this, x0, y0, &wet, &stars](real p) {   // ゆらゆら、空へ飛んでいく（画面の上へ出るまで。ユーザーの希望 2026-12-22）
         soulY = y0 + (-34 - y0) * p * p * (1.6 - 0.6 * p); soulX = clampd(x0 + sin(p * 9) * 14 * jmin(1.0, p * 3), 18, 142);
         if ((int)(p * 14) > stars) { stars++; fx.push_back(mkFx(FX_STAR, soulX + rnd(-12, 12), soulY + 14, T, 0.5)); }
         if (!wet && soulY < WATER) { wet = true; splashAt(soulX, 12); sfx("chapon"); }
       });
-      hasSoul = soulArt = false;
+      hasSoul = soulArt = false; sfx("death");
       int r = co_yield deathSettle(id, true); co_return r; }
     default: { int r = co_yield suddenDeath(id); co_return r; }
   }
@@ -696,18 +693,15 @@ Co Game::settleY(real ty, real dur) {
 }
 static Fx dropFx(real x, real y, real vx, real vy, real t, real d) { Fx f; f.k = FX_DROP; f.x = x; f.y = y; f.vx = vx; f.vy = vy; f.t = t; f.d = d; return f; }
 // コマ表を順に再生（コマが変わるたびに小さく弾む。となりのコマへ重ねてつなぐ）
-Co Game::playSeq(const char* name, real d, real sc, real yTo, bool smooth) {
+Co Game::playSeq(const char* name, real d) {
   real bw, bh, bax, bay; int n;
   if (!assetBox(name, &bw, &bh, &bax, &bay, &n)) co_return 0;
-  fish.asset = name; fish.assetScale = sc; fish.assetFrame = 0;
-  real y0 = fish.y, y1 = std::isnan(yTo) ? y0 : yTo;
+  fish.asset = name; fish.assetScale = 1; fish.assetFrame = 0;
   auto last = std::make_shared<int>(0); sfx("grow");
-  // smooth：コマとコマのあいだを最初から最後まで重ねて（クロスフェード）、ぴょこぴょこ跳ねさせない（2026-12-21 ハト）
-  co_yield tween(d, [this, n, y0, y1, last, smooth](real p) {
+  co_yield tween(d, [this, n, last](real p) {
     real u = p * (n - 1); int i = (int)floor(u); real fr = u - i;
-    fish.assetFrame = jmin((real)(n - 1), i + (smooth ? fr * fr * (3 - 2 * fr) : jmax(0.0, jmin(1.0, (fr - 0.55) / 0.45))));
-    if (i != *last) { *last = i; if (!smooth) fish.sq = 0.7; sfx(i % 2 ? "pet" : "blink"); }
-    fish.y = y0 + (y1 - y0) * ease(p);
+    fish.assetFrame = jmin((real)(n - 1), i + jmax(0.0, jmin(1.0, (fr - 0.55) / 0.45)));
+    if (i != *last) { *last = i; fish.sq = 0.7; sfx(i % 2 ? "pet" : "blink"); }
   });
   fish.assetFrame = NAN;
   { Fx f; f.k = FX_FLASH; f.t = T; f.d = 0.12; fx.push_back(f); } sfx("fanfare");
@@ -716,20 +710,6 @@ Co Game::playSeq(const char* name, real d, real sc, real yTo, bool smooth) {
   co_return 0;
 }
 // 変身後の完成形（END_LOOK）を出す／戻す
-void Game::applyLook(CauseId id, bool on) {
-  fish.opts = Opts();
-  if (on) {
-    fish.opts.set(F_variant, CAUSES[id].id);
-    if (id == C_MOSS) fish.opts.parse("moss=true");
-    else if (id == C_SKELETON) fish.opts.parse("skeleton=true");
-    else if (id == C_BABIES) fish.opts.parse("mom=true");
-    else if (id == C_GOLDEN) fish.opts.parse("palette=gold shine=true");
-  }
-  fish.asset = on && id == C_SKELETON && hasAsset("skeleton") ? "skeleton" : nullptr;
-  fish.glitch = on && id == C_BUG;
-  fish.legLen = on && id == C_FISHMAN ? jround(FLOOR + 4 - fish.y - 12) : 0;
-  fish.eyes = "normal";
-}
 // ---------------- 結末（ユーザーの絵と前の版の組み合わせ。tools/user_endings.py のコマ）2026-12-22 ----------------
 // コマは「画面に出る大きさ」のドットなので縮めずに描く。形だけ絵から取り、泡・砂けむり・文字・しずむ動きはここで作る
 bool Game::hasEndingArt(CauseId id) const { return artIndex(id == C_BABIES ? "babymom" : CAUSES[id].id) >= 0 && (id == C_BUG || id == C_MOSS || id == C_SPLIT || id == C_SKELETON || id == C_OVEREAT || id == C_FISHMAN || id == C_DRAGON || id == C_GOLDEN || id == C_GIANT || id == C_BABIES); }
@@ -785,7 +765,11 @@ Co Game::endingArt(CauseId id) {
       fish.artF = 17; co_yield artFall(1.9, 12);
       co_yield artRun(s, 17, 20, 0.2, 0.6); co_yield 0.5;
       sfx("pop"); fish.artF = 21; for (int i = 0; i < 10; i++) fx.push_back(mkFx(FX_SPORE, fish.x + rnd(-18, 18), fish.y - rnd(0, 18), T + i * 0.06, 1.2));
-      for (int k = 0; k < 3; k++) { co_yield 0.45; fish.oy = 1; co_yield 0.3; fish.oy = 0; }
+      co_yield 0.6;
+      for (int k = 0; k < 3; k++) {   // 小さいキノコが、ぽこっ・ぽこっ・ぽこっ（ユーザーの希望 2026-12-22）
+        sfx("pop"); fish.artF = 22 + k * 2; fish.oy = 1; for (int i = 0; i < 3; i++) fx.push_back(mkFx(FX_SPORE, fish.x + rnd(-18, 18), fish.y - rnd(4, 18), T + i * 0.06, 0.9));
+        co_yield 0.16; fish.artF = 23 + k * 2; fish.oy = 0; co_yield 0.5;
+      }
       sfx("death"); co_yield 0.4;
       break; }
     case C_SPLIT: {   // ぷくっ → にょきっ と頭がふえる → 取り合いになって暴れる → 元の版の 3 つ頭
@@ -857,9 +841,11 @@ Co Game::endingArt(CauseId id) {
         if (fabs(vx) + fabs(vy) > 0.3) { if (fabs(vx) > 0.15) fish.face = fish.dir = vx >= 0 ? 1 : -1; fish.rot = jclamp(atan2(vy, fabs(vx)) * fish.face, -0.9, 0.9); }
         prev->first = fish.x; prev->second = fish.y;
       };
+      sfx("spin"); setTimeoutT([] { sfx("spin"); }, 1.3);
       co_yield tween(2.6, [this, x0, y0, follow](real p) { real a = p * JS_PI * 2; fish.x = x0 - sin(a) * 34; fish.y = y0 + (1 - cos(a)) * 26; follow(); if (frand() < 0.3) bubbles.push_back({fish.x, fish.y, 1, -16}); });
       for (int i = 0; i < 6; i++) { Fx f = mkFx(FX_CLOUD, 26 + i * 22 + rnd(-6, 6), 96 + (i % 3) * 34, T + i * 0.12, 4.2); f.vx = i % 2 ? 5 : -5; f.r = 9 + i % 3 * 3; fx.push_back(f); }
       sfx("grow"); fish.rot = 0; co_yield 0.7;
+      for (int i = 0; i < 3; i++) setTimeoutT([] { sfx("twinkle"); }, 0.6 + i * 1.1);
       real x1 = fish.x, y1 = fish.y;
       co_yield tween(4.0, [this, x1, y1, follow, s](real p) {
         fish.y = y1 + (42 - y1) * p; fish.x = x1 + (80 - x1) * p + sin(p * JS_PI * 5) * 40 * (1 - p); follow();
@@ -879,7 +865,7 @@ Co Game::endingArt(CauseId id) {
       for (int m = 2; m <= 7; m++) { sfx(m % 2 ? "pet" : "blink"); star(3, 16, 12); co_yield artRun(s, m, m, 0.3, 0.6); }
       flash(0.12); sfx("fanfare"); star(14, 26, 18);
       co_yield artRun(s, 8, 12, 0.14, 0); co_yield 0.9;
-      co_yield artFall(0.6, 22); shakeAmp = 2; co_yield 0.3; shakeAmp = 0; star(6, 20, 14); co_yield 1.0;
+      co_yield artFall(0.6, 22); shakeAmp = 2; co_yield 0.3; shakeAmp = 0; star(6, 20, 14); sfx("twinkle"); co_yield 1.0;
       break; }
     case C_GIANT: {   // ぐっ・ぐっ・ぐぐーっ と段をつけて画面いっぱいに → ガラスが割れる（元の版）
       fish.dir = fish.face = -1; fish.artK = s; fish.artF = 0; co_yield 0.4;
@@ -904,7 +890,7 @@ Co Game::endingArt(CauseId id) {
         fish.opts.set(F_scale, 1 - 0.3 * floor((i + 1) / 5.0) / 3);   // 生むたびに少しずつしぼむ
         co_yield tween(jmax(0.16, 0.42 - i * 0.025), [this](real p) { fish.oy = jround(sin(p * JS_PI) * 3); }); fish.oy = 0;
       }
-      pushSym("!", fish.x, fish.y - 34, 1.6, true); sfx("fanfare"); co_yield 2.4;
+      pushSym("!", fish.x, fish.y - 34, 1.6, true); sfx("fanfare"); setTimeoutT([] { sfx("tweet"); }, 1.1); setTimeoutT([] { sfx("tweet"); }, 1.7); co_yield 2.4;
       fish.artK = -1; fish.opts = Opts(); fish.opts.parse("variant=babies mom=true"); fish.opts.set(F_scale, 0.9); fish.eyes = "dizzy"; co_yield 1.0; fish.eyes = "x"; sfx("death"); babyRing = false;
       for (auto& b : babies) { b.vx = rnd(-40, 40); b.vy = rnd(-25, 25); }
       co_yield settleY(WATER + 10, 2.5);
@@ -920,18 +906,12 @@ Co Game::endingTask(CauseId id) {
   sfx("fanfare");
   co_yield swimTo(80, 115, 45); fish.free = false; fish.dir = 1;
   co_yield 0.6;
-  // 変身前 ⇄ 変身後をだんだん速く交互に見せ、変身後で止める
-  struct SeqEnd { CauseId id; const char* name; real d, sc; bool sand; };
-  static const SeqEnd SEQ[] = {{C_STONE, "stone", 3.2, 1, false}, {C_OLDAGE, "oldage", 3.4, 1, false}, {C_OVEREAT, "overeat", 3.2, 1, false},
-    {C_SPLIT, "split", 3.4, 1, false}, {C_DRAGON, "dragon", 3.4, 1, false}, {C_FISHMAN, "fishman", 3.6, 1, true}, {C_GIANT, "giant", 3.6, 1.8, false}};
-  const SeqEnd* se = nullptr; for (auto& q : SEQ) if (q.id == id) se = &q;
   if (hasEndingArt(id)) {
     co_yield endingArt(id);
-  } else if (se) {
-    // 2026-12-21: 37 石化・38 分裂・40 食べすぎ・41 魚人は、水槽の中だけ向きを反対（右向き）に。カードの絵はそのまま
-    int dir = id == C_STONE || id == C_SPLIT || id == C_OVEREAT || id == C_FISHMAN ? 1 : -1;
-    fish.dir = fish.face = dir; fish.turnP = 0; fish.opts = Opts(); fish.eyes = "normal";
-    if (id == C_STONE && artIndex("stonefear") >= 0) {   // 2026-12-22：緊張していく所はユーザーの絵。どきどきが早くなって、カチーン
+  } else {   // 石化・大往生：前の版のコマ表（assets）で変身する
+    // 2026-12-21: 石化は、水槽の中だけ向きを反対（右向き）に。カードの絵はそのまま
+    fish.dir = fish.face = id == C_STONE ? 1 : -1; fish.turnP = 0; fish.opts = Opts(); fish.eyes = "normal";
+    if (id == C_STONE) {   // 2026-12-22：緊張していく所はユーザーの絵。どきどきが早くなって、カチーン
       int k = artIndex("stonefear");
       for (int m = 0; m < 6; m++) { sfx("pu"); co_yield artRun(k, m, m, 0.42, m * 0.3); }
       for (int r = 0; r < 5; r++) { sfx("pu"); co_yield artRun(k, 4 + r % 2, 4 + r % 2, 0.2 - r * 0.02, 1.8); }
@@ -941,44 +921,9 @@ Co Game::endingTask(CauseId id) {
       for (int i = 0; i < 26; i++) { Fx f = mkFx(FX_PETAL, rnd(10, 150), rnd(34, 90), T + i * 0.16, 3.0); f.vx = rnd(-16, 4); fx.push_back(f); }
       for (int i = 0; i < 8; i++) setTimeoutT([this, i] { sfx("blink"); }, 0.1 + i * 0.42);
     }
-    co_yield playSeq(se->name, se->d, se->sc, se->sand ? SAND_Y - 36 : NAN);
-  } else if (id == C_MOSS) {
-    // 2026-12-21: コケは、ぽつぽつ → もわもわと、からだに少しずつ生えてくる
-    fish.opts = Opts(); fish.eyes = "normal";
-    static const real STEP[5] = {0.12, 0.3, 0.5, 0.72, 0.9};
-    for (int k = 0; k < 5; k++) {
-      real a0 = k ? STEP[k - 1] : 0, a1 = STEP[k];
-      sfx(k < 2 ? "pu" : "grow");
-      for (int i = 0; i < 3 + k; i++) fx.push_back(mkFx(FX_SPORE, fish.x + rnd(-22, 22), fish.y + rnd(-12, 12), T + i * 0.08, 1.0));
-      co_yield tween(0.55, [this, a0, a1](real p) { fish.opts.set(F_moss, a0 + (a1 - a0) * ease(p)); fish.ox = jround(sin(p * 30) * 0.6); });
-      fish.ox = 0;
-      if (k == 2) fish.eyes = "sleepy";
-      co_yield 0.35;
-    }
-    co_yield tween(0.5, [this](real p) { fish.opts.set(F_moss, 0.9 + 0.1 * p); });
-    applyLook(id, true);
-    fish.eyes = "sleepy";
-    { Fx f; f.k = FX_FLASH; f.t = T; f.d = 0.12; fx.push_back(f); } sfx("fanfare");
-    co_yield 0.8;
-  } else {
-    static const real beats[8] = {0.55, 0.5, 0.42, 0.36, 0.3, 0.24, 0.19, 0.15};
-    for (int k = 0; k < 8; k++) {
-      bool after = k % 2 == 1;
-      applyLook(id, after);
-      { Fx f; f.k = FX_FLASH; f.t = T; f.d = 0.05; fx.push_back(f); }
-      sfx(after ? "pet" : "blink");
-      co_yield beats[k];
-    }
-    // そのあと、手描きのコマで本当に変身していく
-    applyLook(id, false);
-    sfx("grow");
-    co_yield dieTo(id, 1.1);
-    applyLook(id, true);
-    { Fx f; f.k = FX_FLASH; f.t = T; f.d = 0.12; fx.push_back(f); } sfx("fanfare");
-    for (int i = 0; i < 10; i++) fx.push_back(dropFx(fish.x, fish.y, cos(i * 0.63) * 40, sin(i * 0.63) * 40 - 20, T, 0.7));
-    co_yield 0.8;
+    co_yield playSeq(CAUSES[id].id, id == C_STONE ? 3.2 : 3.4);
+    co_yield endingAnim(id);
   }
-  if (!hasEndingArt(id)) co_yield endingAnim(id);
   // 網待ち
   feeding = false; mode = M_DEAD; queued = -1; causeId = id;
   g->die(id);
@@ -989,108 +934,14 @@ Co Game::endingTask(CauseId id) {
 // 結末ごとの締め（ENDINGS）
 Co Game::endingAnim(CauseId id) {
   switch (id) {
-    case C_BUG:
-      for (int k = 0; k < 8; k++) { sfx("pu"); puText = T + 0.5; co_yield 0.5; }
-      break;   // 網が来るまで「ぷ」が続く（update 側）
-    case C_MOSS:
-      for (int i = 0; i < 18; i++) { Fx f = mkFx(FX_SPORE, fish.x + rnd(-24, 24), fish.y + rnd(-14, 14), T + i * 0.05, 1.2); fx.push_back(f); }
-      for (int k = 0; k < 4; k++) { fish.eyes = "sleepy"; sfx("blink"); co_yield 0.3; fish.eyes = "normal"; co_yield 0.6; }
-      fish.eyes = "x"; sfx("death"); co_yield settleY(FLOOR - 6, 2);
-      break;
     case C_STONE:
       fish.eyes = "normal";
       co_yield tween(0.7, [this](real p) { fish.y = 115 + (FLOOR - 4 - 115) * p * p; });
       sfx("koton"); co_yield 0.5;
       for (int k = 0; k < 5; k++) { fish.dir = -fish.dir; co_yield 0.6; }
       break;
-    case C_SPLIT:   // 頭がふえすぎて…もがく
-      for (int k = 0; k < 3; k++) { sfx("puff"); co_yield tween(0.45, [this](real p) { fish.ox = jround(sin(p * 40)); }); co_yield 0.25; }
-      fish.ox = 0; co_yield 0.7;
-      fish.eyes = "x"; sfx("death"); co_yield 0.6;
-      co_yield settleY(WATER + 12, 2);
-      break;
-    case C_SKELETON:
-      pushSym("@hungry", fish.x, fish.y - 26, 1.6); audio.tone(70, 0.8, W_SAW, 0.12, 0, 0.7);
-      co_yield 1.2; fish.eyes = "x"; sfx("death"); co_yield settleY(WATER + 10, 2.5);
-      break;
-    case C_OVEREAT:
-      for (int k = 0; k < 4; k++) { fish.ox = (k % 2) * 2; co_yield 0.4; }
-      bubbles.push_back({mouthX(), fish.y, 5, -14}); sfx("bubble"); co_yield 0.6;
-      fish.ox = 0; fish.eyes = "x"; sfx("death"); co_yield settleY(FLOOR - 10, 2.5);
-      break;
-    case C_FISHMAN:   // 脚がぐんぐん伸びて底に立つ → 水の中で溺れる
-      fish.eyes = "wide";
-      for (int k = 0; k < 6; k++) { fish.oy = (k % 2) * -2; sfx("splash"); bubbles.push_back({fish.x + fish.dir * 20, fish.y - 4, 2, -14}); co_yield 0.35; }
-      fish.oy = 0; fish.eyes = "x"; sfx("death"); co_yield 1.5;
-      break;
-    case C_BABIES: {   // ぽこぽこ子どもが生まれて、水槽じゅうを泳ぎまわる
-      static const char* const COLS[6] = {"orange", "lime", "pink", "yellow", "sky", "purple"};
-      // 2026-12-21: 生まれる前に、おなかが「ぼこっ」と段々に不自然なほどふくらむ
-      fish.eyes = "wide"; fish.opts.setb(F_belly, true);
-      static const real SW[4] = {1.15, 1.32, 1.55, 1.8};
-      for (int k = 0; k < 4; k++) {
-        real s0 = k ? SW[k - 1] : 1, s1 = SW[k];
-        sfx("puff");
-        co_yield tween(0.28, [this, s0, s1](real p) {
-          real s = s0 + (s1 - s0) * ease(p) + sin(p * JS_PI) * 0.08;   // 行きすぎて戻る
-          fish.ex.set(F_sx, 1 + (s - 1) * 0.8).set(F_sy, s);
-        });
-        fish.shakeUntil = T + 0.15; co_yield k < 3 ? 0.35 : 0.6;
-      }
-      fish.eyes = "surprised"; sfx("pop");
-      for (int i = 0; i < 14; i++) {
-        babies.push_back({fish.x + rnd(-6, 6), fish.y + rnd(-4, 4), rnd(-40, 40), rnd(-30, 30), COLS[(int)(frand() * 6)], 1});
-        real s = 1.8 - 0.8 * (i + 1) / 14.0;   // 生むたびにしぼむ
-        fish.ex.set(F_sx, 1 + (s - 1) * 0.8).set(F_sy, s);
-        if (i % 3 == 0) sfx("pop"); fish.sq = 0.6; co_yield 0.12;
-      }
-      fish.ex = Opts(); fish.opts.setb(F_belly, false);
-      pushSym("!", fish.x, fish.y - 30, 1.6, true);
-      fish.eyes = "dizzy"; co_yield 1.8; fish.eyes = "x"; sfx("death");
-      co_yield settleY(WATER + 10, 2.5);
-      break;
-    }
-    case C_DRAGON: {   // 竜になって天へ
-      sfx("grow");
-      co_yield tween(1.6, [this](real p) { fish.oy = jround(sin(p * JS_PI * 4) * 3); });
-      fish.oy = 0; sfx("fanfare");
-      real x0 = fish.x, y0 = fish.y;
-      for (int i = 0; i < 12; i++) fx.push_back(dropFx(fish.x, fish.y, cos(i) * 50, sin(i) * 50 - 20, T, 0.9));
-      auto prev = std::make_shared<std::pair<real, real>>(fish.x, fish.y);
-      auto follow = [this, prev] {
-        real vx = fish.x - prev->first, vy = fish.y - prev->second;
-        if (fabs(vx) + fabs(vy) > 0.3) { fish.face = fish.dir = vx >= 0 ? 1 : -1; fish.rot = jclamp(atan2(vy, fabs(vx)) * fish.face, -0.9, 0.9); }
-        prev->first = fish.x; prev->second = fish.y;
-      };
-      co_yield tween(2.4, [this, x0, y0, follow](real p) { real a = p * JS_PI * 2; fish.x = x0 + sin(a) * 42; fish.y = y0 + (1 - cos(a)) * 30; follow(); if (frand() < 0.3) bubbles.push_back({fish.x, fish.y, 1, -16}); });
-      sfx("grow");
-      real x1 = fish.x, y1 = fish.y;
-      co_yield tween(2.6, [this, x1, y1, follow](real p) { fish.y = y1 + (-90 - y1) * ease(p); fish.x = x1 + sin(p * 9) * 26 * (1 - p * 0.5); follow(); if (frand() < 0.4) fx.push_back(mkFx(FX_STAR, fish.x + rnd(-10, 10), fish.y + 12, T, 0.5)); });
-      fish.rot = 0; fish.vis = false; co_yield 0.8;
-      break;
-    }
-    case C_GOLDEN:   // 純金になって、ずしん
-      fish.eyes = "closed"; sfx("fanfare");
-      for (int i = 0; i < 14; i++) fx.push_back(mkFx(FX_STAR, fish.x + rnd(-24, 24), fish.y + rnd(-14, 14), T + i * 0.08, 0.6));
-      co_yield 1.4; fish.eyes = "x";
-      co_yield settleY(FLOOR - 8, 0.7); sfx("koton"); fish.sq = 1; co_yield 1.0;
-      break;
     case C_GIANT: {   // ガラスを内側から押す → ミシッ … パリーン！ 水がふき出して抜けていく
       static const real pts[4][2] = {{30, 66}, {128, 150}, {44, 182}, {122, 58}};
-      // 2026-12-21: 変身した絵のまま、3 回に分けて画面いっぱいまで大きくなる（ぐっ・ぐっ・ぐぐーっ）
-      if (fish.asset) {
-        static const real SC[3] = {2.2, 2.7, 3.2};
-        real x0 = fish.x, y0 = fish.y;
-        for (int k = 0; k < 3; k++) {
-          real s0 = fish.assetScale ? fish.assetScale : 1, s1 = SC[k];
-          sfx("grow");
-          co_yield tween(k < 2 ? 0.45 : 0.9, [this, s0, s1, x0, y0](real p) {
-            real e = ease(p); fish.assetScale = s0 + (s1 - s0) * e;
-            fish.x = x0 + (88 - x0) * e; fish.y = y0 + (128 - y0) * e;   // 絵の中心は右寄り（ax 0.59）なので少し右へ
-          });
-          shakeAmp = 1; fish.sq = 0.8; co_yield 0.25; shakeAmp = 0; co_yield 0.2;
-        }
-      }
       for (int k = 0; k < 4; k++) {
         fish.ox = k % 2 ? 2 : -2; sfx("bonk"); shakeAmp = 1;
         cracks.push_back({pts[k][0], pts[k][1], 0.55});

@@ -12,15 +12,9 @@ namespace kingyo {
 
 struct AssetInfo { const char* name; int face; real ax, ay; bool recolor; int frames; bool end; };
 static const AssetInfo ASSET_INFO[] = {
-  {"giant", -1, 0.593, 0.578, true, 6, true}, {"overeat", -1, 0.577, 0.506, true, 6, true},
-  {"fishman", -1, 0.581, 0.533, true, 6, true}, {"split", -1, 0.556, 0.475, true, 6, true},
-  {"possessed_ghost", -1, 0.571, 0.565, true, 6, true}, {"dragon", -1, 0.555, 0.541, true, 6, true},
-  {"skeleton", -1, 0.5, 0.5, false, 1, false}, {"loach_fish", -1, 0.5, 0.5, false, 1, false},
-  {"catfish", -1, 0.514, 0.622, false, 8, false}, {"turtle", -1, 0.539, 0.524, false, 4, false},
-  {"catpaw", 1, 0.5, 0.8, false, 1, false}, {"cat", 1, 0.5, 1, false, 1, false},
-  {"overpolished", -1, 0.572, 0.559, true, 6, true}, {"stone", -1, 0.55, 0.52, true, 6, true},
-  {"oldage", -1, 0.512, 0.476, true, 6, true}, {"sushi", 1, 0.504, 0.634, true, 6, true},
-  {"tanishi_sheet", 1, 0.5, 1, false, 8, false},
+  {"possessed_ghost", -1, 0.571, 0.565, true, 6, true}, {"stone", -1, 0.55, 0.52, true, 6, true},
+  {"oldage", -1, 0.512, 0.476, true, 6, true}, {"catfish", -1, 0.514, 0.622, false, 8, false},
+  {"turtle", -1, 0.539, 0.524, false, 4, false}, {"tanishi_sheet", 1, 0.5, 1, false, 8, false},
 };
 static const AssetInfo* infoOf(const char* name) {
   for (auto& a : ASSET_INFO) if (!strcmp(a.name, name)) return &a;
@@ -132,9 +126,7 @@ static const uint32_t* tinted(const uint32_t* src, int n, uint32_t tint, real ta
   return d;
 }
 
-bool hasAsset(const char* name) { return rawOf(name) != nullptr; }
 // 色ちがいを先に作っておく（2026-12-21：寿司の変身の始まりで一度だけ重くなるのを、板前の手が下りてくる間にすませる）
-void warmAsset(const char* name, const char* color) { const AssetRaw* a = rawOf(name); if (a) assetPixels(a, infoOf(name), color ? color : "orange"); }
 bool assetBox(const char* name, real* w, real* h, real* ax, real* ay, int* n) {
   const AssetRaw* a = rawOf(name); if (!a) return false;
   const AssetInfo* inf = infoOf(name); int fr = inf ? inf->frames : 1;
