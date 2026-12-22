@@ -31,7 +31,7 @@ for no, i, name, line in C:
 <dl><dt>ひとこと</dt><dd>{e(line)}</dd><dt>英語</dt><dd lang="en">{e(EN[i][0])}<br>{e(EN[i][1])}</dd></dl>
 ''' + ''.join(f'<div class="q" data-k="{k}"><span>{k}</span><button type="button" aria-pressed="false">OK</button><button type="button" aria-pressed="false">直す</button></div>' for k in ('絵', '文章', '動き'))
         + f'<label>直したいこと（あれば）<textarea rows="2"></textarea></label></section>')
-open('review/cards.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>死因カードの確認</title><style>
+open('review/cards.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>死因カードの確認</title><meta name="claude:search" content="ゲーム「bye bye 金魚」の死因カード 40 枚を 1 枚ずつ確かめるページ。カードの絵、日本語と英語のひとこと、死ぬ時の動画を見て、絵・文章・動きに OK か直すを選び、メモを書いて結果をコピーする。"><style>
 :root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}body{font-family:system-ui,sans-serif;background:#eaf7f2;color:#2a1408;max-width:720px;margin:0 auto;padding:12px 12px 90px;line-height:1.5}h1{font-size:1.1rem;margin:0}h2{font-size:1.25rem;margin:10px 0}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0}img,video{width:100%;display:block;border-radius:8px;image-rendering:pixelated;background:#1d4d4a}figcaption{font-size:.85rem;color:#4b5d57;text-align:center}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0}dt{color:#4b5d57}dd{margin:0;font-weight:600}.q{display:flex;gap:8px;align-items:center;margin:6px 0}.q span{width:3.5em}
