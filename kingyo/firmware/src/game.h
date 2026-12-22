@@ -95,7 +95,7 @@ class Game {
   int evKind = -1; Button evNeed = B_CLEAN; real evT0 = 0, evLimit = 3; int evResult = 0; bool evQOk = false;
   // イベントの小物
   struct XY { real x, y; };
-  bool hasCat = false; real catX = 80, catY = 112, catA = 0;   // 水槽の向こうの大きな猫の顔
+  bool hasCat = false; real catX = 80, catY = 112, catK = 1, catHaze = 0.3; void catStep(real p);   // 水槽の向こうの大きな猫の顔
   bool hasNozzle = false; real nozX = 0, nozY = 0, nozFish = -1;   // そうじ機。nozFish：吸われた金魚が管の中を上る高さ（<0 はなし）
   bool hasHole = false; real holeX = 0, holeY = 0; int holeD = 1;   // ガラスに刺さったあな
   bool hasPaw = false, pawFish = false; real pawX = 0, pawY = 0;
@@ -132,7 +132,7 @@ class Game {
   std::vector<Baby> babies; bool babyRing = false;   // babyRing：ママのまわりをぐるぐる
   struct CrackP { real x, y, size; }; std::vector<CrackP> cracks; real drainY = 0;
   int lastStage = 0; real stageAt = 0;   // 成長の演出（本体版だけ）
-  bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false, soulArt = false; real soulX = 0, soulY = 0;
+  bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false, soulArt = false; real soulX = 0, soulY = 0, soulK = 1;
   // 波
   static const int WN = 161; float waveH[WN], waveV[WN]; bool wavesCalm = true;   // wavesCalm：水面が完全に静か（計算を省く）
   real lastY[4]; bool hasLastY[4] = {false, false, false, false};

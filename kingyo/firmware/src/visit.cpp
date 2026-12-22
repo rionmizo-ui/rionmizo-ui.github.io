@@ -66,14 +66,6 @@ void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color) {
   drawFish(ctx, x - 1, y - 20, o); drawProp(ctx, "cathold", x, y + 3);
 }
 // 水槽の奥から、のぞきこむ大きな顔（うすさは ctx.globalAlpha）。黒目は (lx,ly) を追う
-void drawCatFace(Canvas& ctx, real x, real y, real t, real lx, real ly) {
-  x = R(x); y = R(y) + R(sin(t * 1.7)); drawProp(ctx, "catface", x, y);
-  static const int EX_[2] = {-28, 14}, EY_[2] = {11, 14};
-  for (int k = 0; k < 2; k++) {
-    real ex = x + EX_[k], ey = y + EY_[k];
-    real dx = lx - ex, dy = ly - ey, d = std::max((real)1, (real)sqrt(dx * dx + dy * dy)); ellipse(ctx, R(ex + dx / d * 10), R(ey + dy / d * 10), 5, 5, O); rectc(ctx, R(ex + dx / d * 10) - 3, R(ey + dy / d * 10) - 3, 2, 2, C(0xffffff));
-  }
-}
 
 // ================= なぞの粒 =================
 static const Col RAINBOW[7] = {C(0xff5a6a), C(0xffa23a), C(0xffe24a), C(0x6ae06a), C(0x4ac8ff), C(0x8a7aff), C(0xe06aff)};

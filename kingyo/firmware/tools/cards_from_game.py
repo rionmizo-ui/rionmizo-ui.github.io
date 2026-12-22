@@ -15,7 +15,7 @@ HERE = os.getcwd(); os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 OUT = os.path.join(HERE, arg('--out', '.')); COLORS = arg('--colors', 'orange,lime,pink,yellow,sky,purple').split(',')
 W, H = 126, 83
-PICK = '''instant 3.4 2 0 0|poison 4.6 2 0 0|frozen 5.5 1 0 0|flower 4.6 1 0 -8|burnt 6.0 2 0 -3|shock 2.4 1 0 0|sucked 3.2 1 0 -10|overpolished 3.3 2 0 0|cat 6.6 1 16 23|dizzy 4.6 2 -9 2
+PICK = '''instant 3.4 2 0 0|poison 4.6 2 0 0|frozen 5.5 1 0 0|flower 4.6 1 0 -8|burnt 6.0 2 0 -3|shock 2.4 1 0 0|sucked 3.2 1 0 -10|overpolished 3.3 2 0 0|cat 6.9 1 10 24|dizzy 4.6 2 -9 2
 bubblegone 5.5 2 0 -6|floataway 4.6 1 0 8|netted 2.0 1 0 -4|stuck 2.6 2 0 0|nowake 3.1 1 0 -8|jumpout 2.63 2 -12 0|abducted 4.0 1 0 -22|sushi 5.9 2 17 -2|possessed 5.9 1 0 0|fished 4.4 2 0 0
 boiled 5.1 2 0 -4|photo 8.2 2 0 0|haircut 9.0 1 0 4|squashed 17.8 2 3 -10|loach 17.0 1 -20 -14|catfish 12.5 1 -14 0|kicked 5.9 1 -14 0|bug 9.9 2 16 0|moss 12.2 2 12 6|stone 11.8 2 0 0
 split 9.6 1 0 0|skeleton 11.7 2 0 0|overeat 11.4 1 0 0|fishman 10.3 1 0 14|oldage 6.8 2 0 2|dragon 9.0 1 -6 6|golden 10.8 2 0 0|giant 9.3 1 0 -45|babies 8.3 1 0 0|frog 5.1 1 20 0'''

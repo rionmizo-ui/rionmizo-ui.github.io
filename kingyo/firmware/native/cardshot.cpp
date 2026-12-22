@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
     g->update(DT); el += DT;
     if (g->fish.inNet) wasIn = true;
     if (netd && !g->fish.inNet && (g->sceneOnly || wasIn)) { if (++after > 30 * 600) break; if (ftell(r)) break; continue; }
-    if (el < next || ((ev >= 0 || vis >= 0) && !pressed)) continue;
+    if (el < next || ((vis >= 0 || (ev >= 0 && g->sceneOnly)) && !pressed)) continue;   // 動画（full）は、イベントの始まりから入れる
     next = el + every - 1e-6; g->render(c);
     uint8_t px[160 * 240 * 3]; for (int i = 0; i < 160 * 240; i++) { px[i * 3] = fb[i] >> 16; px[i * 3 + 1] = fb[i] >> 8; px[i * 3 + 2] = fb[i]; }
     fwrite(px, 1, sizeof px, r); fprintf(t, "%.2f %.0f %.0f %d %d\n", el, (double)g->fish.x, (double)g->fish.y, (int)g->mode, (int)g->fish.vis);

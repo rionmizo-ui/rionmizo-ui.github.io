@@ -111,14 +111,51 @@ static Grid* propGrid(const char* k, int col) {
 }
 bool hasProp(const char* k) { return useArtDie && useSpriteFish && propGrid(k, 0); }
 // 小物 k を (x,y)（小物の中心。猫の手は肉球の先）に。color は金魚の体色（中に金魚がいる小物だけ使う）
-bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color, bool mirror, real rot) {
+bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color, bool mirror, real rot, real scale) {
   if (!useArtDie || !useSpriteFish) return false;
   Opts o; if (color) o.set(F_color, color);
   Grid* g = propGrid(k, colorOf(o));
   if (!g) return false;
-  BlitOpt bo; bo.mirror = mirror; bo.rot = rot;
+  BlitOpt bo; bo.mirror = mirror; bo.rot = rot; bo.scale = scale;
   blit(ctx, g, x, y, bo);
   return true;
+}
+// 水槽の外から、うしろのガラスごしにのぞく猫の顔。背景のうち「水だけの所」にだけ混ぜるので、水草・砂・飾り・石は手前に残る（背景を描き直さないので軽い）
+void drawCatBehind(Canvas& ctx, real x, real y, real k, real haze, real lx, real ly, int dirt) {
+  Grid* g = propGrid("catface", 0); if (!g || !ctx.fb) return;
+  static const int EX_[2] = {-28, 14}, EY_[2] = {11, 14}; real px[2], py[2];   // 黒目：見ている先のほうへ
+  for (int e = 0; e < 2; e++) { real dx = (lx - x) / k - EX_[e], dy = (ly - y) / k - EY_[e], d = jmax(1.0, sqrt(dx * dx + dy * dy)); px[e] = EX_[e] + dx / d * 10; py[e] = EY_[e] + dy / d * 10; }
+  auto split = [](pix_t v, int* o) {
+#ifdef CANVAS_RGB888
+    o[0] = (v >> 16) & 255; o[1] = (v >> 8) & 255; o[2] = v & 255;
+#else
+    o[0] = (v >> 11) << 3; o[1] = ((v >> 5) & 63) << 2; o[2] = (v & 31) << 3;
+#endif
+  };
+  int key[2][3]; const Col WC[2] = {C(0x5fcfb8), C(0x56c4ae)}; const int DT[3] = {110, 120, 40}; int a = (int)(dirt * 15.4);   // 水の色 2 つ（よごれの色ものせる：0.06×よごれ）
+  for (int i = 0; i < 2; i++) for (int j = 0; j < 3; j++) { int v = (WC[i] >> (16 - 8 * j)) & 255; key[i][j] = v + (DT[j] - v) * a / 256; }
+  const int h1 = (int)(haze * 256), h0 = 256 - h1, tx = (int)jround(ctx.m[4]), ty = (int)jround(ctx.m[5]);
+  const int y0 = (int)jmax(28.0, floor(y - g->oy * k)), y1 = 230, x0 = (int)jmax(0.0, floor(x - g->ox * k)), x1 = (int)jmin((real)Canvas::W, ceil(x + (g->w - g->ox) * k));
+  for (int sy = y0; sy < y1; sy++) {
+    int v = (int)floor((sy + 0.5 - y) / k + g->oy), Y = sy + ty; const bool neck = v >= g->h - 4; if (v < 0 || Y < 0 || Y >= Canvas::H) continue;
+    for (int sx = x0; sx < x1; sx++) {
+      int u = (int)floor((sx + 0.5 - x) / k + g->ox), X = sx + tx; if (u < 0 || u >= g->w || X < 0 || X >= Canvas::W) continue;
+      Col col = v < g->h ? g->c[v * g->w + u] : 0;
+      if (neck && !(col >> 24)) { int n = abs(u - g->ox), w = 34 + (v - g->h) / 3; if (n > w) continue; col = n > w - 3 ? C(0x3c1e14) : n < 15 ? C(0xf8eeee) : C(0x3e363c); }   // 顔の下は、首と胸（砂のうしろまで）
+      if (!(col >> 24)) continue;
+      pix_t& P = ctx.fb[Y * Canvas::W + X]; int b[3]; split(P, b); bool water = false;
+      for (int i = 0; i < 2 && !water; i++) water = abs(b[0] - key[i][0]) < 10 && abs(b[1] - key[i][1]) < 10 && abs(b[2] - key[i][2]) < 10;
+      if (!water) continue;
+      real gx = u - g->ox + 0.5, gy = v - g->oy + 0.5;
+      for (int e = 0; e < 2; e++) { real ax = gx - px[e], ay = gy - py[e]; if (ax * ax + ay * ay < 36) col = (ax < -1 && ax > -4 && ay < -1 && ay > -4) ? C(0xffffff) : C(0x3c1e14); }
+      int r = (((col >> 16) & 255) * h0 + b[0] * h1) >> 8, G = (((col >> 8) & 255) * h0 + b[1] * h1) >> 8, B = ((col & 255) * h0 + b[2] * h1) >> 8;
+#ifdef CANVAS_RGB888
+      P = (pix_t)(r << 16 | G << 8 | B);
+#else
+      P = (pix_t)((r >> 3) << 11 | (G >> 2) << 5 | (B >> 3));
+#endif
+    }
+  }
 }
 void drawNozzle(Canvas& ctx, real x, real y, real k) {   // そうじ機の口（x＝管のまん中、y＝口の下）。管は画面の上まで
   Grid* g = propGrid("nozzle", 0); if (!g) return;

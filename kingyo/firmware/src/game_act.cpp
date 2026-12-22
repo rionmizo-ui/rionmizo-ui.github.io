@@ -598,8 +598,9 @@ Co Game::gestureDeath(CauseId id, int side) {
       co_yield dieTo(id, 1.2);
       fish.eyes = "closed"; fish.opts = Opts(); fish.opts.parse("variant=nowake soul=false");
       if (artIndex("nowake") < 0) co_yield 0.6;
-      sfx("yawn"); hasSoul = true; soulArt = artIndex("nowake") >= 0; soulX = fish.x - (soulArt ? fish.dir * 2 : 0); soulY = fish.y - (soulArt ? 26 : 6);   // 絵の魂が抜けたコマから、そのままつなぐ
+      sfx("yawn"); hasSoul = true; soulArt = artIndex("nowake") >= 0; soulX = fish.x; soulY = fish.y - (soulArt ? 14 : 6); soulK = soulArt ? 0.3 : 1;   // 頭から、にゅーっと小さく出て、大きくなる
       real x0 = soulX, y0 = soulY;
+      if (soulArt) { co_yield tween(0.9, [this, &y0](real p) { real e = ease(p); soulK = 0.3 + 0.7 * e; soulY = y0 - 22 * e; }); y0 = soulY; soulK = 1; }
       co_yield tween(0.8, [this, y0](real p) { soulY = y0 - 3 * sin(p * JS_PI); });   // ふわっと浮いて、体を見おろして
       bool wet = false; int stars = 0;
       co_yield tween(4.2, [this, x0, y0, &wet, &stars](real p) {   // ゆらゆら、空へ飛んでいく（画面の上へ出るまで。ユーザーの希望 2026-12-22）

@@ -114,12 +114,12 @@ int artIndex(const char* k); int artCount(int s); int artTop(int s); int artBot(
 void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o);
 bool drawArtAfter(Canvas& ctx, real x, real y, const Opts& o);
 bool propMouth(const char* k, real* mx, real* my, real* far, real* hh);   // 口に入る所（左向きのまま、小物の中心から）
-bool hasProp(const char* k); bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color = nullptr, bool mirror = false, real rot = 0);
+bool hasProp(const char* k); bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color = nullptr, bool mirror = false, real rot = 0, real scale = 1);
 void drawArtPipe(Canvas& ctx, real x, real y, int s, int m, const Opts& o); void drawNozzle(Canvas& ctx, real x, real y, real k);   // そうじ機：管を画面の上までのばす
 
 // お客さん・イベントの小物（visit.cpp）
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);
-void drawCatFace(Canvas& ctx, real x, real y, real t, real lx, real ly);
+void drawCatBehind(Canvas& ctx, real x, real y, real k, real haze, real lx, real ly, int dirt);
 void drawMysteryPellet(Canvas& ctx, real x, real y, real t);
 void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon, uint32_t col = 0);   // col＝押すボタンの色（0 なら赤）
 void drawUFO(Canvas& ctx, real x, real y, real t, bool withFish = false, const char* color = nullptr);

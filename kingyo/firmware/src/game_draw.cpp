@@ -97,16 +97,12 @@ void Game::render(Canvas& c) {
     c.clip();
   };
   if (hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawTankCached(c, T, wipeDirt); c.restore(); }
+  if (hasCat) drawCatBehind(c, catX, catY, catK, catHaze, hasPaw ? pawX : fish.x, hasPaw ? pawY - 16 : fish.y, dirt);   // 水槽の外：水草・砂・飾りより奥
   drawWaves();
   if (drainY > WATER) {   // 割れた水槽から水がぬけていく（結末：巨大化）
     int dy = (int)RN(drainY);
     c.setFill(0xc4ece3); c.fillRect(0, 0, W, dy);
     for (int i = 0; i < W; i += 2) { int w = (int)RN(sin(i * 0.3 + T * 6)); c.setFill(0xf4f0d8); c.fillRect(i, dy + w, 2, 1); c.setFill(0x3fb8ac); c.fillRect(i, dy + w + 1, 2, 1); }
-  }
-  if (hasCat) {   // 奥から顔。砂より下は見せない（水槽のうしろにいるように）
-    c.save(); c.beginPath(); c.rect(0, WATER + 4, W, 220 - WATER - 4); c.clip(); c.globalAlpha = clampd(catA, 0, 1) * 0.72;
-    drawCatFace(c, catX, catY, T, hasPaw ? pawX : fish.x, hasPaw ? pawY - 16 : fish.y);
-    c.restore(); c.globalAlpha = 1;
   }
   if (sparkle) drawSparkles();
   for (auto& tr : treasures) drawTreasure(tr.kind, RN(tr.x), RN(tr.y));
@@ -132,7 +128,7 @@ void Game::render(Canvas& c) {
   for (auto& p : pellets) if (p.atMouth) drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
   for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
   if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
-  if (hasSoul && soulArt) { c.globalAlpha = 0.9; drawProp(c, "nwsoul", RN(soulX), RN(soulY), nullptr, fish.dir > 0); c.globalAlpha = 1; }
+  if (hasSoul && soulArt) drawProp(c, "nwsoul", RN(soulX), RN(soulY), nullptr, fish.dir > 0, 0, soulK);
   else if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
   if (hasHole) drawHole();
   if (hasNozzle) drawVacuum();

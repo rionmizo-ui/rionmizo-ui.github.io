@@ -136,6 +136,7 @@ def frog_items():
         for ex, ey, k in sorted(eyes_of(f, 350, 2500), key=lambda e: e[1])[:2]: big_eye(px, ex * sc, ey * sc, k, sc)
         thin(px)
         if i in (0, 3, 5, 6): thin_in(px)
+        mid_line(px, i in (0, 3, 5, 6))
         ys, xs = np.where(px[..., 3] > 0)
         ox = (xs.min() + xs.max()) / 2 if how != 'side' else xs.max() - 24
         oy = (ys.min() + ys.max()) / 2 if how == 'swim' else ys.max() - 10   # すわる足もとは中心から 10 下
@@ -235,28 +236,43 @@ def cat_items():   # 猫：もとからある元絵（ref_gpt の 13_house_cat�
     out.append(('catface', px, px.shape[1] // 2, px.shape[0] // 2)); return out
 
 RED, RED_D, RED_L = (250, 67, 9), (191, 40, 13), (247, 190, 140)
-def snip_items():   # カニの大きいはさみ（ユーザーの元絵 crab_snip_fish の流れ）：右向きの C の形。中心＝刃先が合う所。clawN：0 ひらく → 3 とじる
+# カニの右うで＋はさみ：ユーザーの元絵 crab_snip_fish から、うでごと切り出す（ユーザーの希望 2026-12-22：「ちゃんと腕のはさみ使って」）。金魚のいた所は穴のまま（ゲームの金魚が奥に見える）
+# (元絵のコマ, 大きさ, [赤いかたまりの左上...])。最後のかたまりがうで。中心＝うでのつけ根
+CLAW = [(2, 0.20, [(167, 121), (176, 198)]), (3, 0.25, [(128, 87), (163, 204)]), (4, 0.30, [(214, 66), (146, 107), (170, 237)]), (5, 0.30, [(157, 80), (168, 225)]), (9, 0.25, [(170, 129), (171, 201)])]
+def snip_items():
     out = []
-    for i, (gap, R) in enumerate(((0.95, 23), (0.6, 22.5), (0.28, 22), (0.0, 21.5))):
-        S = 72; m = np.zeros((S, S), bool); sh = np.zeros((S, S), bool); li = np.zeros((S, S), bool); yy, xx = np.mgrid[:S, :S]; cx, cy = 28, 36
-        for s in (-1, 1):   # 上の刃・下の刃：つけ根（左）から刃先へ細くなる弧
-            for t in np.linspace(0, 1, 90):
-                a = np.pi * (1 - t) + 0 * t; a = np.pi - t * (np.pi - gap); r = (6.6 if s < 0 else 6.0) * (1 - t) ** 0.55 + 1.1
-                rad = R + (1 - t) * 1.0; x, y = cx + np.cos(a) * rad, cy + s * np.sin(a) * rad * 0.92; d = (xx + .5 - x) ** 2 + (yy + .5 - y) ** 2; m |= d <= r * r
-                if s > 0: sh |= (xx + .5 - x) ** 2 + (yy + .5 - y - 0.45 * r) ** 2 <= (0.6 * r) ** 2
-                elif 0.3 < t < 0.62: li |= (xx + .5 - x) ** 2 + (yy + .5 - y + 0.5 * r) ** 2 <= 1.6
-            for t in (0.45, 0.6, 0.75):   # 内がわのぎざぎざ
-                a = np.pi - t * (np.pi - gap); x, y = cx + np.cos(a) * (R - 5 * (1 - t) ** 0.55 - 1.2), cy + s * np.sin(a) * (R - 5 * (1 - t) ** 0.55 - 1.2) * 0.92; m |= (xx + .5 - x) ** 2 + (yy + .5 - y) ** 2 <= 2.4
-        q = np.zeros((S, S, 4), np.uint8); q[ndimage.binary_dilation(m)] = (*INK, 255); q[m] = (*RED, 255); q[m & sh] = (*RED_D, 255); q[m & li] = (*RED_L, 255)
-        out.append(crop_item('claw%d' % i, q, cx + R, cy))
+    for i, (fi, sc, seeds) in enumerate(CLAW):
+        a = np.asarray(Image.open(os.path.join('art/incoming/user_visitors/frames', 'crab_snip_fish_%02d.png' % fi)).convert('RGBA')).copy(); c = a[..., :3].astype(int); r, g, b = c[..., 0], c[..., 1], c[..., 2]; op = a[..., 3] > 128
+        lab, n = ndimage.label(op & (r > 150) & ((g < r * 0.44) | ((b > g * 0.55) & (g < r * 0.7)))); part = {(sl[1].start, sl[0].start): q + 1 for q, sl in enumerate(ndimage.find_objects(lab))}
+        m = np.isin(lab, [part[s] for s in seeds]); arm = lab == part[seeds[-1]]
+        top = {4: 105, 5: 115}.get(fi, 0)   # 上の刃の明るい所（金魚と同じオレンジ）：刃の上がわだけ足す
+        if top: up = m.copy(); up[top:] = False; up[:, :215 if fi == 5 else 0] = False; m |= np.any([np.roll(up, -q, 0) for q in range(1, 12)], axis=0) & op & (r > 200) & (g > 60)
+        m = ndimage.binary_closing(m, iterations=3); hl, hn = ndimage.label(ndimage.binary_fill_holes(m) & ~m)
+        for q in range(1, hn + 1):
+            if (hl == q).sum() < 400: m[hl == q] = True   # 明るい所の小さい穴だけうめる（金魚の穴は残す）
+        keep = m | (ndimage.binary_dilation(m, iterations=7) & op & (c.sum(-1) < 230)); a[~keep] = 0; a[keep, 3] = 255
+        ys, xs = np.where(arm); y1 = ys.max(); ax, ay = xs[ys > y1 - 10].mean(), y1 - 4
+        out.append(crop_item('claw%d' % i, biggest(D.to_pixels(a, sc, [INK, RED, RED_D, RED_L], dk_min=0.4)), ax * sc, ay * sc))
     return out
 
-def soul_item():   # 起きなかった：抜けた魂（ユーザーの絵 nowake の 21 コマめ）。このあと空へ飛んでいく。目はつむったまま
+SOUL, SOUL_D = (244, 255, 252), (176, 222, 226)
+def soul_item():   # 起きなかった：抜けた魂。形はユーザーの絵 nowake の 21 コマめ。水の色と見分けにくかったので、白い体・こげ茶の縁・はっきりした顔に（ユーザーの希望 2026-12-22）
     import user_endings as U
-    fr = U.raw('nowake'); f = fr[20]; sc = U.W0 / D.fish_width(fr[0]); c = f[..., :3].astype(int); mint = (f[..., 3] > 0) & (c[..., 1] > c[..., 0] + 25) & (c[..., 1] > 190)
-    lab, n = ndimage.label(mint); k = lab == int(np.argmax(ndimage.sum(mint, lab, range(1, n + 1)))) + 1; y1 = np.where(k.any(1))[0].max(); k = ndimage.binary_dilation(k, iterations=26) & (f[..., 3] > 0) & ~((c[..., 0] > 220) & (c[..., 1] > 180) & (c[..., 2] < 120)); k[y1 - 14:] = False
-    f = f.copy(); f[~k] = 0; body = (f[..., 3] > 0) & (c[..., 0] > 200) & (c[..., 1] < 215) & (c[..., 2] < 180) & (c[..., 1] > 110); f[body] = 0
-    px = biggest(U.specks(D.to_pixels(f, sc, D.build_palette([f], k=6)))); U.shut(px, up=True); return crop_item('nwsoul', px, px.shape[1] / 2, np.where((px[..., 3] > 0).any(1))[0].mean())
+    fr = U.raw('nowake'); f = fr[20]; sc = U.W0 / D.fish_width(fr[0]) * 1.2; c = f[..., :3].astype(int); mint = (f[..., 3] > 0) & (c[..., 1] > c[..., 0] + 25) & (c[..., 1] > 190)
+    lab, n = ndimage.label(mint); k = lab == int(np.argmax(ndimage.sum(mint, lab, range(1, n + 1)))) + 1; y1 = np.where(k.any(1))[0].max(); wisp = k
+    k = ndimage.binary_dilation(k, iterations=26) & (f[..., 3] > 0) & ~((c[..., 0] > 220) & (c[..., 1] > 180) & (c[..., 2] < 120)); k[y1 - 22:] = False
+    k = ndimage.binary_erosion(ndimage.binary_fill_holes(ndimage.binary_closing(np.pad(k, 20), iterations=3)), iterations=4) | np.pad(wisp, 20); k = ndimage.binary_opening(k, iterations=2)
+    h, w = k.shape; m = np.asarray(Image.fromarray((k * 255).astype(np.uint8)).resize((round(w * sc), round(h * sc)), Image.BOX)) > 127
+    q = np.zeros((*m.shape, 4), np.uint8); q[ndimage.binary_dilation(m, structure=np.ones((3, 3)))] = (*INK, 255); q[m] = (*SOUL, 255); q[m & ~np.roll(m, -2, 0)] = (*SOUL_D, 255)
+    ln = np.pad((f[..., 3] > 0) & (c.sum(-1) < 330), 20); ln[:, :20 + 60] = False; ln &= ndimage.binary_erosion(k, iterations=9); ln[20 + 28:, :20 + 168] = False   # ひれ・しっぽの線は元絵から（ないと雲に見える）
+    ln = np.asarray(Image.fromarray((ln * 255).astype(np.uint8)).resize((m.shape[1], m.shape[0]), Image.BOX)) > 70; q[ln & m] = (*INK, 255)
+    P = lambda x, y: (int(round((x + 20) * sc)), int(round((y + 20) * sc)))
+    for ex in (100, 143):   # つむった目（∩）とほっぺ
+        x, y = P(ex, 50)
+        for dx, dy in ((-3, 1), (-2, 0), (-1, -1), (0, -1), (1, -1), (2, 0), (3, 1)): q[y + dy, x + dx] = (*INK, 255); q[y + dy + 1, x + dx] = (*INK, 255)
+        q[y + 4:y + 6, x - 1:x + 2] = (255, 170, 160, 255)
+    x, y = P(117, 78); q[y - 1:y + 2, x - 2:x + 3] = (*INK, 255); q[y, x - 1:x + 2] = (230, 70, 50, 255)
+    return crop_item('nwsoul', q, q.shape[1] / 2, np.where((q[..., 3] > 0).any(1))[0].mean())
 
 def nozzle_item():   # そうじ機の口（吸い込まれた）：user_endings.py のコマと同じ大きさ。中心＝管のまん中・口の下
     import user_endings as U
@@ -269,6 +285,18 @@ def thin(px):   # カエル：外の縁を 1 ドットに（ユーザーの希�
     out = ~op; edge = ndimage.binary_propagation(ndimage.binary_dilation(out) & ink, mask=ink)
     px[edge & ~ndimage.binary_dilation(col, structure=np.ones((3, 3))) & ndimage.binary_dilation(out, iterations=4)] = 0
     return px
+
+def mid_line(px, inside):   # カエル：1 ドットの線は「細すぎる」（ユーザー 2026-12-22）、前の線は太すぎたので、その間に。角のとぎれをうめ、体の中の線は 2 ドットに
+    h, w = px.shape[:2]; op = px[..., 3] > 0; ink = op & np.all(px[..., :3] == INK, -1); lab, n = ndimage.label(ink, structure=np.ones((3, 3))); sz = ndimage.sum(ink, lab, range(1, n + 1)); big = np.isin(lab, [i + 1 for i in range(n) if sz[i] >= 12])
+    rim = big & ndimage.binary_dilation(~np.pad(op, 1), structure=np.ones((3, 3)))[1:-1, 1:-1]; add = np.zeros_like(ink)
+    for y in range(h - 1):
+        for x in range(w - 1):   # ななめにつながる所：内がわの角をうめる
+            for (ya, xa), (yb, xb) in (((y, x), (y + 1, x + 1)), ((y, x + 1), (y + 1, x))):
+                if rim[ya, xa] and rim[yb, xb]:
+                    for q in ((ya, xb), (yb, xa)):
+                        if op[q] and not ink[q]: add[q] = True
+    inner = big & ~rim & inside; r = np.zeros_like(ink); r[:, 1:] = inner[:, :-1]; add |= r & op & ~ink & ~ndimage.binary_dilation(ink & ~big, iterations=2)
+    px[add] = (*INK, 255)
 
 def thin_in(px):   # カエルのすわる・へるコマ：体の中の線も 1 ドットに（細線化。けずった所は、となりの色でうめる）
     h, w = px.shape[:2]; ink = (px[..., 3] > 0) & np.all(px[..., :3] == INK, -1); lab, n = ndimage.label(ink, structure=np.ones((3, 3)))
