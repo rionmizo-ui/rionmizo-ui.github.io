@@ -13,6 +13,8 @@
 #include "co.h"
 
 namespace kingyo {
+constexpr real RENDER_HZ = 24;   // 絵を描く回数の上限（コマ/秒）。本体の間隔は pace.h
+
 
 enum Mode : uint8_t { M_TITLE, M_BOOT, M_PLAY, M_DEAD, M_ENDING, M_CARD, M_ZUKAN };
 

@@ -11,6 +11,7 @@
 #include "game.h"
 #include "audio.h"
 #include "sprites.h"
+#include "pace.h"
 
 using namespace kingyo;
 
@@ -308,7 +309,7 @@ void setup() {
   Serial.printf("ready  free=%u psram_free=%u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
 }
 
-static int lastTick = -1000, stepTicks = 1; static float workMs = 30; static uint32_t lowSince = 0;
+static Pace pace; static uint32_t workAcc = 0;   // workAcc：前に描いてからの更新の時間
 static uint32_t lastUs = 0, statAt = 0; static int nFrames = 0; static uint32_t tUpd = 0, tDraw = 0, tPush = 0;
 
 void loop() {
@@ -324,23 +325,18 @@ void loop() {
   if (heldBtn >= 0 && now - heldAt >= COMBO_MS) { game->press((Button)heldBtn); heldBtn = -1; }
   uint32_t us = micros();
   // 2026-12-20：前は loop のたび（約 1ms ごと）に更新していて、1 コマ描く間に 20〜40 回動かしていた（upd=7〜11ms の正体）。
-  // 1/48 秒ごとにまとめて動かす（JS 版の 60 回/秒に近い。ボタンは上で毎回読むので反応は変わらない。音は 0.25 秒先まで予約するので平気）
-  // ただし次に描く時刻（1/24 秒の刻み）が来ていたら待たずに動かして描く（S#24：待つとコマの間隔が 21〜48ms にばらつく）
+  // 1/48 秒ごとにまとめて動かす（1 コマに 2 回ずつ。ボタンは上で毎回読むので反応は変わらない。音は 0.25 秒先まで予約するので平気）
+  // ただし次に描く時刻が来ていたら待たずに動かして描く（S#24：待つとコマの間隔がばらつく）
   static const uint32_t UPDATE_US = 1000000 / 48;
-  if (lastUs && us - lastUs < UPDATE_US) {
-    bool due = (game->T + (us - lastUs) / 1e6) * 24 >= lastTick + stepTicks;
-    if (!due) { delay(1); return; }
-  }
+  const bool want = pace.due(us);
+  if (lastUs && us - lastUs < UPDATE_US && !want) { delay(1); return; }
   double dt = lastUs ? (us - lastUs) / 1e6 : 0; lastUs = us;
   game->frame(dt);
   uint32_t u1 = micros(); tUpd += u1 - us;
-  // コマの間隔をそろえる：1 コマにかかる時間から「1/24 秒の何刻みごとに描くか」を決める。
-  // 速いコマと遅いコマが混ざるより、同じ間隔のほうがなめらかに見える
-  bool want = game->needRender() || (volShownAt && now - volShownAt > 1500);
-  int tick = (int)floorf(game->T * 24);
-  if (want && tick - lastTick < stepTicks && tick >= lastTick) want = false;
+  workAcc += u1 - us;
+  // 2026-12-22：24 コマ/秒で間隔をそろえる。続けて間に合わない場面だけ 20・15… と落とす（決め方は pace.h）
   if (want) {
-    lastTick = tick;
+    pace.begin(us);
     textEng.beginFrame();
     game->render(canvas);
     drawVolume(now);
@@ -348,16 +344,10 @@ void loop() {
     pushScreen(false);
     uint32_t u3 = micros(); tPush += u3 - u2;
     nFrames++;
-    // 1 コマの仕事時間（更新＋描画＋転送）のならし値から刻みを決める（上げるのはすぐ、下げるのは 2 秒続いてから）
-    float ms = (u3 - us) / 1000.0f;
-    workMs = workMs * 0.85f + ms * 0.15f;
-    int want2 = 1; while (want2 < 4 && want2 * (1000.0f / 24) < workMs * 1.1f) want2++;
-    if (want2 > stepTicks) { stepTicks = want2; lowSince = 0; }
-    else if (want2 < stepTicks) { if (!lowSince) lowSince = now; else if (now - lowSince > 2000) { stepTicks = want2; lowSince = 0; } }
-    else lowSince = 0;
+    pace.end(u3, workAcc + (u3 - u1)); workAcc = 0;
   } else delay(1);
   if (now - statAt >= 5000) {
-    if (nFrames) Serial.printf("fps=%.1f step=%d upd=%ums draw=%ums push=%ums sent=%u%% heap=%u min=%u psram=%u\n", nFrames / ((now - statAt) / 1000.0), stepTicks,
+    if (nFrames) Serial.printf("fps=%.1f goal=%d upd=%ums draw=%ums push=%ums sent=%u%% heap=%u min=%u psram=%u\n", nFrames / ((now - statAt) / 1000.0), pace.fps(),
       (unsigned)(tUpd / nFrames / 1000), (unsigned)(tDraw / nFrames / 1000), (unsigned)(tPush / nFrames / 1000), (unsigned)(pxSent * 100 / nFrames / (GAME_W * GAME_H)), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getFreePsram());
     statAt = now; nFrames = 0; tUpd = tDraw = tPush = 0; pxSent = 0;
   }

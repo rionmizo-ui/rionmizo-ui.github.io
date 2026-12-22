@@ -335,7 +335,7 @@ void Game::frame(real dt) {
   audio.schedule();
 }
 bool Game::needRender() {
-  real fno = floor(T * 24);
+  real fno = floor(T * RENDER_HZ);
   if (fno != lastRenderFno || mode == M_TITLE || mode == M_ZUKAN || mode == M_CARD) { lastRenderFno = fno; return true; }
   return false;
 }

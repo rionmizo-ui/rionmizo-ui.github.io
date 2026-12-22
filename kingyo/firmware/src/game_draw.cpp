@@ -251,7 +251,7 @@ void Game::drawFishEnt() {
     drawFishCut(RN(fish.x), RN(fish.y), o2);
     return;
   }
-  real TQ = floor(T * 24) / 24;
+  real TQ = floor(T * RENDER_HZ) / RENDER_HZ;
   if (balloon) {   // 風船のひも：ゆれる向きに遅れてなびく
     ctx->setFill(0x3c1e14); real by = fish.y + fish.oy + 16;
     for (int i = 0; i < 26; i++) ctx->fillRect(RN(fish.x + fish.ox - fish.rot * i * 0.9 + sin(T * 5 - i * 0.32) * (i * 0.13)), RN(by + i), 1, 1);
