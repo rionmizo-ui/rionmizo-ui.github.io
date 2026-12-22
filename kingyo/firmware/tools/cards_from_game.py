@@ -14,10 +14,11 @@ HERE = os.getcwd(); os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 OUT = os.path.join(HERE, arg('--out', '.')); COLORS = arg('--colors', 'orange,lime,pink,yellow,sky,purple').split(',')
 W, H = 126, 83
-PICK = '''instant 3.4 2 0 0|poison 4.6 2 0 0|frozen 5.5 1 0 0|flower 4.6 1 0 -8|burnt 6.0 2 0 -3|shock 2.4 1 0 0|sucked 2.1 1 0 -4|overpolished 3.4 2 0 0|cat 4.9 1 0 0|dizzy 4.6 2 0 0
-bubblegone 5.5 2 0 0|floataway 4.6 1 0 8|netted 1.2 1 0 -4|stuck 1.6 2 6 0|nowake 3.3 1 0 -8|jumpout 0.9 1 0 4|abducted 4.0 1 0 -8|sushi 5.9 2 0 0|possessed 5.9 1 0 0|fished 4.4 2 0 0
+PICK = '''instant 3.4 2 0 0|poison 4.6 2 0 0|frozen 5.5 1 0 0|flower 4.6 1 0 -8|burnt 6.0 2 0 -3|shock 2.4 1 0 0|sucked 1.57 2 0 -5|overpolished 3.4 2 0 0|cat 4.9 1 0 0|dizzy 4.6 2 0 0
+bubblegone 5.5 2 0 0|floataway 4.6 1 0 8|netted 1.2 1 0 -4|stuck 1.6 2 6 0|nowake 3.3 1 0 -8|jumpout 2.63 2 -12 0|abducted 4.0 1 0 -8|sushi 5.9 2 0 0|possessed 5.9 1 0 0|fished 4.4 2 0 0
 boiled 3.4 2 0 -4|photo 8.2 2 0 0|haircut 8.3 1 0 4|squashed 17.8 1 -20 0|loach 8.9 1 -16 0|catfish 10.0 1 14 0|kicked 5.9 1 -14 0|bug 9.9 2 16 0|moss 12.2 2 12 6|stone 11.8 2 0 0
-split 9.6 1 0 0|skeleton 11.7 2 0 0|overeat 11.4 1 0 0|fishman 10.3 1 0 0|oldage 6.8 2 0 2|dragon 9.0 1 -6 6|golden 10.8 2 0 0|giant 9.3 1 0 -45|babies 9.6 1 0 0|frog 5.1 1 20 0'''
+split 9.6 1 0 0|skeleton 11.7 2 0 0|overeat 11.4 1 0 0|fishman 10.3 1 0 0|oldage 6.8 2 0 2|dragon 9.0 1 -6 6|golden 10.8 2 0 0|giant 9.3 1 0 -45|babies 8.3 1 0 0|frog 5.1 1 20 0'''
+WIDE = {'haircut', 'squashed', 'loach', 'catfish', 'kicked', 'frog', 'abducted', 'giant', 'overeat', 'dragon', 'floataway'}   # 図鑑の小さい絵も、寄せずに場面ごと見せる
 PICK = [p.split() for p in PICK.replace('\n', '|').split('|')]
 IDS = re.findall(r"^ \(\d+,'([a-z]+)'", open('tools/make_card_prompts40.py', encoding='utf-8').read(), re.M)
 assert [p[0] for p in PICK] == IDS
@@ -36,7 +37,10 @@ def shot(p, col):
     with open(b + '.raw', 'rb') as r: r.seek(f * 115200); im = Image.frombytes('RGB', (160, 240), r.read(115200))
     os.remove(b + '.raw')
     w, h = -(-W // z), -(-H // z); x0 = int(max(0, min(160 - w, float(m[f][1]) + dx - w // 2))); y0 = int(max(0, min(240 - h, float(m[f][2]) + dy - h // 2)))
-    return im.crop((x0, y0, x0 + w, y0 + h)).resize((w * z, h * z), 0).crop((0, 0, W, H))
+    card = im.crop((x0, y0, x0 + w, y0 + h)).resize((w * z, h * z), 0).crop((0, 0, W, H))
+    if z == 2 or i in WIDE: return card, card
+    cx, cy = x0 + w // 2, y0 + h // 2; near = (max(0, cx - 34), max(0, cy - 26), max(0, cx - 34) + 68, max(0, cy - 26) + 52)
+    return card, im.crop(near)   # 2 つめは図鑑の小さい絵のもと（金魚に寄せる）
 
 
 def fit(im, w, h):   # 図鑑の小さい絵：まん中を残して縮める
@@ -48,9 +52,9 @@ def fit(im, w, h):   # 図鑑の小さい絵：まん中を残して縮める
 
 with ThreadPoolExecutor(os.cpu_count()) as ex: res = dict(zip([(p[0], c) for p in PICK for c in COLORS], ex.map(lambda a: shot(*a), [(p, c) for p in PICK for c in COLORS])))
 for i in IDS:
-    for c in COLORS: res[i, c].save(f'{OUT}/{i}_card_{c}.png')
-    a = res[i, COLORS[0]]; fit(a, 18, 10).save(f'{OUT}/{i}_cell.png'); fit(a, 34, 28).save(f'{OUT}/{i}_small.png')
+    for c in COLORS: res[i, c][0].save(f'{OUT}/{i}_card_{c}.png')
+    a = res[i, COLORS[0]][1]; fit(a, 18, 10).save(f'{OUT}/{i}_cell.png'); fit(a, 34, 28).save(f'{OUT}/{i}_small.png')
 pv = Image.new('RGB', (8 * 260, 5 * 186), 'white'); d = ImageDraw.Draw(pv)
-for n, i in enumerate(IDS): x, y = n % 8 * 260, n // 8 * 186; d.text((x + 4, y + 2), f'No.{n + 1} {i}', fill='black'); pv.paste(res[i, COLORS[n % len(COLORS)]].resize((252, 166), 0), (x + 4, y + 15))
+for n, i in enumerate(IDS): x, y = n % 8 * 260, n // 8 * 186; d.text((x + 4, y + 2), f'No.{n + 1} {i}', fill='black'); pv.paste(res[i, COLORS[n % len(COLORS)]][0].resize((252, 166), 0), (x + 4, y + 15))
 pv.save(f'{OUT}/preview_game.png'); print(len(res), '枚')
 subprocess.run(['rm', '-r', tmp])
