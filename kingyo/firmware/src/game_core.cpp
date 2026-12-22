@@ -186,7 +186,7 @@ Co Game::bubbleWipeTask() {
   co_return 0;
 }
 void Game::resetScene() {
-  pellets.clear(); poops.clear(); bubbles.clear(); fx.clear(); hasThought = false; queued = -1; busy = false; feeding = false;
+  pellets.clear(); poops.clear(); bubbles.clear(); fx.clear(); hasThought = false; queued = -1; busy = false; feeding = false; hasHoop = hasBall = false;
   netReady = false; netQueued = false; wipes.clear(); hasWipes = false; sparkle = false;
   hasFinger = hasBrush = hasNet = false;
   hasCrack = hasSoul = hasNozzle = hasHole = false;

@@ -275,53 +275,14 @@ Co Game::actTouch() {
     hasThought = true; thought = {"food", T + 2.5, false}; fish.ex = EX("eyes=teary brows=worried mouth=pout");
     co_yield shake(0.8); co_yield fingerOut(); fish.ex = Opts(); co_return 0;
   }
-  // TODO: 反応ごとの演出（いまは どれも「なでなで」）
-  co_yield swimTo(80, 80, 45); fish.dir = fish.face;
   if (r.accident >= 0) {
+    co_yield swimTo(80, 80, 45); fish.dir = fish.face;
     fish.free = false;
     int rr = co_yield suddenDeath(r.accident); co_return rr;
   }
-  fish.free = false;
-  if (r.reaction == R_PUFF && artIndex("floataway") >= 0) {
-    co_yield puffBack();
-    fish.free = true; reward(g->finishTouch()); fish.ex = Opts(); co_return 0;
-  }
-  co_yield fingerTo(80, 66, 0.6);
-  fish.ex = EX("eyes=closed mouth=smile blush=true mark=heart");
-  for (int k = 0; k < 3; k++) {
-    sfx("pet"); fish.sq = 0.4;
-    co_yield tween(0.5, [this](real p) { finger.x = 80 + sin(p * JS_PI * 2) * 9; finger.y = 66 + fabs(sin(p * JS_PI * 2)) * 1; fish.oy = jround(sin(p * JS_PI * 2) * 1); });
-  }
-  fish.oy = 0;
-  co_yield fingerOut();
-  fish.free = true;
+  co_yield trick(r.reaction);   // 芸 13 種（game_trick.cpp）
   reward(g->finishTouch());
   fish.ex = Opts();
-  co_return 0;
-}
-
-// 死因「浮いたまま」と同じ絵で、同じようにふくらむ→ ぷしゅーっと飛びまわって、元の大きさに
-Co Game::puffBack() {
-  int s = artIndex("floataway"); real bs = fish.y, bt = jmax(bs, 96.0), x0 = fish.x; int d = fish.face;
-  co_yield fingerTo(x0, bs - 14, 0.6); sfx("pet"); fish.sq = 0.4; co_yield 0.3; co_yield fingerOut(0.3);
-  fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
-  for (int m = 0; m <= 18; m++) {
-    fish.artK = s; fish.artF = m; real by = bs + (bt - bs) * ease(jmin(1.0, m / 7.0)), k = m % 4;
-    if (m >= 2 && m % 4 == 2) sfx("grow");
-    co_yield tween(m < 2 ? 0.18 : 0.12, [this, m, by, k](real p) { fish.oy = m >= 2 ? jround(sin((k - 2 + p) * JS_PI) * 2.5) : 0; fish.y = by - jmax(0.0, m - 8.0 + p) * 1.2; });
-  }
-  fish.oy = 0;
-  { real y0 = fish.y; co_yield tween(1.1, [this, x0, y0](real p) { fish.x = x0 + sin(p * JS_PI * 2) * 7; fish.y = y0 - 10 * ease(p); fish.rot = sin(p * JS_PI * 4) * 0.08; }); }   // ふわふわ
-  sfx("puff"); { real xa = fish.x, ya = fish.y;   // ぷしゅーっ：口から空気をふいて、うしろ向きに輪をかいて飛びながらしぼむ
-    co_yield tween(1.5, [this, xa, ya, d, bs](real p) {
-      fish.artF = (int)jmax(0.0, floor(18 * (1 - p) + 0.5)); real a = p * JS_PI * 4, r = 34 * sin(p * JS_PI);
-      fish.x = clampd(xa - d * sin(a) * r, 30, 130); fish.y = clampd(ya + (bs - ya) * p + (1 - cos(a)) * r * 0.45, 44, 190); fish.rot = -d * sin(a) * 0.5 * (1 - p);
-      if (frand() < 0.5) bubbles.push_back({fish.x + d * 14, fish.y + rnd(-3, 3), (real)(1 + (int)(frand() * 2)), rnd(-34, -16)});
-      if (frand() < 0.06) sfx("bubble"); });
-  }
-  fish.artK = -1; fish.rot = 0; fish.oy = 0; fish.sq = 1; sfx("pop");
-  fish.ex = EX("eyes=surprised mouth=o"); fish.surpT = T; co_yield 0.5;
-  fish.ex = EX("eyes=happy mouth=smile blush=true mark=heart"); co_yield 0.7;
   co_return 0;
 }
 

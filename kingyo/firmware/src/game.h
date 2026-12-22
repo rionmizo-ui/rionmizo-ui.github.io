@@ -30,7 +30,7 @@ struct Pellet {
   real x, y, vy, ph; const char* type; bool bad, gold; real rot; bool mine; std::shared_ptr<Batch> batch; real t0 = 0; bool left = false; real ph0 = 0; bool atMouth = false;   // atMouth：食べられる瞬間（金魚より手前に描く）
 };
 struct Poop { real x, y, vy; };
-struct Bubble { real x, y, r, vy; bool amb = false, air = false, pinned = false; real until = 0; };
+struct Bubble { real x, y, r, vy; bool amb = false, air = false, pinned = false; real until = 0; bool toy = false; };   // toy：芸で追いかける泡
 struct Thought { const char* icon; real until; bool urgent; };
 struct Wipe { real x, y, r; };
 struct Treasure { const char* kind; real x, y; };
@@ -174,7 +174,10 @@ class Game {
   Co actFeed();
   Co actClean();
   Co actTouch();
-  Co puffBack();   // ふくらむ芸：風船のようにふくらんで、しぼんで元にもどる
+  // ふれあいの芸（game_trick.cpp）
+  Co trick(Reaction r); Co fingerPoke(real dx, real dy); void spark(real x, real y, real d); void noteFx();
+  Co trPet(); Co trJump(); Co trSpin(); Co trBubble(); Co trPuff(); Co trHoop(); Co trDeadplay(); Co trBall(); Co trLimbo(); Co trHeart(); Co trSing(); Co trSumo(); Co trRocket(); Co trMoonwalk();
+  bool hasHoop = false, hasBall = false; real hoopX = 0, hoopY = 0, ballX = 0, ballY = 0; void drawHoop(bool front); void drawBall();
   Co actNet();
   Co actionTask(Button b);
   Co suddenDeath(CauseId id, bool already = false);

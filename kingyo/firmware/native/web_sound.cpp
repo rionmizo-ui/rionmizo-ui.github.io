@@ -31,7 +31,8 @@ void __wrap__ZN6kingyo5Audio4toneEddNS_4WaveEdddNS_3BusE(Audio* a, double f, dou
 }
 
 enum SceneKind { SC_FREE, SC_CARE, SC_GEST, SC_VIS, SC_EVENT, SC_DEATH };
-enum { CA_START, CA_NEXT, CA_DECOR, CA_FEED, CA_GOLD, CA_FULL, CA_GROW, CA_CLEAN, CA_SHINY, CA_TOUCH, CA_REFUSE, CA_COMBO, CA_NET, CA_SMUG, CA_BOOK, CA_HAPPY, CA_TENSE, CA_PUFF, CA_N };
+enum { CA_START, CA_NEXT, CA_DECOR, CA_FEED, CA_GOLD, CA_FULL, CA_GROW, CA_CLEAN, CA_SHINY, CA_TOUCH, CA_REFUSE, CA_COMBO, CA_NET, CA_SMUG, CA_BOOK, CA_HAPPY, CA_TENSE, CA_PUFF, CA_TRICK, CA_N = CA_TRICK + 12 };   // CA_TRICK から 12 個：ふれあいの芸（TRICKS の順）
+static const Reaction TRICKS[12] = {R_JUMP, R_SPIN, R_BUBBLE, R_HOOP, R_DEADPLAY, R_BALL, R_LIMBO, R_HEARTSWIM, R_SING, R_SUMO, R_ROCKET, R_MOONWALK};
 static const Button EV_NEED[9] = {B_CLEAN, B_TOUCH, B_NET, B_NET, B_CLEAN, B_FEED, B_FEED, B_CLEAN, B_TOUCH};
 static const int CAUSE_EV[9] = {C_CAT, -1, -1, C_ABDUCTED, C_SUSHI, C_POSSESSED, C_FISHED, C_BOILED, C_PHOTO};
 static Game* freeGame = nullptr;
@@ -50,11 +51,12 @@ static Game* playing(uint32_t seed) {   // ふつうに泳いでいる 1 匹（�
   quiet(g); g->g->s.gauge = 11; for (int i = 0; i < 30; i++) g->frame(1 / 30.0);
   g->fish.x = 80; g->fish.y = 115; return g;
 }
-// このあと押すボタンの結果が ok になる乱数のたねを探して、そのたねにする
-template <class F> static void luck(F ok) { for (uint32_t s = 1; s < 4000; s++) { Logic q = *game->g; seedRandom(s); if (ok(q)) { seedRandom(s); return; } } }
+// このあと押すボタンの結果が ok になる乱数のたねを探して、そのたねにする（小さいたねは最初の値が 0 の近くに片寄るので、かけ算でばらす）
+template <class F> static void luck(F ok) { for (uint32_t i = 1; i < 4000; i++) { uint32_t s = i * 2654435761u; Logic q = *game->g; seedRandom(s); if (ok(q)) { seedRandom(s); return; } } }
 static void luckyFeed(bool gold) { luck([=](Logic& q) { FeedResult r = q.startFeed(0); return r.willEat && r.accident < 0 && r.gold == gold; }); }
 static void luckyClean() { luck([](Logic& q) { return q.startClean().accident < 0; }); }
 static void luckyTouch(bool refused) { luck([=](Logic& q) { TouchResult r = q.startTouch(); return r.refused == refused && (refused || (r.reaction >= 0 && r.accident < 0)); }); }
+static void luckyTrick(Reaction k) { luck([k](Logic& q) { TouchResult r = q.startTouch(); return r.reaction == k && r.accident < 0; }); }
 static void luckyNet() { luck([](Logic& q) { return !q.net().caught; }); }
 
 static void careStep() {
@@ -73,8 +75,9 @@ static void careStep() {
       case CA_GROW: g->lastStage = 2; s.gauge = GAUGE_MAX * 0.73; break;
       case CA_CLEAN: s.dirt = 3; luckyClean(); g->pressNow(B_CLEAN); break;
       case CA_SHINY: s.dirt = 0; luckyClean(); g->pressNow(B_CLEAN); break;
-      case CA_TOUCH: luckyTouch(false); g->pressNow(B_TOUCH); break;
-      case CA_PUFF: luck([](Logic& q) { TouchResult r = q.startTouch(); return r.reaction == R_PUFF && r.accident < 0; }); g->pressNow(B_TOUCH); break;
+      case CA_TOUCH: luckyTrick(R_PET); g->pressNow(B_TOUCH); break;
+      case CA_PUFF: luckyTrick(R_PUFF); g->pressNow(B_TOUCH); break;
+      default: if (scId >= CA_TRICK && scId < CA_N) { luckyTrick(TRICKS[scId - CA_TRICK]); g->pressNow(B_TOUCH); } break;
       case CA_REFUSE: s.touchStreak = 4; luckyTouch(true); g->pressNow(B_TOUCH); break;
       case CA_COMBO: s.dirt = 2; luckyFeed(false); g->pressNow(B_FEED); break;
       case CA_SMUG: s.netEscapes = 2; luckyNet(); g->pressNow(B_NET); break;

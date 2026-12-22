@@ -124,6 +124,7 @@ void Game::render(Canvas& c) {
   for (auto& q : decoy) drawPellet(c, RN(q.x), RN(q.y), decoyGold ? "gold" : "normal", T);
   for (auto& k : ices) drawIce(c, RN(k.x), RN(k.y), RN(k.s));
   for (auto& b : babies) drawBaby(c, RN(b.x), RN(b.y), T, b.color, b.dir, 0);
+  if (hasHoop) drawHoop(false);
   if (!ufoLift()) drawFishEnt();   // UFO に吸い上げられている間は drawEventLayer で描く
   drawXo();
   for (auto& p : pellets) if (p.atMouth) drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
@@ -136,6 +137,8 @@ void Game::render(Canvas& c) {
   drawVisitorFront();
   drawSandFront(c, T, dirt);
   if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt); c.restore(); }
+  if (hasHoop) drawHoop(true);
+  if (hasBall) drawBall();
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
   if (hasNet) netDraw(drawNetFront);
@@ -446,8 +449,7 @@ void Game::drawFinger(int x, int tip) {
   static const FC F0 = {0xf7c6a3, 0xe0a07a, 0xffe8de, 0xe9b7a4, 0xc98466, 0x1d4d4a};
   static const FC FW = {mixc(0xf7c6a3, 0x5fcfb8, 0.2), mixc(0xe0a07a, 0x5fcfb8, 0.2), mixc(0xffe8de, 0x5fcfb8, 0.2), mixc(0xe9b7a4, 0x5fcfb8, 0.2), mixc(0xc98466, 0x5fcfb8, 0.2), 0x1d4d4a};
   Canvas& c = *ctx;
-  for (int y = jmax(-2, tip - 90); y <= tip + 1; y++) {
-    if (y < 0) continue;
+  for (int y = 0; y <= tip + 1; y++) {   // 深く入れても、根元は必ず水面の上までつながる
     const FC& f = y > WATER ? FW : F0;
     int d = tip - y;
     if (d < 0) { px(c, x - 3, y, f.line, 7, 1); continue; }
