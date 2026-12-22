@@ -69,6 +69,14 @@ def browner(fr, t):   # 黒こげ（灰色っぽい黒）を茶色のこげ色�
     c[m] = c[m] * (1 - t) + np.clip(brown[m], 0, 255) * t
     a[..., :3] = c.round().astype(np.uint8); return Image.fromarray(a)
 
+BODY_ONLY = {'dizzy': range(16, 21)}   # 金魚の体だけ残す（まわりの星・線は小さく描くと黒い点になるので。星はゲームが出す）
+
+def body_only(fr):
+    a = np.array(fr); lab, n = ndimage.label(a[..., 3] >= 128, structure=np.ones((3, 3)))
+    if n > 1:
+        sz = ndimage.sum(a[..., 3] >= 128, lab, range(1, n + 1)); a[lab != int(np.argmax(sz)) + 1] = 0
+    return Image.fromarray(a)
+
 def rle(idx):
     out = []; i = 0
     while i < len(idx):
@@ -97,6 +105,7 @@ def main():
             fr = fat_pupils(im.crop((i * w, 0, (i + 1) * w, h)))
             if i in X_EYES.get(k, ()): fr = x_eyes(fr)
             if t: fr = browner(fr, t)
+            if i in BODY_ONLY.get(k, ()): fr = body_only(fr)
             outs.append(fr)
             px = list(fr.get_flattened_data()) if hasattr(fr, 'get_flattened_data') else list(fr.getdata())
             offs.append(len(data))

@@ -449,6 +449,7 @@ Co Game::suddenDeath(CauseId id, bool already) {
       break;
     case C_DIZZY:
       co_yield dieTo(id); fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=dizzy flip=true");
+      for (int i = 0; i < 6; i++) fx.push_back(mkFx(FX_STAR, fish.x + cos(i * 1.05) * 18, fish.y - 4 + sin(i * 1.05) * 10, T + i * 0.12, 0.9));   // 目が回った星（絵の星は小さいと黒い点になるので、こちらで出す）
       break;
     case C_BUBBLEGONE: {   // 2026-12-21: 体がぷくぷく泡になってほどけ、消える
       if (artIndex("bubblegone") >= 0) {   // ユーザーの絵：泡に包まれ→はじけて目だけ→目が砂に落ちる。落ちるコマで砂まで下りる
