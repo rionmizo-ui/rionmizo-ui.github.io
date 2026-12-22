@@ -116,6 +116,7 @@ void Game::pressNow(Button btn) {
   }
   if (mode == M_DEAD) { if (btn == B_NET) { if (netReady) collect(); else netQueued = true; } return; }
   if (mode != M_PLAY) return;
+  if (napping) { napWoke = true; return; }   // うたた寝中：どのボタンでも（ふれあいでも）必ず起きる
   if (btn == B_TOUCH && visTouchable()) { touchVisitor(); return; }   // お客さんがいる間のふれあいは、お客さんへ
   if (btn == B_NET) { if (!busy) runAction(B_NET); return; }
   if (btn == B_FEED && feeding) { int n = 0; for (auto& p : pellets) (void)p, n++; if (g->canFeed(n)) dropBatch(); else sfx("nope"); return; }
@@ -167,7 +168,7 @@ void Game::resetScene() {
   fish = FishSt();
   fish.x = 80; fish.y = -30;
   if (gest.it.valid()) graveyard.push_back(std::move(gest.it));
-  gest.live = false; gest.gen++;
+  gest.live = false; gest.gen++; napping = false;
   omenAt = T + rnd(14, 22); mgAt = T + rnd(18, 30);
 }
 void Game::nextFish() {
@@ -262,7 +263,7 @@ void Game::moodFace() {
 }
 void Game::endGesture() {
   if (gest.it.valid()) graveyard.push_back(std::move(gest.it));
-  gest.live = false; gest.gen++;
+  gest.live = false; gest.gen++; napping = false;
   fish.ex = Opts(); fish.rot = 0; fish.oy = 0; fish.ox = 0; fish.turn = 3; fish.speed = 30; fish.free = true;
   if (carry) { treasures.push_back({carry, fish.x, FLOOR + 5}); carry = nullptr; }
   if (mode == M_PLAY) { fish.hermit = false; fish.opts = Opts(); }

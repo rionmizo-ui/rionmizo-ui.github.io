@@ -75,7 +75,7 @@ double touchP(CauseId id) {
   }
 }
 CauseId trickAcc(Reaction r) {
-  switch (r) { case R_HOOP: return C_KNOTTED; case R_DEADPLAY: return C_NOWAKE; case R_ROCKET: return C_JUMPOUT; default: return C_NONE; }
+  switch (r) { case R_HOOP: return C_KNOTTED; case R_ROCKET: return C_JUMPOUT; default: return C_NONE; }
 }
 
 // 結末の条件と重み（JS の ENDING_RULES と同じ順番）
@@ -337,6 +337,9 @@ bool Logic::press(Button b, double tSec) {
   if (n >= 4) { s.bugPoints++; n = 0; return true; }
   return false;
 }
+
+// うたた寝を起こさずにおいたとき：ある確率で「起きなかった」（2026-12-22。前はふれあいの死んだふりから）
+CauseId Logic::napAccident() { return alive() && rng() < TOUCH_P.nowake * 3 ? C_NOWAKE : C_NONE; }
 
 CauseId Logic::gestureAccident(Gesture g) {
   static const CauseId GA[5] = {C_STUCK, C_NONE, C_KNOTTED, C_FLAT, C_NOWAKE};   // 2026-12-21: しゃっくりの事故（しゃっくりで昇天）はなくした

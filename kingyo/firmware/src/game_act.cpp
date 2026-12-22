@@ -9,6 +9,7 @@ namespace kingyo {
 
 const Opts& EX(const char* spec);
 static const real W = 160, WATER = 22, FLOOR = 212, EAT_Y = 30, CHASE_Y = 145, SAND_Y = 220;
+static const real NAP_LEN = 6;   // うたた寝の長さ（この間にボタンで起こせる）
 static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
 static inline real ease(real p) { return p * p * (3 - 2 * p); }
 static void sfx(const char* n) { audio.play(n); }
@@ -947,12 +948,13 @@ void Game::growFx(int stage) {
 }
 
 // ---------------- しぐさ ----------------
-enum GestK { GK_LOOK, GK_YAWN, GK_HICCUP, GK_BUBBLES, GK_SHOWOFF, GK_DANCE, GK_NIBBLE, GK_SNEEZE, GK_BONK };
+enum GestK { GK_LOOK, GK_YAWN, GK_HICCUP, GK_BUBBLES, GK_SHOWOFF, GK_DANCE, GK_NIBBLE, GK_SNEEZE, GK_BONK, GK_NAP };
 void Game::startGesture() {
   Fish& s = g->s;
   std::vector<int> pool;
   auto add = [&](int k, int w) { for (int i = 0; i < w; i++) pool.push_back(k); };
   add(GK_LOOK, 3); add(GK_YAWN, 2); add(GK_HICCUP, 2); add(GK_BUBBLES, 3); add(GK_BONK, 2); add(GK_NIBBLE, 2);
+  if (!(T < restUntil)) add(GK_NAP, 2);   // 2026-12-22：うたた寝（ひとやすみ中はしない）
   add(GK_DANCE, s.stress <= 30 ? 3 : 1); add(GK_SHOWOFF, 2); add(GK_SNEEZE, 2); if (s.dirt >= 1) add(GK_SNEEZE, 4);
   Persona pe = s.persona;
   if (pe == SHOWOFF) { add(GK_SHOWOFF, 3); add(GK_DANCE, 3); add(GK_LOOK, 2); }
@@ -1011,6 +1013,29 @@ Co Game::gesture(int k) {
       }
       fish.ex = EX("eyes=closed mouth=smile mark=note"); co_yield 0.7;
       break;
+    case GK_NAP: {   // うたた寝：ボタン（ふれあい）で起こせば必ず起きる。起こさないと、ある確率で「起きなかった」
+      hold(); fish.ex = EX("eyes=closed mouth=o"); co_yield 0.3;
+      sfx("yawn"); fish.ex = EX("eyes=closed mouth=yawn sy=1.15 sx=0.92"); co_yield 0.9;
+      fish.ex = EX("eyes=closed mouth=smile");
+      napping = true; napWoke = false;
+      real y0 = fish.y, t0 = T; real ty = jmin(FLOOR - 20.0, y0 + 26);
+      int zi = 0;
+      co_yield Until([&] {
+        real p = jmin(1.0, (T - t0) / NAP_LEN);
+        fish.y = y0 + (ty - y0) * ease(p); fish.tx = fish.x; fish.ty = fish.y;
+        fish.sy = 1 + sin(T * 2.2) * 0.04;   // すう、はく
+        if (T - t0 > zi * 1.1) { zi++; pushText(zi % 2 ? "z" : "Z", fish.x + fish.face * 10 + zi % 3 * 2, fish.y - 16, 1.0, 0xffffff); }
+        return napWoke || T - t0 > NAP_LEN;
+      });
+      napping = false; fish.sy = 1;
+      if (napWoke) {   // 起こしてもらった
+        sfx("pet"); fish.sq = 1; fish.ex = EX("eyes=surprised mouth=o mark=!"); pushText("おきた！", fish.x, fish.y - 24, 0.9, 0xffffff);
+        co_yield 0.5; fish.ex = EX("eyes=happy mouth=grin blush=true"); co_yield 0.7;
+        break;
+      }
+      { CauseId acc = g->napAccident(); if (acc >= 0) { busy = true; startTask(suddenDeath(acc)); co_return 0; } }
+      fish.ex = EX("eyes=teary mouth=yawn"); sfx("yawn"); co_yield 0.8;   // 自分で起きた
+      break; }
     case GK_BONK: {
       int side = fish.x < 80 ? -1 : 1;
       fish.ex = EX("eyes=closed mouth=grin");

@@ -74,6 +74,7 @@ class Game {
   void startTask(Co&& c);
   void stepTask(Task& tk, real dt, bool isMain);
   bool netReady = false, netQueued = false;
+  bool napping = false, napWoke = false;   // うたた寝（しぐさ GK_NAP）中・起こしてもらった
   CauseId causeId = C_NONE; real cardT = 0; bool cardNew = false; real cardHintT = -1; std::string cardHintS;
   std::vector<Wipe> wipes; bool hasWipes = false; int wipeDirt = 0; bool sparkle = false;
   std::vector<Treasure> treasures; const char* carry = nullptr;

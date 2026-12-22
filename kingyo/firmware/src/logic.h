@@ -109,6 +109,7 @@ class Logic {
   NetResult net();
   bool press(Button b, double tSec);   // 戻り値：連打ポイントが入ったか
   CauseId gestureAccident(Gesture g);
+  CauseId napAccident();
   CauseId visitorResult(Visitor v, bool ok);   // お客さんとのふれあい：ok なら なかよし、だめなら事故の死因（タニシは C_NONE）
   int ateGold();
   void addStress(double n);
