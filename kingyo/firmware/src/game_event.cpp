@@ -499,7 +499,7 @@ static const real GIFT_X[NVK] = {58, 68, 78, 88, 98, 107, 117};   // 飾りの�
 void Game::updateVisitor(real dt, bool idle) {
   static_assert(NVK == VK_COUNT, "NVK");
   if (giftDrop.on) {   // もらった飾りが、ゆらゆら置き場まで落ちる
-    GiftDrop& d = giftDrop; real tx = GIFT_X[d.kind], ty = sandY(tx) + 5;
+    GiftDrop& d = giftDrop; real tx = GIFT_X[d.kind], ty = sandY(tx) + 1;
     d.vy = jmin(d.vy + 80 * dt, (real)50); d.y += d.vy * dt; d.x += (tx - d.x) * jmin((real)1, dt * 2.5);
     if (d.y >= ty) { d.on = false; sandPuff(tx, SAND_Y, 5); sfx("koton"); }
   }
@@ -960,9 +960,9 @@ Co Game::visitDeath(CauseId id) {
 }
 
 // ---------------- 描画 ----------------
-void Game::drawGifts() {   // もらった飾り（手前の砂の上）
+void Game::drawGifts() {   // もらった飾り（魚より奥）
   Canvas& c = *ctx;
-  for (int k = 0; k < VK_COUNT; k++) if (((g->gifts >> k) & 1) && !(giftDrop.on && giftDrop.kind == k)) drawGift(c, k, GIFT_X[k], sandY(GIFT_X[k]) + 5);
+  for (int k = 0; k < VK_COUNT; k++) if (((g->gifts >> k) & 1) && !(giftDrop.on && giftDrop.kind == k)) drawGift(c, k, GIFT_X[k], sandY(GIFT_X[k]) + 1);
   if (giftDrop.on) drawGift(c, giftDrop.kind, giftDrop.x + sin(T * 5) * 1.5, giftDrop.y);
 }
 void Game::drawVisCue() {   // ふれあいの合図（お客さんの上）

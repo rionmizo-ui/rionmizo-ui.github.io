@@ -107,6 +107,7 @@ void Game::render(Canvas& c) {
   if (sparkle) drawSparkles();
   for (auto& tr : treasures) drawTreasure(tr.kind, RN(tr.x), RN(tr.y));
   drawAirStone();
+  drawGifts();   // お客さんのおみやげ。お客さん・金魚・死体より奥（上にかぶさらないように）
   for (auto& q : poops) drawPoop(c, RN(q.x), RN(q.y));
   for (auto& p : pellets) {
     if (p.atMouth) continue;
@@ -132,7 +133,6 @@ void Game::render(Canvas& c) {
   if (hasNozzle) drawVacuum();
   drawVisitorFront();
   drawSandFront(c, T, dirt, nullptr);
-  drawGifts();   // お客さんのおみやげは、手前の砂の上（奥の図鑑の飾りと重ならないように）
   if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
