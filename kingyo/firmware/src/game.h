@@ -65,6 +65,7 @@ class Game {
   void debugDeath(CauseId id) { busy = true; queued = -1; startTask(suddenDeath(id)); }   // パソコンのシミュレータ用
   Logic* g;
   void (*onSave)(const Logic& g) = nullptr;   // 図鑑・匹数が変わったら呼ぶ（本体は NVS に書く）
+  bool sceneOnly = false;   // カードの絵を撮るとき（native/cardshot.cpp）：ゲージ・札・吹き出しを描かない
   real T = 0; double Tacc = 0;   // T は Tacc（double でためる）を写したもの。長く動かしても時間がずれないように
   Mode mode = M_TITLE;
 

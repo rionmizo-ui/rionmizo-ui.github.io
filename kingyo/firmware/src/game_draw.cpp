@@ -134,8 +134,9 @@ void Game::render(Canvas& c) {
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
   if (hasNet) netDraw(drawNetFront);
   drawEventLayer();
-  for (auto& f : fx) drawFx(f);
+  for (auto& f : fx) if (!sceneOnly || (f.k != FX_SYM && f.k != FX_FLASH)) drawFx(f);
   if (puText > T && fish.vis) { real px = RN(fish.x + rnd(14, 22)), py = RN(fish.y - 16); c.setFill(0xfff8e0); c.fillRect(px, py, 3, 3); c.fillRect(px + 4, py - 3, 2, 2); }
+  if (sceneOnly) { c.resetTransform(); return; }
   if (hasThought && thought.until > T && fish.vis && mode == M_PLAY && !ev) {
     int side = fish.face ? fish.face : 1;
     if (fish.x + side * 26 > 138 || fish.x + side * 26 < 22) side = -side;
