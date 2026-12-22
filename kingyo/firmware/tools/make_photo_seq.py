@@ -42,6 +42,21 @@ def no_ice(fr):   # こおる絵の口に入った氷（水色）を、口の中
     c = fr[..., :3].astype(int); m = (fr[..., 3] > 0) & (c[..., 2] > 150) & (c[..., 2] - c[..., 0] > 50)
     fr = fr.copy(); fr[m, :3] = (150, 30, 20); return keep_body(fr)
 
+def add_pupils(fr, r=3):   # 黒目のない白目（絵をドットにしたときに消えた）に、まん中に黒目をかきたす
+    c = fr[..., :3].astype(int); white = (fr[..., 3] > 0) & (c.min(2) > 200)
+    lab, n = ndimage.label(white); fr = fr.copy()
+    for i in range(1, n + 1):
+        ys, xs = np.where(lab == i)
+        if len(ys) < 6: continue
+        y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+        box = fr[max(0, y0 - 1):y1 + 2, max(0, x0 - 1):x1 + 2]
+        hole = ndimage.binary_fill_holes(lab[max(0, y0 - 1):y1 + 2, max(0, x0 - 1):x1 + 2] == i) & ~(lab[max(0, y0 - 1):y1 + 2, max(0, x0 - 1):x1 + 2] == i)
+        if hole.sum() >= 2: continue   # 白目の中にもう黒目がある
+        rr = r if len(ys) >= 20 else max(1, r - 1)
+        cy, cx = int(round(ys.mean())) - rr // 2, int(round(xs.mean())) - rr // 2
+        fr[cy:cy + rr, cx:cx + rr, :3] = OL; fr[cy:cy + rr, cx:cx + rr, 3] = 255
+    return fr
+
 def squash(fr, k):   # 中心の縦の線を軸に、横だけ k 倍（ドットのまま）
     out = np.zeros_like(fr)
     for x in range(W):
@@ -54,6 +69,7 @@ def small_fish(fw):   # 写真の中の金魚：元の絵（びっくり顔）�
     src = [np.asarray(Image.open(os.path.join(SRC, 'frozen_%02d.png' % i)).convert('RGBA')) for i in (0, 7)]
     sc = fw / D.fish_width(src[0]); pal = D.build_palette(src, k=8)
     px = no_ice(D.to_pixels(f, sc, pal))
+    px = add_pupils(px, 1)
     bb = Image.fromarray(px).getbbox()
     return px[bb[1]:bb[3], bb[0]:bb[2]]
 
@@ -86,7 +102,7 @@ def polaroid(k):   # 横の広さ k（0〜1）のポラロイド。中心は (AX
 
 def main():
     shock, frozen, poss = seq('shock'), seq('frozen'), seq('possessed')
-    normal, surprised, pale = keep_body(shock[0]), no_ice(frozen[7]), keep_body(poss[12])
+    normal, surprised, pale = keep_body(shock[0]), add_pupils(no_ice(frozen[7])), add_pupils(keep_body(poss[12]))
     frames = [normal, normal, surprised, surprised,     # はい、チーズ…（あくびのあと、びっくり）
               pale, pale,                               # パシャッ（フラッシュの間に色がぬける）
               squash(pale, 0.66), squash(pale, 0.4), squash(pale, 0.15),

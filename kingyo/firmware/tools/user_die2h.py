@@ -7,6 +7,8 @@
 # - 中心（ox, oy）：die_meta.json の anchor（1 コマ目の金魚の体の中心）
 # - 形：色の番号（0＝透明）の「同じ色の続き」（数-1, 色）の 2 バイトずつ
 import json, os, sys
+import numpy as np
+from scipy import ndimage
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
@@ -20,6 +22,21 @@ USE = {
     'floataway': (26, 26), 'sucked': (23, 23), 'photo': (12, 12),   # 写真：tools/make_photo_seq.py が組み立てたコマ   # 浮いたまま：ひもが出るまで（そのあと上へ飛ぶのはゲームが動かす）。吸い込まれた：最後は空の管
 }
 BODY, BELLY = (245, 130, 30), (255, 205, 160)   # 体色に合わせて塗りかえる色（die_sheet2px.py の FISH_PAL）
+
+def fat_pupils(fr):   # 白目の中の小さい黒目（4 ドット以下）を 3×3 にする。ゲームで小さく描くと間引かれて消えるので（2026-12-22）
+    a = np.array(fr); c = a[..., :3].astype(int); op = a[..., 3] >= 128
+    dark = op & ((c * [3, 6, 1]).sum(2) < 900); light = op & (c.min(2) > 215)
+    lab, n = ndimage.label(dark)
+    for i in range(1, n + 1):
+        ys, xs = np.where(lab == i)
+        if len(ys) > 4: continue
+        ring = ndimage.binary_dilation(lab == i) & ~(lab == i)
+        if ring.sum() == 0 or light[ring].mean() < 0.6: continue
+        col = a[ys[0], xs[0]].copy(); cy, cx = int(round(ys.mean())), int(round(xs.mean()))
+        for y in range(cy - 1, cy + 2):
+            for x in range(cx - 1, cx + 2):
+                if 0 <= y < a.shape[0] and 0 <= x < a.shape[1] and light[y, x]: a[y, x] = col
+    return Image.fromarray(a)
 
 def rle(idx):
     out = []; i = 0
@@ -42,7 +59,7 @@ def main():
         im = Image.open(os.path.join(SRC, k + '_seq.png')).convert('RGBA')
         offs = []
         for i in range(first, last + 1):
-            fr = im.crop((i * w, 0, (i + 1) * w, h))
+            fr = fat_pupils(im.crop((i * w, 0, (i + 1) * w, h)))
             px = list(fr.get_flattened_data()) if hasattr(fr, 'get_flattened_data') else list(fr.getdata())
             offs.append(len(data))
             data += rle([0 if a < 128 else index((r, g, b)) for r, g, b, a in px])
