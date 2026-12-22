@@ -141,7 +141,7 @@ void Game::pressTitle(Button btn) {
       if (g->fishNo < 10) { titlePage = 2; helpPage = 0; helpStart = true; return; }
       boot(); return;
     case 1:
-      if (btn == B_FEED) { gLang ^= 1; if (onSave) onSave(*g); }
+      if (btn == B_FEED) { gLang = (gLang + 1) % LANG_N; if (onSave) onSave(*g); }
       else if (btn == B_CLEAN) { titlePage = 2; helpPage = 0; helpStart = false; }
       else titlePage = btn == B_TOUCH ? 3 : 0;
       return;

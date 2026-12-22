@@ -579,61 +579,61 @@ void Game::drawTitleMenu() {
   auto head = [&](const char* s) { c.font(12, F_MARU); c.setFill(UI_O); c.textAlign = TA_CENTER; c.fillText(s, 80, 74); c.textAlign = TA_LEFT; };
   uiBox(12, 56, 136, 128, RGBA(255, 248, 232, 0.96));
   if (titlePage == 1) {
-    head(tr("メニュー", "Menu"));
+    head(tr("メニュー", "Menu", "選單"));
     row(82, "@b0", ""); c.font(9);   // 言語：選んでいる方だけ濃い札
-    c.setFill(0x226e64); c.fillRect(gLang ? 91 : 46, 85, gLang ? 42 : 38, 14);
-    c.setFill(gLang ? 0x9a8a6a : 0xffffff); c.fillText("日本語", 50, 96); c.setFill(gLang ? 0xffffff : 0x9a8a6a); c.fillText("English", 94, 96);
-    row(106, "@b1", tr("あそびかた", "How to play")); row(130, "@b2", tr("最初からやり直す", "Erase save"), 0xc0301a); row(154, "@b3", tr("もどる", "Back"));
+    static const struct { const char* s; uint8_t x, w; } LG[LANG_N] = {{"日本語", 44, 33}, {"English", 79, 35}, {"中文", 116, 23}};
+    for (int i = 0; i < LANG_N; i++) { bool on = i == gLang; if (on) { c.setFill(0x226e64); c.fillRect(LG[i].x, 85, LG[i].w, 14); } c.setFill(on ? 0xffffff : 0x9a8a6a); c.fillText(LG[i].s, LG[i].x + 3, 96); }
+    row(106, "@b1", tr("あそびかた", "How to play", "玩法")); row(130, "@b2", tr("最初からやり直す", "Erase save", "清除紀錄重來"), 0xc0301a); row(154, "@b3", tr("もどる", "Back", "返回"));
   } else if (titlePage == 3) {
-    head(tr("ぜんぶ消しますか？", "Erase it all?"));
+    head(tr("ぜんぶ消しますか？", "Erase it all?", "要全部清除嗎？"));
     c.font(9); c.setFill(UI_O); c.textAlign = TA_CENTER;
     std::string n = std::to_string(g->zukanCount()) + " / " + std::to_string(ZUKAN_N);
-    c.fillText((std::string(tr("図鑑 ", "Cards ")) + n).c_str(), 80, 92);
-    c.fillText(gLang ? ("Goldfish " + std::to_string(g->fishNo)).c_str() : ("金魚 " + std::to_string(g->fishNo) + " 匹").c_str(), 80, 105);
-    c.setFill(0xc0301a); c.fillText(tr("元には戻せません", "This cannot be undone"), 80, 120); c.textAlign = TA_LEFT;
-    row(130, "@b1", tr("消す", "Erase"), 0xc0301a); row(154, "@b3", tr("やめる", "Keep"));
+    c.fillText((std::string(tr("図鑑 ", "Cards ", "圖鑑 ")) + n).c_str(), 80, 92);
+    c.fillText((tr("金魚 ", "Goldfish ", "金魚 ") + std::to_string(g->fishNo) + tr(" 匹", "", " 隻")).c_str(), 80, 105);
+    c.setFill(0xc0301a); c.fillText(tr("元には戻せません", "This cannot be undone", "清除後無法復原"), 80, 120); c.textAlign = TA_LEFT;
+    row(130, "@b1", tr("消す", "Erase", "清除"), 0xc0301a); row(154, "@b3", tr("やめる", "Keep", "取消"));
   } else {
-    head(tr("消しました", "Erased")); c.font(9); c.setFill(UI_O); c.textAlign = TA_CENTER;
-    c.fillText(tr("はじめから遊べます", "Ready for a new start"), 80, 110); c.textAlign = TA_LEFT; drawFormula(c, 80, 140, "@b0", UI_O);
+    head(tr("消しました", "Erased", "已經清除")); c.font(9); c.setFill(UI_O); c.textAlign = TA_CENTER;
+    c.fillText(tr("はじめから遊べます", "Ready for a new start", "可以從頭開始玩了"), 80, 110); c.textAlign = TA_LEFT; drawFormula(c, 80, 140, "@b0", UI_O);
   }
 }
 void Game::drawHelp() {   // あそびかた（2 枚：ボタンと画面の見方／お客さんの合図。スタートの前と、メニューから）
   Canvas& c = *ctx; c.textAlign = TA_LEFT;
   uiBox(6, 8, 148, 224, RGBA(255, 248, 232, 0.97));
-  c.font(12, F_MARU); c.setFill(UI_O); c.textAlign = TA_CENTER; c.fillText(tr("あそびかた", "How to play"), 80, 26);
+  c.font(12, F_MARU); c.setFill(UI_O); c.textAlign = TA_CENTER; c.fillText(tr("あそびかた", "How to play", "玩法"), 80, 26);
   auto foot = [&](const char* s, bool blink) {
     c.setFill(0x226e64); c.fillRect(30, 207, 100, 17); c.setFill(0xffffff); c.font(9); c.textAlign = TA_CENTER;
     if (((int)(T * 2)) % 3 || !blink) c.fillText(s, 80, 219);
     c.textAlign = TA_LEFT;
   };
   if (helpPage) {   // 2 枚目：お客さん。ゲームと同じ吹き出しの絵で
-    c.font(9); c.setFill(0xc0301a); c.fillText(tr("お客さんが来たら", "When a visitor comes"), 80, 42); c.textAlign = TA_LEFT;
-    const char* A[3] = {tr("時計：まだ待つ", "Clock: wait"), tr("ハート：ふれあいを押す", "Heart: press Play"), tr("怒り：早すぎた。待つ", "Angry: too early, wait")};
-    const char* B2[3] = {tr("すぐハートになる", "A heart comes soon"), tr("仲よしになれる", "You become friends"), tr("続けて押すと死ぬかも", "Press again: may die")};
+    c.font(9); c.setFill(0xc0301a); c.fillText(tr("お客さんが来たら", "When a visitor comes", "有訪客來的時候"), 80, 42); c.textAlign = TA_LEFT;
+    const char* A[3] = {tr("時計：まだ待つ", "Clock: wait", "時鐘：再等一下"), tr("ハート：ふれあいを押す", "Heart: press Play", "愛心：按互動"), tr("怒り：早すぎた。待つ", "Angry: too early, wait", "生氣：太早了，先等等")};
+    const char* B2[3] = {tr("すぐハートになる", "A heart comes soon", "很快就會變成愛心"), tr("仲よしになれる", "You become friends", "可以變成好朋友"), tr("続けて押すと死ぬかも", "Press again: may die", "再按下去可能會死")};
     for (int i = 0; i < 3; i++) {
       int y = 50 + i * 36; uiBox(12, y, 136, 33, P_(0xfffdf6)); drawTouchCue(c, 28, y + 27, i == 1, i == 2, T);
       c.font(9); c.setFill(UI_O); c.fillText(A[i], 43, y + 14); c.font(8); c.setFill(0x7a6248); c.fillText(B2[i], 43, y + 26);
     }
     drawFormula(c, 26, 172, "@b2", UI_O); c.font(8); c.setFill(UI_O);
-    c.fillText(tr("ふれあいは黄色のボタン", "Play is the yellow button"), 40, 175);
-    c.setFill(0xc0301a); c.fillText(tr("ハートを見送ると、おそわれる", "Ignore the heart and it may"), 16, 190); c.fillText(tr("こともあります", "attack your goldfish"), 16, 201);
-    foot(helpStart ? tr("どれか押してスタート", "Press to start") : tr("もどる", "Back"), helpStart); return;
+    c.fillText(tr("ふれあいは黄色のボタン", "Play is the yellow button", "互動是黃色按鈕"), 40, 175);
+    c.setFill(0xc0301a); c.fillText(tr("ハートを見送ると、おそわれる", "Ignore the heart and it may", "錯過愛心的話，"), 16, 190); c.fillText(tr("こともあります", "attack your goldfish", "金魚可能會被攻擊"), 16, 201);
+    foot(helpStart ? tr("どれか押してスタート", "Press to start", "按任意按鈕開始") : tr("もどる", "Back", "返回"), helpStart); return;
   }
-  c.font(8); c.setFill(0xc0301a); c.fillText(tr("金魚の死に方 40 種を集めよう", "Collect all 40 goldfish deaths"), 80, 40); c.textAlign = TA_LEFT;
+  c.font(8); c.setFill(0xc0301a); c.fillText(tr("金魚の死に方 40 種を集めよう", "Collect all 40 goldfish deaths", "收集 40 種金魚死法吧"), 80, 40); c.textAlign = TA_LEFT;
   static const char* const BI[4] = {"@b0 @food", "@b1 @clean", "@b2 @touch", "@b3 @net"};
-  const char* BT[4] = {tr("餌をやる", "Feed"), tr("掃除する", "Clean"), tr("ふれあう", "Play"), tr("死んだらすくう", "Scoop when dead")};
+  const char* BT[4] = {tr("餌をやる", "Feed", "餵食"), tr("掃除する", "Clean", "清潔"), tr("ふれあう", "Play", "互動"), tr("死んだらすくう", "Scoop when dead", "死了就撈起來")};
   for (int i = 0; i < 4; i++) { int y = 47 + i * 19; uiBox(12, y, 136, 17, P_(0xfffdf6)); drawFormula(c, 34, y + 8, BI[i], UI_O); c.font(9); c.setFill(UI_O); c.fillText(BT[i], 60, y + 12); }
   c.setFill(0xd8c8a0); c.fillRect(14, 126, 132, 1);
   // 画面の見方：本物と同じ絵のとなりに、ひとこと
   auto say = [&](int y, const char* s) { c.font(8); c.setFill(UI_O); c.fillText(s, 46, y); };
-  uiBox(24, 131, 6, 22, P_(0xe6dcc4)); c.setFill(0xf2c830); c.fillRect(25, 138, 4, 14); say(140, tr("左の棒が満タンで", "Left bar full:")); say(150, tr("一生が終わる", "its life ends"));
+  uiBox(24, 131, 6, 22, P_(0xe6dcc4)); c.setFill(0xf2c830); c.fillRect(25, 138, 4, 14); say(140, tr("左の棒が満タンで", "Left bar full:", "左邊的條滿了，")); say(150, tr("一生が終わる", "its life ends", "一生就結束"));
   int y = 160; c.setFill(UI_O); c.fillRect(13, y, 6, 6); c.setFill(0xc98a3a); c.fillRect(14, y + 1, 4, 4);
   uiBox(22, y - 1, 8, 8, P_(0x5bbf5a)); c.setFill(UI_O); c.fillRect(24, y + 2, 1, 1); c.fillRect(27, y + 2, 1, 1); c.fillRect(24, y + 4, 4, 1);
-  c.fillRect(33, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(34, y + 1, 4, 4); say(167, tr("おなか・ストレス・よごれ", "Hunger, stress, dirt"));
+  c.fillRect(33, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(34, y + 1, 4, 4); say(167, tr("おなか・ストレス・よごれ", "Hunger, stress, dirt", "肚子、壓力、髒污"));
   int ty = 175 + (int)RN(sin(T * 6)); c.setFill(UI_O); c.fillRect(22, ty, 9, 1); c.setFill(BTN_COL[B_FEED]); c.fillRect(23, ty + 1, 7, 1); c.fillRect(24, ty + 2, 5, 1); c.fillRect(25, ty + 3, 3, 1); c.fillRect(26, ty + 4, 1, 1);
-  say(181, tr("今してほしいこと", "What it wants now"));
-  drawFormula(c, 26, 192, "@b0 @b3", UI_O); say(195, tr("同時に押すと図鑑", "Together: card book"));
-  foot(tr("つぎへ  1 / 2", "Next  1 / 2"), true);
+  say(181, tr("今してほしいこと", "What it wants now", "牠現在想要的事"));
+  drawFormula(c, 26, 192, "@b0 @b3", UI_O); say(195, tr("同時に押すと図鑑", "Together: card book", "同時按：看圖鑑"));
+  foot(tr("つぎへ  1 / 2", "Next  1 / 2", "下一頁  1 / 2"), true);
 }
 
 void Game::renderTitle() {
@@ -659,12 +659,12 @@ void Game::renderTitle() {
   uiBox(14, 70, 132, 70, RGBA(255, 248, 232, 0.94));
   c.setFill(UI_O); c.textAlign = TA_CENTER;
   c.font(15, F_MARU); c.fillText("bye bye", 80, 96);
-  c.fillText(tr("金魚", "goldfish"), 80, 116);
+  c.fillText(tr("金魚", "goldfish", "金魚"), 80, 116);
   c.textAlign = TA_LEFT;
   { static const char* const B[4] = {"@b0", "@b1", "@b2"};   // 網のほかはスタート：3 つの色が順にはねる
     for (int i = 0; i < 3; i++) drawFormula(c, 62 + i * 18, 129 - (((int)(T * 5)) % 4 == i ? 2 : 0), B[i], UI_O); }
   uiBox(32, 144, 96, 17, RGBA(255, 248, 232, 0.94));   // 網のボタン：メニュー（言語・あそびかた・初期化）
-  drawFormula(c, 44, 152, "@b3", UI_O); c.font(8); c.setFill(UI_O); c.fillText("メニュー Menu", 56, 156);
+  drawFormula(c, 44, 152, "@b3", UI_O); c.font(8); c.setFill(UI_O); c.fillText(tr("メニュー Menu", "メニュー Menu", "選單 Menu"), 56, 156);
   c.textAlign = TA_LEFT;
   Opts o; o.set(F_dir, cos(T) > 0 ? 1 : -1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
   drawFish(c, 80 + RN(sin(T) * 30), 180, o);

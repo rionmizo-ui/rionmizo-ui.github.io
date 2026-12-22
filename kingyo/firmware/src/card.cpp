@@ -66,7 +66,7 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
   cr(ctx, x + 7, headerY + 2, w - 14, 13, band);
   ctx.textBaseline = TB_MIDDLE; ctx.font(9);
   ctx.textAlign = TA_LEFT; ctx.setFill(paintOf(CREAM));
-  ctx.fillText(ending ? tr("けつまつ", "ENDING") : tr("しいん", "DEATH"), x + 12, headerY + 9);
+  ctx.fillText(ending ? tr("けつまつ", "ENDING", "結局") : tr("しいん", "DEATH", "死因"), x + 12, headerY + 9);
   if (no) {
     ctx.textAlign = TA_RIGHT;
     std::string s = std::string("No.") + (no < 10 ? "0" : "") + std::to_string(no) + (total ? " / " + std::to_string(total) : "");
@@ -89,7 +89,7 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
 
   if (cs) {
     FloatType fl = cs->fl; real fy = y + h - 16;
-    const char* lab = fl == SINK ? tr("沈んだ", "Sank") : fl == GONE ? tr("消えた", "Gone") : fl == STAY ? tr("とどまった", "Stayed") : tr("浮いた", "Floated");
+    const char* lab = fl == SINK ? tr("沈んだ", "Sank", "沉下去了") : fl == GONE ? tr("消えた", "Gone", "消失了") : fl == STAY ? tr("とどまった", "Stayed", "留在原地") : tr("浮いた", "Floated", "浮起來了");
     Col col = fl == SINK ? C(0x725426) : (fl == GONE || fl == STAY) ? C(0x66518e) : C(0x23679b);
     ctx.font(9);
     real tw = ceil((ctx.measureText(lab) + 22) / 2) * 2;
@@ -126,7 +126,7 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
   rectc(ctx, 5, 7, 150, 16, C(0x3a9a8a)); rectc(ctx, 5, 23, 150, 1, O);
   ctx.textBaseline = TB_MIDDLE; ctx.textAlign = TA_CENTER;
   ctx.setFill(0xfff8e8); ctx.font(10);
-  std::string title = std::string(tr("ずかん  ", "Collection  ")) + std::to_string(n) + " / " + std::to_string(ZUKAN_N);
+  std::string title = std::string(tr("ずかん  ", "Collection  ", "圖鑑  ")) + std::to_string(n) + " / " + std::to_string(ZUKAN_N);
   ctx.fillText(title.c_str(), 80, 15.5);
   // マスが 8 段より多いときは、すき間をつめて下の枠にかからないようにする
   const int COLS = ZK_COLS, cw = ZK_CW, rows = (ZUKAN_N + ZK_COLS - 1) / ZK_COLS, ch = rows > 8 ? ZK_CH - 1 : ZK_CH, gap = rows > 8 ? ZK_GAP - 1 : ZK_GAP;
@@ -172,7 +172,7 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     if (has) {
       drawExBaked(ctx, EX_SMALL[cur], SMALL_X, SMALL_Y, SMALL_W);
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
-      ctx.fillText(((c.kind == ENDING ? tr("けつまつ", "Ending") : tr("しいん", "Death")) + std::string(" No.") + num).c_str(), 50, Y0 + 9);
+      ctx.fillText(((c.kind == ENDING ? tr("けつまつ", "Ending", "結局") : tr("しいん", "Death", "死因")) + std::string(" No.") + num).c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(UI_O); ctx.fillText(causeName(cur), 50, Y0 + 20);
       ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(causeLine(cur), 50, Y0 + 29);
     } else {
@@ -191,7 +191,7 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
 }
 
 uint8_t gLang = 0;
-const char* causeName(int id) { return id < 0 || id >= C_COUNT ? "" : gLang && *CAUSE_NAME_EN[id] ? CAUSE_NAME_EN[id] : CAUSES[id].name; }
-const char* causeLine(int id) { return id >= 0 && id < C_COUNT ? (gLang ? CAUSE_LINE_EN : CAUSE_LINE)[id] : ""; }
+const char* causeName(int id) { return id < 0 || id >= C_COUNT ? "" : gLang && *CAUSE_NAME_EN[id] ? (gLang == 2 ? CAUSE_NAME_ZH : CAUSE_NAME_EN)[id] : CAUSES[id].name; }
+const char* causeLine(int id) { return id >= 0 && id < C_COUNT ? (gLang == 2 ? CAUSE_LINE_ZH : gLang ? CAUSE_LINE_EN : CAUSE_LINE)[id] : ""; }
 
 }  // namespace kingyo

@@ -74,8 +74,9 @@ void drawNetFront(Canvas& ctx, real x, real y, const NetOpt& o);
 void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const char* color);
 void drawZukan(Canvas& ctx, uint64_t found, int cursor);
 void drawZukanUI(Canvas& ctx, uint64_t found, int cur);
-extern uint8_t gLang;                 // 言語：0 日本語、1 英語（スタート画面で網のボタン）
-inline const char* tr(const char* ja, const char* en) { return gLang ? en : ja; }
+extern uint8_t gLang;                 // 言語：0 日本語、1 英語、2 繁体字（台湾）。スタート画面の網のボタン → メニューで切りかえ
+static const uint8_t LANG_N = 3;
+inline const char* tr(const char* ja, const char* en, const char* zh) { return gLang == 2 ? zh : gLang ? en : ja; }
 const char* causeName(int id);        // 死因の名前（今の言語で）
 const char* causeLine(int id);   // カードと図鑑の「ひとこと」
 

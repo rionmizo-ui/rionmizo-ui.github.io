@@ -12,6 +12,7 @@
 #include "audio.h"
 #include "sprites.h"
 #include "pace.h"
+#include "zhfont.h"
 
 using namespace kingyo;
 
@@ -51,24 +52,28 @@ struct LgfxText : TextEngine {
   }
   // 戻り値はゲームのドット（画面の半分）
   real measure(const char* s, int px, FontFace, bool) override {
+    if (gLang == 2) return zhWidth(s, screenPx(px, 1)) * 0.5f;   // 繁体字は、使う字だけの小さな字体（zhfont.h）
     spr.setFont(font(screenPx(px, 1)));
     return spr.textWidth(s) * 0.5f;
   }
   TextGlyph* glyph(const char* s, int f) {
-    std::string key = std::to_string(f) + ":" + s;
+    std::string key = (gLang == 2 ? "z" : "") + std::to_string(f) + ":" + s;
     for (auto* g : cache) if (g->key == key) { g->used = frame; return g; }
-    spr.setFont(font(f));
-    int w = spr.textWidth(s), h = spr.fontHeight();
+    const bool zh = gLang == 2; int w, h;
+    if (zh) { w = zhWidth(s, f); h = zhHeight(f); } else { spr.setFont(font(f)); w = spr.textWidth(s); h = spr.fontHeight(); }
     if (w <= 0 || h <= 0) return nullptr;
+    if (!zh) {
     if (w > spr.width() || h > spr.height()) { spr.deleteSprite(); spr.createSprite(max(w, (int)spr.width()), max(h, (int)spr.height())); spr.setFont(font(f)); }
     spr.fillSprite(0); spr.setTextColor(1); spr.setTextDatum(lgfx::top_left);
     spr.drawString(s, 0, 0);
+    }
     if (cache.size() >= 48) {   // いちばん長く使っていないものを捨てる（このコマで使っているものは捨てない）
       size_t k = 0; for (size_t i = 1; i < cache.size(); i++) if (cache[i]->used < cache[k]->used) k = i;
       if (cache[k]->used < frame) { free(cache[k]->px); delete cache[k]; cache.erase(cache.begin() + k); }
     }
     TextGlyph* g = new TextGlyph{key, w, h, (uint8_t*)ps_malloc(w * h), frame};
-    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->px[j * w + i] = spr.readPixel(i, j) ? 1 : 0;
+    if (zh) zhRender(s, f, g->px, w, h);
+    else for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->px[j * w + i] = spr.readPixel(i, j) ? 1 : 0;
     cache.push_back(g);
     return g;
   }
@@ -292,7 +297,7 @@ void setup() {
   }
   game->g->fishNo = prefs.getInt("fishNo", 0);
   game->g->gifts = prefs.getUChar("gifts", 0) & 0x7f;   // 7 種（カエルのスイレンまで）
-  gLang = prefs.getUChar("lang", 0) & 1;
+  gLang = prefs.getUChar("lang", 0); if (gLang >= LANG_N) gLang = 0;
   volLv = prefs.getInt("vol", 2) & 3;
   {  // 再起動の記録：直近 10 回のリセット理由（1=電源 3=ソフト 4=パニック 5,6,7=ウォッチドッグ 9=電圧低下 11=USB）
     String h = prefs.getString("rsth", "");

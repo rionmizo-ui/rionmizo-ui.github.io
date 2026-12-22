@@ -106,7 +106,50 @@ EN = {
  'babies': ('One Big Family', 'And suddenly, a crowd.'),
  'frog': ('Snapped Up by a Frog', 'The tongue is faster than sight.'),
 }
+ZH = {   # 繁体字（台湾）：名前, ひとこと。母語の人の確認はまだ
+ 'instant': ('當場暴斃', '初次見面，後會無期。'),
+ 'poison': ('吃到毒飼料', '飯，也是要看長相的。'),
+ 'frozen': ('冷凍魚', '只有保存期限變長了。'),
+ 'flower': ('頭頂開花', '腦袋裡，一片花海。'),
+ 'burnt': ('連自己也烤熟', '外酥，裡也酥。'),
+ 'shock': ('觸電', '這頓飯，很來電。'),
+ 'sucked': ('被吸走了', '被當成垃圾了。'),
+ 'overpolished': ('刷過頭了', '髒污和顏色，都刷掉了。'),
+ 'cat': ('原來是貓掌', '盯著我的，不是主人。'),
+ 'dizzy': ('轉過頭了', '在轉的是世界，不是我。'),
+ 'bubblegone': ('化為泡影', '只剩下眼睛。'),
+ 'floataway': ('一直浮著', '再也下不去了。'),
+ 'netted': ('不小心撈走了', '我明明還活著。'),
+ 'stuck': ('插在玻璃上', '游泳請看前方。'),
+ 'nowake': ('沒有醒來', '只是想再睡五分鐘…'),
+ 'jumpout': ('跳出去了', '魚缸外面，是地板。'),
+ 'abducted': ('被外星人抓走', '伴手禮：金魚一隻。'),
+ 'sushi': ('被做成壽司', '來，您的壽司。'),
+ 'possessed': ('變成幽靈了', '被附身了。'),
+ 'fished': ('被釣走了', '天下沒有白吃的餌。'),
+ 'boiled': ('泡到暈過去', '遺言是「水溫剛好」。'),
+ 'photo': ('變成照片了', '永遠活在回憶裡。'),
+ 'haircut': ('被螃蟹剪成兩半', '頭和尾巴，就地解散。'),
+ 'squashed': ('被烏龜壓扁', '烏龜煞不住車。'),
+ 'loach': ('學泥鰍', '鑽得進去，出不來。'),
+ 'catfish': ('被鯰魚吞了', '還以為牠在打哈欠。'),
+ 'kicked': ('被蝦子踢飛', '別站在蝦子後面。'),
+ 'bug': ('當機了', '金魚沒有回應。'),
+ 'moss': ('長滿青苔', '算了，當水草也行。'),
+ 'stone': ('緊張到石化', '這次是真的嚇傻了。'),
+ 'split': ('分裂失敗', '三隻湊一起，還是不成。'),
+ 'skeleton': ('餓成骷髏', '飯，還沒好嗎？'),
+ 'overeat': ('吃太飽', '就多了那一口。'),
+ 'fishman': ('魚人竟然溺水', '變成人了。在水裡。'),
+ 'oldage': ('壽終正寢', '這輩子，游得值得。'),
+ 'dragon': ('變成龍了', '不是只有鯉魚才行。'),
+ 'golden': ('變成純金', '24K，沉得特別快。'),
+ 'giant': ('巨大化', '是魚缸變小了。'),
+ 'babies': ('子孫滿堂', '一回神，已是大家庭。'),
+ 'frog': ('被青蛙一口吞', '舌頭快到看不見。'),
+}
 NAME_EN_MAX, LINE_EN_MAX = 22, 32
+NAME_ZH_MAX, LINE_ZH_MAX = 9, 16
 
 
 def prompt(c):
@@ -139,6 +182,7 @@ def main():
         assert c[0] == i + 1 and names[c[1]] == c[2], c[:3]
         assert len(c[3]) <= LINE_MAX, (c[2], len(c[3]))
         a, b = EN[c[1]]; assert len(a) <= NAME_EN_MAX and len(b) <= LINE_EN_MAX and (a + b).isascii(), (c[1], len(a), len(b))
+        a, b = ZH[c[1]]; assert len(a) <= NAME_ZH_MAX and len(b) <= LINE_ZH_MAX, (c[1], len(a), len(b))
     assert len(CARDS) == 40
     m = ['# 死因カード 40 枚：GPT 用のプロンプトと、カードの文章', '', '作り方：`python3 tools/make_card_prompts40.py`（このファイルは手で直さない）。参考画像とコピーボタンつきは `CARDS_40.html`。',
          '', '## カードのひとこと（ゲームのカードと図鑑に出る）', '', '| No. | 名前 | ひとこと | 英語の名前 | 英語のひとこと |', '|---|---|---|---|---|']
@@ -146,11 +190,12 @@ def main():
     m += ['', '## プロンプト']
     for c in CARDS: m += ['', f'### No.{c[0]} {c[2]}（{c[1]}）', '', '```text', prompt(c), '```']
     open('art_prompts/CARDS_40.md', 'w', encoding='utf-8').write('\n'.join(m) + '\n')
-    tab = {'CAUSE_LINE': {c[1]: c[3] for c in CARDS}, 'CAUSE_LINE_EN': {k: v[1] for k, v in EN.items()}, 'CAUSE_NAME_EN': {k: v[0] for k, v in EN.items()}}   # ゲーム用（CauseId の順。消した死に方は空）
+    tab = {'CAUSE_LINE': {c[1]: c[3] for c in CARDS}, 'CAUSE_LINE_EN': {k: v[1] for k, v in EN.items()}, 'CAUSE_NAME_EN': {k: v[0] for k, v in EN.items()},
+           'CAUSE_LINE_ZH': {k: v[1] for k, v in ZH.items()}, 'CAUSE_NAME_ZH': {k: v[0] for k, v in ZH.items()}}   # ゲーム用（CauseId の順。消した死に方は空）
     ids = re.findall(r'\{"([a-z]+)", "[^"]+", (?:SUDDEN|ENDING)', src)
     assert all(len(t) == 40 and set(t) <= set(ids) for t in tab.values())
     q = lambda t: t.replace('"', '\\"')
-    open('src/card_lines.h', 'w', encoding='utf-8').write('// tools/make_card_prompts40.py が作る（手で直さない）。カードと図鑑の「ひとこと」と、英語の名前\n#pragma once\n'
+    open('src/card_lines.h', 'w', encoding='utf-8').write('// tools/make_card_prompts40.py が作る（手で直さない）。カードと図鑑の「ひとこと」と、英語・繁体字の名前\n#pragma once\n'
         + ''.join(f'static const char* const {n}[] = {{\n' + ''.join(f'  "{q(t.get(i, ""))}",   // {i}\n' for i in ids) + '};\n' for n, t in tab.items()))
     e = html.escape
     h = ['''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>死因カード 40 枚のプロンプト</title><style>

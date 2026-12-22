@@ -36,7 +36,8 @@
 <script>
 "use strict";
 const WASM_B64 = "%%WASM_BASE64%%";
-const FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif';
+const FONT_TC = '"PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif';
+let FONT; const FONT_JA = FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif';
 const VOL_LV = [0, 9000, 17000, 26000];   // 本体の main.cpp と同じ
 const SAVE_KEY = "kingyo-firmware-web-save";
 const screen = document.getElementById("screen");
@@ -52,10 +53,11 @@ const str = (p, n) => dec.decode(new Uint8Array(mem(), p, n));
 
 // ページの言葉も、ゲームの言語（スタート画面の網のボタン）に合わせる
 const WORDS = [["餌", "掃除", "ふれあい", "網", "音量", "セーブを消す", "タップしてはじめる", "キー：A／← 餌　S／↓ 掃除　D／→ ふれあい　F／↑／スペース 網", "もう一度押すと消えます"],
-  ["Feed", "Clean", "Play", "Net", "Volume", "Delete save", "Tap to start", "Keys: A/← Feed  S/↓ Clean  D/→ Play  F/↑/Space Net", "Press again to delete"]];
+  ["Feed", "Clean", "Play", "Net", "Volume", "Delete save", "Tap to start", "Keys: A/← Feed  S/↓ Clean  D/→ Play  F/↑/Space Net", "Press again to delete"],
+  ["餵食", "清潔", "互動", "撈網", "音量", "刪除存檔", "點一下開始", "按鍵：A／← 餵食　S／↓ 清潔　D／→ 互動　F／↑／空白鍵 撈網", "再按一次就會刪除"]];
 let W = WORDS[0];
 function setLang(l) {
-  W = WORDS[l ? 1 : 0]; document.documentElement.lang = l ? "en" : "ja";
+  W = WORDS[l] || WORDS[0]; document.documentElement.lang = ["ja", "en", "zh-Hant-TW"][l] || "ja"; FONT = l === 2 ? FONT_TC : FONT_JA;
   document.querySelectorAll(".pad button").forEach((b, i) => { b.textContent = W[i]; });
   [["lvol", 4], ["reset", 5], ["start", 6]].forEach(([id, i]) => { const e = document.getElementById(id); if (e) e.textContent = W[i]; });
   document.querySelector(".keys").textContent = W[7];

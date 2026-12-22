@@ -46,7 +46,7 @@ static void saveGame(const Logic& g) { js_save((uint32_t)g.zukan, (uint32_t)(g.z
 
 extern "C" {
 EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo, int gifts, int zv, int lang) {   // zv：図鑑の並びの版（2 = 47 種。0 = それより前の 49 種）
-  gLang = lang & 1;
+  gLang = lang >= 0 && lang < LANG_N ? lang : 0;
   canvas.attach(fb);
   canvas.text = &text;
   seedRandom(seed);
