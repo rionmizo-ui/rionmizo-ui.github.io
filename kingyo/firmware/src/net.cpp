@@ -32,11 +32,20 @@ N netOpts(const NetOpt& o) {
   return n;
 }
 inline nf netR(nf v, const N& n) { nf b = sqrtf(fmaxf(0.f, 1.f - v * v)); return NET_RX * b * (1.f + 0.1f * n.sag * sinf(PI_F * v)); }
-inline void netPt(nf th, nf v, const N& n, nf& px, nf& py) {
-  nf w = 0.12f * sinf(n.A + v * 3.2f + th) * v;
-  nf r = netR(v, n), a = th + w;
-  px = r * cosf(a); py = n.D * v + NET_S * r * sinf(a) + 0.7f * v * sinf(n.B + th * 2.f);
+// sin の早見表（1024 等分＋直線つなぎ）。ずれは 0.00001 以下＝網の大きさで 0.0003 ドット。網 1 コマで sin を約 1 万回呼ぶため
+struct SinTab { nf v[1026]; SinTab() { for (int i = 0; i < 1026; i++) v[i] = sinf(i * (PI2_F / 1024.f)); } };
+inline nf fsin(nf a) {
+  static const SinTab T;
+  nf q = a * (1024.f / PI2_F); int i = (int)q; if (q < i) i--;
+  nf f = q - i; i &= 1023;
+  return T.v[i] + (T.v[i + 1] - T.v[i]) * f;
 }
+inline nf fcos(nf a) { return fsin(a + PI_F / 2); }
+inline void netPtR(nf th, nf v, nf r, const N& n, nf& px, nf& py) {   // r = netR(v, n)
+  nf a = th + 0.12f * fsin(n.A + v * 3.2f + th) * v;
+  px = r * fcos(a); py = n.D * v + NET_S * r * fsin(a) + 0.7f * v * fsin(n.B + th * 2.f);
+}
+inline void netPt(nf th, nf v, const N& n, nf& px, nf& py) { netPtR(th, v, netR(v, n), n, px, py); }
 inline void netTo(nf x, nf y, const N& n, nf lx, nf ly, nf& qx, nf& qy) {
   qx = x + lx * n.c - ly * n.s; qy = y + lx * n.s + ly * n.c;
 }
@@ -58,6 +67,12 @@ struct Pts {
   void push(int x, int y) { v.push_back((int16_t)x); v.push_back((int16_t)y); }
 };
 void plot(Canvas& ctx, const Pts& p, Paint col) {
+  int tx, ty;
+  if (ctx.intOffset(tx, ty)) {   // ずらすだけの時は四角の計算を省いて直接塗る（答えは同じ）
+    real a = col.a * ctx.globalAlpha;
+    if (a > 0) for (size_t i = 0; i < p.v.size(); i += 2) ctx.hspan(p.v[i + 1] + ty, p.v[i] + tx, p.v[i] + tx + 1, col.rgb, a);
+    return;
+  }
   ctx.setFill(col);
   for (size_t i = 0; i < p.v.size(); i += 2) ctx.fillRect(p.v[i], p.v[i + 1], 1, 1);
 }
@@ -69,13 +84,14 @@ void netMesh(nf x, nf y, const N& n, bool front, Pts& out) {
   const int K = 9;
   static const int NV = steps(0.04, 0.985, 0.012), NT = steps(0, JS_PI * 2 - 1e-12, 0.03);
   nf px, py, qx, qy;
+  nf rv[96]; for (int iv = 0; iv < NV && iv < 96; iv++) rv[iv] = netR(0.04f + iv * 0.012f, n);   // 深さごとの半径は 18 本の糸で同じ
   for (int j = 0; j < K; j++) for (int sg = -1; sg <= 1; sg += 2) {
     nf th0 = (nf)j / K * PI2_F;
-    for (int iv = 0; iv < NV; iv++) {
+    for (int iv = 0; iv < NV && iv < 96; iv++) {
       nf v = 0.04f + iv * 0.012f;
       nf th = th0 + sg * 1.6f * v;
       if (upper(th) != front) continue;
-      netPt(th, v, n, px, py); netTo(x, y, n, px, py, qx, qy);
+      netPtR(th, v, rv[iv], n, px, py); netTo(x, y, n, px, py, qx, qy);
       int ix = RI(qx), iy = RI(qy);
       if (seen.add(ix, iy)) out.push(ix, iy);
     }
@@ -116,6 +132,7 @@ void netHandle(Canvas& ctx, nf x, nf y, const N& n, bool wood) {
   nf bx = NET_RX - 1, by = 0;
   int i0 = wood ? 14 : 0, i1 = (int)floorf((wood ? n.handle : 9.f) * 2.f);   // sv = i/2
   nf qx, qy;
+  int tx = 0, ty = 0; bool direct = ctx.intOffset(tx, ty);   // ずらすだけの時は 1 点ずつ直接塗る（答えは同じ）
   // 画面の外の柄は描かない。中心がはみ出し幅より外なら、その段の7点も全部外
   const real* m = ctx.m;
   nf mg = (nf)(6 * (fabs(m[0]) + fabs(m[1]) + fabs(m[2]) + fabs(m[3])) + 2);
@@ -145,7 +162,8 @@ void netHandle(Canvas& ctx, nf x, nf y, const N& n, bool wood) {
         col = k < 0 ? C(0xffd090) : k == 0 ? C(0xe8a860) : C(0xb8783c);
         if (k == 0 && i % 23 == 0) col = C(0xc88848);
       }
-      rectc(ctx, RI(qx), RI(qy), 1, 1, col);
+      if (direct) { Paint pc = paintOf(col); ctx.hspan(RI(qy) + ty, RI(qx) + tx, RI(qx) + tx + 1, pc.rgb, pc.a * ctx.globalAlpha); }
+      else rectc(ctx, RI(qx), RI(qy), 1, 1, col);
     }
   }
 }
@@ -153,10 +171,11 @@ void netHandle(Canvas& ctx, nf x, nf y, const N& n, bool wood) {
 void netWater(Canvas& ctx, nf x, nf y, const N& n) {
   const nf vw = 0.55f, zw = n.D * vw;
   static const int NV = steps(0.55, 1.0001, 0.04);
-  nf vz[16], vr[16]; int nv = 0;
-  for (int i = 0; i < NV && nv < 16; i++) { nf v = vw + i * 0.04f; vz[nv] = n.D * v; vr[nv] = netR(v, n); nv++; }
+  nf vz[16], vr[16], rMax = 0; int nv = 0;
+  for (int i = 0; i < NV && nv < 16; i++) { nf v = vw + i * 0.04f; vz[nv] = n.D * v; vr[nv] = netR(v, n); if (vr[nv] > rMax) rMax = vr[nv]; nv++; }
   auto hit = [&](nf lx, nf ly) {
     nf alx = fabsf(lx);
+    if (alx > rMax) return false;
     for (int k = 0; k < nv; k++) {
       nf r = vr[k];
       if (alx > r) continue;
@@ -174,15 +193,18 @@ void netWater(Canvas& ctx, nf x, nf y, const N& n) {
   int cnt = (int)floorf(2 * extd) + 1;
   for (int jj = 0; jj < cnt; jj++) {
     nf j = -extd + jj;
+    int run = 0, run0 = 0, runTo = 0;
+    auto flush = [&] { if (run) ctx.fillRect(x + (-extd + run0), y + j, run, 1); run = 0; };
     for (int ii = 0; ii < cnt; ii++) {
       nf i = -extd + ii;
       nf xs = i * n.c + j * n.s, ys = -i * n.s + j * n.c;
       if (ys < yLo || ys > yHi) continue;
       if (!hit(xs + 0.5f, ys + 0.5f)) continue;
-      ctx.fillRect(x + i, y + j, 1, 1);
+      if (run && ii == runTo) { run++; runTo++; } else { flush(); run = 1; run0 = ii; runTo = ii + 1; }   // となり合う点は 1 本の線で塗る
       nf ex = xs * ia, ey = (ys - zw) * ib, e = ex * ex + ey * ey;
       if (e > 0.55f && e < 1.25f && ys < zw + 2 && ntp < 510) { tp[ntp++] = (int16_t)ii; tp[ntp++] = (int16_t)jj; }
     }
+    flush();
   }
   ctx.setFill(RGBA(230, 250, 255, 0.55));
   for (int k = 0; k < ntp; k += 2) ctx.fillRect(x - extd + tp[k], y - extd + tp[k + 1], 1, 1);

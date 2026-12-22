@@ -131,7 +131,10 @@ void drawSandFront(Canvas& ctx, real t, int dirt, const Crater* crater) {
   }
 }
 
-void drawTank(Canvas& ctx, real t, int dirt) {
+void drawTank(Canvas& ctx, real t, int dirt) { for (int p = 0; p < TANK_PARTS; p++) drawTankPart(ctx, t, dirt, p); }
+// 水槽の背景を順番に分けて描く（0 → 1 → 2 と全部描けば drawTank と同じ絵）。1 コマに 1 つずつ描いて、重さをならすため
+void drawTankPart(Canvas& ctx, real t, int dirt, int part) {
+  if (part == 0) {
   rectc(ctx, 0, 0, 160, 24, AIR);
   rectc(ctx, 0, 22, 160, 218, WATER);
   rectc(ctx, 0, 150, 160, 90, WATER_D);
@@ -151,6 +154,8 @@ void drawTank(Canvas& ctx, real t, int dirt) {
     rectc(ctx, lx, ly, 5 + (k % 3) * 2, 1, C(0x8ee0cc));
     if (k % 2) rectc(ctx, lx + 2, ly + 1, 3, 1, C(0xf4f0d8));
   }
+  return; }
+  if (part == 1) {
   static const int BX[7] = {138, 146, 26, 120, 60, 150, 40};
   for (int b = 0; b < 7; b++) {
     real spd = 8 + b * 2, yy = 220 - fmod(t * spd + b * 37, 190);
@@ -161,6 +166,7 @@ void drawTank(Canvas& ctx, real t, int dirt) {
   drawSeaweed(ctx, 32, sandY(32) + 2, 84, 1.7, t, 4);
   drawSeaweed(ctx, 12, sandY(12) + 2, 78, 3.1, t, 3);
   drawSeaweed(ctx, 40, sandY(40) + 2, 50, 4.4, t, 3);
+  return; }
   real sw = R(sin(t * 1.2) * 1);
   static const int ST[4][3] = {{132, 128, 196}, {142, 146, 184}, {124, 116, 200}, {150, 156, 204}};
   for (int i = 0; i < 4; i++) {

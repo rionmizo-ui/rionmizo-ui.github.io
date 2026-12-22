@@ -84,6 +84,8 @@ const char* causeRecipe(int id, int line);   // 「おしかた」の行（な�
 // 水槽・小物（tank.cpp）
 struct Crater { real x, y; };
 void drawTank(Canvas& ctx, real t, int dirt);
+static const int TANK_PARTS = 3;
+void drawTankPart(Canvas& ctx, real t, int dirt, int part);
 void drawSandFront(Canvas& ctx, real t, int dirt, const Crater* crater);
 real tankSurfaceY(real x, real t);
 real sandY(real x);

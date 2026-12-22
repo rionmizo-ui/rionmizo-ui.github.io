@@ -46,28 +46,39 @@ static const real TANK_FPS = 8;    // 本体：水草・水面の動きは 1/8 �
 #else
 static const real TANK_FPS = 12;
 #endif
-struct TankCache { real tq = -1; int dirt = -1; pix_t* px = nullptr; int used = 0; };
-static TankCache tankCache[2]; static int tankUse = 0;
-static void drawTankCached(Canvas& c, real T, int dirt) {
-  real tq = floor(T * TANK_FPS) / TANK_FPS;
-  if (!c.isIdentity()) { drawTank(c, tq, dirt); return; }   // 揺れている時はそのまま描く
-  TankCache* hit = nullptr;
-  for (auto& e : tankCache) if (e.px && e.tq == tq && e.dirt == dirt) hit = &e;
-  if (!hit) {
-    hit = tankCache[0].used <= tankCache[1].used ? &tankCache[0] : &tankCache[1];
-    if (!hit->px) {
+// 背景を描き直すコマだけ 3 倍以上重くなり、間隔がガタつくので、次の 1 枚を前もって 1 コマに 1/3 ずつ描いておく
+struct TankCache { real tq = -1; int dirt = -1; pix_t* px = nullptr; int part = 0; uint32_t used = 0; };   // part＝描き終えた数（TANK_PARTS で完成）
+static TankCache tankCache[4]; static uint32_t tankUse = 0;   // 今の 1 枚＋次の 1 枚。みがいている間は汚れ 2 通りで 4 枚
+static TankCache* tankFind(real tq, int dirt) {
+  for (auto& e : tankCache) if (e.px && e.tq == tq && e.dirt == dirt) { e.used = ++tankUse; return &e; }
+  TankCache* e = &tankCache[0];
+  for (auto& k : tankCache) if (k.used < e->used) e = &k;   // いちばん長く使っていない 1 枚を使い回す
+  if (!e->px) {
 #ifdef ARDUINO
-      hit->px = (pix_t*)ps_malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
+    e->px = (pix_t*)ps_malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
 #else
-      hit->px = (pix_t*)malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
+    e->px = (pix_t*)malloc(sizeof(pix_t) * Canvas::W * Canvas::H);
 #endif
-      if (!hit->px) { drawTank(c, tq, dirt); return; }
-    }
-    Canvas tmp; tmp.attach(hit->px); drawTank(tmp, tq, dirt);
-    hit->tq = tq; hit->dirt = dirt;
+    if (!e->px) return nullptr;
   }
-  hit->used = ++tankUse;
-  c.copyFrom(hit->px);
+  e->tq = tq; e->dirt = dirt; e->part = 0; e->used = ++tankUse;
+  return e;
+}
+static void tankStep(TankCache* e, int upTo) {
+  if (e->part >= upTo) return;
+  Canvas tmp; tmp.attach(e->px);
+  while (e->part < upTo) drawTankPart(tmp, e->tq, e->dirt, e->part++);
+}
+static void drawTankCached(Canvas& c, real T, int dirt) {
+  real k = floor(T * TANK_FPS), tq = k / TANK_FPS;
+  if (!c.isIdentity()) { drawTank(c, tq, dirt); return; }   // 揺れている時はそのまま描く
+  TankCache* e = tankFind(tq, dirt);
+  if (!e) { drawTank(c, tq, dirt); return; }
+  bool ready = e->part >= TANK_PARTS;
+  tankStep(e, TANK_PARTS);
+  c.copyFrom(e->px);
+  if (!ready) return;   // このコマはもう描き直しをした。次の分は次のコマから
+  if (TankCache* n = tankFind((k + 1) / TANK_FPS, dirt)) tankStep(n, n->part < TANK_PARTS ? n->part + 1 : TANK_PARTS);
 }
 
 void Game::render(Canvas& c) {

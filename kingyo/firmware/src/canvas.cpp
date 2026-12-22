@@ -39,6 +39,32 @@ void Canvas::blend(int x, int y, uint32_t rgb, real a) {
   p = fromRGB((uint32_t)(r << 16 | g << 8 | b));
 }
 
+#ifndef CANVAS_RGB888
+// 半透明の早見表：同じ色・同じこさなら、答えは下の色の 32/64/32 通りしかない。表を 1 回作れば、割り算なしで塗れる（答えは同じ）
+// 図鑑・お知らせの前の暗幕（画面全体）と、網の目（同じ色の点が数百個）のため
+struct BlendLut {
+  uint32_t rgb = 0; int a8 = -1; uint32_t missRgb = 0; int missA = -1, miss = 0;
+  uint16_t r[32], g[64], b[32];
+  // n ドット塗る前に呼ぶ。true なら表が使える。同じ色で 128 ドットたまるまでは表を作らない（作るほうが高いので）
+  bool ready(uint32_t c, int a, int n) {
+    if (c == rgb && a == a8) return true;
+    if (c != missRgb || a != missA) { missRgb = c; missA = a; miss = 0; }
+    miss += n;
+    if (miss < 128) return false;
+    miss = 0; rgb = c; a8 = a;
+    int ia = 255 - a, sr = ((c >> 16) & 255) * a + 127, sg = ((c >> 8) & 255) * a + 127, sb = (c & 255) * a + 127;
+    for (int i = 0; i < 32; i++) {
+      int v = (i * 527 + 23) >> 6;
+      r[i] = (uint16_t)(((sr + v * ia) / 255 >> 3) << 11); b[i] = (uint16_t)((sb + v * ia) / 255 >> 3);
+    }
+    for (int i = 0; i < 64; i++) g[i] = (uint16_t)(((sg + ((i * 259 + 33) >> 6) * ia) / 255 >> 2) << 5);
+    return true;
+  }
+  pix_t at(pix_t p) const { return (pix_t)(r[p >> 11] | g[(p >> 5) & 63] | b[p & 31]); }
+};
+static BlendLut lut;
+#endif
+
 void Canvas::fillSpan(int y, int x0, int x1, uint32_t rgb, real a) {
   if (y < 0 || y >= H) return;
   if (x0 < 0) x0 = 0;
@@ -55,6 +81,13 @@ void Canvas::fillSpan(int y, int x0, int x1, uint32_t rgb, real a) {
   // blend() と同じ計算を、行の中で1回だけ準備して回す（速さのため。答えは同じ）
   int a8 = (int)(a * 255 + 0.5);
   if (a8 <= 0) return;
+#ifndef CANVAS_RGB888
+  if (lut.ready(rgb, a8, x1 - x0)) {
+    if (!mk) { for (int x = x0; x < x1; x++) row[x] = lut.at(row[x]); }
+    else for (int x = x0; x < x1; x++) if (mk[x]) row[x] = lut.at(row[x]);
+    return;
+  }
+#endif
   int ia = 255 - a8;
   int sr = ((rgb >> 16) & 255) * a8 + 127, sg = ((rgb >> 8) & 255) * a8 + 127, sb = (rgb & 255) * a8 + 127;
   for (int x = x0; x < x1; x++) {
