@@ -292,5 +292,19 @@
   "h": 64,
   "notes": [],
   "w": 64
+ },
+ "photo": {
+  "anchor": [
+   36,
+   40
+  ],
+  "frames": 13,
+  "w": 62,
+  "h": 62,
+  "end": "写真（ポラロイド）が残ってしずむ",
+  "flip": "左右反転して右向きにも使える",
+  "notes": [
+   "元の絵はない。shock 0・frozen 7・possessed 12 のコマと、frozen の絵を小さくしなおした金魚から組み立てた（tools/make_photo_seq.py）"
+  ]
  }
 }
