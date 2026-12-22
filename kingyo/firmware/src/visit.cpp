@@ -652,7 +652,14 @@ const char* frogKey(bool jump, real puff, real open, int full) {
   if (full) return full == 1 ? "frog5" : full == 2 ? "frog3" : "frog6";
   return jump ? "frog1" : puff > 0.45 ? "frog6" : "frog0";   // 鳴くときは、のどとおなかがふくらんだ絵
 }
-void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, real open, int full) {
+void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, real open, int full, real kick, real tilt) {
+  if (jump && open <= 0.05 && !full && hasProp("frogs0")) {   // 平泳ぎ：ちぢめる → ける → のびて進む → もどす（ユーザーの v3/frog_swim の絵）
+    static const real UNTIL[16] = {0.04, 0.08, 0.12, 0.16, 0.20, 0.24, 0.29, 0.34, 0.39, 0.45, 0.58, 0.72, 0.80, 0.87, 0.94, 1.01};
+    static const char* FS[17] = {"frogs0", "frogs1", "frogs2", "frogs3", "frogs4", "frogs5", "frogs6", "frogs7", "frogs8", "frogs9", "frogs10", "frogs11", "frogs12", "frogs13", "frogs14", "frogs15", "frogs16"};
+    real p = kick < 0 ? fmod(t, 0.9) / 0.9 : kick; int f = 0; while (f < 15 && p >= UNTIL[f]) f++;
+    if (f == 11 && (int)(t / 3) % 2) f = 16;   // のびている間に、ときどきまばたき
+    drawProp(ctx, FS[f], x, y, nullptr, dir > 0, dir > 0 ? -tilt : tilt); return;   // かたむきは反転のあとにかかる
+  }
   if (hasProp("frog0")) { drawProp(ctx, frogKey(jump, puff, open, full), x, y, nullptr, dir > 0); return; }
   BlitOpt bo; bo.mirror = dir < 0;
   bool belly = full > 0;
@@ -781,16 +788,16 @@ void drawGift(Canvas& ctx, int kind, real x, real yb) {
 }
 
 // ================= ふれあいの合図：ふつうは手のアイコン、押しどきはピンクにハート =================
-void drawTouchCue(Canvas& ctx, real x, real y, bool ready, real t) {
+void drawTouchCue(Canvas& ctx, real x, real y, bool ready, bool angry, real t) {
   x = R(x); y = R(y);
   if (ready) y += R(-fabs(sin(t * JS_PI * 3)) * 2);
   real w = 18, h = 16, x0 = x - 9, y0 = y - 4 - h;
-  Col fr = ready ? C(0xd8487a) : O, in = ready ? C(0xffc8dc) : CREAM;
+  Col fr = ready ? C(0xb87a10) : angry ? C(0x8a1a1a) : O, in = ready ? C(BTN_COL[2]) : angry ? C(0xffd8d0) : CREAM;   // ハートの時は、ふれあいボタンと同じ色
   rectc(ctx, x0 + 1, y0, w - 2, h, fr); rectc(ctx, x0, y0 + 1, w, h - 2, fr);
   rectc(ctx, x0 + 1, y0 + 1, w - 2, h - 2, in);
   for (int k = 0; k < 4; k++) rectc(ctx, x - 3 + k, y0 + h + k - 1, 7 - 2 * k > 0 ? 7 - 2 * k : 1, 1, fr);   // しっぽ
   rectc(ctx, x - 2, y0 + h - 1, 5, 1, in); rectc(ctx, x - 1, y0 + h, 3, 1, in);
-  drawIcon(ctx, x, y0 + h / 2, ready ? "heart" : "touch");
+  if (ready) drawIcon(ctx, x, y0 + h / 2, "heart"); else drawFormula(ctx, x, y0 + h / 2, angry ? "@angry" : "@clock", 0x2a1408);   // 待っている間は時計（前は手の絵で、「押して」に見えて必ず失敗した）。早く押したら怒りマーク
   if (ready && ((int)floor(t * 6) & 1)) { rectc(ctx, x0 - 3, y0 + 3, 2, 1, C(0xffd23a)); rectc(ctx, x0 + w + 1, y0 + 3, 2, 1, C(0xffd23a)); rectc(ctx, x0 - 2, y0 + 9, 1, 1, C(0xffd23a)); rectc(ctx, x0 + w + 1, y0 + 9, 1, 1, C(0xffd23a)); }
 }
 

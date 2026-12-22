@@ -144,6 +144,40 @@ def frog_items():
         if i in (2, 4): items.append(front_part(*it, lambda c: (c[..., 0] > 190) & (c[..., 1] < 130) & (c[..., 2] < 130)))
     return items
 
+# カエルの泳ぎ（v3/frog_swim.png、6×4＝24 コマ、白い背景。ユーザーの見本 2026-12-22）：frogs0〜15＝ちぢめる・ける・のびて進む・もどす、frogs16＝のびたまま、まばたき
+FROGS = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 13]
+FROGS_SC, FROGS_OX, FROGS_FOOT = 0.29, 104, 206   # 目がすわる絵とそろう大きさ・体のまん中・足もと（絵の 1 コマ 256 の中の場所）
+def frog_swim_items(sit):   # sit＝すわるコマ（frog0）。色を合わせて、すわる⇔泳ぐで別のカエルに見えないように
+    im = np.asarray(Image.open(os.path.join(ROOT, 'art', 'incoming', 'user_visitors', 'v3', 'frog_swim.png')).convert('RGB')).astype(int)
+    lab, n = ndimage.label(im.min(-1) > 225); edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    sh = np.dstack([im.astype(np.uint8), np.where(np.isin(lab, edge[edge > 0]), 0, 255).astype(np.uint8)])
+    fr = [biggest(cell(sh, 6, 4, i)) for i in FROGS]
+    for f in fr:   # 脚の間に閉じこめられた背景の白を抜く（目とおなかは左がわ）
+        lab, n = ndimage.label((f[..., 3] > 0) & (f[..., :3].min(-1) > 225))
+        for q, (_, x) in enumerate(ndimage.center_of_mass(lab > 0, lab, range(1, n + 1)) if n else []):
+            if x > 140: f[ndimage.binary_dilation(lab == q + 1), 3] = 0
+    for f in fr:   # 口は小さいので、先に赤でぬりつぶす（とじた口の線は thin_in がかく）
+        lips = ndimage.binary_dilation(ndimage.binary_fill_holes(ndimage.binary_closing((f[..., 0] > 190) & (f[..., 1] < 110) & (f[..., 2] < 110), iterations=2)), iterations=1); f[lips, :3] = (238, 64, 42)
+    cs = sit[sit[..., 3] > 0][:, :3].astype(int); most = lambda m: tuple(int(v) for v in np.unique(cs[m], axis=0, return_counts=True)[0][np.unique(cs[m], axis=0, return_counts=True)[1].argmax()])
+    lime = most((cs[:, 1] > 180) & (cs[:, 2] < 120)); lip = most((cs[:, 0] > 180) & (cs[:, 1] < 130))
+    sc = FROGS_SC; ox, oy = FROGS_OX * sc, FROGS_FOOT * sc - 10
+    pal = np.array([INK, (255, 255, 255), (208, 236, 36), (146, 176, 16), (250, 230, 140), (238, 64, 42)], float)   # 口の赤は少なくて、自動の色分けでは落ちる
+    pxs = [D.to_pixels(f, sc, pal, dk_min=0.5) for f in fr]; tidy(pxs, near=60); items = []
+    for i, (px, f) in enumerate(zip(pxs, fr)):
+        peel(px); biggest(px)
+        for ex, ey, k in sorted(eyes_of(f, 350, 2600), key=lambda e: e[1])[:2]: big_eye(px, ex * sc, ey * sc, k, sc)
+        if i == 16:   # まばたき：黒目を消して、横線 1 本
+            for ex, ey, k in eyes_of(f, 350, 2600)[:2]:
+                cx, cy = int(ex * sc), int(ey * sc); px[cy - 2:cy + 2, cx - 2:cx + 3] = (255, 255, 255, 255)
+        thin(px); thin_in(px); mid_line(px, True)
+        c = px[..., :3].astype(int); on = px[..., 3] > 0; r, g, b = c[..., 0], c[..., 1], c[..., 2]
+        green = on & (g > r + 15) & (g > b + 40); leg = green & (g < 180); mx = np.arange(px.shape[1])[None] > ox
+        for m, col in ((green & ~(leg & mx), lime), (leg & mx, tuple(int(v * 0.72) for v in lime)), (on & (r > 200) & (g > 180) & (b < 220) & (r > g), (255, 255, 255)), (on & (r > 180) & (g < 130), lip)): px[m, :3] = col
+        if i == 16:
+            for ex, ey, k in eyes_of(f, 350, 2600)[:2]: cx, cy, w = int(ex * sc), int(ey * sc), int((k / np.pi) ** 0.5 * sc); px[cy, cx - w:cx + w + 1] = (*INK, 255)
+        items.append(crop_item('frogs%d' % i, px, ox, oy))
+    return items
+
 # ほかのお客さん：(名前, [(絵, コマ)...], 横はば, そろえ方)。そろえ方は 1 コマめの中心と、どのコマでも同じ所に来る「目印」
 #   crab：目印＝下はしのまん中、中心＝下から 9 上（足の先が砂の上）　turtle：目印＝こうら（緑）のまん中と下はし
 #   loach：目印＝頭の先。中心＝1 コマめのまん中
@@ -400,6 +434,7 @@ def main():
     items += cat_items() + snip_items() + [nozzle_item(), soul_item()]
     items += catfish_items()
     items += frog_items()
+    items += frog_swim_items(next(p for n, p, _, _ in items if n == 'frog0'))
     items += visitor_items()
     pal = [None]
     def index(c):

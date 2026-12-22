@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
     out(ok ? "ev_ok" : "ev_ng", EV[e], s, m); delete g->g; delete g; }
   for (int v = 0; v < 7; v++) for (int ng = 0; ng < 2; ng++) {
     size_t m = mallinfo2().uordblks; Stat s; Game* g = fresh(40 + v, full); g->forceVisitor = v; g->visitAt = g->T; bool pr = false;
-    for (int i = 0; i < 1300 && g->mode != M_CARD; i++) { if (!pr && (ng ? i > 40 && g->visTouchable() && !g->visReady() : g->visReady())) { pr = true; g->pressNow(B_TOUCH); } if (g->netReady && i % 30 == 0) g->pressNow(B_NET); g->g->s.gauge = std::min((double)g->g->s.gauge, (double)(GAUGE_MAX * 0.8)); frame(g, s); if (g->hasVis) g->visitAt = g->T + 999; else if (g->mode == M_PLAY && !g->busy && i > 60) break; }
+    for (int i = 0; i < 1300 && g->mode != M_CARD; i++) { if (!pr && (ng ? i > 40 && g->visTouchable() && !g->visReady(0.3) : g->visReady())) { if (!ng || !g->vis.earlyT || g->T - g->vis.earlyT > 0.8) g->pressNow(B_TOUCH); pr = g->vis.touched; } if (g->netReady && i % 30 == 0) g->pressNow(B_NET); g->g->s.gauge = std::min((double)g->g->s.gauge, (double)(GAUGE_MAX * 0.8)); frame(g, s); if (g->hasVis) g->visitAt = g->T + 999; else if (g->mode == M_PLAY && !g->busy && i > 60) break; }
     out(ng ? "vis_ng" : "vis_ok", VI[v], s, m); delete g->g; delete g; }
   for (int k = 0; k < C_COUNT; k++) if (!causeRetired(k)) {
     size_t m = mallinfo2().uordblks; Stat s; Game* g = fresh(60 + k, full);

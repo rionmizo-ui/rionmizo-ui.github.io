@@ -181,20 +181,24 @@ void Audio::startVoice(const AudioCmd& c) {
 }
 
 void Audio::render(int16_t* out, int n, int volume) {
+  for (; n > 512; out += 512, n -= 512) render(out, 512, volume);   // 512 個ずつに分ける（前は残りを捨てていて、web 版の音がとぎれた）
   while (rt_ != rh_) { startVoice(ring_[rt_]); rt_ = (rt_ + 1) & 511; }
   static float sfxBuf[512], bgmBuf[512];
-  if (n > 512) n = 512;
   memset(sfxBuf, 0, n * 4); memset(bgmBuf, 0, n * 4);
   uint32_t t0 = clock_;
   for (int k = 0; k < 96; k++) {
     Voice& v = v_[k]; if (!v.live) continue;
     float* buf = v.bus == BUS_BGM ? bgmBuf : sfxBuf;
-    for (int i = 0; i < n; i++) {
+    int i0 = (int32_t)(v.start - t0); if (i0 >= n) continue; if (i0 < 0) i0 = 0;   // まだ始まらない音は飛ばす
+    // 音量と高さの変わり方（指数）は、かたまりの頭で 1 回だけ powf。あとは 1 個ごとに掛け算（powf は重い）
+    const float p0 = fminf(1, (float)(t0 + i0 - v.start) / v.len), ge = 0.001f / v.v0, fe = v.f1 / v.f0;
+    const bool sl = v.wave != W_NOISE && v.f0 != v.f1;
+    float g = v.v0 * powf(ge, p0), f = sl ? v.f0 * powf(fe, p0) : v.f0;
+    const float gk = powf(ge, 1.0f / v.len), fk = sl ? powf(fe, 1.0f / v.len) : 1;
+    for (int i = i0; i < n; i++) {
       uint32_t t = t0 + i;
-      if ((int32_t)(t - v.start) < 0) continue;
       if ((int32_t)(t - v.end) >= 0) { v.live = false; break; }
-      float p = (float)(t - v.start) / v.len; if (p > 1) p = 1;
-      float g = v.v0 * powf(0.001f / v.v0, p);
+      if (i > i0 && t - v.start <= v.len) { g *= gk; f *= fk; }
       float s;
       if (v.wave == W_NOISE) {
         v.rnd ^= v.rnd << 13; v.rnd ^= v.rnd >> 17; v.rnd ^= v.rnd << 5;
@@ -205,7 +209,6 @@ void Audio::render(int16_t* out, int n, int volume) {
         }
         s = x;
       } else {
-        float f = v.f0 == v.f1 ? v.f0 : v.f0 * powf(v.f1 / v.f0, p);
         v.ph += f / SR; if (v.ph >= 1) v.ph -= floorf(v.ph);
         float ph = v.ph;
         switch (v.wave) {

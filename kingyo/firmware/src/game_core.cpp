@@ -397,6 +397,7 @@ void Game::update(real dt) {
   bool idle = mode == M_PLAY && !busy && fish.vis;
   if (!idle && gest.live) endGesture();
   if (!idle) gestAt = jmax(gestAt, T + rnd(3, 6));
+  if (hasVis) gestAt = jmax(gestAt, T + 2);   // お客さんがいる間は、しぐさ（うたた寝・ガラスにぶつかる など）を始めない
   if (idle && !gest.live && T > leftAt && g->s.satiety + 1 <= SATIETY_MAX && !leftovers().empty()) {
     leftAt = T + 3; fish.wps.clear(); if (gest.it.valid()) graveyard.push_back(std::move(gest.it)); gest.it = gLeftover(); gest.wait = 0; gest.cond = nullptr; gest.live = true; gest.gen++;
   }

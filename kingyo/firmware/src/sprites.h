@@ -116,13 +116,13 @@ void drawChefHand(Canvas& ctx, real x, real y, real t, bool knife);
 void drawGhost(Canvas& ctx, real x, real y, real t, bool angry, int dir);
 void drawSnail(Canvas& ctx, real x, real y, real t, real rot, bool hide);
 void drawGift(Canvas& ctx, int kind, real x, real yb);                 // お客さんがくれる飾り（下の真ん中が x,yb）。0 まき貝 1 サンゴ 2 ビー玉 3 宝箱 4 つぼ 5 水晶
-void drawTouchCue(Canvas& ctx, real x, real y, bool ready, real t);   // ふれあいの合図の吹き出し（しっぽの先が x,y）
+void drawTouchCue(Canvas& ctx, real x, real y, bool ready, bool angry, real t);   // ふれあいの合図の吹き出し（しっぽの先が x,y）
 void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry);
 void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump);
 void drawTurtle(Canvas& ctx, real x, real y, real t, int dir);
 void drawTurtleLook(Canvas& ctx, real x, real y, int dir, bool blink);
 void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy);
-void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, real open, int full);   // open：口（0〜1）full：1 口をとじた 2 おなかまん丸 3 へってきた
+void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, real open, int full, real kick = -1, real tilt = 0);   // kick：泳ぎのひとかき（0〜1。-1 は時計まかせ）tilt：頭の上げ下げ　open：口（0〜1）full：1 口をとじた 2 おなかまん丸 3 へってきた
 const char* frogKey(bool jump, real puff, real open, int full); const char* catfishKey(real t, real open, bool belly);   // いま出しているコマの名前
 bool drawMouthFront(Canvas& ctx, const char* key, real x, real y, int dir);   // 口の手前側（金魚より手前にかさねる）
 void drawFrogTongue(Canvas& ctx, real mx, real my, real tx, real ty, real k);

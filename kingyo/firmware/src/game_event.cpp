@@ -23,6 +23,7 @@ static const char* const EV_ICON[4] = {"food", "clean", "touch", "net"};
 
 // ---------------- イベントの始まりと終わり ----------------
 void Game::updateEvent() {
+  if (hasVis) { evAt = jmax(evAt, T + 4); return; }   // お客さんがいる間と、帰った直後は始めない
   if (mode != M_PLAY || busy || ev || gest.live || T < evAt || g->s.gauge < 1) return;
   startEvent((int)(frand() * (int)E_N));
 }
@@ -515,7 +516,7 @@ void Game::updateVisitor(real dt, bool idle) {
   }
   if (mode != M_PLAY) { if (hasVis && mode != M_DEAD) hasVis = false; return; }
   if (!hasVis) {
-    if (idle && !gest.live && T > visitAt) {
+    if (idle && !ev && !gest.live && T > visitAt) {
       int kind = (int)(frand() * (int)VK_COUNT);
       if (forceVisitor >= 0) kind = forceVisitor;
       int from = frand() < 0.5 ? -1 : 1;
@@ -527,7 +528,7 @@ void Game::updateVisitor(real dt, bool idle) {
         case VK_LOACH: vis.x = from < 0 ? -18 : W + 18; vis.y = SAND_Y - 7; vis.vx = -from * 22; break;
         case VK_CATFISH: vis.x = from < 0 ? -40 : W + 40; vis.y = FLOOR - 16; vis.vx = -from * 11; break;
         case VK_FROG:   // 水面から飛びこんでくる
-          vis.x = rnd(40, 120); vis.y = WATER - 8; vis.vy = 34; vis.vx = -from * 16; vis.jump = true;
+          vis.x = rnd(40, 120); vis.y = WATER - 8; vis.vx = -from * 16; vis.jump = vis.swim = true; vis.kick = 0.23; vis.sx = clampd(vis.x - from * 44, 40, W - 40); vis.sy = SAND_Y - 5;
           sfx("splash");
           for (int k = 0; k < 6; k++) fx.push_back(mkDrop(vis.x + rnd(-6, 6), WATER, rnd(-30, 30), rnd(-60, -20), T, 0.5));
           break;
@@ -579,20 +580,32 @@ void Game::updateVisitor(real dt, bool idle) {
       const real floorY = SAND_Y - 7;
       v.puff = jmax(0.0, v.puff - dt * 1.4);
       if (v.eat) break;   // 舌の場面の間は動かない
-      if (T - v.t0 > 24 && !(v.pauseUntil > T)) {   // 帰る：上へ泳いで、水面から出ていく
-        v.jump = true; v.vy = jmax(v.vy - 70 * dt, (real)-36); v.y += v.vy * dt; v.x += v.vx * 0.4 * dt;
-        if (v.y < WATER - 6) { sfx("splash"); for (int k = 0; k < 5; k++) fx.push_back(mkDrop(v.x + rnd(-6, 6), WATER, rnd(-30, 30), rnd(-60, -20), T, 0.5)); leave(); }
-        break;
-      }
-      if (v.y < floorY || v.vy < 0) {   // 水の中：ゆっくり落ちる・跳ねる
-        v.jump = true; v.vy = jmin(v.vy + 90 * dt, (real)62); v.y += v.vy * dt; v.x += v.vx * dt * 0.8;
+      // 泳ぎ：脚をちぢめて、ける瞬間だけ加速し、のびたままスーッと進む（ユーザーの希望 2026-12-22：泳ぎを作り直す）
+      auto swimTo = [&](real x, real y) { if (!v.swim) v.kick = 0; v.swim = true; v.jump = true; v.sx = clampd(x, 36, W - 36); v.sy = y; };
+      const bool stay = v.pauseUntil > T, home = T - v.t0 > 24 && !stay;
+      if (home && v.sy > 0) swimTo(v.x + sgn(v.vx) * 24, -30);   // 帰る：上へ泳いで、水面から出ていく
+      if (v.swim) {
+        if (stay && v.sy < floorY) { v.sx = v.x; v.sy = floorY; }   // 仲よしの間は、近くの砂におりる
+        const real KT = 1.15; real k0 = v.kick; v.kick += dt / KT; if (v.kick >= 1) v.kick -= 1;
+        real dx = v.sx - v.x, dy = v.sy - v.y, d = jmax((real)1, hypot(dx, dy));
+        if (k0 < 0.24 && v.kick >= 0.24) {   // ける
+          real sp = clampd(d * 2.4, 34, 78); v.tgx = dx / d * sp; v.tgy = dy / d * sp;
+          if (fabs(dx) > 3) v.vx = (dx > 0 ? 1 : -1) * jmax((real)16, fabs(v.vx));
+          bubbles.push_back({v.x - sgn(v.vx) * 18, v.y - 6, (real)(1 + (frand() < 0.4)), rnd(-20, -12)});
+        }
+        real dec = exp(-dt * 1.9); v.tgx *= dec; v.tgy *= dec;   // 水のていこうで、だんだんおそく
+        v.x += v.tgx * dt; v.y += (v.tgy + (v.kick < 0.24 ? 5 : 0)) * dt;
+        if (home && v.y < WATER - 6) { sfx("splash"); for (int k = 0; k < 5; k++) fx.push_back(mkDrop(v.x + rnd(-6, 6), WATER, rnd(-30, 30), rnd(-60, -20), T, 0.5)); leave(); break; }
+        if (v.y >= floorY && v.sy >= floorY) { v.y = floorY; v.swim = v.jump = false; v.vy = v.tgx = v.tgy = 0; v.hop = 0; sandPuff(v.x, SAND_Y, 4); }
+        else if (!home && v.sy < floorY && d < 12) swimTo(v.x + sgn(v.vx) * rnd(16, 40), floorY + 2);   // 上まで来たら、ななめに砂へ
+      } else if (v.y < floorY || v.vy < 0) {   // 仲よしの、その場のジャンプ
+        v.jump = true; v.vy = jmin(v.vy + 90 * dt, (real)62); v.y += v.vy * dt;
         if (v.y >= floorY && v.vy > 0) { v.y = floorY; v.vy = 0; v.jump = false; sandPuff(v.x, SAND_Y, 4); }
-      } else if (!(v.pauseUntil > T)) {   // 砂の上：ときどき、ぴょんと跳ぶ
+      } else if (!stay) {   // 砂の上：ひと休みして、また泳ぎだす
         v.hop += dt;
-        if (v.hop > 1.9) { v.hop = rnd(0, 0.6); v.vy = -52; v.y = floorY - 0.1; v.jump = true; }
+        if (v.hop > 2.6) { v.hop = rnd(0, 1.0); real to = v.x < 60 ? 1 : v.x > W - 60 ? -1 : sgn(v.vx); v.vx = to * fabs(v.vx); swimTo(v.x + to * rnd(34, 60), rnd(118, 150)); }
         else if (frand() < dt * 0.2) { v.puff = 1; sfx("ribbit"); }
       }
-      if ((v.x < 26 && v.vx < 0) || (v.x > W - 26 && v.vx > 0)) v.vx = -v.vx;   // 壁で向きを変える
       break; }
     default: {
       v.hop += dt; real ph = fmod(v.hop, 0.9) / 0.9;
@@ -609,20 +622,29 @@ void Game::friendV() {   // お客さんと仲よくできたら なかよし +1
   fx.push_back(mk(FX_HEART, fish.x, fish.y - 14, T, 1.0));
   if (!((g->gifts >> vis.kind) & 1)) giveGift(vis.kind);
 }
-// ---- ふれあいの合図：お客さんが画面にいる間、上に吹き出し。ハートが出ている時に押せば成功、出ていない時に押すと失敗（事故） ----
-static const real CUE_WAIT = 0.8, CUE_CYCLE = 2.4, CUE_ON = 0.9;
+// ---- ふれあいの合図：お客さんが画面にいる間、上に吹き出し。ハートが出ている時に押せば成功。
+// 早く押した 1 回目は怒りマークになるだけ（連打も同じ）。怒りマークの間に、ひと呼吸おいてもう一度押すと事故 ----
+static const real CUE_WAIT = 0.8, CUE_CYCLE = 2.5, CUE_ON = 1.5, CUE_AGAIN = 1.3, CUE_MASH = 0.7, CUE_LATE = 0.25;   // CUE_LATE＝ハートが消えた直後も成功にする長さ（本体はふれあいの受け取りが 0.15 秒おくれるため）
 bool Game::visTouchable() const {
   return mode == M_PLAY && hasVis && !vis.touched && vis.cueT0 > 0 && !busy && !ev && !(T < restUntil) && fish.vis && g->s.phase == ALIVE
       && vis.x > 34 && vis.x < W - 34;   // 画面の内側にいる間だけ（gVisitor が近づける所）
 }
-bool Game::visReady() const {
+bool Game::visReady(real late) const {
   if (!visTouchable()) return false;
   real k = T - vis.cueT0 - CUE_WAIT;
-  return k >= 0 && fmod(k, CUE_CYCLE) < CUE_ON;
+  return k >= 0 && fmod(k, CUE_CYCLE) < CUE_ON + late;
 }
 void Game::touchVisitor() {
   static const Visitor VV[VK_COUNT] = {V_OTHER, V_CRAB, V_SHRIMP, V_TURTLE, V_LOACH, V_CATFISH, V_FROG};   // VisKind → Visitor
-  bool ok = visReady();
+  bool ok = visReady(CUE_LATE);
+  if (!ok) {
+    bool first = vis.earlyT == 0, mash = !first && T - vis.earlyT < CUE_MASH;
+    if (first || mash) {
+      vis.earlyT = T;
+      if (first) { vis.cueT0 = T + CUE_AGAIN - CUE_WAIT; vis.pauseUntil = jmax(vis.pauseUntil, T + 2.0); sfx("nope"); fish.surpT = T; }   // CUE_AGAIN 秒あとに、必ずハートが出る
+      return;
+    }
+  }
   vis.touched = true;
   CauseId acc = g->visitorResult(VV[vis.kind], ok);
   endGesture();
@@ -957,7 +979,7 @@ Co Game::visitDeath(CauseId id) {
       hasVis = false;
       int r = co_yield deathSettle(id); co_return r; }
     case C_FROG: {   // 少し離れた所から、カエルの長い舌でつかまえて丸のみ（ユーザーの v2 の絵の流れ）
-      v.pauseUntil = T + 99; v.eat = true; v.vy = 0; v.open = 0;
+      v.pauseUntil = T + 99; v.eat = true; v.vy = 0; v.open = 0; v.swim = false;
       int d = fish.x >= v.x ? 1 : -1; if ((d > 0 && v.x > 90) || (d < 0 && v.x < 70)) d = -d;
       v.vx = d * 0.01;   // 魚のほうを向く
       { real vx0 = v.x, vy0 = v.y, vx1 = d > 0 ? clampd(v.x, 30, 46) : clampd(v.x, 114, 130), vy1 = SAND_Y - 7, x0 = fish.x, y0 = fish.y, x1 = vx1 + d * 82, y1 = vy1 - 24;
@@ -994,7 +1016,7 @@ void Game::drawVisCue() {   // ふれあいの合図（お客さんの上）
   if (!visTouchable()) return;
   static const real UP[VK_COUNT] = {16, 28, 15, 18, 16, 24, 46};   // VisKind ごとの頭の高さ（カニは目の柄の上）
   real x = clampd(vis.x, 14, W - 14), y = clampd(vis.y - UP[vis.kind], 46, FLOOR);
-  drawTouchCue(*ctx, x, y, visReady(), T);
+  drawTouchCue(*ctx, x, y, visReady(), vis.earlyT > 0, T);
 }
 void Game::drawVisitorBack() {   // 砂の上・水中のもの（魚より奥）
   if (!hasVis) return;
@@ -1007,7 +1029,8 @@ void Game::drawVisitorBack() {   // 砂の上・水中のもの（魚より奥�
     case VK_LOACH: drawLoach(c, x, y, T, dir, v.dig, v.happy); break;
     case VK_CATFISH: drawCatfish(c, x, y, T, dir, v.open, v.belly); break;
     case VK_FROG:
-      drawFrog(c, x, y, T, dir, v.jump, v.puff, v.open, v.full);
+      { real sp = hypot(v.tgx, v.tgy), tl = v.swim && sp > 4 ? clampd(-v.tgy / jmax((real)20, fabs(v.tgx)) * 0.3, -0.3, 0.3) : 0;   // 進むほうへ、少し頭を向ける
+        drawFrog(c, x, y, T, dir, v.jump, v.puff, v.open, v.full, v.swim ? v.kick : -1, floor(tl / 0.15 + 0.5) * 0.15); }
       break;
     default: break;
   }

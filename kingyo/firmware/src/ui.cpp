@@ -65,7 +65,7 @@ void drawGlyph(Canvas& c, real x, real y, char ch, int scale, uint32_t col) {
 }
 
 // 式のアイコン 1 つ（中心 x,y、12x12 のつもり）。ui の絵 → PNG のアイコン → 仮の「？」枠 の順に探す
-const uint32_t BTN_COL[4] = {0xff9a2e, 0x2ec4e6, 0xff7ab0, 0x4ac85a};
+const uint32_t BTN_COL[4] = {0xf0483a, 0x2ec4e6, 0xffd23a, 0x4ac85a};   // 餌＝赤・掃除＝水色・ふれあい＝黄色・網＝緑（2026-12-22 ユーザー決定）
 
 static void drawFormulaIcon(Canvas& c, real x, real y, const char* name) {
   if (iconGrid(name)) { drawIcon(c, x, y, name); return; }
