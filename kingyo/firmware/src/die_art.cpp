@@ -82,12 +82,12 @@ static Grid* propGrid(const char* k, int col) {
 }
 bool hasProp(const char* k) { return useArtDie && useSpriteFish && propGrid(k, 0); }
 // 小物 k を (x,y)（小物の中心。猫の手は肉球の先）に。color は金魚の体色（中に金魚がいる小物だけ使う）
-bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color, bool mirror) {
+bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color, bool mirror, real rot) {
   if (!useArtDie || !useSpriteFish) return false;
   Opts o; if (color) o.set(F_color, color);
   Grid* g = propGrid(k, colorOf(o));
   if (!g) return false;
-  BlitOpt bo; bo.mirror = mirror;
+  BlitOpt bo; bo.mirror = mirror; bo.rot = rot;
   blit(ctx, g, x, y, bo);
   return true;
 }

@@ -422,7 +422,9 @@ static Grid* buildCrab(int fr, bool pinch, bool angry) {
 }
 void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry) {
   int fr = (int)floor(t * 8) & 1;
-  blit(ctx, buildCrab(fr, pinch, angry), x, y);
+  static const char* CR[3] = {"crab0", "crab1", "crab2"};   // ユーザーの絵のカニ（正面。0,1＝ふだん 2＝はさみを上げる）
+  if (hasProp("crab0")) drawProp(ctx, CR[pinch ? 2 : fr], x, y);
+  else blit(ctx, buildCrab(fr, pinch, angry), x, y);
   if (angry && ((int)floor(t * 4) & 1)) drawMark(ctx, R(x) + 16, R(y) - 24, "anger", 0, 1);
 }
 
@@ -470,11 +472,14 @@ void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump) {
 }
 
 void drawTurtle(Canvas& ctx, real x, real y, real t, int dir) {
+  static const char* TU[4] = {"turtle0", "turtle1", "turtle2", "turtle3"};   // ユーザーの絵のカメ（左向き）
+  if (hasProp("turtle0")) { drawProp(ctx, TU[(int)floor(t * 5) & 3], x, y, nullptr, dir > 0); return; }
   AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 1; a.frame = (int)floor(t * 5) & 3; a.sy = 1;
   drawAsset(ctx, "turtle", x, y, a);
 }
 void drawTurtleLook(Canvas& ctx, real x, real y, int dir, bool blink) {   // カメが正面を向いて、じっと見る
   int d = dir < 0 ? -1 : 1;
+  if (hasProp("turtle0")) { drawProp(ctx, "turtle0", x, y, nullptr, d > 0); return; }   // ユーザーの絵のカメは、もともとこっちを見ている
   AssetOpt a; a.dir = d; a.scale = 1; a.frame = 0;
   drawAsset(ctx, "turtle", x, y, a);
   real hx = R(x + d * 14), hy = R(y - 10), k = 1.15;
@@ -566,6 +571,8 @@ static Grid* buildLoach(int fr, real dig, bool happy) {
 void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy) {
   int fr = (int)floor(t * 6) & 3;
   dig = R(std::max((real)0, std::min((real)1, dig)) * 6) / 6;
+  static const char* LO[4] = {"loach0", "loach1", "loach2", "loach3"};   // ユーザーの絵のドジョウ（左向き）。もぐるときは頭を下へかたむける
+  if (hasProp("loach0")) { drawProp(ctx, LO[fr], x, y + dig * 5, nullptr, dir > 0, dig * 0.5); return; }   // かたむきは左右反転の前にかかる
   BlitOpt bo; bo.mirror = dir < 0;
   blit(ctx, buildLoach(fr, dig, happy), x, y, bo);
 }
@@ -649,6 +656,16 @@ static Grid* buildFrog(bool jump, int puff, bool open, bool belly) {
   return cache[key] = g;
 }
 void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, bool open, bool belly) {
+  if (hasProp("frog0")) {   // ユーザーの絵のカエル（左向き）：すわる・跳ぶ・口をあける・おなかいっぱい。のどのふくろは上にかく
+    const char* k = jump ? "frog1" : open ? "frog2" : belly ? "frog3" : "frog0";
+    drawProp(ctx, k, x, y, nullptr, dir > 0);
+    if (puff > 0.02 && !open) {
+      real r = 2 + puff * 3, sx = R(x + (dir > 0 ? 1 : -1) * 11), sy = R(y + 2);
+      ellipse(ctx, sx, sy, r + 1, r * 0.8 + 1, C(0x3c2a14)); ellipse(ctx, sx, sy, r, r * 0.8, C(0xf4e8a0));
+      rectc(ctx, sx - 1, R(sy - r * 0.4), 1, 1, WHITE);
+    }
+    return;
+  }
   BlitOpt bo; bo.mirror = dir < 0;
   int pf = puff <= 0.02 ? 0 : std::min(3, 1 + (int)(puff * 3));
   blit(ctx, buildFrog(jump, pf, open, belly), x, y + (jump ? 0 : 0), bo);
