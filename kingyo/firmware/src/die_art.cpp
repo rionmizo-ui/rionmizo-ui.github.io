@@ -36,11 +36,15 @@ static Grid* artFrame(int s, int m, int col) {   // s 番の m コマ目を体�
   memo[key] = g;
   return g;
 }
-static real artScale(const Opts& o) {   // 絵の金魚は大人（はば 44）。子ども・若魚は小さく
-  static const int STAGE_W[4] = {32, 32, 38, 44};
-  int st = stageOf(o); if (st < 0 || st > 3) st = 3;
-  return (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * STAGE_W[st] / 44.0;
+// 絵の金魚の大きさ：泳いでいるときの金魚（drawFish）と同じ横はばにする
+//   ふつうの金魚は 子ども 32・若魚 38・大人 44（縁まで）。blit の縮めかたは段がとびとびなので、
+//   ためして横はばが合う倍率にした（絵 → 子ども 33・若魚 39・大人 44）
+real artStageScale(int st) {
+  static const real K[4] = {0.65, 0.65, 0.75, 0.85};
+  if (st < 0 || st > 3) st = 3;
+  return K[st];
 }
+static real artScale(const Opts& o) { return (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * artStageScale(stageOf(o)); }
 // s 番の m コマ目を (x,y)（金魚の体の中心）に。絵は左向き：dir が右（+1）なら左右反転
 void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o) {
   if (s < 0 || s >= UDA_N) return;

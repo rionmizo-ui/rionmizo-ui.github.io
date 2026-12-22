@@ -101,7 +101,7 @@ void drawMeteor(Canvas& ctx, real x, real y, real t, real size);
 void drawCrater(Canvas& ctx, real x, real y, real t);
 void drawDie(Canvas& ctx, real x, real y, const Opts& o);
 // ユーザーの絵から作った死に際のドット絵（die_art.cpp）。artIndex は絵がなければ -1
-int artIndex(const char* k); int artCount(int s); int artTop(int s); int artBot(int s);
+int artIndex(const char* k); int artCount(int s); int artTop(int s); int artBot(int s); real artStageScale(int st);
 void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o);
 bool drawArtAfter(Canvas& ctx, real x, real y, const Opts& o);
 bool hasProp(const char* k); bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color = nullptr, bool mirror = false, real rot = 0); Col propMainColor(const char* k);

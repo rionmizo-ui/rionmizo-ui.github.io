@@ -421,7 +421,7 @@ Co Game::suddenDeath(CauseId id, bool already) {
       break;
     case C_BUBBLEGONE: {   // 2026-12-21: 体がぷくぷく泡になってほどけ、消える
       if (artIndex("bubblegone") >= 0) {   // ユーザーの絵：泡に包まれ→はじけて目だけ→目が砂に落ちる。落ちるコマで砂まで下りる
-        int s = artIndex("bubblegone"), n = artCount(s); real y0 = fish.y, y1 = SAND_Y + 1 - artBot(s);
+        int s = artIndex("bubblegone"), n = artCount(s); real y0 = fish.y, y1 = SAND_Y + 1 - artBot(s) * artStageScale(stageNow());
         fish.ex = Opts(); fish.rot = 0; fish.turnP = 0;
         for (int m = 0; m < n; m++) {
           fish.artK = s; fish.artF = m;
@@ -574,7 +574,7 @@ Co Game::deathSettle(CauseId id, bool stay) {
     bubbles.push_back({fish.x, fish.y - 6, 2, -10});
     bool sink = c.fl == SINK; real ty = sink ? SAND_Y - (id == C_METEOR ? 5 : 10) : WATER + 10;
     { int as = fish.opts.b(F_variant) ? artIndex(fish.opts.str(F_variant)) : -1;   // ユーザーの絵：姿の上が水面に、下が砂につく高さ
-      if (as >= 0) ty = sink ? SAND_Y + 1 - artBot(as) : WATER + 1 - artTop(as); }
+      if (as >= 0) { real k = artStageScale(stageNow()); ty = sink ? SAND_Y + 1 - artBot(as) * k : WATER + 1 - artTop(as) * k; } }
     real y0 = fish.y, x0 = fish.x, r0 = fish.rot;
     co_yield tween(sink ? 2.0 : 2.6, [this, y0, x0, r0, ty, sink](real p) { fish.y = y0 + (ty - y0) * (sink ? p * p : ease(p)); fish.x = x0 + sin(p * 5) * 4 * (1 - p * 0.5); fish.rot = r0 + sin(p * 4) * 0.12; });
     fish.rot = 0;
