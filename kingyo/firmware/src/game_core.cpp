@@ -446,6 +446,8 @@ void Game::update(real dt) {
     }
   }
   g->tick(dt, idle);
+  // 時間で育ってゲージが満タンになったときも、ボタンを待たずに結末を始める（前はおせわの後にしか見ていなかった）
+  if (mode == M_PLAY && !busy && !ev && !hasVis && g->isFull()) { if (gest.live) endGesture(); startEnding(); }
   if (mode == M_PLAY) {
     uint8_t got = g->checkQuests();
     // お題（おせわの回数）を達成したら、文字は出さずにアイコンの ✓ を光らせて音だけ鳴らす
