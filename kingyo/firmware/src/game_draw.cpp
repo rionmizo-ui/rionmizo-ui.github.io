@@ -117,7 +117,7 @@ void Game::render(Canvas& c) {
   for (auto& q : decoy) drawPellet(c, RN(q.x), RN(q.y), "normal", T);
   for (auto& k : ices) drawIce(c, RN(k.x), RN(k.y), RN(k.s));
   for (auto& b : babies) drawBaby(c, RN(b.x), RN(b.y), T, b.color, b.dir, 0);
-  drawFishEnt();
+  if (!ufoLift()) drawFishEnt();   // UFO に吸い上げられている間は drawEventLayer で描く
   drawXo();
   for (auto& p : pellets) if (p.atMouth) drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
   if (hasDuck) drawDuck(c, RN(duckX), RN(duckY + sin(T * 2) * 1), T);
@@ -255,6 +255,10 @@ void Game::drawFishEnt() {
     return;
   }
   real TQ = floor(T * 24) / 24;
+  if (balloon) {   // 風船のひも：ゆれる向きに遅れてなびく
+    ctx->setFill(0x3c1e14); real by = fish.y + fish.oy + 16;
+    for (int i = 0; i < 26; i++) ctx->fillRect(RN(fish.x + fish.ox - fish.rot * i * 0.9 + sin(T * 5 - i * 0.32) * (i * 0.13)), RN(by + i), 1, 1);
+  }
   if (fish.artK >= 0) {   // ユーザーの絵の死に際のコマ（die_art.cpp）
     Opts od; od.set(F_color, fish.color).set(F_stage, stage).set(F_dir, fish.face).set(F_rot, fish.rot);
     if (fish.opts.b(F_scale)) od.copyField(fish.opts, F_scale);

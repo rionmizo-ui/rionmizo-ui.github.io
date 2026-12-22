@@ -190,15 +190,16 @@ Co Game::evMystery() {   // なぞの粒：網で取る？ 食べさせる？（
 }
 Co Game::evUfo() {   // UFO：網で押さえる
   evNeed = B_NET; evLimit = 3.2;
-  hasUfo = true; ufoX = -30; ufoY = 6; ufoBeam = 0; sfx("grow"); audio.duck(4);
+  hasUfo = true; ufoX = -30; ufoY = 22; ufoBeam = 0;   // 2026-12-22: 前は 6 で、UFO の上が画面の外に切れていた
+  sfx("grow"); audio.duck(4);
   fish.free = false; fish.ex = EX("eyes=surprised mouth=o mark=?");
-  real fx0 = fish.x;
-  co_yield tween(0.9, [this, fx0](real p) { ufoX = -30 + (fx0 + 30) * ease(p); ufoY = 6 + sin(p * 8) * 2; });
+  real fx0 = clampd(fish.x, 34, 126), fxs = fish.x, fys = fish.y, fyt = jmax(fys, 128.0);   // 水面の近くにいたら、おどろいて下へ逃げる（吸い上げられる所が見えるように）
+  co_yield tween(0.9, [this, fx0, fxs, fys, fyt](real p) { fish.x = fxs + (fx0 - fxs) * p; fish.y = fys + (fyt - fys) * ease(p); ufoX = -30 + (fx0 + 30) * ease(p); ufoY = 22 + sin(p * 8) * 2; });
   audio.tone(300, 3, W_SINE, 0.06, 0, 2);
   real y0 = fish.y; evT0 = T;
   co_yield Until([this, y0, fx0] {
     real p = jmin(1.0, (T - evT0) / evLimit);
-    ufoBeam = jmax(10.0, fish.y - ufoY + 22); fish.y = y0 - (y0 - 40) * p * p; fish.ox = jround(sin(T * 30)); ufoX = fx0 + sin(T * 2) * 3;
+    ufoBeam = jmax(10.0, fish.y - ufoY + 22); fish.y = y0 - (y0 - jmin(y0, 92.0)) * p * p; fish.ox = jround(sin(T * 30)); ufoX = fx0 + sin(T * 2) * 3;
     return evResult != 0 || p >= 1;
   });
   if (!evResult) evResult = 3;
@@ -208,7 +209,7 @@ Co Game::evUfo() {   // UFO：網で押さえる
     hasNet = true; net = NetObj(); net.x = fish.x + 2; net.y = -30; net.sag = 0.4; net.wet = true; sfx("net");
     co_yield tween(0.3, [this](real p) { net.y = -30 + (fish.y - 8 + 30) * p; });
     fish.inNet = true; net.sag = 1;
-    for (int k = 0; k < 4; k++) { sfx("zap"); co_yield tween(0.2, [this, k](real p) { ufoY = 6 + sin(p * JS_PI * 2) * 3; ufoBeam = (k % 2) ? 0 : jmax(10.0, fish.y - ufoY + 22); }); }
+    for (int k = 0; k < 4; k++) { sfx("zap"); co_yield tween(0.2, [this, k](real p) { ufoY = 22 + sin(p * JS_PI * 2) * 3; ufoBeam = (k % 2) ? 0 : jmax(10.0, fish.y - ufoY + 22); }); }
     ufoBeam = 0; sfx("nope"); pushText("ちぇっ", ufoX, ufoY + 14, 1, 0xc8ff7a);
     co_yield tween(0.5, [this](real) { ufoX += 6; ufoY -= 1; });
     hasUfo = false;
@@ -219,11 +220,20 @@ Co Game::evUfo() {   // UFO：網で押さえる
   }
   real fy = fish.y;
   co_yield tween(1.2, [this](real p) { dieAt(C_ABDUCTED, p * 0.6); });
-  co_yield tween(0.9, [this, fy](real p) { fish.y = fy - (fy - ufoY) * p * p; dieAt(C_ABDUCTED, 0.6 + p * 0.4); });
+  // 2026-12-22: 光線の中をゆらゆら上り、UFO の底から中へ入っていくのが見えるように（UFO の胴より上は隠す）
+  pushText("すい〜…", 80, 150, 1.4, 0xc8ff7a);
+  co_yield tween(1.9, [this, fy](real p) {
+    fish.y = fy - (fy - (ufoY + 4)) * ease(p); fish.x = ufoX + (fish.x - ufoX) * 0.9; fish.ox = jround(sin(T * 9) * 2 * (1 - p));
+    fish.clipD = 2; fish.clipX = ufoY + 14; ufoBeam = jmax(10.0, fish.y - ufoY + 26);
+    dieAt(C_ABDUCTED, 0.6 + p * 0.4);
+  });
+  fish.clipD = 0; fish.ox = 0;
   fish.dieK = -1; fish.vis = false; fish.rot = 0; fish.opts = Opts(); ufoBeam = 0; sfx("pop"); audio.tone(900, 0.5, W_SQUARE, 0.1, 0, 3);
   ufoFish = true;   // ユーザーの絵：金魚をのせた UFO が去っていく
-  co_yield 0.35;
-  co_yield tween(0.9, [this](real p) { ufoX += 8 * p * 4; ufoY -= 2; });
+  { Fx f = mk(FX_RING, ufoX, ufoY + 4, T, 0.4); fx.push_back(f); }
+  { real uy = ufoY; co_yield tween(1.3, [this, uy](real p) { ufoY = uy + sin(p * JS_PI * 4) * 3 * (1 - p); }); }   // 窓の中に金魚がいるのを見せてから
+  sfx("grow");
+  { real ux = ufoX, uy = ufoY; co_yield tween(1.1, [this, ux, uy](real p) { ufoX = ux - 10 * sin(p * JS_PI) + 150 * p * p; ufoY = uy - 40 * p * p; }); }
   hasUfo = false; ufoFish = false;
   int d = co_yield deathSettle(C_ABDUCTED); co_return d;
 }
@@ -338,12 +348,34 @@ Co Game::evGhost() {   // おばけ：餌で気をそらす
   }
   ghostAngry = true; sfx("meow");
   real gx = ghostX, gy = ghostY;
-  co_yield tween(0.4, [this, gx, gy](real p) { ghostX = gx + (fish.x - gx) * p; ghostY = gy + (fish.y - gy) * p; });
+  real fyg = fish.y, fyt = jmax(fyg, 84.0);
+  co_yield tween(0.4, [this, gx, gy, fyg, fyt](real p) { fish.y = fyg + (fyt - fyg) * ease(p); ghostX = gx + (fish.x - gx) * p; ghostY = gy + (fish.y - gy) * p; });
   hasGhost = false; fx.push_back(mk(FX_FLASH, 0, 0, T, 0.15)); sfx("zap");
   fish.dir = fish.face = -1; fish.turnP = 0; fish.ex = Opts(); fish.opts = Opts();
   if (artIndex("possessed") >= 0) {   // ユーザーの絵：魂が体に入って、おばけの金魚になり、ひとだまと消えていく
-    co_yield artTo("possessed", 1.1);
-    fish.vis = false;
+    // 2026-12-22: 変わっていく途中だけ絵から（魂が背中から入る → 上から順に白くすける）。ぶるっと震えながら、行ったり来たりして染まる
+    int s = artIndex("possessed"); static const int8_t F[] = {0, 1, 2, 3, 2, 3, 4, 3, 4, 5, 4, 5};
+    pushText("ぞくっ…", fish.x, fish.y - 30, 1.2, 0xe8f0ff);
+    for (int i = 0; i < 12; i++) {
+      fish.artK = s; fish.artF = F[i]; if (i > 2) sfx(i % 2 ? "blink" : "pu");
+      if (i > 3) fx.push_back(mk(FX_STEAM, fish.x + rnd(-14, 14), fish.y - 8, T, 0.7));
+      co_yield tween(i < 3 ? 0.24 : 0.17, [this, i](real) { fish.ox = i > 2 ? jround(sin(T * 45)) : 0; });
+    }
+    fish.artK = -1; fish.ox = 0;
+    // そこから元の版：おばけの金魚になって、しっぽがひとだまに
+    fish.asset = "possessed_ghost"; fish.assetFrame = 3; sfx("grow");
+    real as0 = artStageScale(stageNow()) / artStageScale(3); fish.assetScale = as0;
+    co_yield tween(1.6, [this, as0](real p) { fish.assetScale = as0 + (1 - as0) * jmin(1.0, p * 3);   // 子どもの大きさから、ふわっとふくらむ
+      fish.assetFrame = 3 + 2 * jclamp(p * 1.2, 0, 1); fish.oy = jround(sin(p * 9) * 2); });
+    fish.assetFrame = NAN; fish.oy = 0; fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1));
+    pushText("ひゅ〜どろどろ", 80, 40, 1.6, 0xe8f0ff);
+    co_yield 0.7;
+    real gy1 = fish.y, gx1 = fish.x;
+    co_yield tween(3.0, [this, gy1, gx1](real p) {
+      fish.y = gy1 - (gy1 + 40) * p * p; fish.x = gx1 + sin(p * 9) * 12;
+      if (frand() < 0.15) fx.push_back(mk(FX_STEAM, fish.x + 12, fish.y + 8, T, 0.7));
+    });
+    fish.vis = false; fish.asset = nullptr;
     int d = co_yield deathSettle(C_POSSESSED); co_return d;
   }
   co_yield playSeq("possessed_ghost", 2.8, 1, NAN);
@@ -370,6 +402,7 @@ void Game::setDie(const char* k, real f) {   // dfr
 Co Game::evHook() {   // 釣り針：餌で気をそらす
   evNeed = B_FEED; evLimit = 3.6;
   real hx = clampd(fish.x < 80 ? fish.x + 44 : fish.x - 44, 44, 116), hy = clampd(fish.y + 12, 104, 170);
+  hookMir = hx > fish.x;   // 右向きにかみつくときは、針を左右反転
   hasHook = true; hookX = hx; hookY = -24; hookWorm = true; sfx("chapon"); audio.duck(4);
   pushText("ちゃぽん…", hx, 34, 1.2, 0xffffff);
   auto wet = std::make_shared<bool>(false);
@@ -406,6 +439,7 @@ Co Game::evHook() {   // 釣り針：餌で気をそらす
   real fx0 = fish.x, fy0 = fish.y;
   { real mx, my; lipAt(0, &mx, &my); real ddx = hookX - mx, ddy = hookY - 6 - my;
     co_yield tween(0.25, [this, fx0, fy0, ddx, ddy](real p) { fish.x = fx0 + ddx * p; fish.y = fy0 + ddy * p; }); }
+  hookMir = fish.face > 0;
   auto hookOn = [this](int f) { real mx, my; lipAt(f, &mx, &my); hookX = mx; hookY = my + 3; };
   fish.ex = Opts(); fish.rollF = INT_MIN;
   setDie("fished", 0); co_yield 0.15;
@@ -1075,7 +1109,7 @@ void Game::drawXo() {   // v16 の小物（魚より手前）
   if (heat > 0) { c.setFill(RGBA(255, 128, 96, heat)); c.fillRect(0, WATER, W, FLOOR + 12 - WATER); }
   if (hasSun) drawSun(c, jround(sunX), jround(sunY), T);
   if (!std::isnan(thermo)) drawThermo(c, 146, 118, thermo);
-  if (hasHook) drawHook(c, jround(hookX), jround(hookY), T, hookWorm);
+  if (hasHook) drawHook(c, jround(hookX), jround(hookY), T, hookWorm, hookMir);
   if (hasHat) drawTopHat(c, jround(hatX), jround(hatY), 0);
   if (hasGlove) drawGlove(c, jround(gloveX), jround(gloveY), NAN, false);
   if (hasWand) drawGlove(c, jround(wandX), jround(wandY), wandA, wandSpark);
@@ -1088,7 +1122,7 @@ void Game::drawXo() {   // v16 の小物（魚より手前）
 void Game::drawEventLayer() {
   Canvas& c = *ctx;
   if (hasPaw) drawCatPaw(c, jround(pawX), jround(pawY), pawFish, fish.color);
-  if (hasUfo) { if (ufoBeam > 0) drawBeam(c, jround(ufoX), jround(ufoY + 8), ufoBeam, T); drawUFO(c, jround(ufoX), jround(ufoY), T, ufoFish, fish.color); }
+  if (hasUfo) { if (ufoBeam > 0) drawBeam(c, jround(ufoX), jround(ufoY + 8), ufoBeam, T); if (ufoLift()) drawFishEnt(); drawUFO(c, jround(ufoX), jround(ufoY), T, ufoFish, fish.color); }
   if (hasChef) drawChefHand(c, jround(chefX), jround(chefY), T, true);
   if (hasMeteor) drawMeteor(c, jround(meteorX), jround(meteorY), T, 2);
   if (hasGhost) { c.globalAlpha = clampd(ghostA, 0, 1); drawGhost(c, jround(ghostX), jround(ghostY + sin(T * 3) * 2), T, ghostAngry, fish.x > ghostX ? 1 : -1); c.globalAlpha = 1; }

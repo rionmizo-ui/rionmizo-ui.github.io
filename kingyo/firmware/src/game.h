@@ -93,12 +93,14 @@ class Game {
   bool hasCat = false, catAngry = false, catFlee = false; real catX = 0, catY = 0, catA = 0;
   bool hasPaw = false, pawFish = false; real pawX = 0, pawY = 0;
   bool hasMpel = false, mpelNet = false; real mpelX = 0, mpelY = 0;
-  bool hasUfo = false, ufoFish = false; real ufoX = 0, ufoY = 0, ufoBeam = 0;
+  bool hasUfo = false, ufoFish = false;   bool ufoLift() const { return hasUfo && fish.vis && !fish.inNet && !hasNet; }   // 金魚を光線の上・UFO の下に描く
+  bool balloon = false;   // 風船（浮いたまま）のひもを出す
+  real ufoX = 0, ufoY = 0, ufoBeam = 0;
   bool hasChef = false; real chefX = 0, chefY = 0;
   bool hasMeteor = false; real meteorX = 0, meteorY = 0;
   bool hasCrater = false; real craterX = 0, craterY = 0;
   bool hasGhost = false, ghostAngry = false; real ghostX = 0, ghostY = 0, ghostA = 0; std::vector<XY> ghostPellets;
-  bool hasHook = false, hookWorm = false; real hookX = 0, hookY = 0; std::vector<XY> decoy;
+  bool hasHook = false, hookWorm = false, hookMir = false; real hookX = 0, hookY = 0; std::vector<XY> decoy;
   bool hasSun = false; real sunX = 0, sunY = 0, heat = 0, thermo = NAN;
   struct Ice { real x, y, s; bool wet; }; std::vector<Ice> ices;
   bool hasCamera = false, camFlash = false; real camX = 0, camY = 0;

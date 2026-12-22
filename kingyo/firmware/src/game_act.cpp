@@ -457,13 +457,24 @@ Co Game::suddenDeath(CauseId id, bool already) {
         fish.ex = Opts(); fish.rot = 0; fish.turnP = 0;
         for (int m = 0; m < n; m++) {
           fish.artK = s; fish.artF = m;
-          if (m == 16) { sfx("pop"); for (int i = 0; i < 6; i++) bubbles.push_back({fish.x + rnd(-10, 10), fish.y + rnd(-8, 8), (real)(1 + (int)(frand() * 2)), rnd(-30, -14)}); }
+          // 2026-12-22: 前の版と組み合わせる。泡の玉の中で、体がぷくぷく泡になってほどけていく（泡がだんだんふえる）→ はじけて目だけ
+          if (m >= 8 && m <= 15) {
+            if (m == 8) pushText("ぷくぷく…", fish.x, jmax(40.0, y0 - 30), 1.6, 0xffffff);
+            if (m % 2) sfx("bubble");
+            co_yield tween(0.26, [this, m, y0](real) {
+              real q = (m - 7) / 8.0; if (frand() < 0.25 + q * 0.6) bubbles.push_back({fish.x + rnd(-14, 14), fish.y + rnd(-10, 6), (real)(1 + (int)(frand() * 3)), rnd(-40, -16)});
+              fish.oy = jround(sin(T * 7) * 1.5); fish.ox = jround(sin(T * (10 + 20 * q)) * (0.6 + q));
+            });
+            fish.ox = fish.oy = 0;
+            continue;
+          }
+          if (m == 16) { sfx("pop"); for (int i = 0; i < 22; i++) bubbles.push_back({fish.x + rnd(-16, 16), fish.y + rnd(-13, 13), (real)(1 + (int)(frand() * 3)), rnd(-44, -14)}); co_yield 0.1; }
+          if (m == 17) co_yield 0.25;
           if (m >= 17 && m <= 20) { real a = fish.y, b = y0 + (y1 - y0) * (m - 16) / 4.0; co_yield tween(0.14, [this, a, b](real p) { fish.y = a + (b - a) * p * p; }); }
           else co_yield m < 2 ? 0.18 : 0.11;
           if (m == 20) { sfx("koton"); sandPuff(fish.x, SAND_Y, 6); }
         }
         fish.artK = -1; fish.opts = Opts(); fish.opts.parse("variant=bubblegone");
-        pushText("ぷくぷく…", fish.x, jmax(40.0, y0 - 30), 1.4, 0xffffff);
         int r = co_yield deathSettle(id, true); co_return r;
       }
       co_yield dieTo(id);
@@ -483,11 +494,32 @@ Co Game::suddenDeath(CauseId id, bool already) {
       break; }
     case C_FLOATAWAY:   // ユーザーの絵：ぷくーっとまん丸→ひもが出る→ふわふわ上へ、水面をぬけて空へ
       if (artIndex("floataway") >= 0) {
-        sfx("grow");
-        co_yield dieTo(id);
+        // 2026-12-22: 動きを足す。ふーっ・ふーっと 4 回に分けてふくらむ（ふくらむたびに、ぽよん）→ 水面でぽよんぽよん → すぽっとぬけて空へ
+        int s = artIndex("floataway"), n = artCount(s); real bs = fish.y, bt = jmax(bs, 96.0);   // 水面の近くなら、息をすいながら少しさがる
+        fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
+        for (int m = 0; m < n; m++) {
+          fish.artK = s; fish.artF = m; real by = bs + (bt - bs) * ease(jmin(1.0, m / 7.0));
+          bool puff = m >= 2 && m <= 18 && m % 4 == 2;
+          if (puff) { sfx("grow"); if (m < 16) pushText(m < 8 ? "ぷくっ" : "ぷくーっ", fish.x + (m % 8 == 2 ? -18 : 18), fish.y - 28, 0.7, 0xffffff); }
+          real lift = jmax(0.0, m - 8.0) * 1.2, k = m % 4;
+          co_yield tween(m < 2 ? 0.18 : 0.12, [this, m, by, lift, k](real p) {
+            fish.oy = m >= 2 ? jround(sin((k - 2 + p) * JS_PI) * 2.5) : 0; fish.y = by - lift - 1.2 * p * (m > 8);
+            fish.rot = m > 10 ? sin(T * 5) * 0.06 : 0;
+          });
+        }
+        fish.artK = -1; fish.oy = 0;
         fish.opts = Opts(); fish.opts.parse("variant=floataway");
-        real x0 = fish.x, y0 = fish.y; sfx("blink");
-        co_yield tween(3.0, [this, x0, y0](real p) { fish.y = y0 + (-50 - y0) * p * p; fish.x = x0 + sin(p * 9) * 6; fish.rot = sin(p * 9) * 0.12; if (fish.y < WATER && fish.y > WATER - 4) splashAt(fish.x, 10); });
+        real x0 = fish.x, y0 = fish.y, ys = WATER + 14; sfx("blink"); balloon = true;
+        co_yield tween(2.2, [this, x0, y0, ys](real p) { fish.y = y0 + (ys - y0) * ease(p); fish.x = x0 + sin(p * 8) * 9; fish.rot = sin(p * 8 + 0.9) * 0.16; if (frand() < 0.08) bubbles.push_back({fish.x + rnd(-8, 8), fish.y + 14, 1, -14}); });
+        { real xb = fish.x;
+          for (int k = 0; k < 2; k++) {   // 水面につかえて、ぽよん
+            sfx("pet"); splashAt(fish.x, 10); pushText("ぽよん", xb + (k ? 26 : -26), WATER + 6, 0.6, 0xffffff);
+            co_yield tween(0.55, [this, ys, k](real p) { fish.y = ys + sin(p * JS_PI) * (9 - k * 3); fish.rot = sin(p * JS_PI * 2) * (k ? -0.14 : 0.14); });
+          }
+          sfx("splash"); splashAt(fish.x, 40); splash(fish.x, WATER);
+          co_yield tween(2.0, [this, xb, ys](real p) { fish.y = ys + (-74 - ys) * (0.35 * p + 0.65 * p * p); fish.x = xb + sin(p * 8) * 10 * p; fish.rot = sin(p * 8 + 0.9) * 0.16 * p; });
+        }
+        balloon = false;
         fish.rot = 0; fish.vis = false; sfx("pop");
         pushText("ふわ〜…", x0, 40, 1.4, 0xffffff);
         int r = co_yield deathSettle(id); co_return r;

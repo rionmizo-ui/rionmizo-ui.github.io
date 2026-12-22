@@ -23,7 +23,8 @@ USE = {
     'burnt': {'frames': [11, 12, 13, 14, 15, 16, ('brown', 17, 1.0), ('brown', 18, 1.0), ('brown', 17, 0.55), 17, 18, 19, 20], 'after': 12},
     'dizzy': (20, 20), 'boiled': (20, 20, 6), 'nowake': (23, 15), 'bubblegone': (23, 23),
     'possessed': (23, 23, 6), 'sushi': (23, 23),   # おばけ：1〜6 コマ目のおばけが来る所はイベントが自分で出す
-    'floataway': (26, 26), 'photo': (12, 12),   # 写真：tools/make_photo_seq.py が組み立てたコマ   # 浮いたまま：ひもが出るまで（そのあと上へ飛ぶのはゲームが動かす）
+    'floataway': {'frames': list(range(0, 19)) + [23, 24, 25, 26], 'after': 22},   # 19〜22 コマ目は絵が欠けているので使わない
+    'photo': (12, 12),   # 写真：tools/make_photo_seq.py が組み立てたコマ   # 浮いたまま：ひもが出るまで（そのあと上へ飛ぶのはゲームが動かす）
     'sucked': (17, 16),   # 吸い込まれた：管に吸われて消えるまで（管の中を上る所は使わない）。死んだあとの姿は足だけ出た管
 }
 BODY, BELLY = (245, 130, 30), (255, 205, 160)   # 体色に合わせて塗りかえる色（die_sheet2px.py の FISH_PAL）
@@ -69,7 +70,7 @@ def browner(fr, t):   # 黒こげ（灰色っぽい黒）を茶色のこげ色�
     c[m] = c[m] * (1 - t) + np.clip(brown[m], 0, 255) * t
     a[..., :3] = c.round().astype(np.uint8); return Image.fromarray(a)
 
-BODY_ONLY = {'dizzy': range(16, 21)}   # 金魚の体だけ残す（まわりの星・線は小さく描くと黒い点になるので。星はゲームが出す）
+BODY_ONLY = {'dizzy': range(16, 21), 'bubblegone': range(1, 24), 'possessed': range(9, 12), 'floataway': range(1, 27)}   # 金魚の体だけ残す（まわりの星・線は小さく描くと黒い点になるので。星はゲームが出す）
 
 def body_only(fr):
     a = np.array(fr); lab, n = ndimage.label(a[..., 3] >= 128, structure=np.ones((3, 3)))

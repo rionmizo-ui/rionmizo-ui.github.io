@@ -129,7 +129,7 @@ const char* frogKey(bool jump, real puff, real open, int full); const char* catf
 bool drawMouthFront(Canvas& ctx, const char* key, real x, real y, int dir);   // 口の手前側（金魚より手前にかさねる）
 void drawFrogTongue(Canvas& ctx, real mx, real my, real tx, real ty, real k);
 void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly);
-void drawHook(Canvas& ctx, real x, real y, real t, bool worm);
+void drawHook(Canvas& ctx, real x, real y, real t, bool worm, bool mir = false);   // mir：針を左右反転（右向きの金魚の口にかかるとき）
 void drawSun(Canvas& ctx, real x, real y, real t);
 void drawThermo(Canvas& ctx, real x, real y, real lv);
 void drawIce(Canvas& ctx, real x, real y, real s);

@@ -161,7 +161,7 @@ void Game::resetScene() {
   babies.clear(); hasDuck = false; cracks.clear(); drainY = 0; lastStage = 0;
   ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
   evKind = -1; evResult = 0; glow = false;
-  hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasMeteor = hasCrater = hasGhost = false; ghostPellets.clear();
+  balloon = false; hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasMeteor = hasCrater = hasGhost = false; ghostPellets.clear();
   hasHook = false; decoy.clear(); hasSun = false; heat = 0; thermo = NAN; ices.clear();
   hasCamera = hasPhoto = hasHat = hasGlove = hasWand = false;
   hasVis = false; visitAt = T + rnd(9, 18);

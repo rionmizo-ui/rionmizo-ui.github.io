@@ -715,14 +715,15 @@ static std::vector<std::pair<int, int>> hookPts() {
   p.push_back({-4, -4}); p.push_back({-4, -5}); p.push_back({-3, -6});
   return p;
 }
-void drawHook(Canvas& ctx, real x, real y, real t, bool worm) {
+void drawHook(Canvas& ctx, real x, real y, real t, bool worm, bool mir) {
   static const std::vector<std::pair<int, int>> HP = hookPts();
   x = R(x); y = R(y);
-  alphaRect(ctx, x + 4, 0, 1, std::max((real)0, y - 17), 255, 255, 255, 0.8);
-  for (auto& q : HP) rectc(ctx, x + q.first - 1, y + q.second, 3, 1, O);
-  for (size_t i = 0; i < HP.size(); i++) rectc(ctx, x + HP[i].first, y + HP[i].second, 1, 1, i < 6 ? C(0xe8eef4) : C(0xa8b4c0));
-  rectc(ctx, x + 2, y - 18, 5, 2, O); rectc(ctx, x + 3, y - 18, 3, 1, C(0xc8d0dc));
-  rectc(ctx, x - 4, y - 7, 1, 1, O); rectc(ctx, x - 5, y - 6, 1, 1, O);
+  auto X = [&](real dx, real w) { return x + (mir ? 1 - dx - w : dx); };   // 軸は口の外側（mir なら左）に来る
+  alphaRect(ctx, X(4, 1), 0, 1, std::max((real)0, y - 17), 255, 255, 255, 0.8);
+  for (auto& q : HP) rectc(ctx, X(q.first - 1, 3), y + q.second, 3, 1, O);
+  for (size_t i = 0; i < HP.size(); i++) rectc(ctx, X(HP[i].first, 1), y + HP[i].second, 1, 1, i < 6 ? C(0xe8eef4) : C(0xa8b4c0));
+  rectc(ctx, X(2, 5), y - 18, 5, 2, O); rectc(ctx, X(3, 3), y - 18, 3, 1, C(0xc8d0dc));
+  rectc(ctx, X(-4, 1), y - 7, 1, 1, O); rectc(ctx, X(-5, 1), y - 6, 1, 1, O);
   if (worm) {
     for (int k = 0; k < 13; k++) {
       real wx = x + R(sin(k * 0.8 + t * 10) * 3) - 1, wy = y - 12 + k;
