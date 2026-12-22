@@ -552,10 +552,16 @@ void Game::renderTitle() {
   uiBox(14, 70, 132, 70, RGBA(255, 248, 232, 0.94));
   c.setFill(UI_O); c.textAlign = TA_CENTER;
   c.font(15, F_MARU); c.fillText("bye bye", 80, 96);
-  c.fillText("金魚", 80, 116);
+  c.fillText(tr("金魚", "goldfish"), 80, 116);
   c.textAlign = TA_LEFT;
-  { static const char* const B[4] = {"@b0", "@b1", "@b2", "@b3"};   // どのボタンでもスタート：4 つの色が順にはねる
-    for (int i = 0; i < 4; i++) drawFormula(c, 53 + i * 18, 129 - (((int)(T * 5)) % 5 == i ? 2 : 0), B[i], UI_O); }
+  { static const char* const B[4] = {"@b0", "@b1", "@b2"};   // 網のほかはスタート：3 つの色が順にはねる
+    for (int i = 0; i < 3; i++) drawFormula(c, 62 + i * 18, 129 - (((int)(T * 5)) % 4 == i ? 2 : 0), B[i], UI_O); }
+  uiBox(32, 144, 96, 17, RGBA(255, 248, 232, 0.94));   // 言語：網のボタンで切りかえ。選んでいる方だけ濃い札
+  drawFormula(c, 42, 152, "@b3", UI_O);
+  c.setFill(0x226e64); c.fillRect(gLang ? 87 : 53, 146, gLang ? 38 : 32, 13);
+  c.font(8); c.textAlign = TA_CENTER;
+  c.setFill(gLang ? 0x9a8a6a : 0xffffff); c.fillText("日本語", 69, 156); c.setFill(gLang ? 0xffffff : 0x9a8a6a); c.fillText("English", 106, 156);
+  c.textAlign = TA_LEFT;
   Opts o; o.set(F_dir, cos(T) > 0 ? 1 : -1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
   drawFish(c, 80 + RN(sin(T) * 30), 180, o);
 }

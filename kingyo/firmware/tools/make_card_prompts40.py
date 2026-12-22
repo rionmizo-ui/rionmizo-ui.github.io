@@ -21,7 +21,7 @@ COMMON = """ドット絵のゲーム用の「死因カード」の絵を 1 枚�
 # No, id, 名前, ひとこと（カードと図鑑。16 文字まで）, 絵の中身, 参考（フォルダ種類, 名前, コマ）
 D = 'die'; V = 'vis'; C = 'card'
 CARDS = [
- (1,'instant','即死','はじめまして、さようなら。','金魚がおなかを上にして、水面のすぐ下にぷかっと浮いている。目は両方とも「×」。口から小さい泡が 2 つ。何が起きたか分かっていない、きょとんとした口。',(D,'jump_splash',(0,12,23))),
+ (1,'instant','即死','はじめまして、さようなら。','来たばかりの金魚が、水槽の真ん中で、いきなりおなかを上にしてひっくり返っている。目は両方とも「×」、口は小さく開いて、きょとんとした顔。足は 2 本とも上を向いて、ぴんとのびている。けがも道具もなく、金魚だけを大きく描く。水面・水しぶき・飛びはねる動きは描かない。',(D,'instant',())),
  (2,'poison','毒入り','ごはんの見た目は大事。','体がむらさき色（#8a4ab8）に変わった金魚。目は「×」、舌を少し出している。左上に、ドクロのマークがついた、むらさきの丸いエサを 1 つ大きく。体から、むらさきの泡が 2〜3 個。',(D,'poison',(0,12,18))),
  (3,'frozen','冷凍魚','賞味期限だけは、のびた。','大きな四角い氷の中に、金魚がまるごと閉じこめられている。金魚の体は水色（#8ad8f0）で、びっくりした丸い目のまま固まっている。氷の角に白い光を 2 か所。',(D,'frozen',(0,12,20))),
  (4,'flower','頭に開花','頭の中が、お花畑。','金魚の頭のてっぺんから緑の茎と葉がのび、大きな赤い花（まん中は黄色）が 1 輪さいている。金魚はうっとりした笑い目。花は金魚の体の半分くらいの大きさ。',(D,'flower',(0,12,18))),
@@ -63,6 +63,50 @@ CARDS = [
  (40,'frog','カエルにぱくっ','舌は、見えないほど速い。','右に、左を向いた大きな黄緑のカエル。口から長いピンクの舌が左へのび、少し離れた所の金魚をぐるっと巻いてつかまえている。金魚は目が飛び出しそうなびっくり顔。カエルはすまし顔。',(D,'frog',(4,8,10))),
 ]
 LINE_MAX = 16
+# 英語（id: 名前 22 文字まで, ひとこと 32 文字まで。どちらも半角の英数と記号だけ）。直訳ではなく、英語で笑えるように書く
+EN = {
+ 'instant': ('Dead on Arrival', 'Hello. Goodbye.'),
+ 'poison': ('Poisoned', 'Always check your food.'),
+ 'frozen': ('Frozen Fish', 'At least it will keep.'),
+ 'flower': ('In Full Bloom', 'Head full of flowers.'),
+ 'burnt': ('Well Done', 'Crispy outside. Crispy inside.'),
+ 'shock': ('Electrocuted', 'Shockingly good food.'),
+ 'sucked': ('Vacuumed Up', 'Mistaken for dirt.'),
+ 'overpolished': ('Over-Polished', 'No more dirt. No more fish.'),
+ 'cat': ("The Cat's Paw", 'That was not my owner.'),
+ 'dizzy': ('Spun Out', 'The world is spinning, not me.'),
+ 'bubblegone': ('Burst Like a Bubble', 'Only the eyes remain.'),
+ 'floataway': ('Floated Away', 'No way down now.'),
+ 'netted': ('Netted Alive', 'I was still using that life.'),
+ 'stuck': ('Stuck in the Glass', 'Watch where you swim.'),
+ 'nowake': ('Never Woke Up', 'Just five more minutes...'),
+ 'jumpout': ('Jumped Out', 'Outside the tank was the floor.'),
+ 'abducted': ('Abducted by Aliens', 'One goldfish, to go.'),
+ 'sushi': ('Made into Sushi', 'Order up!'),
+ 'possessed': ('Became a Ghost', 'Something moved in.'),
+ 'fished': ('Hooked', 'There is always a catch.'),
+ 'boiled': ('Boiled', '"Nice bath." - last words'),
+ 'photo': ('Became a Photo', 'Lives on in memories.'),
+ 'haircut': ('Cut in Half by a Crab', 'Head and tail parted ways.'),
+ 'squashed': ('Flattened by a Turtle', 'Turtles have no brakes.'),
+ 'loach': ('Swallowed by a Loach', 'The sand had a mouth.'),
+ 'catfish': ('Eaten by a Catfish', 'I thought it was a yawn.'),
+ 'kicked': ('Kicked by a Shrimp', 'Never stand behind a shrimp.'),
+ 'bug': ('Glitched', 'Goldfish is not responding.'),
+ 'moss': ('Overgrown', 'Fine. I am a plant now.'),
+ 'stone': ('Petrified', 'Scared stiff. Literally.'),
+ 'split': ('Failed to Split', 'Three heads, no better than one.'),
+ 'skeleton': ('Skin and Bones', 'Is dinner ready yet?'),
+ 'overeat': ('Overeaten', 'It was the last bite.'),
+ 'fishman': ('Drowned Merman', 'Got legs. Forgot how to swim.'),
+ 'oldage': ('A Long, Full Life', 'It was a good life.'),
+ 'dragon': ('Became a Dragon', 'Not just for koi.'),
+ 'golden': ('Solid Gold', '24 karats. Sinks like a rock.'),
+ 'giant': ('Gigantic', 'The tank shrank.'),
+ 'babies': ('One Big Family', 'And suddenly, a crowd.'),
+ 'frog': ('Snapped Up by a Frog', 'The tongue is faster than sight.'),
+}
+NAME_EN_MAX, LINE_EN_MAX = 22, 32
 
 
 def prompt(c):
@@ -94,17 +138,20 @@ def main():
     for i, c in enumerate(CARDS):
         assert c[0] == i + 1 and names[c[1]] == c[2], c[:3]
         assert len(c[3]) <= LINE_MAX, (c[2], len(c[3]))
+        a, b = EN[c[1]]; assert len(a) <= NAME_EN_MAX and len(b) <= LINE_EN_MAX and (a + b).isascii(), (c[1], len(a), len(b))
     assert len(CARDS) == 40
     m = ['# 死因カード 40 枚：GPT 用のプロンプトと、カードの文章', '', '作り方：`python3 tools/make_card_prompts40.py`（このファイルは手で直さない）。参考画像とコピーボタンつきは `CARDS_40.html`。',
-         '', '## カードのひとこと（ゲームのカードと図鑑に出る）', '', '| No. | 名前 | ひとこと |', '|---|---|---|']
-    m += [f'| {c[0]} | {c[2]} | {c[3]} |' for c in CARDS]
+         '', '## カードのひとこと（ゲームのカードと図鑑に出る）', '', '| No. | 名前 | ひとこと | 英語の名前 | 英語のひとこと |', '|---|---|---|---|---|']
+    m += [f'| {c[0]} | {c[2]} | {c[3]} | {EN[c[1]][0]} | {EN[c[1]][1]} |' for c in CARDS]
     m += ['', '## プロンプト']
     for c in CARDS: m += ['', f'### No.{c[0]} {c[2]}（{c[1]}）', '', '```text', prompt(c), '```']
     open('art_prompts/CARDS_40.md', 'w', encoding='utf-8').write('\n'.join(m) + '\n')
-    line = {c[1]: c[3] for c in CARDS}   # ゲーム用（CauseId の順。消した死に方は空）
+    tab = {'CAUSE_LINE': {c[1]: c[3] for c in CARDS}, 'CAUSE_LINE_EN': {k: v[1] for k, v in EN.items()}, 'CAUSE_NAME_EN': {k: v[0] for k, v in EN.items()}}   # ゲーム用（CauseId の順。消した死に方は空）
     ids = re.findall(r'\{"([a-z]+)", "[^"]+", (?:SUDDEN|ENDING)', src)
-    assert set(line) <= set(ids)
-    open('src/card_lines.h', 'w', encoding='utf-8').write('// tools/make_card_prompts40.py が作る（手で直さない）。カードと図鑑の「ひとこと」\n#pragma once\nstatic const char* const CAUSE_LINE[] = {\n' + ''.join(f'  "{line.get(i, "")}",   // {i}\n' for i in ids) + '};\n')
+    assert all(len(t) == 40 and set(t) <= set(ids) for t in tab.values())
+    q = lambda t: t.replace('"', '\\"')
+    open('src/card_lines.h', 'w', encoding='utf-8').write('// tools/make_card_prompts40.py が作る（手で直さない）。カードと図鑑の「ひとこと」と、英語の名前\n#pragma once\n'
+        + ''.join(f'static const char* const {n}[] = {{\n' + ''.join(f'  "{q(t.get(i, ""))}",   // {i}\n' for i in ids) + '};\n' for n, t in tab.items()))
     e = html.escape
     h = ['''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>死因カード 40 枚のプロンプト</title><style>
 :root{color-scheme:light}body{font-family:system-ui,sans-serif;background:#fff8e8;color:#2a1408;max-width:760px;margin:0 auto;padding:16px;line-height:1.7}h1{font-size:1.35rem}section{background:#fff;border:2px solid #2a1408;border-radius:10px;padding:14px;margin:16px 0}h2{font-size:1.1rem;margin:0 0 6px}img{max-width:100%;border:1px solid #d8ccb0;border-radius:6px}pre{white-space:pre-wrap;background:#f6f0e0;padding:10px;border-radius:6px;font-size:.85rem;font-family:inherit}button{font:inherit;font-weight:700;background:#226e64;color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:44px}nav a{display:inline-block;padding:6px 9px;color:#226e64}p{margin:.4em 0}</style></head><body><h1>死因カード 40 枚のプロンプト</h1>

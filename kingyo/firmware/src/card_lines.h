@@ -1,4 +1,4 @@
-// tools/make_card_prompts40.py が作る（手で直さない）。カードと図鑑の「ひとこと」
+// tools/make_card_prompts40.py が作る（手で直さない）。カードと図鑑の「ひとこと」と、英語の名前
 #pragma once
 static const char* const CAUSE_LINE[] = {
   "はじめまして、さようなら。",   // instant
@@ -48,4 +48,102 @@ static const char* const CAUSE_LINE[] = {
   "水槽のほうが、小さくなった。",   // giant
   "気づけば、大家族。",   // babies
   "舌は、見えないほど速い。",   // frog
+};
+static const char* const CAUSE_LINE_EN[] = {
+  "Hello. Goodbye.",   // instant
+  "Always check your food.",   // poison
+  "At least it will keep.",   // frozen
+  "Head full of flowers.",   // flower
+  "Crispy outside. Crispy inside.",   // burnt
+  "Shockingly good food.",   // shock
+  "Mistaken for dirt.",   // sucked
+  "No more dirt. No more fish.",   // overpolished
+  "That was not my owner.",   // cat
+  "",   // bird
+  "The world is spinning, not me.",   // dizzy
+  "Only the eyes remain.",   // bubblegone
+  "No way down now.",   // floataway
+  "I was still using that life.",   // netted
+  "Watch where you swim.",   // stuck
+  "",   // knotted
+  "",   // flat
+  "Just five more minutes...",   // nowake
+  "Outside the tank was the floor.",   // jumpout
+  "One goldfish, to go.",   // abducted
+  "Order up!",   // sushi
+  "",   // meteor
+  "Something moved in.",   // possessed
+  "There is always a catch.",   // fished
+  "\"Nice bath.\" - last words",   // boiled
+  "Lives on in memories.",   // photo
+  "",   // pigeon
+  "Head and tail parted ways.",   // haircut
+  "Turtles have no brakes.",   // squashed
+  "The sand had a mouth.",   // loach
+  "I thought it was a yawn.",   // catfish
+  "Never stand behind a shrimp.",   // kicked
+  "Goldfish is not responding.",   // bug
+  "",   // duck
+  "Fine. I am a plant now.",   // moss
+  "Scared stiff. Literally.",   // stone
+  "Three heads, no better than one.",   // split
+  "Is dinner ready yet?",   // skeleton
+  "It was the last bite.",   // overeat
+  "Got legs. Forgot how to swim.",   // fishman
+  "It was a good life.",   // oldage
+  "Not just for koi.",   // dragon
+  "24 karats. Sinks like a rock.",   // golden
+  "",   // hermit
+  "The tank shrank.",   // giant
+  "And suddenly, a crowd.",   // babies
+  "The tongue is faster than sight.",   // frog
+};
+static const char* const CAUSE_NAME_EN[] = {
+  "Dead on Arrival",   // instant
+  "Poisoned",   // poison
+  "Frozen Fish",   // frozen
+  "In Full Bloom",   // flower
+  "Well Done",   // burnt
+  "Electrocuted",   // shock
+  "Vacuumed Up",   // sucked
+  "Over-Polished",   // overpolished
+  "The Cat's Paw",   // cat
+  "",   // bird
+  "Spun Out",   // dizzy
+  "Burst Like a Bubble",   // bubblegone
+  "Floated Away",   // floataway
+  "Netted Alive",   // netted
+  "Stuck in the Glass",   // stuck
+  "",   // knotted
+  "",   // flat
+  "Never Woke Up",   // nowake
+  "Jumped Out",   // jumpout
+  "Abducted by Aliens",   // abducted
+  "Made into Sushi",   // sushi
+  "",   // meteor
+  "Became a Ghost",   // possessed
+  "Hooked",   // fished
+  "Boiled",   // boiled
+  "Became a Photo",   // photo
+  "",   // pigeon
+  "Cut in Half by a Crab",   // haircut
+  "Flattened by a Turtle",   // squashed
+  "Swallowed by a Loach",   // loach
+  "Eaten by a Catfish",   // catfish
+  "Kicked by a Shrimp",   // kicked
+  "Glitched",   // bug
+  "",   // duck
+  "Overgrown",   // moss
+  "Petrified",   // stone
+  "Failed to Split",   // split
+  "Skin and Bones",   // skeleton
+  "Overeaten",   // overeat
+  "Drowned Merman",   // fishman
+  "A Long, Full Life",   // oldage
+  "Became a Dragon",   // dragon
+  "Solid Gold",   // golden
+  "",   // hermit
+  "Gigantic",   // giant
+  "One Big Family",   // babies
+  "Snapped Up by a Frog",   // frog
 };

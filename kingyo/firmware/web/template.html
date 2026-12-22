@@ -28,7 +28,7 @@
   <button data-b="0">餌</button><button data-b="1">掃除</button><button data-b="2">ふれあい</button><button data-b="3">網</button>
 </div>
 <div class="row">
-  <label>音量 <input id="vol" type="range" min="0" max="3" step="1" value="2"></label>
+  <label><span id="lvol">音量</span> <input id="vol" type="range" min="0" max="3" step="1" value="2"></label>
   <button id="reset">セーブを消す</button>
 </div>
 <div class="keys">キー：A／← 餌　S／↓ 掃除　D／→ ふれあい　F／↑／スペース 網</div>
@@ -50,12 +50,22 @@ let ex = null, texts = [];
 const mem = () => ex.memory.buffer;
 const str = (p, n) => dec.decode(new Uint8Array(mem(), p, n));
 
+// ページの言葉も、ゲームの言語（スタート画面の網のボタン）に合わせる
+const WORDS = [["餌", "掃除", "ふれあい", "網", "音量", "セーブを消す", "タップしてはじめる", "キー：A／← 餌　S／↓ 掃除　D／→ ふれあい　F／↑／スペース 網", "もう一度押すと消えます"],
+  ["Feed", "Clean", "Play", "Net", "Volume", "Delete save", "Tap to start", "Keys: A/← Feed  S/↓ Clean  D/→ Play  F/↑/Space Net", "Press again to delete"]];
+let W = WORDS[0];
+function setLang(l) {
+  W = WORDS[l ? 1 : 0]; document.documentElement.lang = l ? "en" : "ja";
+  document.querySelectorAll(".pad button").forEach((b, i) => { b.textContent = W[i]; });
+  [["lvol", 4], ["reset", 5], ["start", 6]].forEach(([id, i]) => { const e = document.getElementById(id); if (e) e.textContent = W[i]; });
+  document.querySelector(".keys").textContent = W[7];
+}
 function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
 const imports = {
   env: {
     js_measure(p, n, px) { mctx.font = px + "px " + FONT; return mctx.measureText(str(p, n)).width; },
     js_text(p, n, x, y, px, rgb, a) { texts.push({ s: str(p, n), x, y, px, rgb, a }); },
-    js_save(lo, hi, fishNo, gifts) { try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zv: 2, lo: lo >>> 0, hi: hi >>> 0, fishNo, gifts })); } catch (e) {} },
+    js_save(lo, hi, fishNo, gifts, lang) { setLang(lang); try { localStorage.setItem(SAVE_KEY, JSON.stringify({ zv: 2, lo: lo >>> 0, hi: hi >>> 0, fishNo, gifts, lang })); } catch (e) {} },
   },
   wasi_snapshot_preview1: {
     fd_write(fd, iovs, iovsLen, nwritten) {
@@ -137,8 +147,8 @@ addEventListener("keydown", (e) => {
   const r = document.getElementById("reset"); let armed = 0;
   r.onclick = () => {
     if (Date.now() - armed < 3000) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); return; }
-    armed = Date.now(); r.textContent = "もう一度押すと消えます";
-    setTimeout(() => { if (Date.now() - armed >= 3000) r.textContent = "セーブを消す"; }, 3100);
+    armed = Date.now(); r.textContent = W[8];
+    setTimeout(() => { if (Date.now() - armed >= 3000) r.textContent = W[5]; }, 3100);
   };
 }
 
@@ -148,7 +158,8 @@ addEventListener("keydown", (e) => {
   ex = instance.exports;
   ex._initialize();
   const sv = loadSave();
-  ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, sv.lo || 0, sv.hi || 0, sv.fishNo || 0, sv.gifts || 0, sv.zv || 0);
+  ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, sv.lo || 0, sv.hi || 0, sv.fishNo || 0, sv.gifts || 0, sv.zv || 0, sv.lang || 0);
+  setLang(sv.lang || 0);
   draw();
   const st = document.getElementById("start");
   st.addEventListener("pointerdown", () => { startAudio(); st.remove(); requestAnimationFrame(loop); });

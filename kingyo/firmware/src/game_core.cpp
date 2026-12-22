@@ -98,7 +98,11 @@ void Game::openZukan(int from) {
 void Game::pressNow(Button btn) {
   g->press(btn, T);
   if (ev && !evResult && mode == M_PLAY) { evResult = btn == evNeed ? 1 : 2; return; }   // 特殊イベント中は、押したボタンで結果が決まる
-  if (mode == M_TITLE) { if (bootT < 0) boot(); return; }
+  if (mode == M_TITLE) {   // 網＝言語の切りかえ、ほか＝スタート
+    if (bootT >= 0) return;
+    if (btn == B_NET) { gLang ^= 1; sfx("blink"); if (onSave) onSave(*g); } else boot();
+    return;
+  }
   if (mode == M_BOOT) return;
   if (mode == M_CARD) {
     if (T - cardT < 4) return;

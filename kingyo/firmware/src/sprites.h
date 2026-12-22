@@ -79,6 +79,9 @@ void drawBaked(Canvas& ctx, int img, int x, int y, int w);
 void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const char* color);
 void drawZukan(Canvas& ctx, uint64_t found, int cursor);
 void drawZukanUI(Canvas& ctx, uint64_t found, int cur);
+extern uint8_t gLang;                 // 言語：0 日本語、1 英語（スタート画面で網のボタン）
+inline const char* tr(const char* ja, const char* en) { return gLang ? en : ja; }
+const char* causeName(int id);        // 死因の名前（今の言語で）
 const char* causeLine(int id);   // カードと図鑑の「ひとこと」
 const char* causeHint(int id);
 const char* causeRecipe(int id, int line);   // 「おしかた」の行（なければ nullptr）

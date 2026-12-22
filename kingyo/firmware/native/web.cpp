@@ -3,6 +3,7 @@
 #include <string.h>
 #include <math.h>
 #include "../src/game.h"
+#include "../src/sprites.h"
 #include "../src/audio.h"
 using namespace kingyo;
 
@@ -14,7 +15,7 @@ void* __cxa_allocate_exception(size_t) { __builtin_trap(); }
 void __cxa_throw(void*, void*, void (*)(void*)) { __builtin_trap(); }
 IMPORT(js_measure) double js_measure(const char* s, int len, int px);
 IMPORT(js_text) void js_text(const char* s, int len, int x, int y, int px, uint32_t rgb, int a);
-IMPORT(js_save) void js_save(uint32_t zlo, uint32_t zhi, int fishNo, int gifts);
+IMPORT(js_save) void js_save(uint32_t zlo, uint32_t zhi, int fishNo, int gifts, int lang);
 }
 
 // 本体の LgfxText（main.cpp）と同じ決め方：文字の大きさは 12〜32 の 4 刻み、位置は画面（320x480）のドット
@@ -41,10 +42,11 @@ static WebText text;
 static Game* game = nullptr;
 static int16_t abuf[8192];
 
-static void saveGame(const Logic& g) { js_save((uint32_t)g.zukan, (uint32_t)(g.zukan >> 32), g.fishNo, g.gifts); }
+static void saveGame(const Logic& g) { js_save((uint32_t)g.zukan, (uint32_t)(g.zukan >> 32), g.fishNo, g.gifts, gLang); }
 
 extern "C" {
-EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo, int gifts, int zv) {   // zv：図鑑の並びの版（2 = 47 種。0 = それより前の 49 種）
+EXPORT(kg_init) void kg_init(uint32_t seed, uint32_t zlo, uint32_t zhi, int fishNo, int gifts, int zv, int lang) {   // zv：図鑑の並びの版（2 = 47 種。0 = それより前の 49 種）
+  gLang = lang & 1;
   canvas.attach(fb);
   canvas.text = &text;
   seedRandom(seed);

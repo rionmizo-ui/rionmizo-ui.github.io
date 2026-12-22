@@ -105,7 +105,7 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
   cr(ctx, x + 7, headerY + 2, w - 14, 13, band);
   ctx.textBaseline = TB_MIDDLE; ctx.font(9);
   ctx.textAlign = TA_LEFT; ctx.setFill(paintOf(CREAM));
-  ctx.fillText(ending ? "けつまつ" : "しいん", x + 12, headerY + 9);
+  ctx.fillText(ending ? tr("けつまつ", "ENDING") : tr("しいん", "DEATH"), x + 12, headerY + 9);
   if (no) {
     ctx.textAlign = TA_RIGHT;
     std::string s = std::string("No.") + (no < 10 ? "0" : "") + std::to_string(no) + (total ? " / " + std::to_string(total) : "");
@@ -124,13 +124,13 @@ void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const cha
   cr(ctx, rx - 2, ry + 6, rw + 4, rh - 8, band);
   cr(ctx, rx, ry, rw, rh, bandEdge);
   cr(ctx, rx + 2, ry + 2, rw - 4, rh - 4, band);
-  const char* name = cs ? cs->name : "？？？"; int size = 12; ctx.font(12, F_MARU);
+  const char* name = cs ? causeName(causeId) : "???"; int size = 12; ctx.font(12, F_MARU);
   while (size > 8 && ctx.measureText(name) > rw - 10) { size--; ctx.font(size, F_MARU); }
   ctx.textAlign = TA_CENTER; ctx.setFill(paintOf(CREAM)); ctx.fillText(name, cx, ry + 9);
 
   if (cs) {
     FloatType fl = cs->fl; real fy = y + h - 16;
-    const char* lab = fl == SINK ? "沈んだ" : fl == GONE ? "消えた" : fl == STAY ? "とどまった" : "浮いた";
+    const char* lab = fl == SINK ? tr("沈んだ", "Sank") : fl == GONE ? tr("消えた", "Gone") : fl == STAY ? tr("とどまった", "Stayed") : tr("浮いた", "Floated");
     Col col = fl == SINK ? C(0x725426) : (fl == GONE || fl == STAY) ? C(0x66518e) : C(0x23679b);
     ctx.font(9);
     real tw = ceil((ctx.measureText(lab) + 22) / 2) * 2;
@@ -167,7 +167,7 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
   rectc(ctx, 5, 7, 150, 16, C(0x3a9a8a)); rectc(ctx, 5, 23, 150, 1, O);
   ctx.textBaseline = TB_MIDDLE; ctx.textAlign = TA_CENTER;
   ctx.setFill(0xfff8e8); ctx.font(10);
-  std::string title = "ずかん  " + std::to_string(n) + " / " + std::to_string(ZUKAN_N);
+  std::string title = std::string(tr("ずかん  ", "Collection  ")) + std::to_string(n) + " / " + std::to_string(ZUKAN_N);
   ctx.fillText(title.c_str(), 80, 15.5);
   // マスが 8 段より多いときは、すき間をつめて下の枠にかからないようにする
   const int COLS = ZK_COLS, cw = ZK_CW, rows = (ZUKAN_N + ZK_COLS - 1) / ZK_COLS, ch = rows > 8 ? ZK_CH - 1 : ZK_CH, gap = rows > 8 ? ZK_GAP - 1 : ZK_GAP;
@@ -217,8 +217,8 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
       else if (bakedIdx(cur) >= 0) drawBaked(ctx, SMALL_IMG[bakedIdx(cur)], SMALL_X, SMALL_Y, SMALL_W);
       else drawExtraArt(ctx, cur, SMALL_X, SMALL_Y, SMALL_W, SMALL_H, "orange");
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
-      ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
-      ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
+      ctx.fillText(((c.kind == ENDING ? tr("けつまつ", "Ending") : tr("しいん", "Death")) + std::string(" No.") + num).c_str(), 50, Y0 + 9);
+      ctx.font(9); ctx.setFill(UI_O); ctx.fillText(causeName(cur), 50, Y0 + 20);
       ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(causeLine(cur), 50, Y0 + 29);
     } else {
       ctx.setFill(0xe4dcc4); ctx.fillRect(12, Y0 + 3, 34, 28);
@@ -235,7 +235,9 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
   ctx.textAlign = TA_LEFT;
 }
 
-const char* causeLine(int id) { return id >= 0 && id < C_COUNT ? CAUSE_LINE[id] : ""; }
+uint8_t gLang = 0;
+const char* causeName(int id) { return id < 0 || id >= C_COUNT ? "" : gLang && *CAUSE_NAME_EN[id] ? CAUSE_NAME_EN[id] : CAUSES[id].name; }
+const char* causeLine(int id) { return id >= 0 && id < C_COUNT ? (gLang ? CAUSE_LINE_EN : CAUSE_LINE)[id] : ""; }
 const char* causeHint(int id) { return id >= 0 && id < C_COUNT ? hintOf(id) : ""; }
 const char* causeRecipe(int id, int line) { return id >= 0 && id < C_COUNT && line >= 0 && line < 3 ? recipeOf(id, line) : nullptr; }
 

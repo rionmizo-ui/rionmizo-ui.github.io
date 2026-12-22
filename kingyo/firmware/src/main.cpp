@@ -232,6 +232,7 @@ static void drawVolume(uint32_t now) {
 static void saveGame(const Logic& g) {
   // 変わったときだけ書く（フラッシュの書き込み回数を減らす）
   if (prefs.getULong64("zukan2", 0) != g.zukan) prefs.putULong64("zukan2", g.zukan);   // 2026-12-21 から 47 種の並び（古い "zukan" は 49 種の並び）
+  if (prefs.getUChar("lang", 0) != gLang) prefs.putUChar("lang", gLang);
   if (prefs.getInt("fishNo", 0) != g.fishNo) prefs.putInt("fishNo", g.fishNo);
   if (prefs.getUChar("gifts", 0) != g.gifts) prefs.putUChar("gifts", g.gifts);
   Serial.printf("saved  zukan=%d fishNo=%d gifts=%02x\n", g.zukanCount(), g.fishNo, g.gifts);
@@ -291,6 +292,7 @@ void setup() {
   }
   game->g->fishNo = prefs.getInt("fishNo", 0);
   game->g->gifts = prefs.getUChar("gifts", 0) & 0x7f;   // 7 種（カエルのスイレンまで）
+  gLang = prefs.getUChar("lang", 0) & 1;
   volLv = prefs.getInt("vol", 2) & 3;
   {  // 再起動の記録：直近 10 回のリセット理由（1=電源 3=ソフト 4=パニック 5,6,7=ウォッチドッグ 9=電圧低下 11=USB）
     String h = prefs.getString("rsth", "");

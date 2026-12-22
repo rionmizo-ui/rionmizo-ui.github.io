@@ -4,48 +4,48 @@
 
 ## カードのひとこと（ゲームのカードと図鑑に出る）
 
-| No. | 名前 | ひとこと |
-|---|---|---|
-| 1 | 即死 | はじめまして、さようなら。 |
-| 2 | 毒入り | ごはんの見た目は大事。 |
-| 3 | 冷凍魚 | 賞味期限だけは、のびた。 |
-| 4 | 頭に開花 | 頭の中が、お花畑。 |
-| 5 | 自分もこんがり | 外はカリッ、中もカリッ。 |
-| 6 | 感電 | ごはんに、しびれた。 |
-| 7 | 吸い込まれた | ゴミと、まちがえられた。 |
-| 8 | 磨きすぎ | 汚れも色も、落ちました。 |
-| 9 | 猫の手だった | 飼い主の手じゃ、なかった。 |
-| 10 | 回りすぎ | 世界のほうが回っている。 |
-| 11 | 泡と消えた | のこったのは、目だけ。 |
-| 12 | 浮いたまま | もう、下りられない。 |
-| 13 | すくえちゃった | まだ、生きてたのに。 |
-| 14 | ガラスに刺さった | 前を見て泳ぎましょう。 |
-| 15 | 起きなかった | あと5分…のつもりだった。 |
-| 16 | 飛び出した | 水槽の外は、床だった。 |
-| 17 | 宇宙人にさらわれた | お土産は、金魚1匹。 |
-| 18 | 寿司にされた | へい、おまち。 |
-| 19 | おばけになった | 入られちゃった。 |
-| 20 | 釣られた | おいしい話には、針がある。 |
-| 21 | のぼせた | いい湯だな、が最後の言葉。 |
-| 22 | 写真になった | 思い出の中で、生きている。 |
-| 23 | カニに真っ二つ | 頭としっぽ、現地解散。 |
-| 24 | カメにつぶされた | カメは急に止まれない。 |
-| 25 | ドジョウに丸のみ | 砂の中に、口があった。 |
-| 26 | ナマズにのまれた | あくびだと、思ったのに。 |
-| 27 | エビにけられた | エビの後ろに立つな。 |
-| 28 | バグった | 金魚は応答していません。 |
-| 29 | コケまみれ | もう、水草でいいです。 |
-| 30 | 緊張で石化 | 緊張で、カチンコチン。 |
-| 31 | 分裂失敗 | 三びき寄っても、まとまらず。 |
-| 32 | 空腹でスケルトン | ごはん、まだですか。 |
-| 33 | 食べすぎ | もう一口が、多かった。 |
-| 34 | 魚人なのに溺死 | 足はあるのに、泳げない。 |
-| 35 | 大往生 | いい魚生でした。 |
-| 36 | 竜になった | 鯉だけの特権じゃない。 |
-| 37 | 純金になった | 重すぎて、沈む24金。 |
-| 38 | 巨大化 | 水槽のほうが、小さくなった。 |
-| 39 | 子だくさん | 気づけば、大家族。 |
-| 40 | カエルにぱくっ | 舌は、見えないほど速い。 |
+| No. | 名前 | ひとこと | 英語の名前 | 英語のひとこと |
+|---|---|---|---|---|
+| 1 | 即死 | はじめまして、さようなら。 | Dead on Arrival | Hello. Goodbye. |
+| 2 | 毒入り | ごはんの見た目は大事。 | Poisoned | Always check your food. |
+| 3 | 冷凍魚 | 賞味期限だけは、のびた。 | Frozen Fish | At least it will keep. |
+| 4 | 頭に開花 | 頭の中が、お花畑。 | In Full Bloom | Head full of flowers. |
+| 5 | 自分もこんがり | 外はカリッ、中もカリッ。 | Well Done | Crispy outside. Crispy inside. |
+| 6 | 感電 | ごはんに、しびれた。 | Electrocuted | Shockingly good food. |
+| 7 | 吸い込まれた | ゴミと、まちがえられた。 | Vacuumed Up | Mistaken for dirt. |
+| 8 | 磨きすぎ | 汚れも色も、落ちました。 | Over-Polished | No more dirt. No more fish. |
+| 9 | 猫の手だった | 飼い主の手じゃ、なかった。 | The Cat's Paw | That was not my owner. |
+| 10 | 回りすぎ | 世界のほうが回っている。 | Spun Out | The world is spinning, not me. |
+| 11 | 泡と消えた | のこったのは、目だけ。 | Burst Like a Bubble | Only the eyes remain. |
+| 12 | 浮いたまま | もう、下りられない。 | Floated Away | No way down now. |
+| 13 | すくえちゃった | まだ、生きてたのに。 | Netted Alive | I was still using that life. |
+| 14 | ガラスに刺さった | 前を見て泳ぎましょう。 | Stuck in the Glass | Watch where you swim. |
+| 15 | 起きなかった | あと5分…のつもりだった。 | Never Woke Up | Just five more minutes... |
+| 16 | 飛び出した | 水槽の外は、床だった。 | Jumped Out | Outside the tank was the floor. |
+| 17 | 宇宙人にさらわれた | お土産は、金魚1匹。 | Abducted by Aliens | One goldfish, to go. |
+| 18 | 寿司にされた | へい、おまち。 | Made into Sushi | Order up! |
+| 19 | おばけになった | 入られちゃった。 | Became a Ghost | Something moved in. |
+| 20 | 釣られた | おいしい話には、針がある。 | Hooked | There is always a catch. |
+| 21 | のぼせた | いい湯だな、が最後の言葉。 | Boiled | "Nice bath." - last words |
+| 22 | 写真になった | 思い出の中で、生きている。 | Became a Photo | Lives on in memories. |
+| 23 | カニに真っ二つ | 頭としっぽ、現地解散。 | Cut in Half by a Crab | Head and tail parted ways. |
+| 24 | カメにつぶされた | カメは急に止まれない。 | Flattened by a Turtle | Turtles have no brakes. |
+| 25 | ドジョウに丸のみ | 砂の中に、口があった。 | Swallowed by a Loach | The sand had a mouth. |
+| 26 | ナマズにのまれた | あくびだと、思ったのに。 | Eaten by a Catfish | I thought it was a yawn. |
+| 27 | エビにけられた | エビの後ろに立つな。 | Kicked by a Shrimp | Never stand behind a shrimp. |
+| 28 | バグった | 金魚は応答していません。 | Glitched | Goldfish is not responding. |
+| 29 | コケまみれ | もう、水草でいいです。 | Overgrown | Fine. I am a plant now. |
+| 30 | 緊張で石化 | 緊張で、カチンコチン。 | Petrified | Scared stiff. Literally. |
+| 31 | 分裂失敗 | 三びき寄っても、まとまらず。 | Failed to Split | Three heads, no better than one. |
+| 32 | 空腹でスケルトン | ごはん、まだですか。 | Skin and Bones | Is dinner ready yet? |
+| 33 | 食べすぎ | もう一口が、多かった。 | Overeaten | It was the last bite. |
+| 34 | 魚人なのに溺死 | 足はあるのに、泳げない。 | Drowned Merman | Got legs. Forgot how to swim. |
+| 35 | 大往生 | いい魚生でした。 | A Long, Full Life | It was a good life. |
+| 36 | 竜になった | 鯉だけの特権じゃない。 | Became a Dragon | Not just for koi. |
+| 37 | 純金になった | 重すぎて、沈む24金。 | Solid Gold | 24 karats. Sinks like a rock. |
+| 38 | 巨大化 | 水槽のほうが、小さくなった。 | Gigantic | The tank shrank. |
+| 39 | 子だくさん | 気づけば、大家族。 | One Big Family | And suddenly, a crowd. |
+| 40 | カエルにぱくっ | 舌は、見えないほど速い。 | Snapped Up by a Frog | The tongue is faster than sight. |
 
 ## プロンプト
 
@@ -65,7 +65,7 @@
 【ふんい気】こわくなく、まぬけで笑える感じ。
 
 【この絵の題名】即死（題名の文字は絵に書かない）
-【描くもの】金魚がおなかを上にして、水面のすぐ下にぷかっと浮いている。目は両方とも「×」。口から小さい泡が 2 つ。何が起きたか分かっていない、きょとんとした口。
+【描くもの】来たばかりの金魚が、水槽の真ん中で、いきなりおなかを上にしてひっくり返っている。目は両方とも「×」、口は小さく開いて、きょとんとした顔。足は 2 本とも上を向いて、ぴんとのびている。けがも道具もなく、金魚だけを大きく描く。水面・水しぶき・飛びはねる動きは描かない。
 ```
 
 ### No.2 毒入り（poison）
