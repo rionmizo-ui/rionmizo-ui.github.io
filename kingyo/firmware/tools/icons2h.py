@@ -22,6 +22,8 @@ def main():
     out = ['// icon_data.h — tools/icons2h.py が art/new/icon/*.png から作る（手で直さない）',
            '#pragma once', '#include <stdint.h>', 'namespace kingyo {',
            'struct PngIcon { const char* name; uint8_t w, h; const uint32_t* px; };']
+    skip = {'ev_meteor', 'ev_magic'}   # 2026-12-22 になくしたイベント。PNG は残し、本体には入れない
+    files = [f for f in files if os.path.splitext(os.path.basename(f))[0] not in skip]
     names = []
     for f in files:
         n = os.path.splitext(os.path.basename(f))[0]

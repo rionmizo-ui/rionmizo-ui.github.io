@@ -43,7 +43,7 @@ struct FishSt {
   const char* color = "orange"; bool cruise = false; const char* look = nullptr; std::vector<std::pair<real, real>> wps;
   real shakeUntil = 0, splitHead = 0; int face = 1; real turnP = 0, sq = 0, sx = 1, sy = 1, chewUntil = 0, blinkAt = 2, blinkUntil = 0;
   Opts ex; real exSx = 1, exSy = 1; real swimPh = 0, eatT = -9, surpT = -9; int rollF = INT_MIN;
-  int dieK = -1, dieF = 0; int artK = -1, artF = 0; const char* asset = nullptr; real assetFrame = NAN, assetScale = 1; bool hermit = false, inNet = false;
+  int dieK = -1, dieF = 0; int artK = -1, artF = 0; const char* asset = nullptr; real assetFrame = NAN, assetScale = 1; bool inNet = false;
   int clipD = 0; real clipX = 0;   // 口・UFO に入るとき：clipD=1 は x>=clipX だけ、-1 は x<clipX だけ、2 は y>=clipX だけ見せる
   real cut = -1, cutA = 0;         // 真っ二つ（カニ）：0 以上で頭側としっぽ側に分け、cut ドットずつ離す。cutA＝上下のずれ
 };
@@ -97,17 +97,12 @@ class Game {
   bool balloon = false;   // 風船（浮いたまま）のひもを出す
   real ufoX = 0, ufoY = 0, ufoBeam = 0;
   bool hasChef = false; real chefX = 0, chefY = 0;
-  bool hasMeteor = false; real meteorX = 0, meteorY = 0;
-  bool hasCrater = false; real craterX = 0, craterY = 0;
   bool hasGhost = false, ghostAngry = false; real ghostX = 0, ghostY = 0, ghostA = 0; std::vector<XY> ghostPellets;
   bool hasHook = false, hookWorm = false, hookMir = false; real hookX = 0, hookY = 0; std::vector<XY> decoy; bool decoyGold = false;
   bool hasSun = false; real sunX = 0, sunY = 0, heat = 0, thermo = NAN;
   struct Ice { real x, y, s; bool wet; }; std::vector<Ice> ices;
   bool hasCamera = false, camFlash = false; real camX = 0, camY = 0;
   bool hasPhoto = false; real photoX = 0, photoY = 0;
-  bool hasHat = false; real hatX = 0, hatY = 0;
-  bool hasGlove = false; real gloveX = 0, gloveY = 0;
-  bool hasWand = false, wandSpark = false; real wandX = 0, wandY = 0, wandA = 0;
   bool glow = false;
   // お客さん（main.js updateVisitor / gVisitor）
   enum VisKind { VK_SNAIL, VK_CRAB, VK_SHRIMP, VK_TURTLE, VK_LOACH, VK_CATFISH, VK_FROG, VK_COUNT };
@@ -127,7 +122,6 @@ class Game {
   // 結末（main.js playEnding / ENDINGS）
   struct Baby { real x, y, vx, vy; const char* color; int dir; };
   std::vector<Baby> babies; bool babyRing = false;   // babyRing：ママのまわりをぐるぐる
-  bool hasDuck = false; real duckX = 0, duckY = 0;
   struct CrackP { real x, y, size; }; std::vector<CrackP> cracks; real drainY = 0;
   int lastStage = 0; real stageAt = 0;   // 成長の演出（本体版だけ）
   bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false; real soulX = 0, soulY = 0;
@@ -203,7 +197,7 @@ class Game {
   void evWin(const char* s, int n);
   void evOk();
   Co evCat(); Co evBlackout(); Co evMystery(); Co evUfo(); Co evChef();
-  Co evMeteor(); Co evGhost(); Co evHook(); Co evHeat(); Co evCamera(); Co evMagic();
+  Co evGhost(); Co evHook(); Co evHeat(); Co evCamera();
   Co gVisitor(int vid);
   Co gVisitorLook(int vid);
   bool visTouchable() const;   // 今ふれあいを押すと、お客さんへの合図になるか

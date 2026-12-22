@@ -26,6 +26,9 @@ WATER = (0x5e, 0xcf, 0xb4)
 NBAKED = 46   # cards_data.h に焼いた絵がある死に方の数（今の番号で。2026-12-21 に 15・28 番を消して 48 → 46。cards_data.h は古い 49 種の並びのまま）
 
 
+RETIRED = {'bird', 'knotted', 'flat', 'meteor', 'pigeon', 'duck', 'hermit'}   # 2026-12-22 に消した死に方。番号は残し、絵は入れない（logic.h の causeRetired）
+
+
 def cause_ids():
     s = open(os.path.join(ROOT, 'src', 'logic.cpp'), encoding='utf-8').read()
     body = s[s.index('const Cause CAUSES[C_COUNT] = {'):]
@@ -57,7 +60,7 @@ def main():
     data, ofs = [], [0]
     card, cell, small, have = [], [], [], []
     def add(path, w, h):
-        if not os.path.exists(path): return -1
+        if os.path.basename(path).split('_')[0] in RETIRED or not os.path.exists(path): return -1
         data.extend(rle(path, w, h)); ofs.append(len(data)); return len(ofs) - 2
     for cid in ids:
         c = [add(os.path.join(SRC, '%s_card_%s.png' % (cid, col)), 126, 83) for col in COLORS]

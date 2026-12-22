@@ -17,31 +17,31 @@ static const RecipeIcons RECIPE_ICONS[] = {
   {"@dirty @clean 1/8", "@dirty"},                 // 6  よごれた時のそうじ
   {"@shine @clean 1/83", "@shine"},                // 7  きれいな時のそうじ
   {"@t_pet 1/29", "@t_pet"},                       // 8  ふれあい「撫でる」
-  {"@t_jump 1/10", "@t_jump"},                     // 9  ふれあい「ジャンプ」
+  {"", ""},                                        // 9 消した死に方（番号だけ残す）
   {"@t_spin 1/13", "@t_spin"},                     // 10 ふれあい「回転」
   {"@t_bubble 1/11", "@t_bubble"},                 // 11 ふれあい「泡」
   {"@t_puff 1/10", "@t_puff"},                     // 12 ふれあい「ふくらむ」
   {"@net 1/17", "@net"},                           // 13 網
   {"@clock @g_bonk 1/3", "@g_bonk"},               // 14 放置→ごつん
-  {"@clock @g_tail 1/3", "@g_tail"},               // 15 放置→しっぽ追い
-  {"@clock @g_sneeze 1/3", "@g_sneeze"},           // 16 放置→くしゃみ
+  {"", ""},                                        // 15 消した死に方（番号だけ残す）
+  {"", ""},                                        // 16 消した死に方（番号だけ残す）
   {"@clock @g_nap 1/3", "@g_nap"},                 // 17 放置→うたた寝
   {"@t_rocket 1/15", "@t_rocket"},                 // 18 ふれあい「ロケット」ではしゃぎすぎ（2026-12-21 まで地震）
   {"@ev_ufo @net!", "@ev_ufo"},                    // 19 UFO で網を押さない
   {"@ev_chef @clean!", "@ev_chef"},                // 20 板前の手でそうじを押さない
-  {"@ev_meteor @touch!", "@ev_meteor"},            // 21 隕石でふれあいを押さない
+  {"", ""},                                        // 21 消した死に方（番号だけ残す）
   {"@ev_ghost @food!", "@ev_ghost"},               // 22 おばけでごはんを押さない
   {"@ev_hook @food!", "@ev_hook"},                 // 23 釣り針でごはんを押さない
   {"@ev_heat @clean!", "@ev_heat"},                // 24 猛暑でそうじを押さない
   {"@ev_camera @touch!", "@ev_camera"},            // 25 カメラでふれあいを押さない
-  {"@ev_magic @net!", "@ev_magic"},                // 26 手品師で網を押さない
+  {"", ""},                                        // 26 消した死に方（番号だけ残す）
   {"@v_crab @touch", "@v_crab"},                      // 27 お客さん カニ
   {"@v_turtle @touch", "@v_turtle"},                  // 28 お客さん カメ
   {"@v_loach @touch", "@v_loach"},                    // 29 お客さん ドジョウ
   {"@v_catfish @touch", "@v_catfish"},                // 30 お客さん ナマズ
   {"@v_shrimp @touch", "@v_shrimp"},                  // 31 お客さん エビ
   {"@btn 4/1s", "@btn"},                           // 32 同じボタンを 1 秒に 4 回
-  {"@clean 3^ @touch 2_", "@clean"},               // 33 そうじ 3 回以上・ふれあい 2 回以下
+  {"", ""},                                        // 33 消した死に方（番号だけ残す）
   {"@clean 0", "@clean!"},                         // 34 そうじ 0 回
   {"@angry 28^", "@angry"},                        // 35 ストレス 28 以上
   {"@touch 1_ @food 4_", "@touch!"},               // 36 ふれあい 1 回以下・ごはん 4 回以下
@@ -51,7 +51,7 @@ static const RecipeIcons RECIPE_ICONS[] = {
   {"@full", "@full"},                              // 40 ふつうに育てる（いつでも出る）
   {"@food 3^ @touch 3^ @clean 2^ @want 3^", "@want"},   // 41 バランス（よごれ 0 も要る）
   {"@p_gold @hungry!", "@p_gold"},                 // 42 金の粒・腹ぺこにしない
-  {"@net 2^", "@net"},                             // 43 網 2 回以上
+  {"", ""},                                        // 43 消した死に方（番号だけ残す）
   {"@food 4^ @touch 4^", "@food @touch"},          // 44 ごはん 4・ふれあい 4 回以上
   {"@food 2^ @touch 2^ @clean 2^", "@food @touch @clean"},   // 45 3 つの世話
   {"@v_frog @touch", "@v_frog"},                   // 46 お客さん カエル（合図の外でふれあい）

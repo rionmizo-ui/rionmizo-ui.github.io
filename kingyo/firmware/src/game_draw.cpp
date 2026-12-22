@@ -111,7 +111,6 @@ void Game::render(Canvas& c) {
   for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
   drawGifts();
   drawVisitorBack();
-  if (hasCrater) drawCrater(c, craterX, craterY, T);
   drawEventBack();
   if (hasNet) netDraw(drawNetBack);
   for (auto& q : decoy) drawPellet(c, RN(q.x), RN(q.y), decoyGold ? "gold" : "normal", T);
@@ -120,14 +119,12 @@ void Game::render(Canvas& c) {
   if (!ufoLift()) drawFishEnt();   // UFO に吸い上げられている間は drawEventLayer で描く
   drawXo();
   for (auto& p : pellets) if (p.atMouth) drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
-  if (hasDuck) drawDuck(c, RN(duckX), RN(duckY + sin(T * 2) * 1), T);
   for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
   if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
   if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
   drawVisitorFront();
-  Crater cr{craterX, craterY}; const Crater* crp = hasCrater ? &cr : nullptr;
-  drawSandFront(c, T, dirt, crp);
-  if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, crp); c.restore(); }
+  drawSandFront(c, T, dirt, nullptr);
+  if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }
   if (hasNet) netDraw(drawNetFront);
@@ -161,14 +158,14 @@ void Game::render(Canvas& c) {
   if (mode == M_CARD || mode == M_ZUKAN) {
     c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H);
     if (mode == M_CARD) {
-      drawCard(c, causeId, cardNew, causeId + 1, C_COUNT, fish.color);
+      drawCard(c, causeId, cardNew, zukanNo(causeId), ZUKAN_N, fish.color);
       c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;
       std::string sub = std::to_string(g->fishNo) + "匹目";
       if (g->s.persona >= 0) sub += std::string("　") + PERSONA_NAMES[g->s.persona] + "な金魚でした";
       c.fillText(sub.c_str(), 80, 34); c.textAlign = TA_LEFT;
       if (cardHintT != cardT) {   // まだ見ていない結末への手がかりを1つ
         int rest[C_COUNT], nr = 0;
-        for (int i = 0; i < C_COUNT; i++) if (CAUSES[i].kind == ENDING && i != C_BUG && !g->inZukan((CauseId)i)) rest[nr++] = i;
+        for (int i = 0; i < C_COUNT; i++) if (CAUSES[i].kind == ENDING && i != C_BUG && !causeRetired(i) && !g->inZukan((CauseId)i)) rest[nr++] = i;
         cardHintT = cardT;
         cardHintS = nr ? std::string(RECIPE_ICONS[rest[(int)(rnd(0, 1) * nr)]].hint) + " ?" : std::string();   // ヒントはアイコンだけ＋？
       }
@@ -311,7 +308,6 @@ void Game::drawFishEnt() {
     drawAsset(*ctx, fish.asset, x, ay, base);
     return;
   }
-  if (fish.hermit && fish.dieK < 0) { drawHermit(*ctx, x, SAND_Y + 2, T); return; }
   if (fish.glitch) {
     int j = ((int)(T * 8)) % 3; static const int JX[3] = {0, 3, -2};
     x += JX[j];

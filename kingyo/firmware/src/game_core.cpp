@@ -106,10 +106,10 @@ void Game::pressNow(Button btn) {
     return;
   }
   if (mode == M_ZUKAN) {
-    int n = C_COUNT;
-    if (btn == B_FEED) { zukanCur = (zukanCur + n - 1) % n; sfx("blink"); }
-    else if (btn == B_TOUCH) { zukanCur = (zukanCur + 1) % n; sfx("blink"); }
-    else if (btn == B_CLEAN) { int Cc = 6; /* card.cpp drawZukan の列の数（ZK_COLS）と同じ */ zukanCur = zukanCur + Cc < n ? zukanCur + Cc : zukanCur % Cc; sfx("blink"); }
+    int n = ZUKAN_N, at = zukanPos(zukanCur);   // 消した死に方のマスはとばす
+    if (btn == B_FEED) { zukanCur = zukanAt((at + n - 1) % n); sfx("blink"); }
+    else if (btn == B_TOUCH) { zukanCur = zukanAt((at + 1) % n); sfx("blink"); }
+    else if (btn == B_CLEAN) { int Cc = 6; /* card.cpp drawZukan の列の数（ZK_COLS）と同じ */ zukanCur = zukanAt(at + Cc < n ? at + Cc : at % Cc); sfx("blink"); }
     else { mode = zukanFrom >= 0 ? (Mode)zukanFrom : M_CARD; zukanFrom = -1; sfx("blink"); }
     zukanDetail = false;
     return;
@@ -158,12 +158,12 @@ void Game::resetScene() {
   netReady = false; netQueued = false; wipes.clear(); hasWipes = false; sparkle = false;
   hasFinger = hasBrush = hasNet = false;
   hasCrack = hasSoul = false;
-  babyRing = decoyGold = false; babies.clear(); hasDuck = false; cracks.clear(); drainY = 0; lastStage = 0;
+  babyRing = decoyGold = false; babies.clear(); cracks.clear(); drainY = 0; lastStage = 0;
   ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
   evKind = -1; evResult = 0; glow = false;
-  balloon = false; hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasMeteor = hasCrater = hasGhost = false; ghostPellets.clear();
+  balloon = false; hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasGhost = false; ghostPellets.clear();
   hasHook = false; decoy.clear(); hasSun = false; heat = 0; thermo = NAN; ices.clear();
-  hasCamera = hasPhoto = hasHat = hasGlove = hasWand = false;
+  hasCamera = hasPhoto = false;
   hasVis = false; visitAt = T + rnd(9, 18);
   fish = FishSt();
   fish.x = 80; fish.y = -30;
@@ -266,7 +266,7 @@ void Game::endGesture() {
   gest.live = false; gest.gen++; napping = false;
   fish.ex = Opts(); fish.rot = 0; fish.oy = 0; fish.ox = 0; fish.turn = 3; fish.speed = 30; fish.free = true;
   if (carry) { treasures.push_back({carry, fish.x, FLOOR + 5}); carry = nullptr; }
-  if (mode == M_PLAY) { fish.hermit = false; fish.opts = Opts(); }
+  if (mode == M_PLAY) { fish.opts = Opts(); }
   wanderAt = 0;
 }
 std::vector<Pellet*> Game::leftovers() {

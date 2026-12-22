@@ -1,4 +1,4 @@
-// game_event.cpp — main.js の特殊イベント（EVENTS 12種）と、お客さん（巻貝・カニ・エビ・カメ・ドジョウ・ナマズ）、
+// game_event.cpp — main.js の特殊イベント（今は 9 種）と、お客さん（巻貝・カニ・エビ・カメ・ドジョウ・ナマズ）、
 // お客さんとの事故（GDEATH：kicked・haircut・squashed・loach・catfish）
 #include "game.h"
 #include "audio.h"
@@ -18,7 +18,7 @@ static Fx mk(FxK k, real x, real y, real t, real d) { Fx f; f.k = k; f.x = x; f.
 static Fx mkDrop(real x, real y, real vx, real vy, real t, real d) { Fx f = mk(FX_DROP, x, y, t, d); f.vx = vx; f.vy = vy; return f; }
 
 enum EvKind { E_CAT, E_BLACKOUT, E_MYSTERY,   // 2026-12-21: 地震（E_QUAKE）はなくした
-  E_UFO, E_CHEF, E_METEOR, E_GHOST, E_HOOK, E_HEAT, E_CAMERA, E_MAGIC, E_N };
+  E_UFO, E_CHEF, E_GHOST, E_HOOK, E_HEAT, E_CAMERA, E_N };   // 2026-12-22: 隕石・手品師もなくした（起こす死に方ごと消した）
 static const char* const EV_ICON[4] = {"food", "clean", "touch", "net"};
 
 // ---------------- イベントの始まりと終わり ----------------
@@ -38,9 +38,8 @@ Co Game::eventTask(int kind) {
     case E_CAT: sub = evCat(); break;           case E_BLACKOUT: sub = evBlackout(); break;
     case E_MYSTERY: sub = evMystery(); break;
     case E_UFO: sub = evUfo(); break;           case E_CHEF: sub = evChef(); break;
-    case E_METEOR: sub = evMeteor(); break;     case E_GHOST: sub = evGhost(); break;
-    case E_HOOK: sub = evHook(); break;         case E_HEAT: sub = evHeat(); break;
-    case E_CAMERA: sub = evCamera(); break;     default: sub = evMagic(); break;
+    case E_GHOST: sub = evGhost(); break;       case E_HOOK: sub = evHook(); break;
+    case E_HEAT: sub = evHeat(); break;         default: sub = evCamera(); break;
   }
   int r = co_yield std::move(sub);
   ev = false; evKind = -1; dark = 0; shakeAmp = 0; hasCat = false; hasMpel = false; glow = false;
@@ -60,7 +59,7 @@ Co Game::waitResp() {
 void Game::evWin(const char* s, int n) { pushText(s, 80, 70, 1.6, 0xffd23a, true); if (n) g->bonus(n); sfx("fanfare"); }
 void Game::evOk() { if (!evQOk) { evQOk = true; g->questEvent(true); } }
 
-// ---------------- 12 のイベント ----------------
+// ---------------- 9 つのイベント ----------------
 Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   evNeed = B_CLEAN; evLimit = 3.2;
   hasCat = true; catAngry = catFlee = false; catX = rnd(50, 110); catY = WATER - 2; catA = 0;
@@ -282,49 +281,6 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   co_yield tween(0.8, [this, fy2](real p) { fish.y = fy2 - (fy2 + 60) * ease(p); });
   fish.vis = false;
   int d = co_yield deathSettle(C_SUSHI); co_return d;
-}
-Co Game::evMeteor() {   // 隕石：指ではじく
-  evNeed = B_TOUCH; evLimit = 2.8;
-  { // 魚が上のほうにいると隕石がすぐぶつかって見えないので、少し下へ（隕石が画面を横切る時間を長く）
-    real fx0 = fish.x, fy0 = fish.y, fx1 = clampd(fish.x, 40, 100), fy1 = jmax(fish.y, 120.0);
-    fish.free = false;
-    if (fy1 != fy0 || fx1 != fx0) co_yield tween(0.4, [this, fx0, fy0, fx1, fy1](real p) { fish.x = fx0 + (fx1 - fx0) * ease(p); fish.y = fy0 + (fy1 - fy0) * ease(p); });
-  }
-  real tx = fish.x, ty = fish.y;
-  hasMeteor = true; meteorX = tx + 70; meteorY = -10; sfx("grow"); audio.duck(4);
-  pushText("ひゅ〜", clampd(tx + 40, 20, 140), 40, 1.2, 0xffd23a);   // 2026-12-21: 隕石が来るのを分かりやすく（大きく・火の尾・最後にぶつかる所を見せる）
-  fish.ex = EX("eyes=surprised mouth=o sweat=true"); fish.look = "up"; fish.free = false;
-  evT0 = T;
-  co_yield Until([this, tx, ty] {
-    real p = jmin(1.0, (T - evT0) / evLimit); meteorX = tx + 70 * (1 - p); meteorY = -10 + (ty - 14 + 10) * p;
-    if (frand() < 0.6) fx.push_back(mk(FX_STEAM, meteorX + 9, meteorY - 9, T, 0.5));
-    if (frand() < 0.5) { Fx f = mk(FX_FIRE, meteorX + 8 + rnd(0, 8), meteorY - 8 - rnd(0, 8), T, 0.25); f.dir = -1; fx.push_back(f); }
-    return evResult != 0 || p >= 1;
-  });
-  fish.look = nullptr;
-  if (!evResult) evResult = 3;
-  if (evResult == 1) {
-    evOk();
-    co_yield fingerTo(meteorX - 6, meteorY - 10, 0.2);
-    sfx("bonk"); fx.push_back(mk(FX_STAR, meteorX, meteorY, T, 0.6));
-    real mx = meteorX, my = meteorY;
-    co_yield tween(0.6, [this, mx, my](real p) { meteorX = mx + 140 * p; meteorY = my - 120 * p; });
-    hasMeteor = false; co_yield fingerOut(0.3);
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin("ホームラン！ +1", 1); co_yield 0.8;
-    co_return 0;
-  }
-  { real mx0 = meteorX, my0 = meteorY;   // 最後のひと息で魚にぶつかる
-    co_yield tween(0.18, [this, mx0, my0](real p) { meteorX = mx0 + (fish.x + 4 - mx0) * p; meteorY = my0 + (fish.y - 4 - my0) * p; }); }
-  fx.push_back(mk(FX_FLASH, 0, 0, T, 0.2)); sfx("zap"); sfx("koton"); shakeAmp = 4;
-  pushText("ドーン！", 80, 60, 1.2, 0xff8a3a, true);
-  for (int i = 0; i < 10; i++) fx.push_back(mk(FX_STAR, fish.x + cos(i * 0.63) * 18, fish.y + sin(i * 0.63) * 12, T, 0.5));
-  co_yield 0.3; hasMeteor = false;
-  co_yield dieTo(C_METEOR);
-  fish.opts = Opts(); fish.opts.parse("variant=meteor meteor=true"); fish.eyes = "x"; fish.ex = Opts();
-  for (int i = 0; i < 14; i++) fx.push_back(mk(FX_STEAM, fish.x + rnd(-16, 16), fish.y + rnd(-8, 8), T + i * 0.04, 0.8));
-  co_yield 0.5; shakeAmp = 0;
-  hasCrater = true; craterX = jround(fish.x); craterY = SAND_Y;
-  int d = co_yield deathSettle(C_METEOR); co_return d;
 }
 Co Game::evGhost() {   // おばけ：餌で気をそらす
   evNeed = B_FEED; evLimit = 3.4;
@@ -556,56 +512,6 @@ Co Game::evCamera() {   // カメラ：ふれあいでポーズ（間に合わ�
   hasCamera = false;
   int d = co_yield deathSettle(C_PHOTO); co_return d;
 }
-Co Game::evMagic() {   // 手品師：網で帽子を取りあげる（間に合わないと、ハトに）
-  evNeed = B_NET; evLimit = 3.4;
-  real hx = clampd(fish.x, 50, 110), fy0 = fish.y, fx0 = fish.x, fyT = clampd(fish.y, 120, 170), top = fyT - 18;
-  fish.free = false; fish.vx = fish.vy = 0;
-  hasHat = true; hatX = hx; hatY = -12; hasGlove = true; gloveX = hx; gloveY = -42;
-  int ws = hx < 80 ? 1 : -1; hasWand = true; wandX = hx + ws * 40; wandY = -30; wandA = ws > 0 ? 2.5 : 0.65; wandSpark = false;
-  pushText("さあ、お立ちあい！", 80, 36, 1.4, 0xffffff); sfx("blink"); audio.duck(4);
-  co_yield tween(0.8, [this, top, hx, fx0, fy0, fyT](real p) { hatY = -12 + (top + 12) * ease(p); gloveY = hatY - 30; wandY = -30 + (top - 18 + 30) * ease(p); fish.x = fx0 + (hx - fx0) * ease(p); fish.y = fy0 + (fyT - fy0) * ease(p); fish.swimPh += 0.2; });
-  fish.look = "up"; fish.ex = EX("eyes=wide mouth=o mark=?");
-  evT0 = T;
-  auto said = std::make_shared<int>(0);
-  co_yield Until([this, said, hx] {
-    int n = (int)floor((T - evT0) / (evLimit / 2.4));
-    if (n > *said && n <= 2) { *said = n; pushText(n == 1 ? "ワン" : "ツー", wandX, wandY - 14, 0.8, 0xffd23a, true); sfx("blink"); wandSpark = true; setTimeoutT([this] { wandSpark = false; }, 0.3); }
-    hatX = hx + sin(T * 3) * 2; gloveX = hatX;
-    return evResult != 0 || T - evT0 > evLimit;
-  });
-  if (!evResult) evResult = 3;
-  fish.look = nullptr;
-  if (evResult == 1) {
-    evOk();
-    hasNet = true; net = NetObj(); net.x = hatX + 40; net.y = -30; net.tilt = -0.3; net.sag = 0.3; sfx("net");
-    real n0x = net.x, tgtY = hatY + 4;
-    co_yield tween(0.3, [this, n0x, tgtY](real p) { net.x = n0x + (hatX + 2 - n0x) * p; net.y = -30 + (tgtY + 30) * p; net.tilt = -0.3 * (1 - p); });
-    net.sag = 1; net.wet = true; sfx("splash");
-    pushText("あっ！", gloveX, jmax(14.0, gloveY - 6), 0.8, 0xffffff);
-    co_yield tween(0.7, [this, tgtY](real p) { net.y = tgtY - (tgtY + 60) * p * p; hatY = net.y + 2; hatX = net.x; if (net.y < WATER) net.drip = true; gloveY -= 1.5; wandY -= 1.5; });
-    hasNet = false; hasHat = false;
-    pushText("タネあかし！", 80, 60, 1.2, 0xffffff);
-    co_yield tween(0.5, [this](real) { gloveY -= 3; wandY -= 3; });
-    hasGlove = false; hasWand = false;
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin("見やぶった！ +1", 1); co_yield 0.8;
-    co_return 0;
-  }
-  pushText("スリー！", wandX, wandY - 14, 0.9, 0xffd23a, true); wandSpark = true;
-  hasHat = false; fish.dir = fish.face = -1; fish.turnP = 0; fish.opts = Opts(); fish.ex = Opts();
-  // 2026-12-21: 変身をなめらかに。コマを重ねながら 4.6 秒かけて（前は 3.2 秒でコマがぱっと切りかわった）。けむりがふわっと出る
-  setTimeoutT([this, hx] { sfx("puff"); pushText("ポン！", hx, fish.y - 40, 0.8, 0xffffff, true); }, 2.3);
-  for (int i = 0; i < 6; i++) setTimeoutT([this, i] { fx.push_back(mk(FX_STEAM, fish.x + cos(i * 1.05) * 14, fish.y + sin(i * 1.05) * 8, T, 0.9)); }, 0.6 + i * 0.6);
-  co_yield playSeq("pigeon", 4.6, 1, NAN, true);
-  wandSpark = false;
-  sfx("tweet"); audio.tone(420, 0.25, W_SINE, 0.2, 0.05, 0.7); audio.tone(420, 0.3, W_SINE, 0.2, 0.35, 0.6);
-  pushText("クルッポー", hx, fish.y - 30, 1.4, 0xffffff, true);
-  real fyp = fish.y;
-  co_yield tween(1.6, [this, fyp, hx](real p) { fish.y = fyp - (fyp + 60) * p * (0.3 + 0.7 * p); fish.x = hx - 40 * p + sin(p * 10) * 3; gloveY -= 1; wandY -= 1; });
-  fish.vis = false; hasGlove = hasWand = false;
-  pushText("ご喝采！", 80, 40, 1.4, 0xffd23a);
-  int d = co_yield deathSettle(C_PIGEON); co_return d;
-}
-
 // ---------------- お客さん ----------------
 static const int NVK = 7;   // お客さんの種類（Game::VK_COUNT と同じ。updateVisitor で確かめる）
 static const real GIFT_X[NVK] = {58, 68, 78, 88, 98, 107, 117};   // 飾りの置き場（砂の真ん中。岩と水草の間）
@@ -1110,9 +1016,6 @@ void Game::drawXo() {   // v16 の小物（魚より手前）
   if (hasSun) drawSun(c, jround(sunX), jround(sunY), T);
   if (!std::isnan(thermo)) drawThermo(c, 146, 118, thermo);
   if (hasHook) drawHook(c, jround(hookX), jround(hookY), T, hookWorm, hookMir);
-  if (hasHat) drawTopHat(c, jround(hatX), jround(hatY), 0);
-  if (hasGlove) drawGlove(c, jround(gloveX), jround(gloveY), NAN, false);
-  if (hasWand) drawGlove(c, jround(wandX), jround(wandY), wandA, wandSpark);
   if (hasPhoto) {
     Opts o; o.set(F_color, fish.color).set(F_stage, stageNow()).set(F_photoEyes, "sparkle").set(F_photoMouth, "grin");
     drawPolaroid(c, jround(photoX), jround(photoY), o);
@@ -1124,7 +1027,6 @@ void Game::drawEventLayer() {
   if (hasPaw) drawCatPaw(c, jround(pawX), jround(pawY), pawFish, fish.color);
   if (hasUfo) { if (ufoBeam > 0) drawBeam(c, jround(ufoX), jround(ufoY + 8), ufoBeam, T); if (ufoLift()) drawFishEnt(); drawUFO(c, jround(ufoX), jround(ufoY), T, ufoFish, fish.color); }
   if (hasChef) drawChefHand(c, jround(chefX), jround(chefY), T, true);
-  if (hasMeteor) drawMeteor(c, jround(meteorX), jround(meteorY), T, 2);
   if (hasGhost) { c.globalAlpha = clampd(ghostA, 0, 1); drawGhost(c, jround(ghostX), jround(ghostY + sin(T * 3) * 2), T, ghostAngry, fish.x > ghostX ? 1 : -1); c.globalAlpha = 1; }
   if (hasCat) { c.globalAlpha = clampd(catA, 0, 1); drawCatShadow(c, jround(catX), jround(catY), T, catAngry, catFlee); c.globalAlpha = 1; }
   if (dark > 0) {

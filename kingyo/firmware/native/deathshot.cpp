@@ -41,6 +41,7 @@ int main(int argc, char** argv) {
   Canvas c; c.attach(fb);
   char fn[256];
   for (int id = 0; id < C_COUNT; id++) {
+    if (causeRetired(id)) continue;
     if (argc > 2) { bool want = false; for (int a = 2; a < argc; a++) if (!strcmp(argv[a], CAUSES[id].id)) want = true; if (!want) continue; }
     Game* g = startGame(300 + id);
     if (id == C_NETTED) {   // 網ですくう：すくえるまで網を入れつづけ、最後の 50 コマを残す

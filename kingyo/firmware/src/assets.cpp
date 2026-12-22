@@ -20,7 +20,6 @@ static const AssetInfo ASSET_INFO[] = {
   {"catpaw", 1, 0.5, 0.8, false, 1, false}, {"cat", 1, 0.5, 1, false, 1, false},
   {"overpolished", -1, 0.572, 0.559, true, 6, true}, {"stone", -1, 0.55, 0.52, true, 6, true},
   {"oldage", -1, 0.512, 0.476, true, 6, true}, {"sushi", 1, 0.504, 0.634, true, 6, true},
-  {"pigeon", -1, 0.583, 0.629, true, 6, true}, {"gull", -1, 0.487, 0.492, false, 4, false},
   {"tanishi_sheet", 1, 0.5, 1, false, 8, false},
 };
 static const AssetInfo* infoOf(const char* name) {

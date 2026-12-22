@@ -61,9 +61,9 @@ static void testNewFishGoal() {
 // 3. 図鑑に載せる
 static void testRecord() {
   Rng a{1}, b{2}; Logic g(rnd, &a, rnd, &b);
-  CHECK(g.record(C_DUCK) == true, "1回目は新しい");
-  CHECK(g.record(C_DUCK) == false, "2回目は新しくない");
-  CHECK(g.inZukan(C_DUCK) && g.zukanCount() == 1, "zukanCount=%d", g.zukanCount());
+  CHECK(g.record(C_MOSS) == true, "1回目は新しい");
+  CHECK(g.record(C_MOSS) == false, "2回目は新しくない");
+  CHECK(g.inZukan(C_MOSS) && g.zukanCount() == 1, "zukanCount=%d", g.zukanCount());
   CHECK(g.record(C_NONE) == false && g.zukanCount() == 1, "C_NONE は載らない");
 }
 
@@ -109,6 +109,35 @@ static void testSaveLoad() {
   CHECK(h.s.questN != 1 || (h.s.quests[0] >= 0 && h.s.quests[0] < C_COUNT), "版 3 の目標");
 }
 
+// 4b. 2026-12-22 に消した 7 種：起きない・数えない・番号とセーブは残る
+static void testRetired() {
+  Rng a{5}, b{6}; Logic g(rnd, &a, rnd, &b);
+  CHECK(ZUKAN_N == 40, "ZUKAN_N=%d", ZUKAN_N);
+  int pos = 0;
+  for (int i = 0; i < C_COUNT; i++) {
+    if (causeRetired(i)) { g.record((CauseId)i); continue; }
+    CHECK(zukanPos(i) == pos && zukanAt(pos) == i && zukanNo(i) == pos + 1, "マス %d 番号 %d", pos, i); pos++;
+  }
+  CHECK(pos == ZUKAN_N && zukanAt(ZUKAN_N) == C_NONE, "マスの数 %d", pos);
+  CHECK(g.zukanCount() == 0, "消した死に方を数えている %d", g.zukanCount());
+  for (int i = 0; i < GOAL_N; i++) CHECK(!causeRetired(GOAL_ENDINGS[i]), "消した結末が目標にある");
+  // 消した結末を目標にしていたセーブ：図鑑のビットはそのまま、目標だけなくなる
+  g.newFish(); g.record(C_FROG); uint64_t z = g.zukan; g.s.questN = 1; g.s.quests[0] = C_DUCK;
+  std::vector<uint8_t> buf(g.saveSize()); g.save(buf.data(), buf.size());
+  Logic h(rnd, &a, rnd, &b);
+  CHECK(h.load(buf.data(), buf.size()) && h.zukan == z && h.inZukan(C_DUCK) && h.inZukan(C_FROG) && h.zukanCount() == 1, "図鑑がずれた");
+  CHECK(h.s.questN == 0 && h.goal() == C_NONE, "消した結末の目標が残る");
+  // 起きないこと：ふれあい・しぐさ・結末をたくさん引く
+  for (int k = 0; k < 200000; k++) {
+    g.newFish(); if (g.s.phase != ALIVE) continue;
+    TouchResult t = g.startTouch(); CHECK(!causeRetired(t.accident), "ふれあいで %d", t.accident);
+    if (g.s.phase == ALIVE) for (int q = 0; q < G_OTHER; q++) { CauseId c = g.gestureAccident((Gesture)q); CHECK(!causeRetired(c), "しぐさで %d", c); }
+    g.s.polishes = (int)(rnd(&a) * 5); g.s.touches = (int)(rnd(&a) * 7); g.s.feeds = (int)(rnd(&a) * 8); g.s.netCount = (int)(rnd(&a) * 4); g.s.stress = rnd(&a) * 60;
+    CHECK(!causeRetired(g.leaning()), "よりそう姿 %d", g.leaning());
+    CauseId e = g.decideEnding(); CHECK(!causeRetired(e), "結末で %d", e);
+  }
+}
+
 // 5. でたらめに遊んでも、値が範囲から出ない・満タンで結末が決まる・目標の結末がだいたい GOAL_P の割合で出る
 static void testRandomPlay() {
   Rng a{2024}, b{4202};
@@ -150,7 +179,7 @@ static void testRandomPlay() {
 }
 
 int main() {
-  testZukanBits(); testNewFishGoal(); testRecord(); testSaveLoad(); testRandomPlay();
+  testZukanBits(); testNewFishGoal(); testRecord(); testSaveLoad(); testRetired(); testRandomPlay();
   printf("%d checks, %d NG\n", checks, fails);
   if (fails) { printf("FAILED\n"); return 1; }
   printf("ALL OK\n"); return 0;

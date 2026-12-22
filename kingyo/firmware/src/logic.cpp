@@ -55,10 +55,10 @@ const char* const REACTION_IDS[REACTION_COUNT] = {"pet", "jump", "spin", "bubble
 const Params P = {0.02, 0.004, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
 
 namespace {
-struct TouchP { double cat, bird, dizzy, bubblegone, floataway, knotted, nowake, jumpout, rocketBird; };
-const TouchP TOUCH_P = {0.035, 0.098, 0.075, 0.09, 0.105, 0.068, 0.09, 0.068, 0.075};
+struct TouchP { double cat, dizzy, bubblegone, floataway, nowake, jumpout; };
+const TouchP TOUCH_P = {0.035, 0.075, 0.09, 0.105, 0.09, 0.068};
 const CauseId FEED_ACC[5] = {C_POISON, C_FROZEN, C_FLOWER, C_BURNT, C_SHOCK};
-const CauseId TOUCH_ACC[5] = {C_CAT, C_BIRD, C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY};
+const CauseId TOUCH_ACC[5] = {C_CAT, C_NONE, C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY};
 const double PERSONA_W[PERSONA_COUNT][3] = {
   {1.6, 1, 0.9}, {1, 0.9, 1.6}, {1, 1.6, 0.9}, {1, 1, 1.3}, {0.8, 0.8, 0.8}, {1, 0.9, 1.4}};
 
@@ -68,28 +68,26 @@ inline double mind(double a, double b) { return a < b ? a : b; }
 
 double touchP(CauseId id) {
   switch (id) {
-    case C_CAT: return TOUCH_P.cat; case C_BIRD: return TOUCH_P.bird; case C_DIZZY: return TOUCH_P.dizzy;
-    case C_BUBBLEGONE: return TOUCH_P.bubblegone; case C_FLOATAWAY: return TOUCH_P.floataway; case C_KNOTTED: return TOUCH_P.knotted;
+    case C_CAT: return TOUCH_P.cat; case C_DIZZY: return TOUCH_P.dizzy;
+    case C_BUBBLEGONE: return TOUCH_P.bubblegone; case C_FLOATAWAY: return TOUCH_P.floataway;
     case C_NOWAKE: return TOUCH_P.nowake; case C_JUMPOUT: return TOUCH_P.jumpout;
     default: return P.touch;
   }
 }
 CauseId trickAcc(Reaction r) {
-  switch (r) { case R_HOOP: return C_KNOTTED; case R_ROCKET: return C_JUMPOUT; default: return C_NONE; }
+  switch (r) { case R_ROCKET: return C_JUMPOUT; default: return C_NONE; }
 }
 
 // 結末の条件と重み（JS の ENDING_RULES と同じ順番）
 struct Rule { CauseId id; double w; bool (*test)(const Fish&); };
 const Rule ENDING_RULES[] = {
   {C_BUG, 0.109, [](const Fish&) { return true; }},
-  {C_DUCK, 2000, [](const Fish& s) { return s.polishes >= 3 && s.touches <= 2; }},
   {C_DRAGON, 60.5, [](const Fish& s) { return s.feeds >= 3 && s.touches >= 3 && s.polishes >= 2 && s.wantsMet >= 3 && s.stress <= 25 && s.dirt == 0; }},
   {C_BABIES, 0.395, [](const Fish& s) { return (s.combos >= 1 || s.polishes >= 2) && s.feeds >= 2 && s.touches >= 2; }},
   {C_GOLDEN, 2.44, [](const Fish& s) { return s.goldEaten >= 1 && s.starveTime == 0; }},
   {C_MOSS, 0.533, [](const Fish& s) { return s.polishes == 0 || s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1); }},
-  {C_STONE, 64.4, [](const Fish& s) { return (s.stress >= 28 || s.maxStress >= 35) && !(s.polishes >= 3 && s.touches <= 2); }},
+  {C_STONE, 64.4, [](const Fish& s) { return s.stress >= 28 || s.maxStress >= 35; }},
   {C_SPLIT, 1.3, [](const Fish& s) { return s.touches <= 1 && s.feeds <= 4; }},
-  {C_HERMIT, 21.5, [](const Fish& s) { return s.netCount >= 2; }},
   {C_SKELETON, 1.03, [](const Fish& s) { return s.feeds <= 2 || (s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08); }},
   {C_GIANT, 0.558, [](const Fish& s) { return s.feeds >= 4 && s.touches >= 4; }},
   {C_OVEREAT, 1.07, [](const Fish& s) { return s.feeds >= 6 && s.satiety >= 10; }},
@@ -294,7 +292,6 @@ TouchResult Logic::startTouch() {
   double firstChance = accId != C_NONE ? touchP(accId) : P.touch;
   if (accId == C_JUMPOUT && s.touchStreak >= 3) firstChance *= 2;   // 2026-12-21: はしゃぎすぎ（続けてふれあう）と飛び出しやすい
   CauseId accident = roll < firstChance ? accId : C_NONE;
-  if (accident == C_NONE && reaction == R_ROCKET && roll < firstChance + TOUCH_P.rocketBird) accident = C_BIRD;
   pendTouch_ = true; pendTouchHungry_ = false; pendTouchRefused_ = false;
   if (reaction != R_PET) s.tricks++;
   TouchResult r = {false, false, reaction, accident};
@@ -342,7 +339,7 @@ bool Logic::press(Button b, double tSec) {
 CauseId Logic::napAccident() { return alive() && rng() < TOUCH_P.nowake * 3 ? C_NOWAKE : C_NONE; }
 
 CauseId Logic::gestureAccident(Gesture g) {
-  static const CauseId GA[5] = {C_STUCK, C_NONE, C_KNOTTED, C_FLAT, C_NOWAKE};   // 2026-12-21: しゃっくりの事故（しゃっくりで昇天）はなくした
+  static const CauseId GA[5] = {C_STUCK, C_NONE, C_NONE, C_NONE, C_NOWAKE};   // 2026-12-21: しゃっくりの事故（しゃっくりで昇天）はなくした
   if (g >= G_OTHER || GA[g] == C_NONE || !alive()) return C_NONE;
   return rng() < P.gesture ? GA[g] : C_NONE;
 }
@@ -447,7 +444,7 @@ uint8_t Logic::checkQuests() {
   return got;
 }
 
-int Logic::zukanCount() const { int n = 0; for (int i = 0; i < C_COUNT; i++) n += (zukan >> i) & 1; return n; }
+int Logic::zukanCount() const { int n = 0; for (int i = 0; i < C_COUNT; i++) if (!causeRetired(i)) n += (zukan >> i) & 1; return n; }
 
 // 保存の形：'K''G' 版(2) 図鑑(8) 前回(1) 何匹目(4) 魚の大きさ(2) 魚(そのまま)
 size_t Logic::saveSize() const { return 2 + 2 + 8 + 1 + 4 + 4 + 2 + sizeof(Fish); }

@@ -25,8 +25,10 @@ const cstr = s => '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 const PALN = { '#ff4a3a': 'red', '#ffd83a': 'duck', '#6a9a3a': 'moss', '#ff2aa0': 'bug', '#ff5040': 'boil' };
 const palName = p => { const n = PALN[p.B]; if (!n) throw new Error('unknown pal ' + JSON.stringify(p)); return n; };
 const seqs = [], poses = [];
+// ゲームから消した死に方：コマを本体に入れない（演出の番号がずれないよう、読むだけは読む）
+const SKIP = ['hiccupfly', 'star', 'bird', 'knotted', 'flat', 'meteor', 'pigeon', 'duck', 'hermit'];
 for (const k of Object.keys(DIE)) {
-  const start = poses.length;
+  const start = poses.length, skip = SKIP.includes(k);
   for (const P of DIE[k]) {
     const plain = {}; for (const q in P) if (!SPECIAL[q] && q[0] !== '_') plain[q] = P[q];
     if (P.flap != null) throw new Error('flap ' + k);
@@ -44,6 +46,7 @@ for (const k of Object.keys(DIE)) {
       P.beak || 0, P.wing || 0, P.spikes || 0, P.mound ? 1 : 0, draw, P.t != null ? 1 : 0, P._pid || 0,
       '{' + fx.join(',') + '}'].join(', ') + '}');
   }
+  if (skip) { poses.length = start; continue; }
   const F = FR[k];
   seqs.push('{' + [cstr(k), start, DIE[k].length, F.hold, F.fps || 12, F.sub || 1, F.keys || DIE[k].length].join(', ') + '}');
 }

@@ -11,7 +11,7 @@ namespace kingyo {
 enum Kind : uint8_t { SUDDEN, ENDING };
 enum FloatType : uint8_t { FLOAT_UP, SINK, GONE, STAY };
 struct Cause { const char* id; const char* name; Kind kind; FloatType fl; };
-// 図鑑の順番（JS の CAUSE_TABLE と同じ並び）。番号が図鑑の No.-1
+// 図鑑の順番（JS の CAUSE_TABLE と同じ並び）。画面に出す No. は zukanNo()
 enum CauseId : int8_t {
   C_NONE = -1,
   C_INSTANT, C_POISON, C_FROZEN, C_FLOWER, C_BURNT, C_SHOCK, C_SUCKED, C_OVERPOLISHED, C_CAT, C_BIRD,
@@ -23,6 +23,15 @@ enum CauseId : int8_t {
   C_COUNT
 };
 extern const Cause CAUSES[C_COUNT];
+// 2026-12-22: ユーザーの決定でゲームから消した 7 種。番号（CauseId）と図鑑のビットは、古いセーブがずれないように空けたまま残す。
+// 起きない・図鑑に出ない・数えない。図鑑に出す No. は、残りの 40 種で 1 から詰める（zukanNo）
+constexpr bool causeRetired(int id) {
+  return id == C_BIRD || id == C_KNOTTED || id == C_FLAT || id == C_METEOR || id == C_PIGEON || id == C_DUCK || id == C_HERMIT;
+}
+constexpr int zukanPos(int id) { int n = 0; for (int i = 0; i < id; i++) if (!causeRetired(i)) n++; return n; }   // 図鑑の何マス目か（0 から）
+constexpr int ZUKAN_N = zukanPos(C_COUNT);   // 図鑑のマスの数
+constexpr int zukanNo(int id) { return zukanPos(id) + 1; }   // 画面に出す No.
+constexpr CauseId zukanAt(int pos) { for (int i = 0; i < C_COUNT; i++) if (!causeRetired(i) && pos-- == 0) return (CauseId)i; return C_NONE; }
 CauseId causeById(const char* id);
 // 2026-12-21: 死因 15「しゃっくりで昇天」・28「星になった」を消して、図鑑の番号を詰めた（49 → 47）。
 // それより前の番号（49 種）を「古い番号」と呼ぶ。焼いた絵（cards_data.h・recipe 以外）と古いセーブはこの並び
@@ -68,9 +77,9 @@ struct Fish {
 constexpr int QUEST_MAX[3] = {3, 2, 3};   // 目標の最大（餌はやりすぎると死ぬので 3 まで、掃除はよごれないとできないので 2 まで）
 // その28: 金魚が来たときの目標は「まだ見ていない結末 1 つのおしかた」。questN == 1 のとき quests[0] がその結末の番号
 //   （おせわの回数で決まる結末だけ。全部見たら、その25 の回数の目標 questN == 3 にもどる）
-constexpr CauseId GOAL_ENDINGS[] = {C_DUCK, C_MOSS, C_STONE, C_SPLIT, C_SKELETON, C_OVEREAT, C_FISHMAN, C_DRAGON, C_HERMIT, C_GIANT, C_BABIES};
+constexpr CauseId GOAL_ENDINGS[] = {C_MOSS, C_STONE, C_SPLIT, C_SKELETON, C_OVEREAT, C_FISHMAN, C_DRAGON, C_GIANT, C_BABIES};
 constexpr int GOAL_N = sizeof(GOAL_ENDINGS) / sizeof(GOAL_ENDINGS[0]);
-constexpr double GOAL_P = 0.8;   // 満タンのとき目標の結末の条件を満たしていれば、この割合でその結末にする（残りはふつうのくじ。重みの倍率では、アヒル 2000 などに負けて 3〜5 割にしかならなかった）
+constexpr double GOAL_P = 0.8;   // 満タンのとき目標の結末の条件を満たしていれば、この割合でその結末にする（残りはふつうのくじ。重みの倍率では、重い結末に負けて 3〜5 割にしかならなかった）
 
 // 結果の受け渡し
 struct FeedResult { bool willEat; CauseId accident; bool gold; int pellets; bool okawari; };
@@ -123,7 +132,7 @@ class Logic {
   bool record(CauseId id);  // 戻り値：図鑑に新しく載ったか
   int thought() const;      // 0なし 1=food 2=dirty 3=angry 4=heart
   bool inZukan(CauseId id) const { return id >= 0 && (zukan >> id) & 1ULL; }
-  int zukanCount() const;
+  int zukanCount() const;   // 消した死に方は数えない
   // お題。checkQuests は新しく達成したお題の番号をビットで返す（bit i = i 番目。0=餌 1=掃除 2=ふれあい）
   int questProgress(int i) const { return i == 0 ? s.feeds : i == 1 ? s.cleaned : s.touches; }
   int questLeft(int i) const { int k = s.quests[i] - questProgress(i); return k > 0 ? k : 0; }
