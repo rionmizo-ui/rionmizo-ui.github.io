@@ -890,6 +890,8 @@ Co Game::visitDeath(CauseId id) {
       v.look = true; sfx("blink"); co_yield 0.7;
       pushSym("...", x + d * 17, v.y - 34, 1.6);
       co_yield 1.2; v.blink = true; co_yield 0.15; v.blink = false; co_yield 0.9;
+      v.look = false; { real vy0 = v.y, d0 = v.t0; co_yield tween(1.5, [this, vy0, d0](real p) { vis.y = vy0 + (66 + sin((T - d0) * 2) * 8 - vy0) * ease(p); }); }   // カメはそっと上へどく。つぶれた金魚が見えて、網ですくえる（2026-12-22）
+      v.falling = false; v.pauseUntil = 0;
       int r = co_yield deathSettle(id, true); co_return r; }
     case C_LOACH: {   // ドジョウのまね：ドジョウがもぐるのを見て、自分も砂へ。出られなくなる（ユーザーの決定 2026-12-22。前の丸のみはやめた）
       int d = v.x < 80 ? 1 : -1;   // 金魚はドジョウの、広い側のとなり

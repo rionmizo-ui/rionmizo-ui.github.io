@@ -6,7 +6,7 @@
 # - 絵のシートは段ごとに高さが少しずれているので、段の境目で前のコマに重なるようにそろえる
 import os, sys, glob
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import die_sheet2px as D
@@ -240,6 +240,47 @@ def fm_eyes(p, i, sc):
                 row = EYE[k][v + r] if v + r < len(EYE[k]) else ''; m = u + r if not (k == 'shut' and side) else r - u
                 put(p, cx + u, cy + v, (60, 30, 20) if m < len(row) and row[m] == '#' else (255, 255, 255))
     return p
+# うでを短く（ユーザー 2026-12-22：「腕をもうちょっと短くしたい」）。(肩, ひじ, 手) を左右の順に。手の形・ポーズは元絵のまま、長さだけ ARM_K 倍
+ARM_K = 0.7
+FM_ARM = {6: [((17, 28), (10, 37), (5, 21)), ((42, 28), (50, 39), (61, 27))], 7: [((16, 28), (9, 34), (5, 17)), ((42, 28), (49, 40), (58, 47))],
+    8: [((17, 29), (9, 39), (7, 48)), ((42, 28), (54, 37), (60, 20))], 9: [((19, 27), (7, 24), (4, 7)), ((44, 29), (56, 27), (62, 7))],
+    10: [((17, 28), (8, 36), (22, 31)), ((41, 28), (52, 37), (39, 31))], 11: [((17, 28), (14, 39), (12, 54)), ((43, 27), (47, 39), (46, 54))], 12: [((17, 28), (14, 39), (12, 54)), ((43, 27), (47, 39), (46, 54))],
+    13: [((17, 28), (12, 37), (24, 27)), ((42, 28), (42, 39), (27, 26))], 14: [((17, 28), (13, 38), (22, 30)), ((42, 28), (42, 39), (28, 30))], 15: [((22, 30), (7, 21), (6, 4)), ((41, 27), (41, 39), (26, 31))],
+    16: [((16, 32), (13, 42), (22, 33)), ((43, 32), (43, 42), (28, 33))], 17: [((16, 35), (12, 47), (22, 39)), ((43, 36), (43, 49), (28, 39))], 18: [((16, 41), (13, 54), (23, 45)), ((42, 41), (42, 55), (28, 45))],
+    19: [((22, 47), (7, 37), (6, 20)), ((42, 41), (42, 55), (27, 46))], 20: [((12, 40), (8, 45), (4, 49)), ((36, 27), (50, 30), (64, 34))]}
+def limb(p, pts, w=3, hand=None):   # 肌色の棒（こげ茶の縁）。hand＝手をつける
+    im = Image.new('L', (p.shape[1], p.shape[0])); d = ImageDraw.Draw(im); d.line(pts, fill=255, width=w, joint='curve')
+    for x, y in pts[:-1]: d.ellipse((x - 1, y - 1, x + 1, y + 1), fill=255)
+    if hand: x, y = pts[-1]; d.ellipse((x - 2, y - 2, x + 2, y + 2), fill=255)
+    m = np.asarray(im) > 0; p[ndimage.binary_dilation(m)] = (60, 30, 20, 255); p[m] = (*FM_SKIN, 255)
+    if hand:   # 指の線を 2 本
+        (x0, y0), (x, y) = pts[-2:]; n = max(1, ((x - x0) ** 2 + (y - y0) ** 2) ** .5); ux, uy = (x - x0) / n, (y - y0) / n
+        for t in (-1.2, 1.2): put(p, x + ux * 2 - uy * t, y + uy * 2 + ux * t, (60, 30, 20))
+FM_SKIN = (255, 205, 160)
+FM_LEG = {16: [((24, 37), (20, 43)), ((36, 37), (39, 45))], 17: [((21, 41), (23, 48)), ((38, 41), (35, 48))], 18: [((24, 46), (21, 55)), ((37, 46), (40, 60))], 19: [((24, 46), (22, 52)), ((37, 46), (40, 60))]}   # うでを消した所の足をつなぐ
+def fm_arms(p, i, stand):   # stand＝手のない立ち姿（5 コマめ）。元のうでを消して、足と体を戻し、短いうでを描く
+    o, oy = 4, 4 if i < 20 else 19; q = p.copy()
+    if i > 20:   # たおれたコマ：前にのばしたうでの先だけ短く
+        q[47 + oy:56 + oy, :17 + o] = 0; q[46 + oy, :8 + o] = 0; limb(q, [(24 + o, 49 + oy), (13 + o, 49 + oy)], 3, True); return q
+    if i not in FM_ARM: return p
+    im = Image.new('L', (p.shape[1], p.shape[0])); d = ImageDraw.Draw(im); new = []
+    for a in FM_ARM[i]:
+        S, E, H = [(x + o, y + oy) for x, y in a]; d.line((S, E, H), fill=255, width=10 if i in (8, 9) else 8, joint='curve'); d.ellipse((H[0] - 6, H[1] - 6, H[0] + 6, H[1] + 6), fill=255); d.ellipse((E[0] - 4, E[1] - 4, E[0] + 4, E[1] + 4), fill=255)
+        new.append((S, E, H))
+    er = np.asarray(im) > 0; body = np.zeros_like(p); dy = round((FM_L[i][1][1] - 56) * 0.3043) if i < 20 else 0
+    if i in (10, 11, 12, 13, 14): body = stand.copy()
+    elif i == 15:   # ななめの体
+        t = stand.copy(); t[39:] = 0; body = np.asarray(Image.fromarray(t).rotate(-15, center=(33, 22), translate=(0, 1))).copy(); m = body[..., 3] == 0; m[:36] = False; body[m] = stand[m]
+    elif i < 20: body = np.roll(stand, dy, 0); body[39 + dy:] = 0
+    if i in (15, 20): er &= ~((p[..., 0] > 220) & (p[..., 1] > 100) & (p[..., 1] < 150))   # ななめの体は、体のオレンジを残す
+    q[er] = 0
+    for a in FM_LEG.get(i, ()): limb(q, [(x + o, y + oy) for x, y in a], 4)
+    m = (er | (q != p).any(-1)) & (body[..., 3] > 0); q[m] = body[m]
+    for (S, E, H), side in zip(new, (0, 1)):
+        e = (S[0] + (E[0] - S[0]) * ARM_K, S[1] + (E[1] - S[1]) * ARM_K); touch = i in (10, 13, 14, 16, 17, 18) or (i in (15, 19) and side)
+        h = H if touch else (e[0] + (H[0] - E[0]) * ARM_K, e[1] + (H[1] - E[1]) * ARM_K)   # 口やのどをおさえる手は、同じ所のまま
+        limb(q, [tuple(int(round(v)) for v in t) for t in (S, e, h)], 3, True)
+    return body_only(q)
 def _fishman():
     fr = fm_cells(); sc = W0 / D.fish_width(fr[0]); pal = D.build_palette(fr, k=6); it = []
     for i, f in enumerate(fr):   # 中心：1〜20 コマめは同じ所（足の裏の高さがそろう）、たおれたコマは体のまん中
@@ -248,6 +289,7 @@ def _fishman():
     for i in range(2, 11):
         d = round((FM_L[i][1][1] - 134) * sc); q = it[i][0][y0 + d:y1 + d, x0:x1]; c = mouth.astype(int); rd = (c[..., 0] > 180) & (c[..., 1] < 90)
         lip = ndimage.binary_dilation(ndimage.binary_fill_holes(rd)); q[lip] = mouth[lip]
+    st = it[4][0].copy(); it = [(fm_arms(p, i, st), x, y) for i, (p, x, y) in enumerate(it)]
     return pack('fishman', it, 23)
 
 def _dragon():

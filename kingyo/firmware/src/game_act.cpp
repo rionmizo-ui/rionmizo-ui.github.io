@@ -643,21 +643,21 @@ Co Game::collectTask() {
     if (fish.y < WATER + 4) fish.y = WATER + 6;
     real tx = clampd(fish.x, 30, 130), ty = clampd(fish.y, 30, FLOOR);
     hasNet = true; net = NetObj{tx + 34, -34, -0.35, 0.3, 1, false, false};
-    sfx("net");
-    co_yield tween(0.7, [this, tx, ty](real p) { real e = ease(p); net.x = tx + 34 * (1 - e); net.y = -34 + (ty + 16 + 34) * e; net.tilt = -0.35 * (1 - e); });
+    sfx("net"); real ny0 = jmin(ty + 16, SAND_Y - 2);   // 死体の下から網を持ち上げて、いまいる所のまま包む（砂の中にもぐらない）
+    co_yield tween(0.7, [this, tx, ny0](real p) { real e = ease(p); net.x = tx + 34 * (1 - e); net.y = -34 + (ny0 + 34) * e; net.tilt = -0.35 * (1 - e); });
     net.wet = true;
     bool caught = false;
-    co_yield tween(0.35, [this, ty, &caught](real p) {
-      net.y = ty + 16 - 12 * ease(p);
-      if (!caught && p > 0.45) { caught = true; fish.inNet = true; fish.clipD = 0; sfx("splash"); }
-      if (caught) { fish.x = net.x + 2 + sin(T * 18) * 1.2; fish.y = net.y + 14; net.sag = 1; }
+    co_yield tween(0.45, [this, ty, ny0, &caught](real p) {
+      net.y = ny0 + (ty - 14 - ny0) * ease(p);
+      if (!caught && p > 0.8) { caught = true; fish.inNet = true; fish.clipD = 0; sfx("splash"); }
+      if (caught) { fish.x = net.x + sin(T * 18) * 1.2; fish.y = net.y + 14; net.sag = 1; }
     });
     co_yield 0.25;
     real ny = net.y;
     co_yield tween(1.0, [this, ny](real p) {
       real e = p * p; net.y = ny + (-60 - ny) * e; net.tilt = 0.25 * e;
       if (net.y < WATER) net.drip = true;
-      if (fish.inNet) { fish.x = net.x + 2 + sin(T * 10) * 1; fish.y = net.y + 14; }
+      if (fish.inNet) { fish.x = net.x + sin(T * 10) * 1; fish.y = net.y + 14; }
     });
     fish.inNet = false;
   }

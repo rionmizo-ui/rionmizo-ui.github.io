@@ -11,9 +11,13 @@ C = re.findall(r"^ \((\d+),'([a-z]+)','([^']*)','([^']*)'", txt, re.M); assert l
 ns = {}; exec(txt[txt.index('EN = {'):txt.index('NAME_EN_MAX')], ns); EN = ns['EN']
 pick = {a: float(b) for a, b in re.findall(r"([a-z]+) ([\d.]+) [12] -?\d+ -?\d+(?=[|\n'])", open('tools/cards_from_game.py', encoding='utf-8').read())}; assert len(pick) == 40, len(pick)
 MORE = {'netted': 4, 'dragon': 5.5, 'giant': 5, 'sucked': 4.5, 'stuck': 3.5, 'cat': 3.2, 'nowake': 7, 'abducted': 3.5, 'boiled': 10.5, 'loach': 3.5, 'catfish': 6.5, 'squashed': 2, 'haircut': 4.5, 'fishman': 5, 'frog': 7}
-FIX = {   # 前の確認で「直す」だったカードと、直した所。先頭にならべる（残りは OK から始める）
-    'haircut': 'はさみがのびた時も、腕が肩からはさみまでつながったままになるように直しました。',
-    'fishman': '絵・動き・カードを、描き直してもらった 24 コマに入れかえました。文章は仮の案です。砂にたおれて終わるので、カードの「浮いた」も「沈んだ」に直しました。'}
+BODY = [c[0] for c in re.findall(r'\{"([a-z]+)", "[^"]+", (?:SUDDEN|ENDING), (\w+)\}', open('src/logic.cpp', encoding='utf-8').read()) if c[1] != 'GONE' or c[0] in ('bubblegone',)]
+BODY = [i for i in pick if i in BODY and i != 'overpolished']   # 死体が残って、網ですくう種（27 種）
+FIX = {i: '死んだ時の姿のまま（顔・向き・大きさ）、網に入るようにしました。' for i in BODY}   # 直した所。先頭にならべる（残りは OK から始める）
+FIX['giant'] = '姿はそのままですが、大きすぎて網に入らないので、すくう時だけ小さくなります。'
+FIX['squashed'] = 'カメが上へどいてから、つぶれた姿のまま網に入ります。前はカメにかくれて見えませんでした。'
+FIX = {**FIX, 'fishman': '腕を約 7 割の長さにしました。カードも撮り直しました。たおれた姿のまま、網に入ります。'}
+assert len(BODY) == 27, len(BODY)
 
 
 def faces():   # ゲームのカードの画面 40 枚（320×480。文字は本体と同じ大きさ）
@@ -26,34 +30,40 @@ def faces():   # ゲームのカードの画面 40 枚（320×480。文字は本
 
 
 def movie(i):
-    o = subprocess.run([SHOT, TMP, i, 'orange', str(1 / FPS), 'full'], capture_output=True, text=True, timeout=100).stdout
+    o = subprocess.run([SHOT, TMP, i, 'orange', str(1 / FPS), 'full'] + (['net'] if i in BODY else []), capture_output=True, text=True, timeout=100).stdout
     assert f'cause={i}\n' in o, (i, o)
-    t = [float(l.split()[0]) for l in open(f'{TMP}/{i}_orange.txt')]; n = sum(x <= pick[i] + MORE.get(i, 3) for x in t)
+    L = [l.split() for l in open(f'{TMP}/{i}_orange.txt')]; pair = None
+    if i in BODY:   # すくう前と、網の中（金魚のまわり 110×80 だけ）
+        k = max(n for n, l in enumerate(L) if l[4] == '1'); d = open(f'{TMP}/{i}_orange.raw', 'rb'); pair = Image.new('RGB', (224, 80), 'white')
+        for q, n in enumerate((k - round(2.2 * FPS), k - round(0.65 * FPS))):
+            d.seek(n * 115200); f = Image.frombytes('RGB', (160, 240), d.read(115200)); x = min(max(int(L[n][1]) - 55, 0), 50); y = min(max(int(L[n][2]) - 40, 0), 160); pair.paste(f.crop((x, y, x + 110, y + 80)), (q * 114, 0))
+        b = io.BytesIO(); pair.resize((672, 240), 0).quantize(128, dither=Image.Dither.NONE).save(b, 'PNG', optimize=True); pair = base64.b64encode(b.getvalue()).decode()
+    t = [float(l.split()[0]) for l in open(f'{TMP}/{i}_orange.txt')]; n = len(t) if i in BODY else sum(x <= pick[i] + MORE.get(i, 3) for x in t)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '160x240', '-r', str(FPS), '-i', f'{TMP}/{i}_orange.raw', '-frames:v', str(n), '-vf', 'scale=320:480:flags=neighbor',
                     '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{TMP}/{i}.mp4'], check=True)
     os.remove(f'{TMP}/{i}_orange.raw')
-    return base64.b64encode(open(f'{TMP}/{i}.mp4', 'rb').read()).decode(), n / FPS
+    return base64.b64encode(open(f'{TMP}/{i}.mp4', 'rb').read()).decode(), n / FPS, pair
 
 
 with ThreadPoolExecutor(os.cpu_count()) as ex: mv = dict(zip([c[1] for c in C], ex.map(movie, [c[1] for c in C])))
 e = html.escape; body = []; face = faces()
-for no, i, name, line in sorted(C, key=lambda c: c[1] not in FIX):
+for no, i, name, line in sorted(C, key=lambda c: (c[1] != 'fishman', c[1] not in FIX)):
     b = io.BytesIO(); face[i].quantize(128, dither=Image.Dither.NONE).save(b, 'PNG', optimize=True)
     body.append(f'''<section data-n="{no}" data-t="{e(name)}"{"" if i in FIX else " data-ok"} hidden><h2>No.{no} {e(name)}</h2>{f'<p class="f"><b>直した所</b>　{e(FIX[i])}</p>' if i in FIX else ""}<div class="g"><figure><img alt="{e(name)}のカード" src="data:image/png;base64,{base64.b64encode(b.getvalue()).decode()}"><figcaption>カード（ゲームの画面）</figcaption></figure>
-<figure><video playsinline muted loop controls preload="none" src="data:video/mp4;base64,{mv[i][0]}"></video><figcaption>死ぬ時の動き（{mv[i][1]:.0f} 秒）</figcaption></figure></div>
+<figure><video playsinline muted loop controls preload="none" src="data:video/mp4;base64,{mv[i][0]}"></video><figcaption>死ぬ時の動き（{mv[i][1]:.0f} 秒）</figcaption></figure></div>{f'<figure class="n"><img alt="すくう前と網の中" src="data:image/png;base64,{mv[i][2]}"><figcaption>すくう前 → 網の中</figcaption></figure>' if i in BODY else ''}
 <dl><dt>ひとこと</dt><dd>{e(line)}</dd><dt>英語</dt><dd lang="en">{e(EN[i][0])}<br>{e(EN[i][1])}</dd></dl>
 ''' + ''.join(f'<div class="q" data-k="{k}"><span>{k}</span><button type="button" aria-pressed="false">OK</button><button type="button" aria-pressed="false">直す</button></div>' for k in ('絵', '文章', '動き'))
         + f'<label>直したいこと（あれば）<textarea rows="2"></textarea></label></section>')
 open('review/cards.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>死因カードの確認</title><meta name="claude:search" content="ゲーム「bye bye 金魚」の死因カード 40 枚を 1 枚ずつ確かめるページ。カードの絵、日本語と英語のひとこと、死ぬ時の動画を見て、絵・文章・動きに OK か直すを選び、メモを書いて結果をコピーする。"><style>
 :root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}body{font-family:system-ui,sans-serif;background:#eaf7f2;color:#2a1408;max-width:720px;margin:0 auto;padding:12px 12px 90px;line-height:1.5}h1{font-size:1.1rem;margin:0}h2{font-size:1.25rem;margin:10px 0}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.f{background:#fff;border-radius:8px;padding:8px 12px;margin:0 0 10px}figure{margin:0}img,video{width:100%;display:block;border-radius:8px;image-rendering:pixelated;background:#1d4d4a}img{image-rendering:auto}figcaption{font-size:.85rem;color:#4b5d57;text-align:center}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0}dt{color:#4b5d57}dd{margin:0;font-weight:600}.q{display:flex;gap:8px;align-items:center;margin:6px 0}.q span{width:3.5em}
+.n{margin-top:10px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0}dt{color:#4b5d57}dd{margin:0;font-weight:600}.q{display:flex;gap:8px;align-items:center;margin:6px 0}.q span{width:3.5em}
 button,textarea,select{font:inherit}button,select{border:2px solid #226e64;background:#fff;color:#226e64;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}[aria-pressed=true],.m{background:#226e64;color:#fff}button:disabled{opacity:.4}textarea{width:100%;display:block;padding:8px;border:2px solid #9db8b1;border-radius:8px}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #226e64;padding:8px 12px;display:flex;gap:8px;justify-content:center}</style></head><body>
 <header><h1>死因カードの確認</h1><select id="s" aria-label="カードを選ぶ"></select></header><p id="p" aria-live="polite"></p>
 ''' + '\n'.join(body) + '''<label id="o" hidden>結果（ここからコピーできます）<textarea rows="8" readonly></textarea></label>
 <footer><button id="b" type="button">前へ</button><button id="a" type="button" class="m">次へ</button><button id="c" type="button">結果をコピー</button></footer>
-<script>(function(){var K='kingyo-card-review-6',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+<script>(function(){var K='kingyo-card-review-7',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 var S=[].slice.call(document.querySelectorAll('section')),cur=Math.min(d.cur||0,S.length-1),sel=$('s');
 S.forEach(function(s){if(s.hasAttribute('data-ok')&&!d[s.dataset.n])d[s.dataset.n]={'絵':'OK','文章':'OK','動き':'OK'}});
 function get(s){var n=s.dataset.n;return d[n]||(d[n]={})}function save(){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}

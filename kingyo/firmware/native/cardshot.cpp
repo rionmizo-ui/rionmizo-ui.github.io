@@ -1,6 +1,7 @@
 // cardshot.cpp — 死に方をゲームの中で本当に起こして、場面を連続で撮る（カードの絵の材料。パソコン用）
 // 使い方: ./cardshot 出力フォルダ 死に方のid 色 [間隔(秒)] [full]
 //   full をつけると、ゲージ・札・合図も入れて、遊んでいる時と同じ画面を撮る（確認ページの動画用）
+//   さらに net をつけると、死んだあと網ですくって、カードが出る直前まで撮る
 //   出力：<id>_<色>.raw（160×240×RGB のコマの続き）と <id>_<色>.txt（時刻 金魚x 金魚y mode。1 行 1 コマ）
 //   乱数のたねは id で決まるので、色がちがっても同じ動きになる
 #define private public
@@ -36,7 +37,9 @@ int main(int argc, char** argv) {
   else if (CAUSES[k].kind == ENDING) g->debugEnding((CauseId)k); else g->debugDeath((CauseId)k);
   std::string b = std::string(out) + "/" + id + "_" + col; FILE *r = fopen((b + ".raw").c_str(), "wb"), *t = fopen((b + ".txt").c_str(), "w");
   double el = 0, next = 0; bool pressed = false, wasIn = false; int after = 0;
-  while (el < 25 && g->mode != M_CARD && after < 270) {
+  bool scoop = argc > 6 && !strcmp(argv[6], "net"); int nw = 0;
+  while (el < (scoop ? 50 : 25) && g->mode != M_CARD && after < (scoop ? 600 : 270)) {
+    if (scoop && g->netReady && ++nw == 36) g->pressNow(B_NET);
     if (!pressed && ev == 0 && g->evT0 > 0) pressed = true;   // 猫は何も押さないとつかまる
     if (!pressed && ev >= 0 && g->evT0 > 0 && g->T - g->evT0 > 0.6) { pressed = true; g->pressNow((Button)((NEED[ev] + 1) % 4)); }
     if (!pressed && vis >= 0 && el > 1 && g->visTouchable() && !g->visReady()) { pressed = true; g->pressNow(B_TOUCH); }

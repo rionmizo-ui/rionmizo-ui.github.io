@@ -273,11 +273,10 @@ void Game::drawFishEnt() {
     ctx->clip(); fish.clipD = 0; drawFishEnt(); fish.clipD = d; ctx->restore(); return;
   }
   real gg = g->s.gauge / GAUGE_MAX; int stage = gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3;
-  if (fish.inNet && fish.asset && (causeId == C_OVEREAT || causeId == C_FISHMAN || causeId == C_STONE || causeId == C_OLDAGE)) {   // 2026-12-21: 40 食べすぎ・41 魚人は網の中でも結末の姿のまま
-    AssetOpt a; a.color = fish.color; a.dir = fish.face; a.scale = (fish.assetScale ? fish.assetScale : 1) * 0.8;
-    a.rot = fish.face * 0.3 + net.tilt + sin(T * 9) * 0.06;
-    drawAsset(*ctx, fish.asset, RN(fish.x), RN(fish.y), a);
-    return;
+  if (fish.inNet && mode == M_DEAD) {   // 死んだあと：死体の絵をそのまま（顔・向き・大きさ）網に入れる（ユーザーの希望 2026-12-22）。大きすぎる巨大化だけ小さく
+    real r = fish.rot; Opts keep = fish.opts; fish.inNet = false; fish.rot = r + net.tilt;
+    if (causeId == C_GIANT && artIndex("giant") >= 0) fish.opts.set(F_scale, 0.4);
+    drawFishEnt(); fish.inNet = true; fish.rot = r; fish.opts = keep; return;
   }
   if (fish.inNet) {
     Opts o2; o2.set(F_dir, fish.face).set(F_t, T).set(F_eyes, fish.eyes).set(F_mouth, "o").set(F_stage, stage).set(F_color, fish.color);
