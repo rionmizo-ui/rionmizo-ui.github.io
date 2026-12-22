@@ -834,21 +834,20 @@ Co Game::visitDeath(CauseId id) {
       fish.ex = Opts(); fish.opts = Opts(); fish.opts.parse("flip=true"); fish.eyes = "x";
       int r = co_yield deathSettle(id); co_return r; }
     case C_HAIRCUT: {   // カニのはさみで真っ二つ（頭側としっぽ側）。ユーザーの決定 2026-12-22：前の「散髪」はやめた
-      // ユーザーの元絵（crab_snip_fish）の流れ：右うでのはさみをのばす → 体をはさむ → チョキン → 線だけ → 離れる。はさみは、うでごと元絵から（2026-12-22）
-      int s = v.x <= 80 ? 1 : -1; v.pauseUntil = T + 20; fish.turnP = 0;   // s：カニから見て金魚のいる側
-      { real x0 = fish.x, y0 = fish.y, vx0 = v.x, vx1 = s > 0 ? clampd(v.x, 34, 66) : clampd(v.x, 94, 126), x1 = vx1 + s * 43, y1 = v.y - 46;   // はさみの輪のまん中へ
+      // 金魚がカニのすぐ上まで来る → いつもの大きさの右のはさみで、おなかをチョキン → 線だけ → 離れる。はさみは大きくしない（ユーザーの希望 2026-12-22）
+      int s = v.x <= 80 ? 1 : -1; v.pauseUntil = T + 20; fish.turnP = 0;   // s：カニから見て、使うはさみの側
+      { real x0 = fish.x, y0 = fish.y, vx0 = v.x, vx1 = s > 0 ? clampd(v.x, 34, 66) : clampd(v.x, 94, 126), x1 = vx1 + s * 20, y1 = v.y - 45;   // おなかのまん中が、はさみの真上
         fish.dir = fish.face = x1 >= x0 ? 1 : -1; fish.ex = EX("eyes=sparkle mouth=grin");
         co_yield tween(0.9, [this, x0, y0, vx0, vx1, x1, y1](real p) { real e = ease(p); vis.x = vx0 + (vx1 - vx0) * e; fish.x = x0 + (x1 - x0) * e; fish.y = y0 + (y1 - y0) * e; }); }
       fish.dir = fish.face = -s; fish.ex = EX("eyes=side mouth=o mark=?");
-      v.pinch = false; v.snipD = s; v.snipY = 0; v.snip = 0; sfx("brush"); co_yield 0.3;   // うでを上げて、ちょきちょき
-      for (int k = 0; k < 2; k++) { v.snip = 1; co_yield 0.16; v.snip = 0; sfx("brush"); co_yield 0.16; }
-      v.snip = 1; sfx("grow"); co_yield 0.3;
-      v.snip = 2; fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T; sfx("pu");   // 大きくひらいて、金魚をかこむ
-      co_yield tween(0.7, [this](real p) { vis.snipY = jround(sin(p * JS_PI * 6)); }); v.snipY = 0; co_yield 0.15;
-      v.snip = 3; v.snipY = 2; sfx("bonk"); sfx("brush"); shakeAmp = 2;   // チョキン
-      fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1)); for (int k = -1; k <= 1; k++) fx.push_back(mk(FX_STAR, fish.x + 14 * k, fish.y - 24 - (k ? 0 : 5), T, 0.6));
-      fish.cut = 0; fish.cutA = 0; fish.ex = EX("eyes=wide mouth=o"); co_yield 0.12; shakeAmp = 0; v.snipY = 0; co_yield 0.7;
-      v.snip = 2; co_yield 0.25; v.snip = 1; co_yield 0.15; v.snip = 4; co_yield 0.25; v.snip = 0; co_yield 0.15;
+      v.pinch = false; v.snipD = s; v.snipY = 0; v.snip = 0; co_yield 0.3;
+      for (int k = 0; k < 2; k++) { v.snip = 1; co_yield 0.16; v.snip = 0; sfx("brush"); co_yield 0.16; }   // ちょき、ちょき
+      v.snip = 1; co_yield 0.25; fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T; sfx("pu");
+      co_yield tween(0.22, [this](real p) { vis.snipY = -5 * ease(p); }); co_yield 0.25;   // うでをのばして、おなかをはさむ
+      v.snip = 0; v.snipY = -8; sfx("bonk"); sfx("brush"); shakeAmp = 2;   // チョキン
+      fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1)); for (int k = -1; k <= 1; k++) fx.push_back(mk(FX_STAR, fish.x + 10 * k, fish.y + 18, T, 0.6));
+      fish.cut = 0; fish.cutA = 0; fish.ex = EX("eyes=wide mouth=o"); co_yield 0.12; shakeAmp = 0; co_yield 0.5;
+      co_yield tween(0.25, [this](real p) { vis.snipY = -8 * (1 - ease(p)); }); co_yield 0.2;
       v.snip = -1;   // 切れたことに、まだ気づいていない（体には細い線だけ）
       fish.ex = EX("eyes=side mouth=o mark=?"); co_yield 0.5;
       fish.ex = Opts(); fish.opts = Opts(); fish.opts.parse("eyes=x mouth=tongue wag=0"); fish.eyes = "x"; sfx("death");
@@ -1018,8 +1017,8 @@ void Game::drawVisitorFront() {   // ガラスに張りつくもの（魚より�
   if (!hasVis) return;
   Canvas& c = *ctx; Vis& v = vis; real x = jround(v.x), y = jround(v.y);
   if (v.kind == VK_CRAB && v.snip >= 0) {   // 右うで＋はさみ（肩から）。金魚は、はさみの輪の奥に見える。体をあとから重ねて、肩をつなぐ
-    static const char* const CL[5] = {"claw0", "claw1", "claw2", "claw3", "claw4"}; int s = v.snipD;
-    drawProp(c, CL[v.snip > 4 ? 4 : v.snip], x + s * 15, y - 7 + jround(v.snipY), nullptr, s < 0);
+    static const char* const CL[2] = {"claw0", "claw1"}; int s = v.snipD;
+    drawProp(c, CL[v.snip > 0], x + s * 15, y - 7 + jround(v.snipY), nullptr, s < 0);
     drawProp(c, "crabn", x, y, nullptr, s < 0);
   }
   if (v.kind == VK_TURTLE && v.falling) { if (v.look) drawTurtleLook(c, x, y, sgn(v.vx), v.blink); else drawTurtle(c, x, y, T, sgn(v.vx)); }

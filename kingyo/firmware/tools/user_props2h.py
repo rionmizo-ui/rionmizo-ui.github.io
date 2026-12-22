@@ -238,15 +238,13 @@ def cat_items():   # 猫：もとからある元絵（ref_gpt の 13_house_cat�
 RED, RED_D, RED_L = (250, 67, 9), (191, 40, 13), (247, 190, 140)
 # カニの右うで＋はさみ：ユーザーの元絵 crab_snip_fish から、うでごと切り出す（ユーザーの希望 2026-12-22：「ちゃんと腕のはさみ使って」）。金魚のいた所は穴のまま（ゲームの金魚が奥に見える）
 # (元絵のコマ, 大きさ, [赤いかたまりの左上...])。最後のかたまりがうで。中心＝うでのつけ根
-CLAW = [(2, 0.20, [(167, 121), (176, 198)]), (3, 0.25, [(128, 87), (163, 204)]), (4, 0.30, [(214, 66), (146, 107), (170, 237)]), (5, 0.30, [(157, 80), (168, 225)]), (9, 0.25, [(170, 129), (171, 201)])]
+CLAW = [(2, 0.20, [(167, 121), (176, 198)]), (3, 0.16, [(128, 87), (163, 204)])]   # 0 とじる 1 ひらく。左のはさみと同じ大きさのまま（ユーザー 2026-12-22：「わざわざ大きくしなくていいよ」）
 def snip_items():
     out = []
     for i, (fi, sc, seeds) in enumerate(CLAW):
         a = np.asarray(Image.open(os.path.join('art/incoming/user_visitors/frames', 'crab_snip_fish_%02d.png' % fi)).convert('RGBA')).copy(); c = a[..., :3].astype(int); r, g, b = c[..., 0], c[..., 1], c[..., 2]; op = a[..., 3] > 128
         lab, n = ndimage.label(op & (r > 150) & ((g < r * 0.44) | ((b > g * 0.55) & (g < r * 0.7)))); part = {(sl[1].start, sl[0].start): q + 1 for q, sl in enumerate(ndimage.find_objects(lab))}
         m = np.isin(lab, [part[s] for s in seeds]); arm = lab == part[seeds[-1]]
-        top = {4: 105, 5: 115}.get(fi, 0)   # 上の刃の明るい所（金魚と同じオレンジ）：刃の上がわだけ足す
-        if top: up = m.copy(); up[top:] = False; up[:, :215 if fi == 5 else 0] = False; m |= np.any([np.roll(up, -q, 0) for q in range(1, 12)], axis=0) & op & (r > 200) & (g > 60)
         m = ndimage.binary_closing(m, iterations=3); hl, hn = ndimage.label(ndimage.binary_fill_holes(m) & ~m)
         for q in range(1, hn + 1):
             if (hl == q).sum() < 400: m[hl == q] = True   # 明るい所の小さい穴だけうめる（金魚の穴は残す）
