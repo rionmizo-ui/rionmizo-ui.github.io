@@ -54,7 +54,7 @@ enum Button : uint8_t { B_FEED, B_CLEAN, B_TOUCH, B_NET, BUTTON_COUNT };
 // 数字の決まり（logic.js と同じ値）
 struct Params { double instant, feedEach, cleanEach, overpolish, touch, net, gesture, visit; };
 extern const Params P;
-constexpr double GROW_SEC = 3, HUNGER_SEC = 5, DIRT_SWIM = 38;   // v24: 寿命を約半分に
+constexpr double GROW_SEC = 4.5, HUNGER_SEC = 5, DIRT_SWIM = 38;   // v24: 寿命を約半分に。GROW_SEC は 3 → 4.5（「成長が少し早すぎ」2026-12-22。1 匹 約 50 秒 → 約 64 秒）
 constexpr int GAUGE_MAX = 15, SATIETY_MAX = 18, FIELD_MAX = 15, EAT_MARGIN = 3, DIRT_MAX = 4;
 constexpr double STRESS_MAX = 100, INIT_SATIETY = 10, INIT_STRESS = 20;
 

@@ -128,20 +128,20 @@ void Game::pressNow(Button btn) {
   runAction(btn);
 }
 
-// スタート画面：網でメニュー（言語・あそびかた・初期化）。はじめて遊ぶときは、スタートの前にあそびかたを 1 枚
+// スタート画面：網でメニュー（言語・あそびかた・初期化）。10 匹育てるまでは、スタートの前にあそびかたを 2 枚
 void Game::pressTitle(Button btn) {
   titleT = T; sfx("blink");
   switch (titlePage) {
     case 0:
       if (btn == B_NET) { titlePage = 1; return; }
-      if (g->fishNo == 0) { titlePage = 2; helpStart = true; return; }
+      if (g->fishNo < 10) { titlePage = 2; helpPage = 0; helpStart = true; return; }
       boot(); return;
     case 1:
       if (btn == B_FEED) { gLang ^= 1; if (onSave) onSave(*g); }
-      else if (btn == B_CLEAN) { titlePage = 2; helpStart = false; }
+      else if (btn == B_CLEAN) { titlePage = 2; helpPage = 0; helpStart = false; }
       else titlePage = btn == B_TOUCH ? 3 : 0;
       return;
-    case 2: if (helpStart) { titlePage = 0; boot(); } else titlePage = 1; return;
+    case 2: if (!helpPage) { helpPage = 1; return; } if (helpStart) { titlePage = 0; boot(); } else titlePage = 1; return;
     case 3:   // 開いたボタン（ふれあい）と、消すボタン（掃除）はちがう色。続けて押してしまっても消えない
       if (btn == B_CLEAN) { resetSave(); sfx("death"); titlePage = 4; } else if (btn == B_NET) titlePage = 1;
       return;

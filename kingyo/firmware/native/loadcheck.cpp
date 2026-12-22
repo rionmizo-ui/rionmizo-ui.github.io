@@ -25,7 +25,7 @@ static void frame(Game* g, Stat& st) {
 static Game* fresh(int seed, bool full) {
   Game* g = nullptr;
   for (int r = 0; r < 40; r++) {
-    seedRandom(seed + r * 1000); g = new Game(); if (full) { g->g->zukan = (1ULL << C_COUNT) - 1; g->g->gifts = 0x7f; } g->g->fishNo = 3; g->press(B_FEED); g->press(B_FEED);
+    seedRandom(seed + r * 1000); g = new Game(); if (full) { g->g->zukan = (1ULL << C_COUNT) - 1; g->g->gifts = 0x7f; } g->g->fishNo = 10; g->press(B_FEED); g->press(B_FEED);
     for (int i = 0; i < 500 && !(g->mode == M_PLAY && !g->busy); i++) g->update(DT);
     if (g->mode == M_PLAY && strcmp(g->fish.eyes, "x")) break;
     delete g->g; delete g;
@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
   static const char* VI[7] = {"snail", "crab", "shrimp", "turtle", "loach", "catfish", "frog"};
   static const Button NEED[9] = {B_CLEAN, B_TOUCH, B_NET, B_NET, B_CLEAN, B_FEED, B_FEED, B_CLEAN, B_TOUCH};
   for (int warm = 0; warm < 2; warm++) { size_t m = mallinfo2().uordblks; Stat s; Game* g = fresh(1, full); for (int i = 0; i < 600; i++) frame(g, s); if (warm) out("play", "swim", s, m); delete g->g; delete g; }
-  for (int p = 0; p < 5; p++) { size_t m = mallinfo2().uordblks; Stat s; Game* g = new Game(); g->titlePage = p; for (int i = 0; i < 60; i++) frame(g, s); char b[16]; snprintf(b, 16, "title%d", p); out("screen", b, s, m); delete g->g; delete g; }
+  for (int p = 0; p < 5; p++) { size_t m = mallinfo2().uordblks; Stat s; Game* g = new Game(); g->titlePage = p; g->helpPage = 1; for (int i = 0; i < 60; i++) frame(g, s); char b[16]; snprintf(b, 16, "title%d", p); out("screen", b, s, m); delete g->g; delete g; }
   { size_t m = mallinfo2().uordblks; Stat s; Game* g = fresh(2, true); g->openZukan(M_PLAY); for (int i = 0; i < 90; i++) { if (i % 2) g->pressNow(B_TOUCH); frame(g, s); } out("screen", "zukan", s, m); delete g->g; delete g; }
   for (int e = 0; e < 9; e++) for (int ok = 0; ok < 2; ok++) {
     size_t m = mallinfo2().uordblks; Stat s; Game* g = fresh(20 + e, full); g->g->s.gauge = 1; g->startEvent(e); bool pr = false;

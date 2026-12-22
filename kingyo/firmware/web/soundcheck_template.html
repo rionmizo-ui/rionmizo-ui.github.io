@@ -170,7 +170,7 @@ $("copy").onclick = async () => {
 list();
 setTimeout(async () => { try {
   const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)), imports); ex = instance.exports; ex._initialize();
-  ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, 0, 0, 1, 0, 2, 0); draw(); $("start").disabled = false; $("start").textContent = "▶ 音を出して\nはじめる";
+  ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, 0, 0, 0, 0, 2, 0); draw(); $("start").disabled = false; $("start").textContent = "▶ 音を出して\nはじめる";
 } catch (e) { $("start").textContent = "このブラウザでは\n動きませんでした"; console.error(e); } }, 30);
 }
 </script>

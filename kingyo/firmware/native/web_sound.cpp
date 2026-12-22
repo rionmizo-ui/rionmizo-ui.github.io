@@ -43,7 +43,7 @@ static void freshAudio() { audio.~Audio(); new (&audio) Audio(); audio.init(); }
 static Game* playing(uint32_t seed) {   // ふつうに泳いでいる 1 匹（早送りの間の音は記録も再生もしない）
   Game* g = nullptr;
   for (int r = 0; r < 40; r++) {
-    seedRandom(seed + r * 1000); delete g; g = new Game(); g->g->fishNo = 1; g->press(B_FEED);
+    seedRandom(seed + r * 1000); delete g; g = new Game(); g->g->fishNo = 10; g->press(B_FEED);
     for (int i = 0; i < 400 && !ready(g); i++) g->frame(1 / 30.0);
     if (ready(g)) break;   // 生まれてすぐ死んだら、別の金魚で
   }
@@ -145,7 +145,7 @@ EXPORT(kg_scene) int kg_scene(int kind, int id) {   // 場面を最初から起�
   if (game != freeGame) delete game;
   scKind = kind; scId = id; scStep = 0; scDone = false; el = 0; mark = netT = -1;
   if (kind == SC_FREE) game = freeGame;
-  else if (kind == SC_CARE && id == CA_START) { seedRandom(77); game = new Game(); game->g->fishNo = 1; song = nullptr; }
+  else if (kind == SC_CARE && id == CA_START) { seedRandom(77); game = new Game(); game->g->fishNo = 10; song = nullptr; }
   else { game = playing(500 + kind * 100 + id); song = "main"; if (kind == SC_VIS) game->g->gifts = 0; }
   if (kind != SC_FREE) game->onSave = nullptr;
   freshAudio(); logOn = true; audio.setSong(song);

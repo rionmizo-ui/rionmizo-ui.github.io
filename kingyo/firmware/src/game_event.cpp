@@ -507,6 +507,7 @@ Co Game::evCamera() {   // カメラ：ふれあいでポーズ（間に合わ�
 // ---------------- お客さん ----------------
 static const int NVK = 7;   // お客さんの種類（Game::VK_COUNT と同じ。updateVisitor で確かめる）
 static const real GIFT_X[NVK] = {58, 68, 78, 88, 98, 107, 117};   // 飾りの置き場（砂の真ん中。岩と水草の間）
+static const real CUE_WAIT = 0.8, CUE_CYCLE = 2.5, CUE_ON = 1.5, CUE_AGAIN = 1.3, CUE_MASH = 0.7, WILD = 0.20, CUE_LATE = 0.25;   // CUE_LATE＝ハートが消えた直後も成功にする長さ（本体はふれあいの受け取りが 0.15 秒おくれるため）
 void Game::updateVisitor(real dt, bool idle) {
   static_assert(NVK == VK_COUNT, "NVK");
   if (giftDrop.on) {   // もらった飾りが、ゆらゆら置き場まで落ちる
@@ -534,6 +535,7 @@ void Game::updateVisitor(real dt, bool idle) {
           break;
         default: vis.x = from < 0 ? -12 : W + 12; vis.y = rnd(70, 170); vis.vx = -from * 26; break;
       }
+      vis.wild = forceVisitor < 0 && kind != VK_SNAIL && frand() < WILD;   // たまに、自然に事故が起きる（ユーザーの希望 2026-12-22）
       hasVis = true;
       sfx(kind == VK_CRAB ? "hic" : "bubble");
       if (!busy) {
@@ -544,6 +546,8 @@ void Game::updateVisitor(real dt, bool idle) {
     return;
   }
   Vis& v = vis;
+  if (v.wild && visReady()) v.seen += dt;   // ハートが画面に見えていた秒数
+  if (v.wild && v.seen > CUE_ON * 0.8 && visTouchable() && !visReady(CUE_LATE)) { touchVisitor(true); return; }   // ハートを 1 回見送ったら
   auto leave = [&] { hasVis = false; visitAt = T + rnd(18, 30); };
   if (v.cueT0 == 0 && v.x > 36 && v.x < W - 36) v.cueT0 = T;   // 画面に入ったら合図の時計を始める
   switch (v.kind) {
@@ -624,7 +628,6 @@ void Game::friendV() {   // お客さんと仲よくできたら なかよし +1
 }
 // ---- ふれあいの合図：お客さんが画面にいる間、上に吹き出し。ハートが出ている時に押せば成功。
 // 早く押した 1 回目は怒りマークになるだけ（連打も同じ）。怒りマークの間に、ひと呼吸おいてもう一度押すと事故 ----
-static const real CUE_WAIT = 0.8, CUE_CYCLE = 2.5, CUE_ON = 1.5, CUE_AGAIN = 1.3, CUE_MASH = 0.7, CUE_LATE = 0.25;   // CUE_LATE＝ハートが消えた直後も成功にする長さ（本体はふれあいの受け取りが 0.15 秒おくれるため）
 bool Game::visTouchable() const {
   return mode == M_PLAY && hasVis && !vis.touched && vis.cueT0 > 0 && !busy && !ev && !(T < restUntil) && fish.vis && g->s.phase == ALIVE
       && vis.x > 34 && vis.x < W - 34;   // 画面の内側にいる間だけ（gVisitor が近づける所）
@@ -634,10 +637,10 @@ bool Game::visReady(real late) const {
   real k = T - vis.cueT0 - CUE_WAIT;
   return k >= 0 && fmod(k, CUE_CYCLE) < CUE_ON + late;
 }
-void Game::touchVisitor() {
+void Game::touchVisitor(bool wild) {
   static const Visitor VV[VK_COUNT] = {V_OTHER, V_CRAB, V_SHRIMP, V_TURTLE, V_LOACH, V_CATFISH, V_FROG};   // VisKind → Visitor
-  bool ok = visReady(CUE_LATE);
-  if (!ok) {
+  bool ok = !wild && visReady(CUE_LATE);
+  if (!ok && !wild) {
     bool first = vis.earlyT == 0, mash = !first && T - vis.earlyT < CUE_MASH;
     if (first || mash) {
       vis.earlyT = T;

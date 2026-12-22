@@ -595,10 +595,28 @@ void Game::drawTitleMenu() {
     c.fillText(tr("はじめから遊べます", "Ready for a new start"), 80, 110); c.textAlign = TA_LEFT; drawFormula(c, 80, 140, "@b0", UI_O);
   }
 }
-void Game::drawHelp() {   // あそびかた（1 枚だけ。はじめて遊ぶときと、メニューから）
+void Game::drawHelp() {   // あそびかた（2 枚：ボタンと画面の見方／お客さんの合図。スタートの前と、メニューから）
   Canvas& c = *ctx; c.textAlign = TA_LEFT;
   uiBox(6, 8, 148, 224, RGBA(255, 248, 232, 0.97));
   c.font(12, F_MARU); c.setFill(UI_O); c.textAlign = TA_CENTER; c.fillText(tr("あそびかた", "How to play"), 80, 26);
+  auto foot = [&](const char* s, bool blink) {
+    c.setFill(0x226e64); c.fillRect(30, 207, 100, 17); c.setFill(0xffffff); c.font(9); c.textAlign = TA_CENTER;
+    if (((int)(T * 2)) % 3 || !blink) c.fillText(s, 80, 219);
+    c.textAlign = TA_LEFT;
+  };
+  if (helpPage) {   // 2 枚目：お客さん。ゲームと同じ吹き出しの絵で
+    c.font(9); c.setFill(0xc0301a); c.fillText(tr("お客さんが来たら", "When a visitor comes"), 80, 42); c.textAlign = TA_LEFT;
+    const char* A[3] = {tr("時計：まだ待つ", "Clock: wait"), tr("ハート：ふれあいを押す", "Heart: press Play"), tr("怒り：早すぎた。待つ", "Angry: too early, wait")};
+    const char* B2[3] = {tr("すぐハートになる", "A heart comes soon"), tr("仲よしになれる", "You become friends"), tr("続けて押すと死ぬかも", "Press again: may die")};
+    for (int i = 0; i < 3; i++) {
+      int y = 50 + i * 36; uiBox(12, y, 136, 33, P_(0xfffdf6)); drawTouchCue(c, 28, y + 27, i == 1, i == 2, T);
+      c.font(9); c.setFill(UI_O); c.fillText(A[i], 43, y + 14); c.font(8); c.setFill(0x7a6248); c.fillText(B2[i], 43, y + 26);
+    }
+    drawFormula(c, 26, 172, "@b2", UI_O); c.font(8); c.setFill(UI_O);
+    c.fillText(tr("ふれあいは黄色のボタン", "Play is the yellow button"), 40, 175);
+    c.setFill(0xc0301a); c.fillText(tr("ハートを見送ると、おそわれる", "Ignore the heart and it may"), 16, 190); c.fillText(tr("こともあります", "attack your goldfish"), 16, 201);
+    foot(helpStart ? tr("どれか押してスタート", "Press to start") : tr("もどる", "Back"), helpStart); return;
+  }
   c.font(8); c.setFill(0xc0301a); c.fillText(tr("金魚の死に方 40 種を集めよう", "Collect all 40 goldfish deaths"), 80, 40); c.textAlign = TA_LEFT;
   static const char* const BI[4] = {"@b0 @food", "@b1 @clean", "@b2 @touch", "@b3 @net"};
   const char* BT[4] = {tr("餌をやる", "Feed"), tr("掃除する", "Clean"), tr("ふれあう", "Play"), tr("死んだらすくう", "Scoop when dead")};
@@ -613,9 +631,7 @@ void Game::drawHelp() {   // あそびかた（1 枚だけ。はじめて遊ぶ�
   int ty = 175 + (int)RN(sin(T * 6)); c.setFill(UI_O); c.fillRect(22, ty, 9, 1); c.setFill(BTN_COL[B_FEED]); c.fillRect(23, ty + 1, 7, 1); c.fillRect(24, ty + 2, 5, 1); c.fillRect(25, ty + 3, 3, 1); c.fillRect(26, ty + 4, 1, 1);
   say(181, tr("今してほしいこと", "What it wants now"));
   drawFormula(c, 26, 192, "@b0 @b3", UI_O); say(195, tr("同時に押すと図鑑", "Together: card book"));
-  c.setFill(0x226e64); c.fillRect(30, 207, 100, 17); c.setFill(0xffffff); c.font(9); c.textAlign = TA_CENTER;
-  if (((int)(T * 2)) % 3 || !helpStart) c.fillText(helpStart ? tr("どれか押してスタート", "Press to start") : tr("もどる", "Back"), 80, 219);
-  c.textAlign = TA_LEFT;
+  foot(tr("つぎへ  1 / 2", "Next  1 / 2"), true);
 }
 
 void Game::renderTitle() {
