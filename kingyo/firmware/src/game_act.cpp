@@ -157,18 +157,36 @@ Co Game::actFeed() {
   co_return 0;
 }
 
+Co Game::suckedDeath() {   // 掃除機（掃除の事故）
+  sfx("suck"); audio.duck(3);
+  fish.free = false;
+  if (artIndex("sucked") >= 0) {   // ユーザーの絵：上から管が来る → 前の版のように逃げようとする → 管の口に吸われて、そのまま消える
+    fish.dir = fish.face;
+    int s = artIndex("sucked"), n = artCount(s); real x0 = fish.x, y0 = fish.y, away = fish.x < 80 ? 1 : -1;
+    fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
+    for (int m = 0; m < n; m++) {
+      fish.artK = s; fish.artF = m;
+      if (m >= 2 && m <= 5) {   // にげる：横へじたばた、でも引きもどされる
+        real a = fish.x, b = x0 + away * (m - 1) * 5;
+        co_yield tween(0.16, [this, a, b](real p) { fish.x = a + (b - a) * ease(p); fish.ox = jround(sin(T * 50) * 1.5); });
+      } else if (m == 6) {
+        real a = fish.x; sfx("suck");
+        co_yield tween(0.2, [this, a, x0](real p) { fish.x = a + (x0 - a) * p * p; fish.ox = 0; });
+      } else co_yield m < 2 ? 0.18 : 0.11;
+      if (m >= 12 && m <= 16) fish.y = y0 - (m - 11) * 2;   // 管の口へ上がっていく
+    }
+    fish.ox = 0; fish.artK = -1; sfx("pop");
+    for (int i = 0; i < 5; i++) bubbles.push_back({fish.x + rnd(-8, 8), fish.y + rnd(-6, 6), 1.0, rnd(-30, -14)});
+  }
+  else co_yield tween(1.2, [this](real p) { fish.y -= p * 2; fish.sx = 1 + p * 0.4; });
+  fish.vis = false; hasWipes = true; wipes = {{80, 120, 200}}; wipeDirt = 0;
+  int rr = co_yield deathSettle(C_SUCKED); co_return rr;
+}
 // ---------------- 掃除 ----------------
 Co Game::actClean() {
   CleanResult r = g->startClean();
   int dirt0 = (int)g->s.dirt;
-  if (r.accident == C_SUCKED) {   // TODO: 掃除機の演出。いまは短い代わり
-    sfx("suck"); audio.duck(3);
-    fish.free = false;
-    if (artIndex("sucked") >= 0) { fish.dir = fish.face; co_yield artTo("sucked"); }   // ユーザーの絵：上から管が来て、吸われて管の中を上っていく
-    else co_yield tween(1.2, [this](real p) { fish.y -= p * 2; fish.sx = 1 + p * 0.4; });
-    fish.vis = false; hasWipes = true; wipes = {{80, 120, 200}}; wipeDirt = 0;
-    int rr = co_yield deathSettle(C_SUCKED); co_return rr;
-  }
+  if (r.accident == C_SUCKED) { int rr = co_yield suckedDeath(); co_return rr; }
   real spots[3][2] = {{rnd(35, 70), rnd(50, 90)}, {rnd(90, 130), rnd(90, 140)}, {rnd(40, 80), rnd(150, 190)}};
   hasBrush = true; brush = {175, 30, 0};
   wipeDirt = jmax(0, dirt0 - 1); hasWipes = r.effective; wipes.clear();
@@ -391,6 +409,10 @@ Co Game::suddenDeath(CauseId id, bool already) {
       co_yield 0.4;
       break;
     case C_FLOWER:    // ほっぺの中で芽が出て、頭から花が咲く
+      // 2026-12-22：花が生える前に、もぐもぐ（食べた種が口の中で芽を出す）
+      sfx("munch"); fish.ex = EX("cheeks=true");
+      co_yield tween(0.9, [this](real q) { fish.mouth = ((int)(q * 9)) % 2; fish.mouthS = nullptr; fish.sy = 1 + (((int)(q * 9)) % 2) * 0.05; });
+      fish.mouth = 0; fish.sy = 1; fish.ex = Opts();
       sfx("gulp");
       for (int k = 0; k < 4; k++) setTimeoutT([] { sfx("blink"); }, 0.6 + k * 0.25);
       setTimeoutT([this] { for (int i = 0; i < 8; i++) { Fx f = mkFx(FX_PETAL, fish.x + rnd(-6, 6), fish.y - 16, T + i * 0.08, 1.6); f.vx = rnd(-14, 14); fx.push_back(f); } sfx("pet"); }, 1.475);
@@ -400,8 +422,16 @@ Co Game::suddenDeath(CauseId id, bool already) {
     case C_BURNT: {   // ほっぺが真っ赤→湯気→火を吹いて反動で後ろへ→黒焦げ
       sfx("gulp");
       for (int i = 0; i < 6; i++) fx.push_back(mkFx(FX_STEAM, fish.x - fish.face * 6, fish.y - 14, T + 0.3 + i * 0.1, 0.8));
-      setTimeoutT([this] { sfx("zap"); Fx f = mkFx(FX_FIRE, mouthX(), mouthY(), T, 1.0); f.dir = fish.face; fx.push_back(f); }, 0.975);
-      co_yield dieTo(id);
+      if (artIndex("burnt") >= 0) {   // 2026-12-22：前の版の「ふつう→赤くなって湯気」→ 絵の「火をふく→茶色のこげ→黒い炭」
+        int k = dieSeqIndex("burnt"), sub = k >= 0 ? dieSub(k) : 1;
+        fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0;
+        for (int f = 0; k >= 0 && f <= 17; f++) { fish.dieK = k; fish.dieF = f; co_yield ((f / sub) < 3 ? 0.2 : 0.125) / sub; }
+        fish.dieK = -1; sfx("zap");
+        co_yield artTo("burnt");
+      } else {
+        setTimeoutT([this] { sfx("zap"); Fx f = mkFx(FX_FIRE, mouthX(), mouthY(), T, 1.0); f.dir = fish.face; fx.push_back(f); }, 0.975);
+        co_yield dieTo(id);
+      }
       fish.opts = Opts(); fish.opts.parse("variant=burnt burnt=true smoke=true"); fish.eyes = "x"; sfx("death");
       real x0 = fish.x; co_yield tween(0.4, [this, x0](real p) { fish.x = x0 - fish.face * 12 * ease(p); });
       break; }
@@ -464,6 +494,7 @@ Co Game::suddenDeath(CauseId id, bool already) {
       if (!already) { co_yield dieTo(id); sfx("death"); }
       fish.eyes = "x"; deathLook(fish, id);
       break;
+    case C_SUCKED: { int r = co_yield suckedDeath(); co_return r; }
     case C_STUCK: case C_KNOTTED: case C_FLAT: case C_NOWAKE: {
       int r = co_yield gestureDeath(id, 0); co_return r; }
     case C_JUMPOUT: {   // 2026-12-21: 芸「ロケット」ではしゃぎすぎ。ぴょん、ぴょんと水面で跳ねて、3 回目で水槽の外へ（前は地震イベント）

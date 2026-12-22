@@ -152,6 +152,7 @@ class Game {
   void collect();
   void showCard(CauseId id);
   void startEnding();
+  Co suckedDeath();
   void reward(const GaugeResult& r);
   void moodFace();
   void startGesture();

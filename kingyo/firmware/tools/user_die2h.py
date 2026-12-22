@@ -16,10 +16,15 @@ SRC = os.path.join(ROOT, 'art', 'new', 'die')
 OUT = os.path.join(ROOT, 'src', 'die_art_data.h')
 # (最後に流すコマ, 死んだあとの姿のコマ[, 最初のコマ])。のぼせた：1〜6 コマ目の太陽はイベントが自分で出すので 7 コマ目から
 USE = {
-    'poison': (20, 20), 'frozen': (19, 17), 'flower': (23, 23), 'burnt': (20, 20), 'shock': (20, 20),
-    'dizzy': (20, 20), 'boiled': (20, 20, 6), 'overpolished': (20, 20), 'nowake': (23, 15), 'bubblegone': (23, 23),
+    # 2026-12-22 ユーザーの決定：毒・磨きすぎ・頭に開花は前の手続きの版にもどす（ここに入れない）
+    # 餌を食べる所はゲームが本物の餌でやるので、絵の「食べる」コマは使わない（冷凍魚は 8、感電は 7 コマ目から）
+    'frozen': (19, 17, 8), 'shock': (20, 20, 7),
+    # 自分もこんがり：前の版の「赤くなって湯気」のあと（game_act.cpp）、絵の火をふく所 → 茶色のこげ → 黒い炭
+    'burnt': {'frames': [11, 12, 13, 14, 15, 16, ('brown', 17, 1.0), ('brown', 18, 1.0), ('brown', 17, 0.55), 17, 18, 19, 20], 'after': 12},
+    'dizzy': (20, 20), 'boiled': (20, 20, 6), 'nowake': (23, 15), 'bubblegone': (23, 23),
     'possessed': (23, 23, 6), 'sushi': (23, 23),   # おばけ：1〜6 コマ目のおばけが来る所はイベントが自分で出す
-    'floataway': (26, 26), 'sucked': (23, 23), 'photo': (12, 12),   # 写真：tools/make_photo_seq.py が組み立てたコマ   # 浮いたまま：ひもが出るまで（そのあと上へ飛ぶのはゲームが動かす）。吸い込まれた：最後は空の管
+    'floataway': (26, 26), 'photo': (12, 12),   # 写真：tools/make_photo_seq.py が組み立てたコマ   # 浮いたまま：ひもが出るまで（そのあと上へ飛ぶのはゲームが動かす）
+    'sucked': (17, 16),   # 吸い込まれた：管に吸われて消えるまで（管の中を上る所は使わない）。死んだあとの姿は足だけ出た管
 }
 BODY, BELLY = (245, 130, 30), (255, 205, 160)   # 体色に合わせて塗りかえる色（die_sheet2px.py の FISH_PAL）
 
@@ -38,7 +43,7 @@ def fat_pupils(fr):   # 白目の中の小さい黒目（4 ドット以下）を
                 if 0 <= y < a.shape[0] and 0 <= x < a.shape[1] and light[y, x]: a[y, x] = col
     return Image.fromarray(a)
 
-X_EYES = {'sushi': range(16, 24)}   # このコマの目を、はっきりした ×× に描きなおす（細い × は小さく描くと消えるので）
+X_EYES = {'sushi': range(16, 24), 'shock': range(16, 21)}   # このコマの目を、はっきりした ×× に描きなおす（細い × は小さく描くと消えるので）
 
 def x_eyes(fr):
     a = np.array(fr); c = a[..., :3].astype(int); op = a[..., 3] >= 128
@@ -56,6 +61,14 @@ def x_eyes(fr):
                 if y0 <= y <= y1 and x0 <= x <= x1 and lab[y, x] == i: a[y, x] = dk
     return Image.fromarray(a)
 
+def browner(fr, t):   # 黒こげ（灰色っぽい黒）を茶色のこげ色に t だけ近づける（目・口・線はそのまま）
+    a = np.array(fr); c = a[..., :3].astype(float); op = a[..., 3] >= 128
+    mx, mn = c.max(2), c.min(2); lum = c.mean(2)
+    m = op & (mx - mn < 40) & (lum > 45) & (lum < 150)
+    brown = np.array([150, 82, 38], float) * (lum[..., None] / 90.0)
+    c[m] = c[m] * (1 - t) + np.clip(brown[m], 0, 255) * t
+    a[..., :3] = c.round().astype(np.uint8); return Image.fromarray(a)
+
 def rle(idx):
     out = []; i = 0
     while i < len(idx):
@@ -72,18 +85,28 @@ def main():
         return pal.index(c)
     data, seqs = [], []
     for k, v in USE.items():
-        last, after = v[0], v[1]; first = v[2] if len(v) > 2 else 0
+        if isinstance(v, dict): frames, after_i = v['frames'], v['after']
+        else:
+            last, after = v[0], v[1]; first = v[2] if len(v) > 2 else 0
+            frames, after_i = list(range(first, last + 1)), after - first
         m = meta[k]; w, h = m['w'], m['h']; ox, oy = m['anchor']
         im = Image.open(os.path.join(SRC, k + '_seq.png')).convert('RGBA')
-        offs = []
-        for i in range(first, last + 1):
+        offs = []; outs = []
+        for f in frames:
+            i, t = (f[1], f[2]) if isinstance(f, tuple) else (f, 0)
             fr = fat_pupils(im.crop((i * w, 0, (i + 1) * w, h)))
             if i in X_EYES.get(k, ()): fr = x_eyes(fr)
+            if t: fr = browner(fr, t)
+            outs.append(fr)
             px = list(fr.get_flattened_data()) if hasattr(fr, 'get_flattened_data') else list(fr.getdata())
             offs.append(len(data))
             data += rle([0 if a < 128 else index((r, g, b)) for r, g, b, a in px])
-        bb = im.crop((after * w, 0, (after + 1) * w, h)).getbbox()   # 死んだあとの姿の上と下（中心から）
-        seqs.append((k, w, h, last + 1 - first, ox, oy, after - first, bb[1] - oy, bb[3] - oy, offs))
+        bb = outs[after_i].getbbox()   # 死んだあとの姿の上と下（中心から）
+        seqs.append((k, w, h, len(frames), ox, oy, after_i, bb[1] - oy, bb[3] - oy, offs))
+        if '--preview' in sys.argv:
+            pv = Image.new('RGBA', (w * len(outs) * 2, h * 2), (90, 200, 180, 255))
+            for j, fr in enumerate(outs): g = fr.resize((w * 2, h * 2), Image.NEAREST); pv.paste(g, (j * w * 2, 0), g)
+            pv.save(os.path.join(sys.argv[sys.argv.index('--preview') + 1], k + '.png'))
     if len(pal) > 256: sys.exit('色が 256 をこえた')
     L = ['// die_art_data.h — tools/user_die2h.py が art/new/die/<key>_seq.png から作る（手で書きかえない）',
          '// ユーザーの絵から作った死に際のドット絵（左向き）。UDA_RLE は（数-1, 色の番号）の 2 バイトずつ。色 0＝透明',

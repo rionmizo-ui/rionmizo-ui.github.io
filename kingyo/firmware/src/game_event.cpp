@@ -85,11 +85,14 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   hasPaw = true; pawFish = false; pawX = fish.x; pawY = -40;
   real fy = fish.y;
   if (hasProp("catpaw")) {   // ユーザーの絵の手：水槽の外から腕がびょーんとのびて（行きすぎてもどる）、金魚をつかんで引っこむ
-    co_yield 0.25;
+    // 2026-12-22：猫が金魚の真上へ来てから手をのばす（腕が猫から出ているように見せる）
+    { real cx0 = catX, tx = clampd(fish.x, 20, 140);
+      co_yield tween(0.35, [this, cx0, tx](real p) { catX = cx0 + (tx - cx0) * ease(p); }); }
+    co_yield 0.15;
     sfx("jump"); splashAt(fish.x, 40);
     co_yield tween(0.32, [this, fy](real p) {
       real q = p - 1, e = 1 + 2.70158 * q * q * q + 1.70158 * q * q;   // 行きすぎてもどる
-      pawY = -40 + (fy - 12 + 40) * e; pawX = fish.x;
+      pawY = -40 + (fy - 12 + 40) * e; pawX = fish.x; catX = fish.x;
     });
     fish.vis = false; pawFish = true; fish.ex = Opts(); sfx("gulp");
     real px0 = pawX;
