@@ -82,13 +82,23 @@ void Game::stepTask(Task& tk, real dt, bool isMain) {
 }
 
 // ---------------- 入力 ----------------
-void Game::press(Button btn) {
+void Game::press(Button btn, bool waited) {   // 同時押し：餌＋網＝図鑑、掃除＋網＝メニュー。この 3 つは少しだけ待ってから効く
   audio.init();
-  if ((mode == M_PLAY || mode == M_DEAD) && (btn == B_FEED || btn == B_NET)) {
-    if (pendingBtn >= 0 && pendingBtn != btn && T - pendingT <= COMBO_WIN) { pendingBtn = -1; pendingId++; openZukan(mode); return; }
-    pendingBtn = btn; pendingT = T; int id = ++pendingId;
-    setTimeoutT([this, btn, id] { if (pendingId == id) { pendingBtn = -1; pressNow(btn); } }, COMBO_WIN);
-    return;
+  if (mode == M_PLAY || mode == M_DEAD) {
+    if (pendingBtn >= 0 && pendingBtn != btn) {
+      Button was = (Button)pendingBtn; pendingBtn = -1; pendingId++;
+      if (was == B_NET || btn == B_NET) {
+        Button other = was == B_NET ? btn : was;
+        if (other == B_FEED) { openZukan(mode); return; }
+        if (other == B_CLEAN) { menuFrom = mode; mode = M_MENU; titlePage = 1; sfx("card"); return; }
+      }
+      pressNow(was);   // 組にならない：前の分を先に
+    }
+    if (btn != B_TOUCH && !waited) {
+      pendingBtn = btn; int id = ++pendingId;
+      setTimeoutT([this, btn, id] { if (pendingId == id) { pendingBtn = -1; pressNow(btn); } }, COMBO_WIN);
+      return;
+    }
   }
   pressNow(btn);
 }
@@ -96,7 +106,8 @@ void Game::openZukan(int from) {
   zukanFrom = from; mode = M_ZUKAN; zukanDetail = false; zukanCur = causeId >= 0 ? causeId : 0; sfx("card");
 }
 void Game::pressNow(Button btn) {
-  g->press(btn, T);
+  if (mode == M_MENU) { pressTitle(btn); return; }
+  if (mode != M_ZUKAN) g->press(btn, T);   // 図鑑とメニューは時間が止まっているので、連打（バグった）に数えない
   if (ev && !evResult && mode == M_PLAY) {   // 特殊イベント中は、押したボタンで結果が決まる
     if (evT0 <= 0) return;                       // ボタンの絵が出る前に押したものは数えない（前は、まちがいとして死んでいた）
     if (btn == evNeed) evResult = 1; else if (evMiss) evResult = 2; else { evMiss = true; sfx("nope"); fish.surpT = T; }   // 1 回目のまちがいは注意だけ
@@ -132,6 +143,7 @@ void Game::pressNow(Button btn) {
   runAction(btn);
 }
 
+// 途中のメニュー（M_MENU）も同じ画面を使う。
 // スタート画面：網でメニュー（言語・あそびかた・初期化）。10 匹育てるまでは、スタートの前にあそびかたを 2 枚
 void Game::pressTitle(Button btn) {
   titleT = T; sfx("blink");
@@ -143,7 +155,8 @@ void Game::pressTitle(Button btn) {
     case 1:
       if (btn == B_FEED) { gLang = (gLang + 1) % LANG_N; if (onSave) onSave(*g); }
       else if (btn == B_CLEAN) { titlePage = 2; helpPage = 0; helpStart = false; }
-      else titlePage = btn == B_TOUCH ? 3 : 0;
+      else if (btn == B_TOUCH) { if (mode != M_MENU) titlePage = 3; }   // 初期化はスタート画面だけ
+      else { titlePage = 0; if (mode == M_MENU) mode = menuFrom; }
       return;
     case 2: if (!helpPage) { helpPage = 1; return; } if (helpStart) { titlePage = 0; boot(); } else titlePage = 1; return;
     case 3:   // 開いたボタン（ふれあい）と、消すボタン（掃除）はちがう色。続けて押してしまっても消えない
@@ -364,11 +377,12 @@ void Game::frame(real dt) {
 }
 bool Game::needRender() {
   real fno = floor(T * RENDER_HZ);
-  if (fno != lastRenderFno || mode == M_TITLE || mode == M_ZUKAN || mode == M_CARD) { lastRenderFno = fno; return true; }
+  if (fno != lastRenderFno || mode == M_TITLE || mode == M_ZUKAN || mode == M_MENU || mode == M_CARD) { lastRenderFno = fno; return true; }
   return false;
 }
 
 void Game::update(real dt) {
+  if (mode == M_MENU) return;
   if (mode == M_ZUKAN && zukanFrom >= 0 && zukanFrom != M_CARD) return;
   Tacc += dt; T = (real)Tacc;
   stepTask(task, dt, true);

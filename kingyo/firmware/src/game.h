@@ -16,7 +16,7 @@ namespace kingyo {
 constexpr real RENDER_HZ = 24;   // 絵を描く回数の上限（コマ/秒）。本体の間隔は pace.h
 
 
-enum Mode : uint8_t { M_TITLE, M_BOOT, M_PLAY, M_DEAD, M_ENDING, M_CARD, M_ZUKAN };
+enum Mode : uint8_t { M_TITLE, M_BOOT, M_PLAY, M_DEAD, M_ENDING, M_CARD, M_ZUKAN, M_MENU };   // M_MENU＝遊んでいる途中のメニュー（図鑑と同じく時間が止まる）
 
 // fx の種類
 enum FxK : uint8_t { FX_SYM, FX_DROP, FX_STAR, FX_POP, FX_OMEN, FX_RAINBOW, FX_SCRUB, FX_SAND, FX_RING, FX_SPORE, FX_SKULL,
@@ -55,7 +55,8 @@ const char* personaIcon(int p);   // 性格のアイコン（drawFormula の印�
 class Game {
  public:
   Game();
-  void press(Button b);           // ボタン（押した瞬間）
+  void press(Button b, bool waited = false);   // ボタン（押した瞬間）。waited＝同時押しを待ったあと（もう待たない）
+  bool netWaiting() const { return pendingBtn == B_NET; }   // 網が押されて、2 つ目のボタンを待っている
   void update(real dt);         // dt 秒進める
   void frame(real dt);          // update を細かく分けて呼ぶ。描き直しが要るなら true
   bool needRender();
@@ -124,8 +125,8 @@ class Game {
   };
   struct GiftDrop { bool on = false; int kind = 0; real x = 0, y = 0, vy = 0; } giftDrop;   // もらった飾りが落ちていくところ
   bool hasVis = false; Vis vis; int visSeq = 0; real visitAt = 40; int forceVisitor = -1;   // forceVisitor はパソコンのテスト用
-  int zukanFrom = -1, zukanCur = 0; bool zukanDetail = false;
-  int pendingBtn = -1; real pendingT = 0; int pendingId = 0;
+  int zukanFrom = -1, zukanCur = 0; Mode menuFrom = M_PLAY; bool zukanDetail = false;
+  int pendingBtn = -1, pendingId = 0;
   int decorNews = 0; real lastRenderFno = -1;
   // 死に際の小物（ガラスのひび・抜けていく魂）
   // 結末（main.js playEnding / ENDINGS）

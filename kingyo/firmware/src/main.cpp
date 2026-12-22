@@ -200,7 +200,11 @@ static const uint32_t COMBO_MS = 150;
 static int heldBtn = -1; static uint32_t heldAt = 0;
 static uint32_t volShownAt = 0;   // 音量の表示を出した時刻（0 = 出していない）
 static void onPress(Button b, uint32_t now) {
-  if (b != B_CLEAN && b != B_TOUCH) { game->press(b); return; }
+  if (b == B_CLEAN && game->netWaiting()) { game->press(b); return; }   // 網→掃除の同時押し：メニュー（待たせると間に合わない）
+  if (b != B_CLEAN && b != B_TOUCH) {   // 餌・網：待たせている分を先に渡す（掃除→網ならメニューになる）
+    if (heldBtn >= 0) { Button h = (Button)heldBtn; heldBtn = -1; game->press(h); }
+    game->press(b); return;
+  }
   if (heldBtn >= 0 && heldBtn != b) {   // 2 つ目：音量を 1 段上げる（大の次は消音）
     heldBtn = -1;
     volLv = (volLv + 1) % 4;
@@ -211,7 +215,7 @@ static void onPress(Button b, uint32_t now) {
     Serial.printf("volume=%d\n", volLv);
     return;
   }
-  if (heldBtn >= 0) game->press((Button)heldBtn);   // 同じボタンを 2 回：前の分を先に渡す
+  if (heldBtn >= 0) game->press((Button)heldBtn, true);   // 同じボタンを 2 回：前の分を先に渡す
   heldBtn = b; heldAt = now;
 }
 
@@ -329,7 +333,7 @@ void loop() {
       if (v != b.idle) onPress(b.b, now);
     }
   }
-  if (heldBtn >= 0 && now - heldAt >= COMBO_MS) { game->press((Button)heldBtn); heldBtn = -1; }
+  if (heldBtn >= 0 && now - heldAt >= COMBO_MS) { game->press((Button)heldBtn, true); heldBtn = -1; }
   uint32_t us = micros();
   // 2026-12-20：前は loop のたび（約 1ms ごと）に更新していて、1 コマ描く間に 20〜40 回動かしていた（upd=7〜11ms の正体）。
   // 1/48 秒ごとにまとめて動かす（1 コマに 2 回ずつ。ボタンは上で毎回読むので反応は変わらない。音は 0.25 秒先まで予約するので平気）

@@ -148,7 +148,7 @@ int main(int argc, char** argv) {
       }
       // モードが長く変わらない（遊び中・図鑑以外）
       if (game->mode != modeWas) { modeWas = game->mode; modeSince = now; reportedStuck = false; }
-      double lim = game->mode == M_PLAY ? 1e9 : game->mode == M_ZUKAN ? 1e9 : game->mode == M_CARD ? 1e9 : game->mode == M_DEAD ? (netAt >= 0 ? netAt - modeSince + 30 : 1e9) : 120;
+      double lim = game->mode == M_PLAY ? 1e9 : game->mode == M_ZUKAN || game->mode == M_MENU ? 1e9 : game->mode == M_CARD ? 1e9 : game->mode == M_DEAD ? (netAt >= 0 ? netAt - modeSince + 30 : 1e9) : 120;
       if (!reportedStuck && now - modeSince > lim) {
         char b[160]; snprintf(b, sizeof b, "止まり mode=%d が %.0f 秒 seed=%u t=%.1f cause=%d", (int)game->mode, now - modeSince, seed, now, (int)game->causeId); issues.push_back(b); reportedStuck = true;
       }

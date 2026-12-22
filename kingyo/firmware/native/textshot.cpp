@@ -1,6 +1,6 @@
 // textshot.cpp — 3 つの言語の全画面を、本体と同じ字体・同じ描き方で 320×480 に出し、無い字とはみ出しを数える（パソコン用）
 // 使い方: ./textshot 言語(0 日本語・1 英語・2 繁体字) 出力ファイル.rgb [遊ぶ秒数]
-//   順番：タイトル・メニュー・説明 2 枚・消す確認・消した・カード 40 枚・図鑑 40 枚。そのあと、でたらめに遊んで出てきた文字も全部調べる
+//   順番：タイトル・メニュー・説明 2 枚・消す確認・消した・カード 40 枚・図鑑 40 枚・途中のメニュー 3 枚。そのあと、でたらめに遊んで出てきた文字も全部調べる
 //   日本語・英語は LovyanGFX 1.3.1 の src/lgfx/Fonts/IPA/lgfx_font_japan.c を一緒にビルドする（本体に入る実物。U8g2 形式を下で読む）
 #define private public
 #include "../src/game.h"
@@ -76,6 +76,9 @@ int main(int n, char** v) {
   for (int n = 0; n < 40; n++) { shot(g, c, o); g->pressNow(B_TOUCH); for (int i = 0; i < 12; i++) g->frame(1 / 30.0); }
   // 使う文は、どの大きさで描かれても出るか（カードは開く時に大きさが変わる）
   for (int id = 0; id < C_COUNT; id++) if (!causeRetired(id)) for (const char* s : {causeName(id), causeLine(id)}) for (int f = 12; f <= 32; f += 4) for (const char* p = s; *p;) { uint16_t cp = zhNext(p); if (!hasGlyph(cp, f)) { miss++; tell(std::string("無い字（別の大きさ）「") + s + "」"); } }
+  // 途中のメニュー・そこから見るあそびかた（全部で 3 枚。いちばん最後）
+  { delete g; seedRandom(3); g = new Game(); g->g->fishNo = 10; g->press(B_FEED); for (int i = 0; i < 400; i++) g->frame(1 / 30.0); g->mode = M_PLAY; g->press(B_CLEAN); g->press(B_NET);
+    if (g->mode != M_MENU) { over++; tell("途中のメニューが開かない"); } shot(g, c, o); g->press(B_CLEAN); shot(g, c, o); g->press(B_CLEAN); shot(g, c, o); }
   // でたらめに遊ぶ：文字だけ集める
   long fr = n > 3 ? atol(v[3]) * 30 : 0; delete g; seedRandom(7); g = new Game(); uint32_t r = 12345;
   for (long i = 0; i < fr; i++) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; if (r % 50 == 0) g->press((Button)(r / 50 % 4)); g->frame(1 / 30.0); if (i % 5 == 0) { its.clear(); g->render(c); } }

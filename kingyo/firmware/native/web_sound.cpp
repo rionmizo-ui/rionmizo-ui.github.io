@@ -145,7 +145,7 @@ extern "C" {
 EXPORT(kg_scene) int kg_scene(int kind, int id) {   // 場面を最初から起こす。kind 0＝自由に遊ぶ（途中から）
   if (!freeGame) freeGame = game;
   logOn = false;
-  const char* song = freeGame->mode == M_CARD ? "card" : freeGame->mode == M_PLAY || freeGame->mode == M_ZUKAN ? "main" : nullptr;
+  const char* song = freeGame->mode == M_CARD ? "card" : freeGame->mode == M_PLAY || freeGame->mode == M_ZUKAN || freeGame->mode == M_MENU ? "main" : nullptr;
   if (game != freeGame) delete game;
   scKind = kind; scId = id; scStep = 0; scDone = false; el = 0; mark = netT = -1;
   if (kind == SC_FREE) game = freeGame;
@@ -159,7 +159,7 @@ EXPORT(kg_scene_frame) int kg_scene_frame(double dt) { sceneStep(dt); game->fram
 EXPORT(kg_where) int kg_where() {   // いま何が起きているか：100*種類 + 番号（種類は SceneKind と同じ。0＝スタート、99＝図鑑、98＝泳いでいる）
   Game* g = game;
   if (g->mode == M_TITLE || g->mode == M_BOOT) return 0;
-  if (g->mode == M_ZUKAN) return 99;
+  if (g->mode == M_ZUKAN || g->mode == M_MENU) return 99;
   if (g->mode == M_DEAD || g->mode == M_ENDING || g->mode == M_CARD) return g->causeId >= 0 ? SC_DEATH * 100 + g->causeId : 97;
   if (g->ev) return SC_EVENT * 100 + g->evKind;
   if (g->busy) return 96;
