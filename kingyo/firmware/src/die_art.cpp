@@ -21,11 +21,14 @@ int artTop(int s) { return s >= 0 && s < UDA_N ? UDA[s].top : -12; }
 int artBot(int s) { return s >= 0 && s < UDA_N ? UDA[s].bot : 12; }
 
 static Grid* artFrame(int s, int m, int col) {   // s 番の m コマ目を体色 col で（一度作ったら取っておく）
-  static std::map<int, Grid*> memo;
+  static std::map<int, Grid*> memo; static size_t bytes = 0;
   int key = (s * 64 + m) * CO_COUNT + col;
   auto it = memo.find(key);
   if (it != memo.end()) return it->second;
   const UdaSeq& D = UDA[s];
+  // 大きい結末のコマがあるので、1.5MB をこえたら全部捨てて作り直す（ESP32 の PSRAM のため）
+  if (bytes > (3u << 19)) { for (auto& q : memo) delete q.second; memo.clear(); bytes = 0; }
+  bytes += (size_t)D.w * D.h * sizeof(Col);
   Grid* g = new Grid(D.w, D.h, D.ox, D.oy);
   Col map[256];
   for (int i = 0; i < UDA_NPAL; i++) map[i] = C(UDA_PAL[i]);
@@ -44,13 +47,20 @@ real artStageScale(int st) {
   if (st < 0 || st > 3) st = 3;
   return K[st];
 }
-static real artScale(const Opts& o) { return (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * artStageScale(stageOf(o)); }
+real artScaleOf(int s, int st) { return artStageScale(st) / (s >= 0 && s < UDA_N && UDA[s].nat ? artStageScale(3) : 1); }   // nat：大人のとき等倍
+int artFrameBot(int s, int m) {   // m コマ目のいちばん下（中心から、縮める前）
+  if (s < 0 || s >= UDA_N) return 12;
+  const UdaSeq& D = UDA[s]; const uint8_t* p = UDA_RLE + D.ofs[m < 0 ? 0 : m >= D.n ? D.n - 1 : m]; int last = 0;
+  for (int i = 0, N = D.w * D.h; i < N; p += 2) { i += p[0] + 1; if (p[1]) last = i - 1; }
+  return last / D.w + 1 - D.oy;
+}
+static real artScale(const Opts& o, int s) { return (o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1)) * artScaleOf(s, stageOf(o)); }
 // s 番の m コマ目を (x,y)（金魚の体の中心）に。絵は左向き：dir が右（+1）なら左右反転
 void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o) {
   if (s < 0 || s >= UDA_N) return;
   const UdaSeq& D = UDA[s];
   m = m < 0 ? 0 : m >= D.n ? D.n - 1 : m;
-  BlitOpt bo; bo.scale = artScale(o); bo.mirror = o.nor(F_dir, 1) >= 0; bo.rot = o.nor(F_rot, 0);
+  BlitOpt bo; bo.scale = artScale(o, s); bo.mirror = o.nor(F_dir, 1) >= 0; bo.rot = o.nor(F_rot, 0);
   blit(ctx, artFrame(s, m, colorOf(o)), x, y, bo);
 }
 // 死んだあと：variant に絵があれば「死んだあとの姿」のコマで描いて true（drawFish の頭で呼ぶ）

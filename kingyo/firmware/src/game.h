@@ -18,7 +18,7 @@ enum Mode : uint8_t { M_TITLE, M_BOOT, M_PLAY, M_DEAD, M_ENDING, M_CARD, M_ZUKAN
 
 // fx の種類
 enum FxK : uint8_t { FX_TEXT, FX_DROP, FX_STAR, FX_POP, FX_OMEN, FX_RAINBOW, FX_SCRUB, FX_SAND, FX_RING, FX_SPORE, FX_SKULL,
-  FX_FROST, FX_PETAL, FX_STEAM, FX_NOTE, FX_HEART, FX_BADGE, FX_FLASH, FX_FIRE };
+  FX_FROST, FX_PETAL, FX_STEAM, FX_NOTE, FX_HEART, FX_BADGE, FX_FLASH, FX_FIRE, FX_CLOUD };
 struct Fx {
   FxK k; std::string s; real x = 0, y = 0, t = 0, d = 1, vx = 0, vy = 0, r = 0; uint32_t c = 0xffffff; bool big = false;
   int dir = 1; real y0 = NAN;
@@ -100,7 +100,7 @@ class Game {
   bool hasMeteor = false; real meteorX = 0, meteorY = 0;
   bool hasCrater = false; real craterX = 0, craterY = 0;
   bool hasGhost = false, ghostAngry = false; real ghostX = 0, ghostY = 0, ghostA = 0; std::vector<XY> ghostPellets;
-  bool hasHook = false, hookWorm = false, hookMir = false; real hookX = 0, hookY = 0; std::vector<XY> decoy;
+  bool hasHook = false, hookWorm = false, hookMir = false; real hookX = 0, hookY = 0; std::vector<XY> decoy; bool decoyGold = false;
   bool hasSun = false; real sunX = 0, sunY = 0, heat = 0, thermo = NAN;
   struct Ice { real x, y, s; bool wet; }; std::vector<Ice> ices;
   bool hasCamera = false, camFlash = false; real camX = 0, camY = 0;
@@ -126,7 +126,8 @@ class Game {
   // 死に際の小物（ガラスのひび・抜けていく魂）
   // 結末（main.js playEnding / ENDINGS）
   struct Baby { real x, y, vx, vy; const char* color; int dir; };
-  std::vector<Baby> babies; bool hasDuck = false; real duckX = 0, duckY = 0;
+  std::vector<Baby> babies; bool babyRing = false;   // babyRing：ママのまわりをぐるぐる
+  bool hasDuck = false; real duckX = 0, duckY = 0;
   struct CrackP { real x, y, size; }; std::vector<CrackP> cracks; real drainY = 0;
   int lastStage = 0; real stageAt = 0;   // 成長の演出（本体版だけ）
   bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false; real soulX = 0, soulY = 0;
@@ -185,6 +186,7 @@ class Game {
   Co bubbleWipeTask();
   Co endingTask(CauseId id);
   Co endingAnim(CauseId id);
+  bool hasEndingArt(CauseId id) const; Co endingArt(CauseId id); Co artRun(int s, int a, int b, real dt, real shake); Co artFall(real dur, int puff);   // ユーザーの絵の結末
   Co settleY(real ty, real dur);
   Co playSeq(const char* name, real d, real sc, real yTo, bool smooth = false);
   void applyLook(CauseId id, bool on);

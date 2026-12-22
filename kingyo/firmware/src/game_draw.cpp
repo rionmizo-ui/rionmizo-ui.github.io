@@ -114,7 +114,7 @@ void Game::render(Canvas& c) {
   if (hasCrater) drawCrater(c, craterX, craterY, T);
   drawEventBack();
   if (hasNet) netDraw(drawNetBack);
-  for (auto& q : decoy) drawPellet(c, RN(q.x), RN(q.y), "normal", T);
+  for (auto& q : decoy) drawPellet(c, RN(q.x), RN(q.y), decoyGold ? "gold" : "normal", T);
   for (auto& k : ices) drawIce(c, RN(k.x), RN(k.y), RN(k.s));
   for (auto& b : babies) drawBaby(c, RN(b.x), RN(b.y), T, b.color, b.dir, 0);
   if (!ufoLift()) drawFishEnt();   // UFO に吸い上げられている間は drawEventLayer で描く
@@ -241,7 +241,7 @@ void Game::drawFishEnt() {
     ctx->clip(); fish.clipD = 0; drawFishEnt(); fish.clipD = d; ctx->restore(); return;
   }
   real gg = g->s.gauge / GAUGE_MAX; int stage = gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3;
-  if (fish.inNet && fish.asset && (causeId == C_OVEREAT || causeId == C_FISHMAN)) {   // 2026-12-21: 40 食べすぎ・41 魚人は網の中でも結末の姿のまま
+  if (fish.inNet && fish.asset && (causeId == C_OVEREAT || causeId == C_FISHMAN || causeId == C_STONE || causeId == C_OLDAGE)) {   // 2026-12-21: 40 食べすぎ・41 魚人は網の中でも結末の姿のまま
     AssetOpt a; a.color = fish.color; a.dir = fish.face; a.scale = (fish.assetScale ? fish.assetScale : 1) * 0.8;
     a.rot = fish.face * 0.3 + net.tilt + sin(T * 9) * 0.06;
     drawAsset(*ctx, fish.asset, RN(fish.x), RN(fish.y), a);
@@ -250,7 +250,7 @@ void Game::drawFishEnt() {
   if (fish.inNet) {
     Opts o2; o2.set(F_dir, fish.face).set(F_t, T).set(F_eyes, fish.eyes).set(F_mouth, "o").set(F_stage, stage).set(F_color, fish.color);
     o2.over(fish.opts);
-    o2.set(F_scale, 0.8).set(F_rot, fish.face * 0.3 + net.tilt + sin(T * 9) * 0.06);
+    o2.set(F_scale, causeId == C_GIANT && artIndex("giant") >= 0 ? 0.4 : 0.8).set(F_rot, fish.face * 0.3 + net.tilt + sin(T * 9) * 0.06);
     drawFishCut(RN(fish.x), RN(fish.y), o2);
     return;
   }
@@ -367,6 +367,13 @@ void Game::drawFx(Fx& f) {
       drawBadge(c, 80, RN((f.y ? f.y : 48) - (1 - rise) * 8), f.s.c_str());
       c.globalAlpha = 1; break; }
     case FX_FLASH: c.setFill(RGBA(255, 255, 180, 0.7)); c.fillRect(0, 0, W, H); break;
+    case FX_CLOUD: {   // 竜がよぶ金の雲
+      real tt = T - f.t; if (tt < 0) break;
+      real x = RN(f.x + f.vx * tt), y = RN(f.y), r = f.r * jmin(1.0, tt * 3) * jmin(1.0, (1 - a) * 5); if (r < 2) break;
+      for (int q = 0; q < 2; q++) { real g = q ? 0 : 1; uint32_t col = q ? 0xffd84a : 0xb9781e;
+        ellipseP(c, x - RN(r * 0.8), y + 1, r * 0.7 + g, r * 0.4 + g, P_(col)); ellipseP(c, x + RN(r * 0.8), y + 1, r * 0.7 + g, r * 0.4 + g, P_(col)); ellipseP(c, x, y - RN(r * 0.2), r * 0.8 + g, r * 0.6 + g, P_(col)); }
+      c.setFill(0xfff2a0); c.fillRect(x - RN(r * 0.4), y - RN(r * 0.5), RN(r * 0.6), 1);
+      break; }
     case FX_FIRE: drawFlame(c, RN(f.x), RN(f.y), f.dir, T); break;
     case FX_STEAM: { real tt = T - f.t; if (tt >= 0) { c.globalAlpha = 0.8 * (1 - a); c.setFill(0xffffff); real r = 1 + tt * 4; c.fillRect(RN(f.x + sin(tt * 6) * 2 - r / 2), RN(f.y - tt * 18), RN(r), RN(r)); c.globalAlpha = 1; } break; }
     case FX_PETAL: { real tt = T - f.t; if (tt >= 0) { c.globalAlpha = 1 - a; c.setFill(0xff9fc4); c.fillRect(RN(f.x + f.vx * tt + sin(tt * 4) * 4), RN(f.y + tt * 10 - 8 * sin(tt * 3)), 2, 2); c.globalAlpha = 1; } break; }

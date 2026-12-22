@@ -112,11 +112,19 @@ def main():
             offs.append(len(data))
             data += rle([0 if a < 128 else index((r, g, b)) for r, g, b, a in px])
         bb = outs[after_i].getbbox()   # 死んだあとの姿の上と下（中心から）
-        seqs.append((k, w, h, len(frames), ox, oy, after_i, bb[1] - oy, bb[3] - oy, offs))
+        seqs.append((k, w, h, len(frames), ox, oy, after_i, bb[1] - oy, bb[3] - oy, 0, offs))
         if '--preview' in sys.argv:
             pv = Image.new('RGBA', (w * len(outs) * 2, h * 2), (90, 200, 180, 255))
             for j, fr in enumerate(outs): g = fr.resize((w * 2, h * 2), Image.NEAREST); pv.paste(g, (j * w * 2, 0), g)
             pv.save(os.path.join(sys.argv[sys.argv.index('--preview') + 1], k + '.png'))
+    import user_endings   # 結末：画面に出る大きさのドット（native＝1。大人の金魚のとき縮めずに描く）
+    for e in user_endings.build():
+        w, h = e['frames'][0].size; offs = []
+        for fr in e['frames']:
+            offs.append(len(data)); a = np.asarray(fr).reshape(-1, 4)
+            data += rle([0 if p[3] < 128 else index((int(p[0]), int(p[1]), int(p[2]))) for p in a])
+        bb = e['frames'][e['after']].getbbox()
+        seqs.append((e['key'], w, h, len(e['frames']), e['ox'], e['oy'], e['after'], bb[1] - e['oy'], bb[3] - e['oy'], 1, offs))
     if len(pal) > 256: sys.exit('色が 256 をこえた')
     L = ['// die_art_data.h — tools/user_die2h.py が art/new/die/<key>_seq.png から作る（手で書きかえない）',
          '// ユーザーの絵から作った死に際のドット絵（左向き）。UDA_RLE は（数-1, 色の番号）の 2 バイトずつ。色 0＝透明',
@@ -127,10 +135,10 @@ def main():
          'static const uint8_t UDA_RLE[%d] = {' % len(data)]
     for i in range(0, len(data), 48): L.append('  ' + ','.join(map(str, data[i:i + 48])) + ',')
     L += ['};',
-          'struct UdaSeq { const char* k; uint8_t w, h, n; int8_t ox, oy; uint8_t after; int8_t top, bot; uint32_t ofs[40]; };   // after＝死んだあとの姿のコマ。top・bot＝その姿の上と下（中心から）',
+          'struct UdaSeq { const char* k; uint8_t w, h, n; int8_t ox, oy; uint8_t after; int8_t top, bot; uint8_t nat; uint32_t ofs[40]; };   // after＝死んだあとの姿のコマ。top・bot＝その姿の上と下（中心から）。nat＝大人の大きさそのままのドット',
           'static const int UDA_N = %d;' % len(seqs), 'static const UdaSeq UDA[%d] = {' % len(seqs)]
-    for k, w, h, n, ox, oy, after, top, bot, offs in seqs:
-        L.append('  {"%s", %d, %d, %d, %d, %d, %d, %d, %d, {%s}},' % (k, w, h, n, ox, oy, after, top, bot, ','.join(map(str, offs))))
+    for k, w, h, n, ox, oy, after, top, bot, nat, offs in seqs:
+        L.append('  {"%s", %d, %d, %d, %d, %d, %d, %d, %d, %d, {%s}},' % (k, w, h, n, ox, oy, after, top, bot, nat, ','.join(map(str, offs))))
     L += ['};', '}  // namespace kingyo']
     open(OUT, 'w', encoding='utf-8', newline='\n').write('\n'.join(L) + '\n')
     print('%s：%d 種・色 %d・%d バイト' % (os.path.relpath(OUT, ROOT), len(seqs), len(pal), len(data)))

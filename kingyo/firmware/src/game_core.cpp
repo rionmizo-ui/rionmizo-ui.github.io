@@ -158,7 +158,7 @@ void Game::resetScene() {
   netReady = false; netQueued = false; wipes.clear(); hasWipes = false; sparkle = false;
   hasFinger = hasBrush = hasNet = false;
   hasCrack = hasSoul = false;
-  babies.clear(); hasDuck = false; cracks.clear(); drainY = 0; lastStage = 0;
+  babyRing = decoyGold = false; babies.clear(); hasDuck = false; cracks.clear(); drainY = 0; lastStage = 0;
   ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
   evKind = -1; evResult = 0; glow = false;
   balloon = false; hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasMeteor = hasCrater = hasGhost = false; ghostPellets.clear();
@@ -481,7 +481,13 @@ void Game::update(real dt) {
   if (frand() < dt * 0.6 && mode != M_CARD && mode != M_ZUKAN) { Bubble b{rnd(20, 150), FLOOR, frand() < 0.5 ? 1.0 : 2.0, rnd(-12, -6)}; b.amb = true; bubbles.push_back(b); }
   fx.erase(std::remove_if(fx.begin(), fx.end(), [&](const Fx& f) { return !(T - f.t < f.d + 0.01 || T < f.t); }), fx.end());
   if (mode == M_DEAD && causeId == C_BUG && fish.vis && frand() < dt * 2) { sfx("pu"); puText = T + 0.4; }
-  for (auto& b : babies) {   // 結末（赤ちゃん）：水槽じゅうを泳ぎまわる
+  if (mode == M_DEAD && causeId == C_BUG && fish.artK >= 0) fish.artF = 8 + (int)(T * 11) % 7;   // ノイズが止まらない
+  if (babyRing) for (size_t i = 0; i < babies.size(); i++) {   // 内と外の 2 列で、ママのまわりを回る
+    Baby& b = babies[i]; bool in = i % 2; real a = T * (in ? 1.5 : -1.1) + i * JS_PI * 2 / jmax(6.0, (real)babies.size());
+    real tx = fish.x + cos(a) * (in ? 34 : 54), ty = fish.y + sin(a) * (in ? 28 : 46), k = jmin(1.0, dt * 5), dx = (tx - b.x) * k;
+    if (fabs(dx) > 0.05) b.dir = dx >= 0 ? 1 : -1; b.x += dx; b.y += (ty - b.y) * k;
+  }
+  else for (auto& b : babies) {   // 結末（赤ちゃん）：水槽じゅうを泳ぎまわる
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.x < 14 || b.x > 146) b.vx *= -1;
     if (b.y < 34 || b.y > FLOOR - 4) b.vy *= -1;
