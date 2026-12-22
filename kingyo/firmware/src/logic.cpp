@@ -48,11 +48,11 @@ uint64_t zukanFromLegacy(uint64_t old) {
 
 
 
-const Params P = {0.02, 0.004, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
+const Params P = {0.02, 0.003, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
 
 namespace {
 struct TouchP { double cat, dizzy, bubblegone, floataway, nowake, jumpout; };
-const TouchP TOUCH_P = {0.035, 0.075, 0.09, 0.105, 0.09, 0.068};
+const TouchP TOUCH_P = {0.02, 0.045, 0.055, 0.065, 0.09, 0.045};   // 「少し死にやすい」で約 6 割に（2026-12-22。logic.js とは別の値）
 const CauseId FEED_ACC[5] = {C_POISON, C_FROZEN, C_FLOWER, C_BURNT, C_SHOCK};
 const CauseId TOUCH_ACC[5] = {C_CAT, C_NONE, C_DIZZY, C_BUBBLEGONE, C_FLOATAWAY};
 const double PERSONA_W[PERSONA_COUNT][3] = {

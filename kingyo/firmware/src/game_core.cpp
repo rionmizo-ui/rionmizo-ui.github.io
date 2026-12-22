@@ -97,7 +97,11 @@ void Game::openZukan(int from) {
 }
 void Game::pressNow(Button btn) {
   g->press(btn, T);
-  if (ev && !evResult && mode == M_PLAY) { evResult = btn == evNeed ? 1 : 2; return; }   // 特殊イベント中は、押したボタンで結果が決まる
+  if (ev && !evResult && mode == M_PLAY) {   // 特殊イベント中は、押したボタンで結果が決まる
+    if (evT0 <= 0) return;                       // ボタンの絵が出る前に押したものは数えない（前は、まちがいとして死んでいた）
+    if (btn == evNeed) evResult = 1; else if (evMiss) evResult = 2; else { evMiss = true; sfx("nope"); fish.surpT = T; }   // 1 回目のまちがいは注意だけ
+    return;
+  }
   if (mode == M_TITLE) {   // 網＝メニュー、ほか＝スタート
     if (bootT >= 0) return;
     pressTitle(btn); return;
@@ -187,7 +191,7 @@ void Game::resetScene() {
   hasFinger = hasBrush = hasNet = false;
   hasCrack = hasSoul = hasNozzle = hasHole = false;
   babyRing = decoyGold = false; babies.clear(); cracks.clear(); drainY = 0; lastStage = 0;
-  ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
+  ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(28, 46); restUntil = 0;
   evKind = -1; evResult = 0; glow = false;
   balloon = false; hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasGhost = false; ghostPellets.clear();
   hasHook = false; decoy.clear(); hasSun = false; heat = 0; thermo = NAN; ices.clear();

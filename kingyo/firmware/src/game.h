@@ -92,7 +92,7 @@ class Game {
   uint8_t questGot = 0;   // さっき達成したお題（光らせる）
   real evAt = 55, dark = 0, shakeAmp = 0, omenAt = 30, mgAt = 80; bool ev = false;
   // 特殊イベント（main.js updateEvent / EVENTS）。evResult: 0=まだ 1=ok 2=fail 3=timeout
-  int evKind = -1; Button evNeed = B_CLEAN; real evT0 = 0, evLimit = 3; int evResult = 0; bool evQOk = false;
+  int evKind = -1; Button evNeed = B_CLEAN; real evT0 = 0, evLimit = 3; int evResult = 0; bool evQOk = false; bool evMiss = false;
   // イベントの小物
   struct XY { real x, y; };
   bool hasCat = false; real catX = 80, catY = 112, catK = 1, catHaze = 0.3; void catStep(real p);   // 水槽の向こうの大きな猫の顔
@@ -174,6 +174,7 @@ class Game {
   Co actFeed();
   Co actClean();
   Co actTouch();
+  Co puffBack();   // ふくらむ芸：風船のようにふくらんで、しぼんで元にもどる
   Co actNet();
   Co actionTask(Button b);
   Co suddenDeath(CauseId id, bool already = false);

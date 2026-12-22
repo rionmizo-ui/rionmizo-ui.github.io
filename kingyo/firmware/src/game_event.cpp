@@ -30,7 +30,7 @@ void Game::updateEvent() {
 void Game::startEvent(int kind) {
   if (gest.live) endGesture();
   queued = -1; busy = true; fish.cruise = false; fish.wps.clear();
-  ev = true; evKind = kind; evT0 = 0; evLimit = 3; evNeed = B_CLEAN; evResult = 0; evQOk = false;
+  ev = true; evKind = kind; evT0 = 0; evLimit = 3; evNeed = B_CLEAN; evResult = 0; evMiss = false; evQOk = false;
   startTask(eventTask(kind));
 }
 Co Game::eventTask(int kind) {
@@ -44,7 +44,7 @@ Co Game::eventTask(int kind) {
   }
   int r = co_yield std::move(sub);
   ev = false; evKind = -1; dark = 0; shakeAmp = 0; hasCat = false; hasMpel = false; glow = false;
-  evAt = T + rnd(26, 38);
+  evAt = T + rnd(34, 50);
   if (r == 1) co_return 0;   // 死んだ
   fish.ex = Opts(); fish.free = true; busy = false;
   if (onSave) onSave(*g);
@@ -67,7 +67,7 @@ void Game::catStep(real p) {   // 水槽の外の猫：p=0 遠く → 1 ガラ�
   real q = floor(p * 5 + 0.5) / 5; catK = 0.4 + 0.6 * q; catHaze = 0.7 - 0.45 * q; catX = 104 - 22 * q; catY = 196 - 44 * q - (fmod(p * 5, 1.0) < 0.5 ? 2 : 0);
 }
 Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
-  evNeed = B_CLEAN; evLimit = 3.2;
+  evNeed = B_CLEAN; evLimit = 4.0;
   hasCat = true; catX = 104; catY = 244; catK = 0.4; catHaze = 0.7;   // 水槽の外のうしろ。遠くに小さく見えて、だんだん近づいてくる（ユーザーの希望 2026-12-22）
   sfx("meow"); audio.duck(4);
   fish.free = true; fish.speed = 85; fish.turn = 6; fish.tx = fish.x < 80 ? 116 : 44; fish.ty = 108;
@@ -106,7 +106,7 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   int d = co_yield deathSettle(C_CAT); co_return d;
 }
 Co Game::evBlackout() {   // 停電：ふれあいで落ちつかせる
-  evNeed = B_TOUCH; evLimit = 4;
+  evNeed = B_TOUCH; evLimit = 4.8;
   sfx("zap"); audio.duck(4);
   co_yield tween(0.35, [this](real p) { dark = 0.86 * p; });
   fish.free = true; fish.ex = EX("eyes=surprised mouth=o sweat=true");
@@ -142,7 +142,7 @@ Co Game::evBlackout() {   // 停電：ふれあいで落ちつかせる
   co_return 0;
 }
 Co Game::evMystery() {   // なぞの粒：網で取る？ 食べさせる？（当たりならゲージ+3、はずれは毒）
-  evNeed = B_NET; evLimit = 4;
+  evNeed = B_NET; evLimit = 4.8;
   hasMpel = true; mpelNet = false; mpelX = rnd(40, 120); mpelY = WATER - 8;
   sfx("drop"); sfx("blink");
   fish.free = true; fish.look = "up"; fish.ex = EX("eyes=sparkle mouth=o");
@@ -187,7 +187,7 @@ Co Game::evMystery() {   // なぞの粒：網で取る？ 食べさせる？（
   int d = co_yield suddenDeath(C_POISON); co_return d;
 }
 Co Game::evUfo() {   // UFO：網で押さえる
-  evNeed = B_NET; evLimit = 3.2;
+  evNeed = B_NET; evLimit = 4.0;
   hasUfo = true; ufoX = -30; ufoY = 22; ufoBeam = 0;   // 2026-12-22: 前は 6 で、UFO の上が画面の外に切れていた
   sfx("grow"); audio.duck(4);
   fish.free = false; fish.ex = EX("eyes=surprised mouth=o mark=?");
@@ -235,7 +235,7 @@ Co Game::evUfo() {   // UFO：網で押さえる
   int d = co_yield deathSettle(C_ABDUCTED); co_return d;
 }
 Co Game::evChef() {   // 板前の手：掃除のブラシで払う
-  evNeed = B_CLEAN; evLimit = 3.0;
+  evNeed = B_CLEAN; evLimit = 3.8;
   hasChef = true; chefX = clampd(fish.x + 20, 40, 130); chefY = -50; sfx("blink"); audio.duck(4);
   fish.free = false; fish.ex = EX("eyes=teary mouth=wavy sweat=true");
   co_yield tween(0.8, [this](real p) { chefY = -50 + (fish.y - 26 + 50) * ease(p); chefX = fish.x + 20; });
@@ -277,7 +277,7 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   int d = co_yield deathSettle(C_SUSHI); co_return d;
 }
 Co Game::evGhost() {   // おばけ：餌で気をそらす
-  evNeed = B_FEED; evLimit = 3.4;
+  evNeed = B_FEED; evLimit = 4.2;
   int from = fish.x < 80 ? 1 : -1;
   hasGhost = true; ghostAngry = false; ghostX = from > 0 ? W + 20 : -20; ghostY = clampd(fish.y - 10, 50, 160); ghostA = 0; sfx("yawn"); audio.duck(4);
   fish.free = false; fish.ex = EX("eyes=teary brows=worried mouth=wavy sweat=true");
@@ -339,7 +339,7 @@ void Game::setDie(const char* k, real f) {   // dfr
   fish.dieK = idx; fish.dieF = (int)std::max((double)0, std::min((double)dieHold(idx), (double)jround(f * dieSub(idx))));
 }
 Co Game::evHook() {   // 釣り針：餌で気をそらす
-  evNeed = B_FEED; evLimit = 3.6;
+  evNeed = B_FEED; evLimit = 4.4;
   real hx = clampd(fish.x < 80 ? fish.x + 44 : fish.x - 44, 44, 116), hy = clampd(fish.y + 12, 104, 170);
   hookMir = hx > fish.x;   // 右向きにかみつくときは、針を左右反転
   hasHook = true; hookX = hx; hookY = -24; hookWorm = true; sfx("chapon"); audio.duck(4);
@@ -406,7 +406,7 @@ Co Game::evHook() {   // 釣り針：餌で気をそらす
   int d = co_yield deathSettle(C_FISHED); co_return d;
 }
 Co Game::evHeat() {   // 猛暑：そうじ（水かえ・氷）で冷やす
-  evNeed = B_CLEAN; evLimit = 3.6;
+  evNeed = B_CLEAN; evLimit = 4.4;
   hasSun = true; sunX = 110; sunY = -16; heat = 0; thermo = 0.3; sfx("grow"); audio.duck(4);
   co_yield tween(0.6, [this](real p) { sunY = -16 + 28 * ease(p); });
   pushSym("@ev_heat", fish.x, fish.y - 28, 1.4);
@@ -461,7 +461,7 @@ Co Game::evHeat() {   // 猛暑：そうじ（水かえ・氷）で冷やす
 }
 static void shutter() { audio.tone(2400, 0.03, W_SQUARE, 0.15); audio.noiseBurst(0.08, 4000, 0.2); audio.tone(1600, 0.04, W_SQUARE, 0.1, 0.08); }
 Co Game::evCamera() {   // カメラ：ふれあいでポーズ（間に合わないと、写真に魂をとられる）
-  evNeed = B_TOUCH; evLimit = 3.4;
+  evNeed = B_TOUCH; evLimit = 4.2;
   hasCamera = true; camX = 80; camY = 270; camFlash = false; sfx("blink"); audio.duck(4);
   co_yield tween(0.6, [this](real p) { camY = 270 - 78 * ease(p); });
   pushSym("@ev_camera", 80, 150, 1.4);
@@ -507,7 +507,7 @@ Co Game::evCamera() {   // カメラ：ふれあいでポーズ（間に合わ�
 // ---------------- お客さん ----------------
 static const int NVK = 7;   // お客さんの種類（Game::VK_COUNT と同じ。updateVisitor で確かめる）
 static const real GIFT_X[NVK] = {58, 68, 78, 88, 98, 107, 117};   // 飾りの置き場（砂の真ん中。岩と水草の間）
-static const real CUE_WAIT = 0.8, CUE_CYCLE = 2.5, CUE_ON = 1.5, CUE_AGAIN = 1.3, CUE_MASH = 0.7, WILD = 0.20, CUE_LATE = 0.25;   // CUE_LATE＝ハートが消えた直後も成功にする長さ（本体はふれあいの受け取りが 0.15 秒おくれるため）
+static const real CUE_WAIT = 0.8, CUE_CYCLE = 2.5, CUE_ON = 1.5, CUE_AGAIN = 1.3, CUE_MASH = 0.7, WILD = 0.12, CUE_LATE = 0.25;   // CUE_LATE＝ハートが消えた直後も成功にする長さ（本体はふれあいの受け取りが 0.15 秒おくれるため）
 void Game::updateVisitor(real dt, bool idle) {
   static_assert(NVK == VK_COUNT, "NVK");
   if (giftDrop.on) {   // もらった飾りが、ゆらゆら置き場まで落ちる

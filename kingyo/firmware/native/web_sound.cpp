@@ -31,7 +31,7 @@ void __wrap__ZN6kingyo5Audio4toneEddNS_4WaveEdddNS_3BusE(Audio* a, double f, dou
 }
 
 enum SceneKind { SC_FREE, SC_CARE, SC_GEST, SC_VIS, SC_EVENT, SC_DEATH };
-enum { CA_START, CA_NEXT, CA_DECOR, CA_FEED, CA_GOLD, CA_FULL, CA_GROW, CA_CLEAN, CA_SHINY, CA_TOUCH, CA_REFUSE, CA_COMBO, CA_NET, CA_SMUG, CA_BOOK, CA_HAPPY, CA_TENSE, CA_N };
+enum { CA_START, CA_NEXT, CA_DECOR, CA_FEED, CA_GOLD, CA_FULL, CA_GROW, CA_CLEAN, CA_SHINY, CA_TOUCH, CA_REFUSE, CA_COMBO, CA_NET, CA_SMUG, CA_BOOK, CA_HAPPY, CA_TENSE, CA_PUFF, CA_N };
 static const Button EV_NEED[9] = {B_CLEAN, B_TOUCH, B_NET, B_NET, B_CLEAN, B_FEED, B_FEED, B_CLEAN, B_TOUCH};
 static const int CAUSE_EV[9] = {C_CAT, -1, -1, C_ABDUCTED, C_SUSHI, C_POSSESSED, C_FISHED, C_BOILED, C_PHOTO};
 static Game* freeGame = nullptr;
@@ -74,6 +74,7 @@ static void careStep() {
       case CA_CLEAN: s.dirt = 3; luckyClean(); g->pressNow(B_CLEAN); break;
       case CA_SHINY: s.dirt = 0; luckyClean(); g->pressNow(B_CLEAN); break;
       case CA_TOUCH: luckyTouch(false); g->pressNow(B_TOUCH); break;
+      case CA_PUFF: luck([](Logic& q) { TouchResult r = q.startTouch(); return r.reaction == R_PUFF && r.accident < 0; }); g->pressNow(B_TOUCH); break;
       case CA_REFUSE: s.touchStreak = 4; luckyTouch(true); g->pressNow(B_TOUCH); break;
       case CA_COMBO: s.dirt = 2; luckyFeed(false); g->pressNow(B_FEED); break;
       case CA_SMUG: s.netEscapes = 2; luckyNet(); g->pressNow(B_NET); break;
