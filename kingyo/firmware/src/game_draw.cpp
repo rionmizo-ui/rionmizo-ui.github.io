@@ -33,12 +33,6 @@ void Game::uiBox(real x, real y, real w, real h, Paint fill, bool hasFill) {
   if (hasFill) { ctx->setFill(fill); ctx->fillRect(x + 1, y + 1, w - 2, h - 2); }
 }
 // こげ茶の縁どり文字（n=4：上下左右、8：斜めも、9：さらに下2）
-void Game::textOutline(const char* s, real x, real y, uint32_t col, int n) {
-  static const int D[9][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}, {0, 2}};
-  ctx->setFill(UI_O);
-  for (int i = 0; i < n; i++) ctx->fillText(s, RN(x + D[i][0]), RN(y + D[i][1]));
-  ctx->setFill(col); ctx->fillText(s, RN(x), RN(y));
-}
 
 // 水槽の背景は時刻と汚れだけで決まるので、1/12 秒ごとに描いて使い回す（ESP32 で一番重い所）
 #ifdef KINGYO_FLOAT
@@ -141,7 +135,7 @@ void Game::render(Canvas& c) {
   if (hasNet) netDraw(drawNetFront);
   drawEventLayer();
   for (auto& f : fx) drawFx(f);
-  if (puText > T && fish.vis) { c.setFill(UI_O); c.font(10); c.fillText("ぷ", RN(fish.x + rnd(14, 22)), RN(fish.y - 16)); }
+  if (puText > T && fish.vis) { real px = RN(fish.x + rnd(14, 22)), py = RN(fish.y - 16); c.setFill(0xfff8e0); c.fillRect(px, py, 3, 3); c.fillRect(px + 4, py - 3, 2, 2); }
   if (hasThought && thought.until > T && fish.vis && mode == M_PLAY && !ev) {
     int side = fish.face ? fish.face : 1;
     if (fish.x + side * 26 > 138 || fish.x + side * 26 < 22) side = -side;
@@ -153,27 +147,25 @@ void Game::render(Canvas& c) {
   drawGauge(c, g->s.gauge, GAUGE_MAX);
   drawStatus(); drawLamps(); drawQuests();
   if (g->fishNo) {
-    std::string s = std::to_string(g->fishNo) + "匹目";
-    c.font(8); c.textAlign = TA_LEFT;
+    std::string s = "@baby " + std::to_string(g->fishNo);
+    int n = (int)s.size() - 6; real x = 64, y = 5;   // アイコン＋数字（2 倍・ふちどり）
+    drawFormula(c, x + 6, 10, "@baby", UI_O);
     static const int D[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-    c.setFill(0xfff8e0); for (auto& d : D) c.fillText(s.c_str(), 63 + d[0], 13 + d[1]);
-    c.setFill(UI_O); c.fillText(s.c_str(), 63, 13);
+    for (int k = 0; k < 5; k++) for (int i = 0; i < n; i++) drawGlyph(c, x + 15 + i * 8 + (k < 4 ? D[k][0] : 0), y + (k < 4 ? D[k][1] : 0), s[6 + i], 2, k < 4 ? 0xfff8e0 : UI_O);
   }
   const char* icon = nullptr;
   static const char* BTN_ICON[4] = {"food", "clean", "touch", nullptr};
   if (mode == M_PLAY && queued >= 0) icon = BTN_ICON[queued];
   if (mode == M_DEAD && (netReady || netQueued) && ((int)(T * 2)) % 2 == 0) icon = "net";
   if (mode == M_DEAD && netQueued) icon = "net";
-  drawIconSlot(c, icon);
+  drawIconSlot(c, icon, !icon ? 0 : mode == M_DEAD ? BTN_COL[B_NET] : BTN_COL[queued]);
 
   if (mode == M_CARD || mode == M_ZUKAN) {
     c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H);
     if (mode == M_CARD) {
       drawCard(c, causeId, cardNew, zukanNo(causeId), ZUKAN_N, fish.color);
-      c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;
-      std::string sub = std::to_string(g->fishNo) + "匹目";
-      if (g->s.persona >= 0) sub += std::string("　") + PERSONA_NAMES[g->s.persona] + "な金魚でした";
-      c.fillText(sub.c_str(), 80, 34); c.textAlign = TA_LEFT;
+      { std::string sub = "@baby " + std::to_string(g->fishNo) + " " + personaIcon(g->s.persona); int w = formulaWidth(sub.c_str()) + 10;
+        uiBox(80 - w / 2, 22, w, 16, P_(0xfff8e0)); drawFormula(c, 80, 30, sub.c_str(), 0xc0501a); }   // 何匹目か・性格
       if (cardHintT != cardT) {   // まだ見ていない結末への手がかりを1つ
         int rest[C_COUNT], nr = 0;
         for (int i = 0; i < C_COUNT; i++) if (CAUSES[i].kind == ENDING && i != C_BUG && !causeRetired(i) && !g->inZukan((CauseId)i)) rest[nr++] = i;
@@ -195,17 +187,17 @@ void Game::render(Canvas& c) {
           if (d) drawGlyph(c, x + 7, y - 2, 'v', 1, 0xe08a10);
         }
       }
-      if (T - cardT >= 1.0 && causeId >= 0 && causeId < C_COUNT) {   // この死に方の「おしかた」：アイコンと数字の式
-        const char* f = RECIPE_ICONS[causeId].recipe; int sc = formulaScale(f, 140), w = formulaWidth(f, sc) + 10;
-        uiBox(80 - w / 2, 198, w, 15, P_(0xfff8e0)); drawFormula(c, 80, 205, f, 0xc0501a, sc);
+      if (T - cardT >= 1.0 && causeId >= 0 && causeId < C_COUNT) {   // ひとこと（起こし方は出さない。ユーザーの決定 2026-12-22）
+        uiBox(12, 198, 136, 15, P_(0xfff8e0)); c.font(8); c.textAlign = TA_CENTER; c.setFill(UI_O);
+        c.fillText(causeLine(causeId), 80, 209); c.textAlign = TA_LEFT;
       }
       if (T - cardT >= 1.5 && !cardHintS.empty()) {   // まだ見ていない結末のヒント：アイコンだけ＋？（黄色い枠）
         int w = formulaWidth(cardHintS.c_str()) + 10;
         uiBox(80 - w / 2, 214, w, 15, P_(0xfff0a8)); drawFormula(c, 80, 221, cardHintS.c_str(), 0x9a6a10);
       }
       if (T - cardT >= 4 && ((int)(T * 1.5)) % 2 == 0) {
-        c.setFill(0xfff8e0); c.font(8); c.textAlign = TA_CENTER;
-        c.fillText("網:図鑑  ほか:つぎの魚", 80, 231); c.textAlign = TA_LEFT;
+        c.setFill(0x1d4d4a); c.fillRect(0, 227, W, 13);
+        drawFormula(c, 44, 234, "@b3 > @zukan", 0xfff8e0); drawFormula(c, 112, 234, "@b0 @b1 @b2 > @baby", 0xfff8e0);   // 網＝図鑑、ほか＝つぎの金魚
       }
     } else {
       drawZukan(c, g->zukan, zukanCur);
@@ -336,16 +328,12 @@ void Game::drawFx(Fx& f) {
   switch (f.k) {
     case FX_DROP: { real tt = T - f.t; c.setFill(0xe8fff8); c.fillRect(RN(f.x + f.vx * tt), RN(f.y + f.vy * tt + 60 * tt * tt), 1, 1); break; }
     case FX_STAR: { c.setFill(0xffe14a); real r = 3 + a * 6; for (int i = 0; i < 5; i++) { real an = i * 1.26 + a * 3; c.fillRect(RN(f.x + cos(an) * r), RN(f.y + sin(an) * r), 2, 2); } break; }
-    case FX_TEXT: {
-      real rise = jmin(T - f.t, 0.6) * 12;
-      if (f.big) c.font(13, F_MARU); else c.font(10);
-      c.textAlign = TA_CENTER;
+    case FX_SYM: {   // クリーム色の札に、アイコンと数字
+      const char* s = f.s.c_str(); int sc = f.big ? 3 : 2; real w = formulaWidth(s, sc) + 8, h = strchr(s, '@') ? 17 : sc * 5 + 6;
+      real tx = clampd(f.x, w / 2 + 1, W - w / 2 - 1), ty = jmax(30.0, f.y - jmin(T - f.t, 0.6) * 12 - 3);   // 画面からはみ出さない・上のアイコンに重ならない
       c.globalAlpha = a < 0.7 ? 1 : jmax(0.0, 1 - (a - 0.7) / 0.3);
-      { real hw = c.measureText(f.s.c_str()) / 2;   // 画面の端からはみ出さないように寄せる
-        real tx = hw > 0 && hw * 2 + 4 < W ? clampd(f.x, hw + 2, W - hw - 2) : f.x;
-        textOutline(f.s.c_str(), tx, f.y - rise, f.c, 9); }
-      c.globalAlpha = 1; c.textAlign = TA_LEFT;
-      break; }
+      uiBox(RN(tx - w / 2), RN(ty - h / 2), w, h, P_(0xfff8e0)); drawFormula(c, RN(tx), RN(ty), s, 0xc0501a, sc);
+      c.globalAlpha = 1; break; }
     case FX_RAINBOW: {
       static const uint32_t cols[6] = {0xff5a5a, 0xffa23c, 0xffe14a, 0x5bd36a, 0x4ab8ff, 0x9a6bff};
       c.globalAlpha = 0.28 * (1 - a);
@@ -367,11 +355,6 @@ void Game::drawFx(Fx& f) {
     case FX_NOTE: {
       real tt = T - f.t; c.globalAlpha = 1 - a; real x = RN(f.x + f.vx * tt + sin(tt * 6) * 2), y = RN(f.y - tt * 20);
       c.setFill(UI_O); c.fillRect(x, y - 5, 1, 6); c.fillRect(x - 2, y, 3, 2); c.fillRect(x + 1, y - 5, 2, 1);
-      c.globalAlpha = 1; break; }
-    case FX_BADGE: {
-      real rise = jmin(1.0, (T - f.t) * 4);
-      c.globalAlpha = a > 0.8 ? (1 - a) * 5 : 1;
-      drawBadge(c, 80, RN((f.y ? f.y : 48) - (1 - rise) * 8), f.s.c_str());
       c.globalAlpha = 1; break; }
     case FX_FLASH: c.setFill(RGBA(255, 255, 180, 0.7)); c.fillRect(0, 0, W, H); break;
     case FX_CLOUD: {   // 竜がよぶ金の雲
@@ -445,7 +428,7 @@ void Game::drawStatus() {
   if (mk >= 0 && mode == M_PLAY) {
     real yy = y - 11 + RN(sin(T * 6));
     c.setFill(UI_O); c.fillRect(mk - 4, yy - 1, 9, 1); c.fillRect(mk - 4, yy, 1, 1); c.fillRect(mk + 4, yy, 1, 1);
-    c.setFill(sin(T * 6) > 0 ? 0xff8a1c : 0xffcf3a);
+    c.setFill(sin(T * 6) > 0 ? BTN_COL[s.want == FEED ? B_FEED : s.want == CLEAN ? B_CLEAN : B_TOUCH] : 0xfff8e0);
     c.fillRect(mk - 3, yy, 7, 1); c.fillRect(mk - 2, yy + 1, 5, 1); c.fillRect(mk - 1, yy + 2, 3, 1); c.fillRect(mk, yy + 3, 1, 1);
   }
   uiBox(1, y - 4, 158, 13, RGBA(255, 248, 232, 0.82));
@@ -490,12 +473,12 @@ void Game::drawLamps() {
     bool lit = T < lampFlash; for (int j = 0; j < s.comboN; j++) if (s.combo[j] == i) lit = true;
     bool want = s.want == i;
     uiBox(x - 1, y - 1, 15, 15, P_(lit ? (T < lampFlash && ((int)(T * 8)) % 2 ? 0xffd6ea : 0xfff8e8) : 0xb7dcd2));
-    if (lit) { c.setFill(0xecdcb8); c.fillRect(x, y + 12, 13, 1); }
+    if (lit) { c.setFill(BTN_COL[i]); c.fillRect(x, y + 11, 13, 2); }
     c.globalAlpha = lit ? 1 : 0.45;
     drawIcon(c, x + 6, y + 6, icons[i]);
     c.globalAlpha = 1;
     if (want && mode == M_PLAY) {
-      c.setFill(sin(T * 6) > 0 ? 0xff8a1c : 0xffcf3a);
+      c.setFill(sin(T * 6) > 0 ? BTN_COL[i] : 0xfff8e0);
       c.fillRect(x - 2, y - 2, 17, 2); c.fillRect(x - 2, y + 13, 17, 2); c.fillRect(x - 2, y, 2, 13); c.fillRect(x + 13, y, 2, 13);
     }
   }
@@ -570,9 +553,9 @@ void Game::renderTitle() {
   c.setFill(UI_O); c.textAlign = TA_CENTER;
   c.font(15, F_MARU); c.fillText("bye bye", 80, 96);
   c.fillText("金魚", 80, 116);
-  c.font(8);
-  if (((int)(T * 1.5)) % 2 == 0) c.fillText("どれかボタンでスタート", 80, 132);
   c.textAlign = TA_LEFT;
+  { static const char* const B[4] = {"@b0", "@b1", "@b2", "@b3"};   // どのボタンでもスタート：4 つの色が順にはねる
+    for (int i = 0; i < 4; i++) drawFormula(c, 53 + i * 18, 129 - (((int)(T * 5)) % 5 == i ? 2 : 0), B[i], UI_O); }
   Opts o; o.set(F_dir, cos(T) > 0 ? 1 : -1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
   drawFish(c, 80 + RN(sin(T) * 30), 180, o);
 }

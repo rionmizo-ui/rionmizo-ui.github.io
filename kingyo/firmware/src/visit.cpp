@@ -120,12 +120,12 @@ static Grid* BANG() {
                    Legend()('o', C(0x7a1014))('R', ALERT_R)('r', ALERT_RL));
   return g;
 }
-void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon) {
+void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon, uint32_t col) {
   x = R(x); y = R(y);
   bool on = ((int)floor(t * 4) & 1) == 0;
   y += R(-fabs(sin(t * JS_PI * 2)) * 3);
   real w = 30, h = 34, x0 = x - 15, y0 = y - 17;
-  Col fr = on ? ALERT_R : C(0xb81e24), inner = on ? CREAM : C(0xfff0d0);
+  Col fr = col ? (on ? C(col) : C((col >> 1 & 0x7f7f7f) + (col >> 2 & 0x3f3f3f))) : on ? ALERT_R : C(0xb81e24), inner = on ? CREAM : C(0xfff0d0);
   alphaRect(ctx, x0 + 2, y0 + 3, w, h, 29, 77, 74, 0.35);
   rectc(ctx, x0 + 2, y0, w - 4, h, fr); rectc(ctx, x0, y0 + 2, w, h - 4, fr); rectc(ctx, x0 + 1, y0 + 1, w - 2, h - 2, fr);
   rectc(ctx, x0 + 3, y0 + 2, w - 6, h - 4, inner); rectc(ctx, x0 + 2, y0 + 3, w - 4, h - 6, inner);

@@ -40,7 +40,7 @@ static Grid* iconGrid(const char* icon) {
 void drawIcon(Canvas& ctx, real x, real y, const char* icon) { Grid* g = iconGrid(icon); if (g) blit(ctx, g, x, y); }
 
 // ドット絵の数字と記号（文字のフォントを使わない。言語を変えても絵のまま）。3x5 を scale 倍で、左上 (x,y) から描く
-static const char GLYPH_CH[] = "0123456789xv/s?^_";
+static const char GLYPH_CH[] = "0123456789xv/s?^_+!.<>";
 static const char* const GLYPH[] = {
   "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
   "111100111001111", "111100111101111", "111001001010010", "111101111101111", "111101111001111",
@@ -50,7 +50,12 @@ static const char* const GLYPH[] = {
   "011100010001110",   // s
   "111001011000010",   // ?
   "000010111000000",   // ^ 以上（上向きの三角）
-  "000111010000000"};  // _ 以下（下向きの三角）
+  "000111010000000",  // _ 以下（下向きの三角）
+  "000010111010000",  // +
+  "010010010000010",  // !
+  "000000000000010",  // .
+  "001011111011001",  // < 左
+  "100110111110100"}; // > 右
 void drawGlyph(Canvas& c, real x, real y, char ch, int scale, uint32_t col) {
   const char* p = strchr(GLYPH_CH, ch);
   if (!p || !ch) return;
@@ -60,6 +65,8 @@ void drawGlyph(Canvas& c, real x, real y, char ch, int scale, uint32_t col) {
 }
 
 // 式のアイコン 1 つ（中心 x,y、12x12 のつもり）。ui の絵 → PNG のアイコン → 仮の「？」枠 の順に探す
+const uint32_t BTN_COL[4] = {0xff9a2e, 0x2ec4e6, 0xff7ab0, 0x4ac85a};
+
 static void drawFormulaIcon(Canvas& c, real x, real y, const char* name) {
   if (iconGrid(name)) { drawIcon(c, x, y, name); return; }
   for (const PngIcon* p = PNG_ICONS; p->name; p++) if (!strcmp(p->name, name)) {
@@ -68,6 +75,20 @@ static void drawFormulaIcon(Canvas& c, real x, real y, const char* name) {
       uint32_t v = p->px[j * p->w + i];
       if (v >> 24) { c.setFill(v & 0xffffff); c.fillRect(x0 + i, y0 + j, 1, 1); }
     }
+    return;
+  }
+  if (name[0] == 'b' && name[1] >= '0' && name[1] < '4' && !name[2]) {   // b0〜b3：本物のボタンと同じ色の丸
+    real bx = R(x - 5), by = R(y - 5);
+    c.setFill(O & 0xffffff); c.fillRect(bx + 3, by, 5, 11); c.fillRect(bx, by + 3, 11, 5); c.fillRect(bx + 1, by + 1, 9, 9);
+    c.setFill(BTN_COL[name[1] - '0']); c.fillRect(bx + 3, by + 1, 5, 9); c.fillRect(bx + 1, by + 3, 9, 5); c.fillRect(bx + 2, by + 2, 7, 7);
+    c.setFill(0xffffff); c.fillRect(bx + 3, by + 2, 2, 1); c.fillRect(bx + 2, by + 3, 1, 2);
+    return;
+  }
+  if (!strcmp(name, "zukan")) {   // 図鑑：マスのならんだ本（仮の絵）
+    real bx = R(x - 6), by = R(y - 5);
+    c.setFill(O & 0xffffff); c.fillRect(bx, by, 12, 11); c.setFill(0xfff8e0); c.fillRect(bx + 1, by + 1, 10, 9);
+    static const uint32_t K[6] = {0xe0503a, 0x3a9a8a, 0xffd23a, 0x4ab8ff, 0xff7ab0, 0x9a6bff};
+    for (int i = 0; i < 6; i++) { c.setFill(K[i]); c.fillRect(bx + 2 + i % 3 * 3, by + 2 + i / 3 * 4, 2, 3); }
     return;
   }
   real x0 = R(x - 5), y0 = R(y - 5);
@@ -138,11 +159,12 @@ void drawThought(Canvas& ctx, real x, real y, const char* icon, bool mirror) {
   }
   drawIcon(ctx, x, y, icon);
 }
-void drawIconSlot(Canvas& ctx, const char* icon) {
+void drawIconSlot(Canvas& ctx, const char* icon, uint32_t col) {
   real x = 136, y = 4, w = 20, h = 20;
   rectc(ctx, x + 1, y, w - 2, h, FK); rectc(ctx, x, y + 1, w, h - 2, FK);
   rectc(ctx, x + 1, y + 1, w - 2, h - 2, CREAM);
   rectc(ctx, x + 2, y + h - 2, w - 4, 1, C(0xe8dcc0));
+  if (col) { rectc(ctx, x + 1, y + 1, w - 2, 2, C(col)); rectc(ctx, x + 1, y + h - 3, w - 2, 2, C(col)); rectc(ctx, x + 1, y + 1, 2, h - 2, C(col)); rectc(ctx, x + w - 3, y + 1, 2, h - 2, C(col)); }   // 押したボタンの色
   if (icon) drawIcon(ctx, x + 10, y + 10, icon);
 }
 void drawBadge(Canvas& ctx, real x, real y, const char* label) {

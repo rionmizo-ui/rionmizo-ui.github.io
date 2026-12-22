@@ -13,7 +13,9 @@
   #screen { width: min(320px, 90vw); aspect-ratio: 2 / 3; image-rendering: pixelated; background: #000; border-radius: 6px; box-shadow: 0 0 0 6px #2a3634; touch-action: none; }
   .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(320px, 90vw); }
   .pad button { font: inherit; font-size: 15px; padding: 14px 0; border: 0; border-radius: 10px; background: #e8dcc0; color: #2a1408; touch-action: manipulation; }
-  .pad button:active, .pad button.on { background: #ffd23a; }
+  /* 本体の BTN_COL（src/ui.cpp）と同じ色 */
+  .pad button[data-b="0"] { background: #ff9a2e; } .pad button[data-b="1"] { background: #2ec4e6; } .pad button[data-b="2"] { background: #ff7ab0; } .pad button[data-b="3"] { background: #4ac85a; }
+  .pad button:active, .pad button.on { background: #ffd23a !important; }
   .row { display: flex; gap: 10px; align-items: center; font-size: 13px; width: min(320px, 90vw); justify-content: space-between; }
   .row button { font: inherit; font-size: 12px; padding: 6px 10px; border: 0; border-radius: 8px; background: #2a3634; color: #e8efe8; }
   #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 18, 18, .82); font-size: 18px; cursor: pointer; }

@@ -6,6 +6,8 @@
 #include "logic.h"
 #include "cards_data.h"
 #include "cards_extra.h"
+#include "card_lines.h"
+#include "recipe_icons.h"
 #include <string>
 
 namespace kingyo {
@@ -25,6 +27,7 @@ static_assert(CARD_NCAUSE == LEGACY_COUNT - 1, "cards_data.h は 49 種の並び
 // ---- 焼いた絵がない、あとから足した死に方（古い番号が CARD_NCAUSE 以上）は、その場で描く ----
 static_assert(legacyIndex(C_COUNT - 1) - CARD_NCAUSE == 0, "あとから足した死に方の表（EX_HINT など）を増やす");
 static_assert(EX_N == C_COUNT, "python3 tools/cards_extra2h.py を動かす");
+static_assert(sizeof(CAUSE_LINE) / sizeof(CAUSE_LINE[0]) == C_COUNT, "python3 tools/make_card_prompts40.py を動かす");
 static int bakedIdx(int id) { int k = legacyIndex(id); return k >= 0 && k < CARD_NCAUSE ? k : -1; }   // 焼いた絵の番号（なければ -1）
 static const char* const EX_HINT[] = {"カエルが来たら"};
 static const char* const EX_RECIPE[][3] = {{"お客さん「カエル」", "合図の外でふれあい", nullptr}};
@@ -194,13 +197,6 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
   ctx.textAlign = TA_LEFT; ctx.textBaseline = TB_ALPHABETIC;
 }
 
-// 文字が w を超えたら「…」で切る（main.js fitText）。UTF-8 の1文字ずつ削る
-static std::string fitText(Canvas& ctx, std::string t, real w) {
-  if (ctx.measureText(t.c_str()) <= w) return t;
-  auto popChar = [](std::string& s) { size_t i = s.size(); while (i > 0) { i--; if ((s[i] & 0xC0) != 0x80) break; } s.resize(i); };
-  while (t.size() > 1 && ctx.measureText((t + "…").c_str()) > w) popChar(t);
-  return t + "…";
-}
 
 // 図鑑の下の枠（main.js drawZukanUI）。uiBox は game_draw.cpp と同じ形
 void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
@@ -223,22 +219,23 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
       ctx.fillText(((c.kind == ENDING ? "けつまつ" : "しいん") + std::string(" No.") + num).c_str(), 50, Y0 + 9);
       ctx.font(9); ctx.setFill(UI_O); ctx.fillText(c.name, 50, Y0 + 20);
-      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("きっかけ：") + hintOf(cur), 98).c_str(), 50, Y0 + 29);
+      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(causeLine(cur), 50, Y0 + 29);
     } else {
       ctx.setFill(0xe4dcc4); ctx.fillRect(12, Y0 + 3, 34, 28);
       ctx.font(16, F_MARU); ctx.setFill(0xb8ad90); ctx.textAlign = TA_CENTER; ctx.fillText("？", 29, Y0 + 23); ctx.textAlign = TA_LEFT;
-      ctx.font(7); ctx.setFill(0x9a8a6a); ctx.fillText(("No." + num + "　まだ見ていない").c_str(), 50, Y0 + 9);
-      ctx.font(9); ctx.setFill(0x9a8a6a); ctx.fillText("？？？", 50, Y0 + 20);
-      ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(fitText(ctx, std::string("ヒント：") + hintOf(cur), 98).c_str(), 50, Y0 + 29);
+      ctx.font(7); ctx.setFill(0x9a8a6a); ctx.fillText(("No." + num).c_str(), 50, Y0 + 9);
+      std::string f = std::string(RECIPE_ICONS[cur].hint) + " ?";   // ヒントはアイコンだけ
+      drawFormula(ctx, 50 + formulaWidth(f.c_str()) / 2.0, Y0 + 21, f.c_str(), 0x9a6a10);
     }
     ctx.textAlign = TA_CENTER;
   }
   ctx.setFill(RGBA(29, 77, 74, 0.92)); ctx.fillRect(0, 240 - 12, 160, 12);
-  ctx.font(7); ctx.setFill(0xfff8e0);
-  ctx.fillText("餌:←　ふれあい:→　掃除:▼　網:もどる", 80, 240 - 3);
+  static const char* const NAV[4] = {"@b0 <", "@b2 >", "@b1 _", "@b3 x"};   // 左・右・下・とじる（ボタンの色で）
+  for (int i = 0; i < 4; i++) drawFormula(ctx, 23 + i * 38, 234, NAV[i], 0xfff8e0);
   ctx.textAlign = TA_LEFT;
 }
 
+const char* causeLine(int id) { return id >= 0 && id < C_COUNT ? CAUSE_LINE[id] : ""; }
 const char* causeHint(int id) { return id >= 0 && id < C_COUNT ? hintOf(id) : ""; }
 const char* causeRecipe(int id, int line) { return id >= 0 && id < C_COUNT && line >= 0 && line < 3 ? recipeOf(id, line) : nullptr; }
 

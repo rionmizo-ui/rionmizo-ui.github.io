@@ -32,11 +32,6 @@ static const real AIR_RATE = 3.5;   // 本体：エアストーンの泡は毎�
 #else
 static const real AIR_RATE = 7;
 #endif
-static const char* colorName(const char* c) {
-  if (!strcmp(c, "orange")) return "オレンジ"; if (!strcmp(c, "lime")) return "黄緑"; if (!strcmp(c, "pink")) return "ピンク";
-  if (!strcmp(c, "yellow")) return "黄色"; if (!strcmp(c, "sky")) return "水色"; if (!strcmp(c, "purple")) return "紫"; return "";
-}
-static const char* const PERSONA_DESC[PERSONA_COUNT] = {"すぐおなかがすく", "かまってほしがり", "よごれが苦手", "ストレスに弱い", "なんでもゆっくり", "芸が得意"};
 
 Game::Game() {
   g = new Logic(logicRng, nullptr, logicRng, nullptr);
@@ -53,8 +48,13 @@ Game::Game() {
 
 int Game::stageNow() const { real gg = g->s.gauge / GAUGE_MAX; return gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3; }
 
-void Game::pushText(const std::string& s, real x, real y, real d, uint32_t c, bool big, real t) {
-  Fx f; f.k = FX_TEXT; f.s = s; f.x = x; f.y = y; f.t = std::isnan(t) ? T : t; f.d = d; f.c = c; f.big = big; fx.push_back(f);
+// 遊んでいる間は文字を使わない。f＝ui.cpp drawFormula の式（"@heart +1" など）。big＝数字と記号を大きく
+void Game::pushSym(const std::string& f, real x, real y, real d, bool big, real t) {
+  Fx q; q.k = FX_SYM; q.s = f; q.x = x; q.y = y; q.t = std::isnan(t) ? T : t; q.d = d; q.big = big; fx.push_back(q);
+}
+const char* personaIcon(int p) {   // 性格 → アイコン（はらぺこ・ふれあい・よごれ・いらいら・うたた寝・おんぷ）
+  static const char* const I[PERSONA_COUNT] = {"@hungry", "@touch", "@dirty", "@angry", "@zzz", "@note"};
+  return p >= 0 && p < PERSONA_COUNT ? I[p] : "";
 }
 
 // ---------------- タスク ----------------
@@ -120,7 +120,7 @@ void Game::pressNow(Button btn) {
   if (btn == B_TOUCH && visTouchable()) { touchVisitor(); return; }   // お客さんがいる間のふれあいは、お客さんへ
   if (btn == B_NET) { if (!busy) runAction(B_NET); return; }
   if (btn == B_FEED && feeding) { int n = 0; for (auto& p : pellets) (void)p, n++; if (g->canFeed(n)) dropBatch(); else sfx("nope"); return; }
-  if (T < restUntil) { restUntil = 0; pushText("おきた！", 80, 46, 0.8, 0xffffff); }
+  if (T < restUntil) { restUntil = 0; pushSym("!", 80, 46, 0.8, true); }
   if (busy) { queued = btn; return; }
   runAction(btn);
 }
@@ -189,14 +189,10 @@ Co Game::nextFishTask(bool instant) {
   if (instant) { co_yield 0.5; co_yield suddenDeath(C_INSTANT); co_return 0; }
   Persona pe = g->s.persona;
   if (decorNews) {
-    pushText("すいそう ごうかに なった！", 80, 96, 2.6, 0xffd23a, true, T + 0.1);
-    pushText("かざり Lv." + std::to_string(decorNews), 80, 112, 2.2, 0xffffff, false, T + 0.4);
+    pushSym("@shine ^ " + std::to_string(decorNews), 80, 96, 2.6, true, T + 0.1);
     Fx f; f.k = FX_RAINBOW; f.t = T; f.d = 1.2; fx.push_back(f); sfx("fanfare"); decorNews = 0; co_yield 2.2;
   }
-  {
-    Fx f; f.k = FX_BADGE; f.s = std::to_string(g->fishNo) + "匹目　" + colorName(fish.color) + (pe >= 0 ? std::string("　") + PERSONA_NAMES[pe] : ""); f.t = T + 0.3; f.d = 3.0; f.y = 48; fx.push_back(f);
-    if (pe >= 0) { Fx f2; f2.k = FX_BADGE; f2.s = PERSONA_DESC[pe]; f2.t = T + 0.5; f2.d = 2.8; f2.y = 62; fx.push_back(f2); }
-  }
+  pushSym("@baby " + std::to_string(g->fishNo) + " " + personaIcon(pe), 80, 58, 3.0, false, T + 0.3);   // 何匹目か・性格
   co_yield 2.5;
   audio.setSong("main");
   busy = false; afterAction();
@@ -226,7 +222,7 @@ Co Game::actionTask(Button b) {
 }
 void Game::startRest() {
   restStart = T; restUntil = T + REST_LEN; queued = -1;
-  pushText("ひとやすみ…", 80, 46, 1.4, 0xffffff);
+  pushSym("@zzz", 80, 46, 1.4);
   if (!gest.live && mode == M_PLAY) gestAt = T + 0.6;
 }
 void Game::afterAction() {
@@ -242,12 +238,12 @@ void Game::afterAction() {
 void Game::reward(const GaugeResult& out) {
   if (out.wantMet) {
     sfx("card"); fish.sq = 1;
-    pushText("きぶん +1", fish.x, fish.y - 22, 1.2, 0xff9a3c);
+    pushSym("@want +1", fish.x, fish.y - 22, 1.2);
     hasThought = true; thought = {"heart", T + 1.2, false};
   }
   if (out.combo) {
     sfx("fanfare"); celebrate = true; hasThought = false;
-    pushText("コンボ！ +1", 80, 60, 1.6, 0xff5aa0, true, T + 0.2);
+    pushSym("@food @clean @touch +1", 80, 60, 1.6, false, T + 0.2);
     Fx f; f.k = FX_RAINBOW; f.t = T; f.d = 1.0; fx.push_back(f);
     lampFlash = T + 1.2;
   }

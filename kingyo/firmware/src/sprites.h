@@ -64,7 +64,8 @@ int formulaWidth(const char* f, int sc = 2);                                    
 void drawFormula(Canvas& c, real cx, real cy, const char* f, uint32_t col, int sc = 2);   // 式を中心 (cx,cy) に描く
 inline int formulaScale(const char* f, int maxW) { return formulaWidth(f, 2) <= maxW ? 2 : 1; }   // 入りきらなければ 1 倍
 void drawThought(Canvas& ctx, real x, real y, const char* icon, bool mirror);
-void drawIconSlot(Canvas& ctx, const char* icon);
+void drawIconSlot(Canvas& ctx, const char* icon, uint32_t col = 0);
+extern const uint32_t BTN_COL[4];   // ボタンの色（餌・掃除・ふれあい・網）。本物のボタンの色が決まったら、ここだけ直す
 void drawBadge(Canvas& ctx, real x, real y, const char* label);
 void drawBrush(Canvas& ctx, real x, real y, real t);
 
@@ -78,6 +79,7 @@ void drawBaked(Canvas& ctx, int img, int x, int y, int w);
 void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const char* color);
 void drawZukan(Canvas& ctx, uint64_t found, int cursor);
 void drawZukanUI(Canvas& ctx, uint64_t found, int cur);
+const char* causeLine(int id);   // カードと図鑑の「ひとこと」
 const char* causeHint(int id);
 const char* causeRecipe(int id, int line);   // 「おしかた」の行（なければ nullptr）
 
@@ -113,7 +115,7 @@ bool hasProp(const char* k); bool drawProp(Canvas& ctx, const char* k, real x, r
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);
 void drawCatShadow(Canvas& ctx, real x, real y, real t, bool angry, bool flee);
 void drawMysteryPellet(Canvas& ctx, real x, real y, real t);
-void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon);
+void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon, uint32_t col = 0);   // col＝押すボタンの色（0 なら赤）
 void drawUFO(Canvas& ctx, real x, real y, real t, bool withFish = false, const char* color = nullptr);
 void drawBeam(Canvas& ctx, real x, real y, real len, real t);
 void drawChefHand(Canvas& ctx, real x, real y, real t, bool knife);

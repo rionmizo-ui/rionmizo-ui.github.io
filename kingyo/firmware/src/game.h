@@ -19,8 +19,8 @@ constexpr real RENDER_HZ = 24;   // 絵を描く回数の上限（コマ/秒）�
 enum Mode : uint8_t { M_TITLE, M_BOOT, M_PLAY, M_DEAD, M_ENDING, M_CARD, M_ZUKAN };
 
 // fx の種類
-enum FxK : uint8_t { FX_TEXT, FX_DROP, FX_STAR, FX_POP, FX_OMEN, FX_RAINBOW, FX_SCRUB, FX_SAND, FX_RING, FX_SPORE, FX_SKULL,
-  FX_FROST, FX_PETAL, FX_STEAM, FX_NOTE, FX_HEART, FX_BADGE, FX_FLASH, FX_FIRE, FX_CLOUD };
+enum FxK : uint8_t { FX_SYM, FX_DROP, FX_STAR, FX_POP, FX_OMEN, FX_RAINBOW, FX_SCRUB, FX_SAND, FX_RING, FX_SPORE, FX_SKULL,
+  FX_FROST, FX_PETAL, FX_STEAM, FX_NOTE, FX_HEART, FX_FLASH, FX_FIRE, FX_CLOUD };
 struct Fx {
   FxK k; std::string s; real x = 0, y = 0, t = 0, d = 1, vx = 0, vy = 0, r = 0; uint32_t c = 0xffffff; bool big = false;
   int dir = 1; real y0 = NAN;
@@ -49,6 +49,8 @@ struct FishSt {
   int clipD = 0; real clipX = 0;   // 口・UFO に入るとき：clipD=1 は x>=clipX だけ、-1 は x<clipX だけ、2 は y>=clipX だけ見せる
   real cut = -1, cutA = 0;         // 真っ二つ（カニ）：0 以上で頭側としっぽ側に分け、cut ドットずつ離す。cutA＝上下のずれ
 };
+
+const char* personaIcon(int p);   // 性格のアイコン（drawFormula の印）
 
 class Game {
  public:
@@ -196,7 +198,7 @@ class Game {
   void startEvent(int kind);
   Co eventTask(int kind);
   Co waitResp();
-  void evWin(const char* s, int n);
+  void evWin(int n, const char* icon = nullptr);
   void evOk();
   Co evCat(); Co evBlackout(); Co evMystery(); Co evUfo(); Co evChef();
   Co evGhost(); Co evHook(); Co evHeat(); Co evCamera();
@@ -228,7 +230,7 @@ class Game {
   void watchSurface();
   void splash(real x, real y);
   void sandPuff(real x, real y, int n);
-  void pushText(const std::string& s, real x, real y, real d, uint32_t c, bool big = false, real t = NAN);
+  void pushSym(const std::string& f, real x, real y, real d, bool big = false, real t = NAN);
   // 描画
   void renderTitle();
   void drawWaves();
@@ -242,7 +244,6 @@ class Game {
   void drawSparkles();
   void drawFinger(int x, int y);
   void uiBox(real x, real y, real w, real h, Paint fill, bool hasFill = true);
-  void textOutline(const char* s, real x, real y, uint32_t col, int n = 4);
   // 補助
   // 口の位置（魚の中心から）。新しい絵では大きさごとに唇の位置が違う（tools/fish_sprites.py の絵から測った値）
   real mouthDX() const;
