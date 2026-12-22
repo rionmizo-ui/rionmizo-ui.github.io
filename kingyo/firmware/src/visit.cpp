@@ -57,32 +57,14 @@ static void roundRect(Canvas& ctx, real x, real y, real w, real h, Col c) {   //
 static void alphaRect(Canvas& ctx, real x, real y, real w, real h, int r, int g, int b, real a) { rectp(ctx, x, y, w, h, RGBA(r, g, b, a)); }
 
 // ================= 猫 =================
-void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color) {   // (x,y)＝肉球
+// (x,y)＝手の先。うでと手は 1 枚の絵（tools/user_props2h.py cat_items）。つかんだら、指のあいだから金魚の顔が見える
+void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color) {
   x = R(x); y = R(y);
-  if (hasProp("catpaw")) {   // ユーザーの絵の手（die_art.cpp）：水槽の外から黒い腕がのびてくる。つかんだら金魚ごと「catgrab」
-    static Col fur = propMainColor("catpaw");
-    const char* k = withFish ? "catgrab" : "catpaw";
-    real top = withFish ? y + 12 - 21 : y - 18;   // 手の絵の上のはし（ここまで腕をのばす）
-    if (top > -2) {
-      real aw = 22;
-      rectc(ctx, x - aw / 2, -2, aw, top + 4, fur);
-      rectc(ctx, x - aw / 2 - 1, -2, 1, top + 4, C(0x140e10)); rectc(ctx, x + aw / 2, -2, 1, top + 4, C(0x140e10));
-      rectc(ctx, x - aw / 2 + 3, -2, 1, top + 4, C(0x5a5058));   // 毛のつや
-    }
-    drawProp(ctx, k, x, withFish ? y + 12 : y, color);
-    return;
-  }
-  if (withFish) { Opts o; o.parse("scale=0.7 eyes=x t=0 rot=0.2 dir=1 fx=false"); if (color) o.set(F_color, color); drawFish(ctx, x + 1, y + 13, o); }
-  real top = y - 43;
-  if (top > 0) { rectc(ctx, x - 7, 0, 14, top + 1, FK); rectc(ctx, x - 5, 0, 10, top + 1, C(0x3a3036)); }
-  drawAsset(ctx, "catpaw", x, y);
+  if (withFish) { Opts o; o.parse("scale=0.75 eyes=wide mouth=wavy t=0 rot=0 dir=1 wag=0 fx=false"); if (color) o.set(F_color, color); drawFish(ctx, x - 3, y - 15, o); }
+  drawProp(ctx, withFish ? "cathold" : "catarm", x, y);
 }
-void drawCatShadow(Canvas& ctx, real x, real y, real t, bool angry, bool flee) {   // (x,y)=水面
-  x = R(x); y = R(y);
-  real bob = R(sin(t * 1.7));
-  AssetOpt a; a.scale = 0.75;
-  drawAsset(ctx, "cat", x, y + 10 + bob, a);
-  if (angry && !flee) drawMark(ctx, x + 18, y - 30 + bob, "anger", t, 1);
+void drawCatFace(Canvas& ctx, real x, real y, real t) {   // 水槽の向こうから、うっすらのぞく大きな顔（うすさは ctx.globalAlpha）
+  drawProp(ctx, "catface", R(x), R(y) + R(sin(t * 1.7) * 2));
 }
 
 // ================= なぞの粒 =================
@@ -576,16 +558,14 @@ static Grid* buildLoach(int fr, real dig, bool happy) {
   delete last; last = g; lastKey = key;
   return g;
 }
-const char* loachKey(real t, real open, bool belly) { return open > 0.6 ? "loachm1" : open > 0.05 ? "loachm0" : belly ? "loachb" : "loach0"; }
 bool drawMouthFront(Canvas& ctx, const char* key, real x, real y, int dir) {
   std::string k = std::string(key) + "f";
   return hasProp(k.c_str()) && drawProp(ctx, k.c_str(), x, y, nullptr, dir > 0);
 }
-void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy, real open, bool belly) {
+void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy) {
   int fr = (int)floor(t * 6) & 3;
   dig = R(std::max((real)0, std::min((real)1, dig)) * 6) / 6;
   static const char* LO[4] = {"loach0", "loach1", "loach2", "loach3"};   // ユーザーの絵のドジョウ（左向き）。もぐるときは頭を下へかたむける
-  if (hasProp("loach0") && (open > 0.05 || belly)) { drawProp(ctx, loachKey(t, open, belly), x, y, nullptr, dir > 0); return; }
   if (hasProp("loach0")) { drawProp(ctx, LO[fr], x, y + dig * 5, nullptr, dir > 0, dig * 0.5); return; }   // かたむきは左右反転の前にかかる
   BlitOpt bo; bo.mirror = dir < 0;
   blit(ctx, buildLoach(fr, dig, happy), x, y, bo);

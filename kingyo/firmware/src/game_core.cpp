@@ -161,7 +161,7 @@ void Game::resetScene() {
   pellets.clear(); poops.clear(); bubbles.clear(); fx.clear(); hasThought = false; queued = -1; busy = false; feeding = false;
   netReady = false; netQueued = false; wipes.clear(); hasWipes = false; sparkle = false;
   hasFinger = hasBrush = hasNet = false;
-  hasCrack = hasSoul = false;
+  hasCrack = hasSoul = hasNozzle = hasHole = false;
   babyRing = decoyGold = false; babies.clear(); cracks.clear(); drainY = 0; lastStage = 0;
   ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(22, 34); restUntil = 0;
   evKind = -1; evResult = 0; glow = false;

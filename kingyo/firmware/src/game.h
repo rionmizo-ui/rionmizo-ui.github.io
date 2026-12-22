@@ -46,7 +46,7 @@ struct FishSt {
   real shakeUntil = 0, splitHead = 0; int face = 1; real turnP = 0, sq = 0, sx = 1, sy = 1, chewUntil = 0, blinkAt = 2, blinkUntil = 0;
   Opts ex; real exSx = 1, exSy = 1; real swimPh = 0, eatT = -9, surpT = -9; int rollF = INT_MIN;
   int dieK = -1, dieF = 0; int artK = -1, artF = 0; const char* asset = nullptr; real assetFrame = NAN, assetScale = 1; bool inNet = false;
-  int clipD = 0; real clipX = 0;   // 口・UFO に入るとき：clipD=1 は x>=clipX だけ、-1 は x<clipX だけ、2 は y>=clipX だけ見せる
+  int clipD = 0; real clipX = 0;   // 口・UFO に入るとき：clipD=1 は x>=clipX だけ、-1 は x<clipX だけ、2 は y>=clipX だけ、3 は y<clipX だけ見せる（砂にうまる）
   real cut = -1, cutA = 0;         // 真っ二つ（カニ）：0 以上で頭側としっぽ側に分け、cut ドットずつ離す。cutA＝上下のずれ
 };
 
@@ -95,7 +95,9 @@ class Game {
   int evKind = -1; Button evNeed = B_CLEAN; real evT0 = 0, evLimit = 3; int evResult = 0; bool evQOk = false;
   // イベントの小物
   struct XY { real x, y; };
-  bool hasCat = false, catAngry = false, catFlee = false; real catX = 0, catY = 0, catA = 0;
+  bool hasCat = false; real catX = 80, catY = 112, catA = 0;   // 水槽の向こうの大きな猫の顔
+  bool hasNozzle = false; real nozX = 0, nozY = 0, nozFish = -1;   // そうじ機。nozFish：吸われた金魚が管の中を上る高さ（<0 はなし）
+  bool hasHole = false; real holeX = 0, holeY = 0; int holeD = 1;   // ガラスに刺さったあな
   bool hasPaw = false, pawFish = false; real pawX = 0, pawY = 0;
   bool hasMpel = false, mpelNet = false; real mpelX = 0, mpelY = 0;
   bool hasUfo = false, ufoFish = false;   bool ufoLift() const { return hasUfo && fish.vis && !fish.inNet && !hasNet; }   // 金魚を光線の上・UFO の下に描く
@@ -156,7 +158,7 @@ class Game {
   void collect();
   void showCard(CauseId id);
   void startEnding();
-  Co suckedDeath();
+  Co suckedDeath(); Co polishedDeath();
   void reward(const GaugeResult& r);
   void moodFace();
   void startGesture();
@@ -220,7 +222,7 @@ class Game {
   const char* visMouthKey() const;                    // お客さんがいま出しているコマの名前（口をあけるお客さんだけ）
   bool visMouth(real* mx, real* my, real* far) const;  // 口のまん中と奥のはし（画面の座標）
   Co swallowFish(int d, real dur);                      // 金魚を口の中へ（小さくせず、奥のはしで隠れていく）
-  void drawFishCut(real x, real y, const Opts& o);
+  void drawFishCut(real x, real y, const Opts& o); void drawHole(); void drawVacuum();
   void drawVisitorFront();
   void drawXo();
   void drawEventBack();

@@ -30,7 +30,7 @@ static const char* const CAUSE_LINE[] = {
   "",   // pigeon
   "頭としっぽ、現地解散。",   // haircut
   "カメは急に止まれない。",   // squashed
-  "砂の中に、口があった。",   // loach
+  "もぐれたけど、出られない。",   // loach
   "あくびだと、思ったのに。",   // catfish
   "エビの後ろに立つな。",   // kicked
   "金魚は応答していません。",   // bug
@@ -79,7 +79,7 @@ static const char* const CAUSE_LINE_EN[] = {
   "",   // pigeon
   "Head and tail parted ways.",   // haircut
   "Turtles have no brakes.",   // squashed
-  "The sand had a mouth.",   // loach
+  "Got in. Could not get out.",   // loach
   "I thought it was a yawn.",   // catfish
   "Never stand behind a shrimp.",   // kicked
   "Goldfish is not responding.",   // bug
@@ -128,7 +128,7 @@ static const char* const CAUSE_NAME_EN[] = {
   "",   // pigeon
   "Cut in Half by a Crab",   // haircut
   "Flattened by a Turtle",   // squashed
-  "Swallowed by a Loach",   // loach
+  "Copied the Loach",   // loach
   "Eaten by a Catfish",   // catfish
   "Kicked by a Shrimp",   // kicked
   "Glitched",   // bug

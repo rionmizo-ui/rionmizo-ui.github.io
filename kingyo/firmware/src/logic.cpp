@@ -21,7 +21,7 @@ const Cause CAUSES[C_COUNT] = {
   {"fished", "釣られた", SUDDEN, GONE}, {"boiled", "のぼせた", SUDDEN, FLOAT_UP}, {"photo", "写真になった", SUDDEN, SINK},
   {"pigeon", "ハトにされた", SUDDEN, GONE},
   {"haircut", "カニに真っ二つ", SUDDEN, FLOAT_UP}, {"squashed", "カメにつぶされた", SUDDEN, SINK},
-  {"loach", "ドジョウに丸のみ", SUDDEN, GONE}, {"catfish", "ナマズにのまれた", SUDDEN, GONE},
+  {"loach", "ドジョウのまね", SUDDEN, SINK}, {"catfish", "ナマズにのまれた", SUDDEN, GONE},
   {"kicked", "エビにけられた", SUDDEN, SINK},
   {"bug", "バグった", ENDING, FLOAT_UP}, {"duck", "アヒルに交代", ENDING, GONE}, {"moss", "コケまみれ", ENDING, SINK},
   {"stone", "緊張で石化", ENDING, SINK}, {"split", "分裂失敗", ENDING, FLOAT_UP}, {"skeleton", "空腹でスケルトン", ENDING, FLOAT_UP},

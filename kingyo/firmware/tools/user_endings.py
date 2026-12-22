@@ -74,6 +74,51 @@ def big(name, size, by='w', flip=False, k=8):   # 前の版の大きい元絵を
 def center(p, fx=0.5, fy=0.5):
     ys, xs = np.where(p[..., 3] > 0); return xs.min() + (xs.max() - xs.min()) * fx, ys.min() + (ys.max() - ys.min()) * fy
 
+def put(a, x, y, c):
+    x, y = int(round(x)), int(round(y))
+    if 0 <= y < a.shape[0] and 0 <= x < a.shape[1]: a[y, x] = (*c, 255)
+
+def whites(a, lo=9, hi=400):   # 白目（黒目の穴もうめる）：(まん中x, まん中y, マスク) を左から
+    c = a[..., :3].astype(int); m = ndimage.binary_fill_holes((a[..., 3] > 0) & (c.min(-1) > 215)); lab, n = ndimage.label(m); out = []
+    for i in range(1, n + 1):
+        k = lab == i
+        if lo <= k.sum() <= hi: ys, xs = np.where(k); out.append((xs.mean(), ys.mean(), k))
+    return sorted(out, key=lambda e: e[0])
+
+def shut(a, up=False, body=None, flat=False, lo=9, fr=None):   # 目をつむらせる：目のまるを体の色でうめて、まぶたの線を 1 本
+    for x, y, k in (whites(a, lo) if fr is None else fr):
+        ys, xs = np.where(k); big_ = ndimage.binary_dilation(k, iterations=3) & (a[..., 3] > 0) & (a[..., :3].astype(int).sum(-1) < 260)
+        ring = ndimage.binary_dilation(k, iterations=4) & ~k & ~big_ & (a[..., 3] > 0); c = body
+        if c is None:
+            v, n = np.unique(a[ring][:, :3], axis=0, return_counts=True); v = [(m, tuple(int(q) for q in t)) for t, m in zip(v, n) if 260 < sum(int(q) for q in t) < 700]; c = max(v)[1] if v else BODY
+        edge = ndimage.binary_erosion(np.pad(a[..., 3] > 0, 1))[1:-1, 1:-1]; a[k | (big_ & edge)] = (*c, 255)   # 体の外の縁は残す
+        r = max(2, (xs.max() - xs.min()) / 2)
+        for t in np.linspace(-1, 1, int(r * 4) + 1):
+            d = 0 if flat else (1 - t * t) * r * 0.55 * (-1 if up else 1)
+            put(a, x + t * r, y + d, INK); put(a, x + t * r, y + d + 1, INK)
+    return a
+
+def pupils(a, n=3, lo=9, mid=False):   # 黒目を n×n にそろえる（向きは今の黒目の側のまま）
+    for x, y, k in whites(a, lo):
+        dk = k & (a[..., :3].astype(int).sum(-1) < 300); ys, xs = np.where(dk if dk.any() else k); px, py = xs.mean(), ys.mean()
+        if mid: px, py = x, y
+        a[k] = (255, 255, 255, 255); kx, ky = np.where(k)[1], np.where(k)[0]
+        x0 = int(np.clip(round(px - (n - 1) / 2), kx.min(), max(kx.min(), kx.max() - n + 1))); y0 = int(np.clip(round(py - (n - 1) / 2), ky.min(), max(ky.min(), ky.max() - n + 1)))
+        for yy in range(y0, y0 + n):
+            for xx in range(x0, x0 + n):
+                if 0 <= yy < k.shape[0] and 0 <= xx < k.shape[1] and k[yy, xx]: a[yy, xx] = (*INK, 255)
+    return a
+
+def raw(did): return [np.asarray(Image.open(p).convert('RGBA')).copy() for p in sorted(glob.glob(os.path.join(D.SRC, did + '_*.png')))]
+
+def specks(a, lo=14):   # 小さいちり（線の切れはし）を消す
+    lab, n = ndimage.label(a[..., 3] > 0, structure=np.ones((3, 3)))
+    if n:
+        sz = ndimage.sum(a[..., 3] > 0, lab, range(1, n + 1))
+        for i in range(n):
+            if sz[i] < lo: a[lab == i + 1] = 0
+    return a
+
 def pack(key, items, after):   # コマを同じ大きさの箱にそろえる。items=[(絵, 中心x, 中心y)]
     L = T = R = B = 0; it = []
     for p, cx, cy in items:
@@ -124,29 +169,123 @@ def _overeat():
     O = [(p, *center(p, 0.46, 0.56)) for p in (big('overeat', s) for s in (54, 59, 64, 69, 75, 81, 88))]
     return (pack('overeat', pick('overeat', [0, 5, 11]) + O, len(O) + 2))
 
+def bent_legs(p, bl, br):   # 立っている姿 p の足だけを、ひざでまげて描き直す（体の大きさは変えない）。bl・br＝左右のまがり具合 0〜1
+    H = p.shape[0]; q = np.zeros((H, p.shape[1] + 24, 4), np.uint8); q[:, 12:-12] = p; hip = 43
+    leg = np.zeros(q.shape[:2], bool); leg[hip:, :12 + 40] = True; q[leg] = 0
+    m = np.zeros(q.shape[:2], bool); yy, xx = np.mgrid[:H, :q.shape[1]]; low = 0
+    def seg(x0, y0, x1, y1, r):
+        dx, dy = x1 - x0, y1 - y0; t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / (dx * dx + dy * dy + 1e-6), 0, 1); m[(xx - x0 - t * dx) ** 2 + (yy - y0 - t * dy) ** 2 <= r * r] = True
+    ends = []
+    for x0, b, d in ((33, bl, -1), (45, br, 1)):   # 太もも 19・すね 19
+        a = b * 1.25; kx, ky = x0 + d * np.sin(a) * 19, hip - 2 + np.cos(a) * 19; ends.append((x0, kx, ky, a, d))
+    foot = max(ky + np.cos(a) * 19 for _, _, ky, a, _ in ends)
+    for x0, kx, ky, a, d in ends:
+        fx, fy = kx - d * np.sin(a) * 15, ky + np.cos(a) * 19; seg(x0, hip - 2, kx, ky, 1.7); seg(kx, ky, fx, fy, 1.5); seg(fx - 5, fy + 1, fx + 2, fy + 1, 1.9)
+    ink = ndimage.binary_dilation(m, structure=np.ones((3, 3))) & ~m; o = q[..., 3] > 0
+    q[ink & ~o] = (*INK, 255); q[m & ~(o & (yy < hip - 1))] = (*BELLY, 255); return specks(q)
+
 def _fishman():
-    f = pick('fishman', list(range(2, 12))); d = frames_of('fishman', pre=lambda fr: drown_pre(fr)[16:24], w0=40)
-    p = big('fishman', 86, 'h'); tall = (p, *center(p, 0.52, 0.22))
-    return (pack('fishman', f + [tall] + [(d[0][i], *center(d[0][i])) for i in range(8)], len(f) + 8))
+    f = pick('fishman', list(range(2, 12))); d = frames_of('fishman', pre=lambda fr: drown_pre(fr)[16:24], w0=45)
+    p = big('fishman', 86, 'h'); tall = (p, *center(p, 0.52, 0.22)); B = []
+    for bl, br in ((.25, .1), (.1, .35), (.5, .3), (.35, .6), (.75, .6), (.95, .9)):   # 11〜16：かわるがわる、ひざがまがっていく（体は小さくしない）
+        q = bent_legs(p, bl, br)
+        if bl > .7: x_eyes(q)
+        B.append((q, tall[1] + 12, tall[2]))
+    return (pack('fishman', f + [tall] + B + [(d[0][i], *center(d[0][i])) for i in (5, 6, 7)], len(f) + 8))   # 17〜19：くずれて、砂にしずむ
 
 def _dragon():
     G = [(p, *center(p, 0.58, 0.5)) for p in (big('dragon', s, flip=True) for s in (92, 74, 58, 42, 28, 16))]
     Z = [(unglow(p) if i in (1, 2, 3) else p, x, y) for i, (p, x, y) in enumerate(pick('dragon', list(range(2, 9))))]
+    for p, _, _ in Z: pupils(p, 3, 20)
+    G = [(pupils(p, 4 if i == 0 else 3 if i < 3 else 2, 5), x, y) if i < 4 else (p, x, y) for i, (p, x, y) in enumerate(G)]   # 黒目を大きく（ユーザーの希望 2026-12-22）
     return (pack('dragon', Z + G, 7))
 
 def _golden():
     return (pack('golden', pick('golden', [5, 6, 7, 8, 9, 12, 10, 11, 13, 14, 15, 16, 17]), 12))
 
+def warp(f, sx, sy, deg):   # 元の大きい絵を、のばして回す（ドットにする前なので、線の太さはそろう）
+    im = Image.fromarray(f); im = im.resize((max(1, round(im.width * sx)), max(1, round(im.height * sy))), Image.NEAREST).rotate(deg, Image.NEAREST, expand=True)
+    return np.asarray(im).copy()
+
+def morph(f, w, h, deg, sq):   # f（元の絵）を w×h ドットに。sq＝よこの太り具合
+    ys, xs = np.where(f[..., 3] > 0); f = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    g = warp(f, sq, 1, deg); g[g[..., 3] < 128] = 0; ys, xs = np.where(g[..., 3] > 0); g = g[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    p = body_only(D.to_pixels(g, (h / g.shape[0]) if h else (w / g.shape[1]), D.build_palette([g], k=8))); return (p, *center(p))
+
 def _giant():
+    im = np.asarray(Image.open(os.path.join(BIG, 'giant.png')).convert('RGBA')).copy(); im = im[::4, ::4].copy() if im.shape[0] > 1200 else im; im[im[..., 3] < 128] = 0; im[im[..., 3] > 0, 3] = 255
+    f0 = body_only(raw('overeat')[1])
+    M = [morph(f0, 0, h, d, q) for h, d, q in ((56, -12, 1.12), (62, -26, 1.28), (70, -38, 1.45))]      # 金魚のまま、のびて立ち上がっていく
+    M += [morph(im, 0, h, d, q) for h, d, q in ((66, 16, 1.7), (72, 8, 1.35))]                            # そこから、まだ太くて短い巨大魚
     B = [(p, *center(p, 0.5, 0.5)) for p in (big('giant', s, 'h') for s in (78, 100, 126, 156, 190))]
     N = []
     for w in (42, 50, 60): px, off = frames_of('giant0', w0=w); N.append((px[0], *off[0]))   # ふつうの形のまま、ひとまわりずつ
-    return (pack('giant', N + B, 7))
+    return (pack('giant', N + M + B, 12))
 
 def _babies():
     return (pack('babymom', pick('babies', list(range(0, 10))), 0))
 
-MAKERS = [_bug, _moss, _stonefear, _split, _skeleton, _overeat, _fishman, _dragon, _golden, _giant, _babies]
+def _dizzy():   # 回りすぎ：画面に出る大きさで作り、線を細く（ユーザーの希望 2026-12-22）
+    it = pick('dizzy', list(range(0, 21)))
+    for i in list(range(0, 13)) + [15]: pupils(it[i][0], 2, 20)
+    return (pack('dizzy', it, 20))
+
+def _sushi():   # 寿司：にぎられながら 1.4 倍まで大きく。大きさごとにドットを打ちなおすので、線は太くならない
+    fr = raw('sushi'); _, off = frames_of('sushi'); base = W0 / D.fish_width(fr[0]); pal = D.build_palette(fr, k=12); out = []
+    for i, f in enumerate(fr):
+        k = 1 + 0.4 * min(1, i / 10); p = specks(D.to_pixels(f, base * k, pal))
+        if i >= 16: x_eyes(p)
+        out.append((p, off[i][0] * k, off[i][1] * k))
+    return (pack('sushi', out, 23))
+
+def x_eyes(a):
+    E = [(x, y, k) for x, y, k in whites(a, 40) if np.ptp(np.where(k)[1]) < 1.5 * np.ptp(np.where(k)[0])][:2]   # 米・そでは目ではない
+    for x, y, k in E:
+        a[k] = (255, 255, 255, 255); ys, xs = np.where(k); r = max(1, min(xs.max() - xs.min(), ys.max() - ys.min()) // 2 - 2); cx, cy = round(x), round(y)
+        for t in range(-r, r + 1):
+            for q in (0, 1): put(a, cx + t + q, cy + t, INK); put(a, cx + t + q, cy - t, INK)
+    return a
+
+def _sucked():   # 吸い込まれた：画面に出る大きさで。管の上はゲームが画面の上までのばす（die_art.cpp artPipeUp）
+    fr = raw('sucked'); _, off = frames_of('sucked'); sc = W0 / D.fish_width(fr[0]); pal = D.build_palette(fr, k=12); out = []
+    for i in range(2, 18):
+        p = specks(D.to_pixels(fr[i], sc, pal), 30); c = p[..., :3].astype(int)
+        if i < 6: p[body_part(p)] = 0
+        out.append((p, *off[i]))
+    return (pack('sucked', out, 14))
+
+def body_part(p):   # いちばん大きい 2 つ（金魚・そうじ機）より小さいかたまり
+    lab, n = ndimage.label(p[..., 3] > 0, structure=np.ones((3, 3))); sz = ndimage.sum(p[..., 3] > 0, lab, range(1, n + 1)); keep = np.argsort(sz)[-2:] + 1
+    return (lab > 0) & ~np.isin(lab, keep)
+
+def _photo():   # 写真になった：びっくり → 色がぬける → ぺしゃんこ → 写真。写真の中の金魚は、はっきりした目で描き直す
+    N = pick('shock', [0])[0]; px, off = frames_of('frozen'); f = px[7]; c = f[..., :3].astype(int)
+    ice = (f[..., 3] > 0) & (c[..., 2] > 150) & (c[..., 2] - c[..., 0] > 50); f[ice, :3] = (150, 30, 20); sup = (pupils(body_only(f), 3, 20), *off[7])
+    pale = pick('possessed', [12])[0]; pale = (pupils(pale[0], 3, 20), pale[1], pale[2])
+    def sq(it, k):
+        p, cx, cy = it; w = p.shape[1]; q = np.zeros_like(p)
+        for x in range(w):
+            u = int(round(cx + (x - cx) / k))
+            if 0 <= u < w: q[:, x] = p[:, u]
+        return (q, cx, cy)
+    src = raw('overeat')[0]; fish = body_only(D.to_pixels(src, 25 / D.fish_width(src), D.build_palette([src], k=6)))
+    ys, xs = np.where(fish[..., 3] > 0); fish = fish[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    yy, xx = np.mgrid[:fish.shape[0], :fish.shape[1]]
+    for x, y, k in whites(fish, 5)[:2]:   # 小さくても目とわかるように、まるい白目＋2×2 の黒目
+        cx, cy = round(x), round(y); d = (xx - cx) ** 2 + (yy - cy) ** 2; fish[d <= 11] = (*INK, 255); fish[d <= 5] = (255, 255, 255, 255)
+        for t in (0, 1): put(fish, cx - 1, cy - 1 + t, INK); put(fish, cx, cy - 1 + t, INK)
+    def pol(k):
+        w, h = max(4, round(42 * k)), 48; q = np.zeros((h, w, 4), np.uint8); q[:] = (*INK, 255); q[2:-2, 2:-2] = (255, 248, 232, 255)
+        if w > 11:
+            q[5:36, 5:-5] = (122, 216, 196, 255); q[31:36, 5:-5] = (240, 176, 112, 255)
+            g = np.asarray(Image.fromarray(fish).resize((max(1, round(fish.shape[1] * k)), fish.shape[0]), Image.NEAREST)); y0 = 20 - g.shape[0] // 2; x0 = (w - g.shape[1]) // 2
+            for yy in range(g.shape[0]):
+                for xx in range(g.shape[1]):
+                    if g[yy, xx, 3] and 5 <= y0 + yy < 36 and 5 <= x0 + xx < w - 5: q[y0 + yy, x0 + xx] = g[yy, xx]
+        return (q, w / 2, h / 2)
+    return (pack('photo', [N, N, sup, sup, pale, pale, sq(pale, .66), sq(pale, .4), sq(pale, .15), pol(.3), pol(.65), pol(1), pol(1)], 12))
+
+MAKERS = [_dizzy, _sushi, _sucked, _photo, _bug, _moss, _stonefear, _split, _skeleton, _overeat, _fishman, _dragon, _golden, _giant, _babies]
 def _run(i): return MAKERS[i]()
 def build():
     from multiprocessing import Pool

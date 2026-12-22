@@ -13,6 +13,7 @@ static_assert(sizeof(kingyo::RECIPE_ICONS) / sizeof(kingyo::RECIPE_ICONS[0]) == 
 
 namespace kingyo {
 
+const Pal* palOf(const Opts& o);
 static const char* const QUEST_ICON[3] = {"food", "clean", "touch"};
 
 
@@ -102,6 +103,7 @@ void Game::render(Canvas& c) {
     c.setFill(0xc4ece3); c.fillRect(0, 0, W, dy);
     for (int i = 0; i < W; i += 2) { int w = (int)RN(sin(i * 0.3 + T * 6)); c.setFill(0xf4f0d8); c.fillRect(i, dy + w, 2, 1); c.setFill(0x3fb8ac); c.fillRect(i, dy + w + 1, 2, 1); }
   }
+  if (hasCat) { c.globalAlpha = clampd(catA, 0, 1) * 0.36; drawCatFace(c, catX, catY, T); c.globalAlpha = 1; }
   if (sparkle) drawSparkles();
   for (auto& tr : treasures) drawTreasure(tr.kind, RN(tr.x), RN(tr.y));
   drawAirStone();
@@ -127,6 +129,8 @@ void Game::render(Canvas& c) {
   for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
   if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
   if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
+  if (hasHole) drawHole();
+  if (hasNozzle) drawVacuum();
   drawVisitorFront();
   drawSandFront(c, T, dirt, nullptr);
   if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
@@ -219,26 +223,51 @@ void Game::drawWaves() {
   }
 }
 
-// 真っ二つ：頭側としっぽ側を別々に描き、切り口に身の色を見せる
+// 真っ二つ：頭側としっぽ側を別々に描く。切り口は体の縁の内側におさめて、体の色 → 身の色 → 骨 と少しずつ変える
 void Game::drawFishCut(real x, real y, const Opts& o) {
   if (fish.cut < 0) { drawFish(*ctx, x, y, o); return; }
   Canvas& c = *ctx; int f = o.nor(F_dir, 1) >= 0 ? 1 : -1, g = (int)RN(fish.cut), up = (int)RN(fish.cutA);
-  static const int RY[4] = {8, 8, 10, 11}; int st = stageNow(), ry = RY[st < 0 || st > 3 ? 3 : st];
+  static const int TOP[4] = {-11, -11, -13, -16}, BOT[4] = {9, 9, 12, 15}; int st = stageNow(); if (st < 0 || st > 3) st = 3;
+  real k0 = o.nor(F_scale, 1), cy = (TOP[st] + BOT[st]) / 2.0 * k0, ry = (BOT[st] - TOP[st]) / 2.0 * k0;
+  Opts q; q.set(F_color, o.b(F_color) ? o.str(F_color) : fish.color); const Pal* p = palOf(q);
   for (int k = -1; k <= 1; k += 2) {   // k=1 頭側、-1 しっぽ側
-    int dx = f * k * g, dy = -k * up, cx = (int)x + dx;
-    c.save(); c.beginPath(); c.rect(f * k > 0 ? cx : cx - 80, 0, 80, H); c.clip();
+    int dx = f * k * g, dy = -k * up, cx = (int)x + dx, s = f * k;   // s：切り口から見て体のある向き
+    c.save(); c.beginPath(); c.rect(s > 0 ? cx : cx - 80, 0, 80, H); c.clip();
     drawFish(c, x + dx, y + dy, o); c.restore();
-    if (g > 0) {   // 切り口：縁・身・まん中の骨
-      ellipse(c, cx, y + dy, 3, ry + 1, C(0x3c1e14)); ellipse(c, cx, y + dy, 2, ry, C(0xffb8a8));
-      ellipse(c, cx, y + dy, 1, 2, C(0xfff8e8));
+    if (g <= 0) continue;
+    for (int yy = (int)RN(-ry); yy <= (int)RN(ry); yy++) {   // 切り口：外は少しふくらみ、内は体へなじむ
+      real v = yy / ry, w = sqrt(jmax(0.0, 1 - v * v)); int out = (int)RN(w * 2), in = (int)RN(w * 4), Y = (int)RN(y + dy + cy + yy);
+      auto px = [&](int i, Col col) { c.setFill(col & 0xffffff); c.fillRect(s > 0 ? cx + i : cx - 1 - i, Y, 1, 1); };   // i：体の中へ＋
+      px(-out - 1, C(0x3c1e14));
+      bool rim = fabs(v) > 0.86;
+      for (int i = -out; i <= in; i++) px(i, rim || i == in ? p->D : i == in - 1 || fabs(v) > 0.7 ? C(0xf59a78) : fabs(v) < 0.16 && i > -out && i < in - 1 ? C(0xfff4e0) : C(0xffb8a0));
     }
   }
+}
+void Game::drawHole() {   // ガラスのあな：ぎざぎざの割れ口（金魚の体の手前）
+  Canvas& c = *ctx; static const int J[9] = {0, 3, 1, 4, 2, 0, 3, 1, 2};
+  for (int yy = -17; yy <= 17; yy++) {
+    int j = J[((yy + 18) / 2) % 9], x = (int)holeX + holeD * (j - 2), y = (int)holeY + yy;
+    c.setFill(0x1d4d4a); c.fillRect(x, y, 1, 1); c.setFill(0xffffff); c.fillRect(x - holeD, y, 1, 1);
+    c.setFill(0xc8f0f4); c.fillRect(holeD > 0 ? x - 2 - (yy & 1) : x + 2, y, 1 + (yy & 1), 1);
+  }
+}
+void Game::drawVacuum() {   // そうじ機の口と管。吸われた金魚は、管をふくらませながら上っていく
+  Canvas& c = *ctx; real k = artScaleOf(artIndex("sucked"), stageNow());
+  drawNozzle(c, RN(nozX), RN(nozY), k);
+  if (nozFish < 0) return;
+  int x = (int)RN(nozX), y = (int)RN(nozFish);
+  ellipse(c, x, y, 13, 11, C(0x3c1e14)); ellipse(c, x, y, 12, 10, C(0x8cd2ff));
+  Opts o; o.set(F_color, fish.color); const Pal* p = palOf(o);
+  ellipse(c, x, y, 9, 7, C(0x3c1e14)); ellipse(c, x, y, 8, 6, p->B);
+  for (int s : {-1, 1}) { ellipse(c, x + s * 3, y - 2, 3, 3, C(0x3c1e14)); ellipse(c, x + s * 3, y - 2, 2, 2, C(0xffffff)); c.setFill(0x3c1e14); c.fillRect(x + s * 3, y - 2, 1, 1); }
+  c.setFill(0xffffff); c.fillRect(x - 10, y - 5, 1, 4);
 }
 void Game::drawFishEnt() {
   if (!fish.vis) return;
   if (fish.clipD) {
     int d = fish.clipD; real q = fish.clipX; ctx->save(); ctx->beginPath();
-    if (d == 2) ctx->rect(-20, q, W + 40, H + 40); else if (d > 0) ctx->rect(q, -20, W + 40, H + 40); else ctx->rect(q - 400, -20, 400, H + 40);
+    if (d == 2) ctx->rect(-20, q, W + 40, H + 40); else if (d == 3) ctx->rect(-20, -40, W + 40, q + 40); else if (d > 0) ctx->rect(q, -20, W + 40, H + 40); else ctx->rect(q - 400, -20, 400, H + 40);
     ctx->clip(); fish.clipD = 0; drawFishEnt(); fish.clipD = d; ctx->restore(); return;
   }
   real gg = g->s.gauge / GAUGE_MAX; int stage = gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3;
@@ -263,6 +292,7 @@ void Game::drawFishEnt() {
   if (fish.artK >= 0) {   // ユーザーの絵の死に際のコマ（die_art.cpp）
     Opts od; od.set(F_color, fish.color).set(F_stage, stage).set(F_dir, fish.face).set(F_rot, fish.rot);
     if (fish.opts.b(F_scale)) od.copyField(fish.opts, F_scale);
+    if (fish.artK == artIndex("sucked")) drawArtPipe(*ctx, RN(fish.x + fish.ox), RN(fish.y + fish.oy), fish.artK, fish.artF, od);
     drawArt(*ctx, RN(fish.x + fish.ox), RN(fish.y + fish.oy), fish.artK, fish.artF, od);
     return;
   }

@@ -17,11 +17,10 @@ ROOT = D.ROOT
 OUT = os.path.join(ROOT, 'src', 'art_props_data.h')
 PREV = os.path.join(ROOT, 'art', 'new', 'die', 'preview', '_props.png')
 PROPS = [
-    ('catpaw', 'cat', 12, 'above_fish', 'bottom'),     # ひらいた手（肉球が見える）
-    ('catgrab', 'cat', 16, 'drop_water', 'center'),    # 金魚をつかんだ手（中の金魚は体色で塗りかえ）
     ('ufo', 'abducted', 19, 'ufo', 'center'),          # UFO
     ('ufofish', 'abducted', 20, 'ufo', 'center'),      # 金魚をのせた UFO
 ]
+# 猫の手は、うでと手がつながった 1 枚の絵をここで描く（cat_items。ユーザーの希望 2026-12-22：前は四角いうで＋手の絵で、別の部品に見えた）
 
 VSRC = os.path.join(ROOT, 'art', 'incoming', 'user_visitors', 'frames')
 V2 = os.path.join(ROOT, 'art', 'incoming', 'user_visitors', 'v2')
@@ -125,7 +124,7 @@ def frog_items():
     for i, (px, f, sc, (_, how)) in enumerate(zip(pxs, fr, scs, FROG)):
         peel(px); biggest(px)
         for ex, ey, k in sorted(eyes_of(f, 350, 2500), key=lambda e: e[1])[:2]: big_eye(px, ex * sc, ey * sc, k, sc)
-        ys, xs = np.where(px[..., 3] > 0)
+        thin(px); ys, xs = np.where(px[..., 3] > 0)
         ox = (xs.min() + xs.max()) / 2 if how != 'side' else xs.max() - 24
         oy = (ys.min() + ys.max()) / 2 if how == 'swim' else ys.max() - 10   # すわる足もとは中心から 10 下
         it = crop_item('frog%d' % i, px, ox, oy); items.append(it)
@@ -198,43 +197,54 @@ def big_head(a):     # ドジョウの頭のほうを大きく、しっぽのほ
     out = np.zeros((H, W, 4), np.uint8); X = np.broadcast_to(sxi, (H, W)); out[ok] = a[yi[ok], X[ok]]
     return out
 
-def loach_full(px, ox, oy):   # 金魚を飲みこんだあとの、おなかがまん丸のドジョウ
-    from collections import Counter
-    cnt = Counter(tuple(int(v) for v in c) for c in px[px[..., 3] > 0][:, :3]); common = [c for c, _ in cnt.most_common() if c != INK and c != (255, 255, 255)]
-    side = max(common[:4], key=lambda c: cnt[c] if 300 < sum(c) < 520 else 0); belly = max(common, key=sum); spot = min(common, key=sum)
-    q = np.pad(px, ((12, 12), (0, 0), (0, 0))); h, w = q.shape[:2]; cx = w * 0.56; ys = np.where(q[:, int(cx), 3] > 0)[0]; cy = ys.mean() + 1
-    yy, xx = np.mgrid[:h, :w]
-    def el(x, y, a, b): return ((xx - x) / a) ** 2 + ((yy - y) / b) ** 2 <= 1
-    q[el(cx, cy, 14.5, 12.5)] = (*INK, 255); q[el(cx, cy, 13.5, 11.5)] = (*side, 255); q[el(cx, cy, 13.5, 11.5) & (yy > cy + 3)] = (*belly, 255)
-    for dx, dy, r in ((-6, -5, 2), (1, -7, 2.4), (7, -3, 2)): q[el(cx + dx, cy + dy, r, r)] = (*spot, 255)
-    return crop_item('loachb', q, ox, oy + 12)
+FUR, FUR_L, PAD = (44, 36, 40), (92, 80, 88), (245, 140, 160)
+def cat_items():   # 猫：catarm＝上からのびるうで＋ひらいた手　cathold＝つかんだ手（まん中のあなから金魚の顔が見える）　catface＝水槽の向こうの大きな顔
+    out = []; H = 236
+    for name in ('catarm', 'cathold'):
+        hold = name == 'cathold'; W = 72; q = np.zeros((H, W, 4), np.uint8); yy, xx = np.mgrid[:H, :W]; u = H - 3 - yy   # u＝手の先からの高さ
+        cx = W / 2 + np.sin(u / 34.0) * 2.5 * np.clip((u - 40) / 60, 0, 1)
+        ry, rx, cu = (24, 27, 23) if hold else (19, 23, 19)
+        paw = rx * np.sqrt(np.clip(1 - ((u - cu) / ry) ** 2, 0, 1)); arm = 13 + 5 * np.clip((u - 40) / 190, 0, 1); arm = np.where(u > cu, arm, 0)
+        k = 9; hh = np.clip(0.5 + 0.5 * (paw - arm) / k, 0, 1); half = np.where(u > cu, arm * (1 - hh) + paw * hh + k * hh * (1 - hh), paw)   # なめらかにつなぐ（手首のくびれも自然に）
+        tuft = np.where(u > cu + 6, np.maximum(0, 1.7 - ((u + u // 29 * 5) % 17) * 0.35), 0); dx = xx + 0.5 - cx
+        m = np.abs(dx) <= half + tuft
+        toes = (-20, -7, 7, 20) if hold else (-16, -5.5, 5.5, 16)
+        for t in toes: m |= ((dx - t) / 7.5) ** 2 + ((u - (9 if abs(t) > 10 else 6)) / 8.0) ** 2 <= 1
+        if hold: win = (dx / 14.5) ** 2 + ((u - 17) / 15.5) ** 2 <= 1; m &= ~win; m &= ~((np.abs(dx) < 11) & (u < 14))
+        m &= u >= 0; ink = m & ~ndimage.binary_erosion(np.pad(m, ((0, 1), (1, 1)), mode='constant'), structure=np.ones((3, 3)), border_value=1)[:-1, 1:-1]
+        q[m] = (*FUR, 255); q[ink] = (18, 12, 14, 255)
+        inner = ndimage.binary_erosion(m, iterations=3, border_value=1); lite = inner & ~ndimage.binary_erosion(m, iterations=4, border_value=1) & (dx < 0) & (u > cu) & (u % 13 > 4); q[lite] = (*FUR_L, 255)   # 毛のつや
+        for t in toes[1:]:   # 指のすじ
+            g = (toes[toes.index(t) - 1] + t) / 2; ln = (np.abs(dx - g) < 0.8) & (u > 5) & (u < 15) & m; q[ln & ~(hold & (np.abs(dx) < 15))] = (18, 12, 14, 255)
+        if not hold:
+            for t in toes: q[((dx - t) / 3.6) ** 2 + ((u - (9 if abs(t) > 10 else 6)) / 3.6) ** 2 <= 1] = (*PAD, 255)
+            q[(dx / 8.5) ** 2 + ((u - 21) / 5.0) ** 2 <= 1] = (*PAD, 255)
+        out.append((name, q, W // 2, H - 3))
+    W, H = 148, 132; q = np.zeros((H, W, 4), np.uint8); yy, xx = np.mgrid[:H, :W]; X = xx + 0.5 - W / 2; Y = yy + 0.5 - 78
+    m = (X / 70) ** 2 + (Y / 52) ** 2 <= 1
+    ear = lambda s, e: (Y < -18) & (Y > -76 + e * 2.2) & (np.abs(X * s - 48 - (Y + 45) * -0.12) < (Y + 78 - e * 2.6) * 0.37)   # 三角の耳
+    m |= ear(1, 0) | ear(-1, 0); q[m] = (*FUR, 255); q[(ear(1, 6) | ear(-1, 6)) & (Y < -34)] = (150, 88, 100, 255)
+    muz = ((np.abs(X) - 13) / 17) ** 2 + ((Y - 24) / 14) ** 2 <= 1; blaze = (np.abs(X) < 2 + (Y + 30) * 0.16) & (Y > -30) & (Y < 24); chin = (X / 17) ** 2 + ((Y - 38) / 11) ** 2 <= 1
+    q[(muz | blaze | chin) & m] = (232, 226, 222, 255)
+    for s in (-1, 1):
+        e = ((X - s * 31) / 17) ** 2 + ((Y + 7) / 15) ** 2; q[e <= 1.16] = (18, 12, 14, 255); q[e <= 1] = (244, 214, 74, 255); q[((X - s * 29) / 6.5) ** 2 + ((Y + 5) / 12.5) ** 2 <= 1] = (18, 12, 14, 255); q[((X - s * 26) / 2.6) ** 2 + ((Y + 11) / 3.2) ** 2 <= 1] = (255, 255, 255, 255)
+    q[(np.abs(X) < 7 - (Y - 12) * 0.9) & (Y > 11) & (Y < 19)] = (*PAD, 255); q[(np.abs(X) < 1) & (Y >= 18) & (Y < 27)] = (18, 12, 14, 255)
+    for s in (-1, 1): q[(np.abs(np.hypot(X - s * 9, Y - 25) - 9) < 0.9) & (Y > 26)] = (18, 12, 14, 255)
+    for s in (-1, 1):
+        for d in (-0.16, 0.02, 0.2): q[(X * s > 34) & (X * s < 66) & (np.abs(Y - 22 - (X * s - 34) * d) < 0.8)] = (232, 226, 222, 255)   # ひげ
+    out.append(('catface', q, W // 2, 66)); return out
 
-def loach_mouths(px, ox, oy, ex, ey):   # ドジョウが金魚を丸のみにする顔：頭がふくらんで、口が大きくあく（2 段階）
-    cols = [tuple(int(v) for v in c) for c in np.unique(px[px[..., 3] > 0][:, :3], axis=0)]
-    from collections import Counter
-    cnt = Counter(tuple(int(v) for v in c) for c in px[px[..., 3] > 0][:, :3]); common = [c for c, _ in cnt.most_common() if c != INK and c != (255, 255, 255)]
-    side = max(common[:4], key=lambda c: cnt[c] if sum(c) < 520 and sum(c) > 300 else 0); belly = max(common, key=sum); spot = min(common, key=sum); red = (230, 60, 40)
-    items = []
-    for i, (rx, ry, mw, mh) in enumerate([(12, 13, 5, 7), (17, 20, 9, 14)]):
-        pad = 26; q = np.zeros((px.shape[0] + 2 * pad, px.shape[1] + pad, 4), np.uint8); q[pad:-pad, pad:] = px
-        cx, cy = ex + pad + rx * 0.45, ey + pad + ry * 0.35
-        yy, xx = np.mgrid[:q.shape[0], :q.shape[1]]
-        def el(x, y, a, b): return ((xx - x) / a) ** 2 + ((yy - y) / b) ** 2 <= 1
-        q[(xx < cx) & (q[..., 3] > 0)] = 0   # 前の小さい顔は消す
-        q[el(cx, cy, rx + 1, ry + 1)] = (*INK, 255); q[el(cx, cy, rx, ry)] = (*side, 255)
-        q[el(cx, cy, rx, ry) & (yy > cy + ry * 0.5)] = (*belly, 255)
-        for dx, dy, r in ((0.62, -0.45, 2.4), (0.75, 0.1, 1.8), (0.2, -0.85, 2.0)): q[el(cx + rx * dx, cy + ry * dy, r, r) & el(cx, cy, rx, ry)] = (*spot, 255)
-        mx, my = cx - rx * 0.3, cy + ry * 0.14
-        q[el(mx, my, mw + 3, mh + 3)] = (*INK, 255); q[el(mx, my, mw + 2, mh + 2)] = (*red, 255); q[el(mx, my, mw, mh)] = (90, 26, 18, 255)
-        for s in (-1, 1):                     # ひげ
-            for k in range(9):
-                x, y = int(mx + (-mw - 2 - k * 0.7 if s < 0 else mw + 2 + k * 0.8)), int(my - 1 + k * 0.9 + (k > 5))
-                if 0 <= x < q.shape[1]: q[y:y + 2, x] = (*INK, 255)
-        e = 3
-        eye(q, mx - 4, cy - ry * 0.86, e, (-1, 1)); eye(q, mx + 5, cy - ry * 0.9, e, (-1, 1))
-        it = crop_item('loachm%d' % i, q, ox + pad, oy + pad); items.append(it)
-        items.append(front_part(*it, lambda c: (c[..., 0] == 230) & (c[..., 1] == 60)))
-    return items
+def nozzle_item():   # そうじ機の口（吸い込まれた）：user_endings.py のコマと同じ大きさ。中心＝管のまん中・口の下
+    import user_endings as U
+    fr = U.raw('sucked'); px = U.specks(D.to_pixels(fr[17], U.W0 / D.fish_width(fr[0]), D.build_palette(fr, k=12)), 30); lab, n = ndimage.label(px[..., 3] > 0, structure=np.ones((3, 3)))
+    px[lab != int(np.argmax(ndimage.sum(px[..., 3] > 0, lab, range(1, n + 1)))) + 1] = 0; ys, xs = np.where(px[..., 3] > 0)
+    return crop_item('nozzle', px, (xs.min() + xs.max() + 1) / 2, ys.max() + 1)
+
+def thin(px):   # カエル：外の縁を 1 ドットに（ユーザーの希望 2026-12-22）。内側に色がとなりあっていない縁を、外からけずる
+    ink = (px[..., 3] > 0) & np.all(px[..., :3] == INK, -1); op = px[..., 3] > 0; col = op & ~ink
+    out = ~op; edge = ndimage.binary_propagation(ndimage.binary_dilation(out) & ink, mask=ink)
+    px[edge & ~ndimage.binary_dilation(col, structure=np.ones((3, 3))) & ndimage.binary_dilation(out, iterations=4)] = 0
+    return px
 
 def visitor_items():
     items = []
@@ -264,7 +274,6 @@ def visitor_items():
                 else: a = (w / 2, h / 2)
                 off = (a[0] - mx, a[1] - my)
             items.append(('%s%d' % (name, i), px, int(round(mx + off[0])), int(round(my + off[1]))))
-            if name == 'loach' and i == 0: items += loach_mouths(px, items[-1][2], items[-1][3], *np.mean(eyes[0], 0)) + [loach_full(px, items[-1][2], items[-1][3])]
     return items
 
 def load(did):
@@ -300,9 +309,16 @@ def main():
                 if i + 1 != big and sl[0].stop <= top + 2: px[lab == i + 1] = 0
         bb = Image.fromarray(px).getbbox()
         px = px[bb[1]:bb[3], bb[0]:bb[2]]
+        if name == 'ufofish':   # 小さくて目が消えるので描きなおす（ユーザーの希望 2026-12-22）。左が宇宙人、右が金魚
+            yy, xx = np.mgrid[:px.shape[0], :px.shape[1]]; org = tuple(int(v) for v in D.FISH_PAL[1])
+            px[12:17, 25:33] = (*org, 255)
+            for x, y in ((14, 13), (19, 13), (26, 13), (31, 13)):
+                d = (xx - x) ** 2 + (yy - y) ** 2; px[d <= 8] = (*INK, 255); px[d <= 4] = (255, 255, 255, 255); px[y:y + 2, x:x + 2] = (*INK, 255)
+            px[16, 28:30] = (226, 60, 36, 255)
         h, w = px.shape[:2]
         ox, oy = (w // 2, h - 1) if anc == 'bottom' else (w // 2, h // 2)
         items.append((name, px, ox, oy))
+    items += cat_items() + [nozzle_item()]
     items += catfish_items()
     items += frog_items()
     items += visitor_items()

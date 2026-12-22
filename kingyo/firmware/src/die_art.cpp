@@ -63,6 +63,21 @@ void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o) {
   BlitOpt bo; bo.scale = artScale(o, s); bo.mirror = o.nor(F_dir, 1) >= 0; bo.rot = o.nor(F_rot, 0);
   blit(ctx, artFrame(s, m, colorOf(o)), x, y, bo);
 }
+// 絵のいちばん上の段（そうじ機の管の切り口）を、画面の上までまっすぐのばす
+static void pipeUp(Canvas& ctx, const Grid* g, real x, real y, real k, bool mir) {
+  int r = 0; for (; r < g->h; r++) { int n = 0; for (int i = 0; i < g->w; i++) n += (g->c[r * g->w + i] >> 24) > 0; if (n > 8) break; }
+  r += 2; if (r >= g->h) return;
+  int bot = (int)floor(y + (r - g->oy) * k + 1); if (bot < -20) return;
+  for (int i = 0; i < g->w; i++) {
+    Col c = g->c[r * g->w + i]; if (!(c >> 24)) continue;
+    int a = (int)floor((i - g->ox) * k + 0.5), b = (int)floor((i + 1 - g->ox) * k + 0.5);
+    ctx.setFill(c & 0xffffff); ctx.fillRect(mir ? x - b : x + a, -20, b - a, bot + 20);
+  }
+}
+void drawArtPipe(Canvas& ctx, real x, real y, int s, int m, const Opts& o) {
+  if (s < 0) return;
+  pipeUp(ctx, artFrame(s, m, colorOf(o)), x, y, artScale(o, s), o.nor(F_dir, 1) >= 0);
+}
 // 死んだあと：variant に絵があれば「死んだあとの姿」のコマで描いて true（drawFish の頭で呼ぶ）
 bool drawArtAfter(Canvas& ctx, real x, real y, const Opts& o) {
   if (o.has(F_die) || !o.b(F_variant)) return false;
@@ -105,15 +120,13 @@ bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color, boo
   blit(ctx, g, x, y, bo);
   return true;
 }
+void drawNozzle(Canvas& ctx, real x, real y, real k) {   // そうじ機の口（x＝管のまん中、y＝口の下）。管は画面の上まで
+  Grid* g = propGrid("nozzle", 0); if (!g) return;
+  pipeUp(ctx, g, x, y, k, false);
+  BlitOpt bo; bo.scale = k; blit(ctx, g, x, y, bo);
+}
 bool propMouth(const char* k, real* mx, real* my, real* far, real* hh) {
   for (int i = 0; i < UPR_MOUTH_N; i++) if (!strcmp(UPR_MOUTH[i].k, k)) { *mx = UPR_MOUTH[i].mx; *my = UPR_MOUTH[i].my; *far = UPR_MOUTH[i].fx; *hh = UPR_MOUTH[i].hh; return true; }
   return false;
-}
-// 小物 k のいちばん多い色（猫の腕の毛の色に使う）
-Col propMainColor(const char* k) {
-  Grid* g = propGrid(k, 0); if (!g) return C(0x2a2226);
-  std::map<Col, int> n; Col best = C(0x2a2226); int bn = 0;
-  for (int i = 0; i < g->w * g->h; i++) if (g->c[i] >> 24) { int v = ++n[g->c[i]]; if (v > bn) { bn = v; best = g->c[i]; } }
-  return best;
 }
 }  // namespace kingyo

@@ -9,7 +9,13 @@ txt = open('tools/make_card_prompts40.py', encoding='utf-8').read()
 C = re.findall(r"^ \((\d+),'([a-z]+)','([^']*)','([^']*)'", txt, re.M); assert len(C) == 40, len(C)
 ns = {}; exec(txt[txt.index('EN = {'):txt.index('NAME_EN_MAX')], ns); EN = ns['EN']
 pick = {a: float(b) for a, b in re.findall(r"([a-z]+) ([\d.]+) [12] -?\d+ -?\d+(?=[|\n'])", open('tools/cards_from_game.py', encoding='utf-8').read())}; assert len(pick) == 40, len(pick)
-MORE = {'netted': 9, 'dragon': 5.5, 'giant': 5}
+MORE = {'netted': 4, 'dragon': 5.5, 'giant': 5, 'sucked': 4.5, 'stuck': 3.5, 'cat': 2, 'catfish': 4, 'squashed': 2, 'fishman': 5}
+FIX = {   # 前の確認で「直す」だったカードと、直した所。先頭にならべる（残りは OK から始める）
+    'sucked': '画面の上から管がのびてきて、逃げる金魚を吸いこむ動きに。吸われた金魚は管の中を上ります。', 'overpolished': 'ふかれて白くなり、もうひとふきで上から消えます。', 'cat': 'うっすら大きな猫の顔。手とうでは 1 つの形に描き直し。カードも。',
+    'dizzy': '線を細くしました。', 'bubblegone': '目だけが、本物の砂に半分うまります。', 'netted': '網が下へまわりこみ、すくい上げます。', 'stuck': '頭がかくれるまで、めりこみます。カードも。', 'nowake': '金魚も魂も、目をつむっています。カードも。',
+    'abducted': 'UFO の窓の中の金魚と宇宙人に、目があります。', 'sushi': '線を細くしました。', 'boiled': '最後の前に、目をつむってぐったりするコマを足しました。', 'photo': '写真の中の金魚を描き直しました。', 'haircut': '切り口を体の形に合わせ、色をなじませました。',
+    'squashed': 'カメのこうらの真下でつぶれます。', 'loach': 'ドジョウがもぐるのを見て、まねして、出られなくなります。名前と文章も変えました。', 'catfish': 'ナマズは後ろへ下がりません。金魚はゆっくり下りてきます。', 'fishman': '体の大きさはそのままで、ひざがだんだん曲がります。',
+    'dragon': '黒目を大きくしました。', 'giant': '変わる途中のコマを 5 枚足しました。', 'frog': 'カエルのふちを 1 ドットに細くしました。'}
 
 
 def movie(i):
@@ -24,24 +30,25 @@ def movie(i):
 
 with ThreadPoolExecutor(os.cpu_count()) as ex: mv = dict(zip([c[1] for c in C], ex.map(movie, [c[1] for c in C])))
 e = html.escape; body = []
-for no, i, name, line in C:
+for no, i, name, line in sorted(C, key=lambda c: c[1] not in FIX):
     b = io.BytesIO(); Image.open(f'{CARDS}/{i}.png').convert('RGB').quantize(128, dither=Image.Dither.NONE).save(b, 'PNG', optimize=True)
-    body.append(f'''<section data-n="{no}" data-t="{e(name)}" hidden><h2>No.{no} {e(name)}</h2><div class="g"><figure><img alt="{e(name)}のカード" src="data:image/png;base64,{base64.b64encode(b.getvalue()).decode()}"><figcaption>カード</figcaption></figure>
+    body.append(f'''<section data-n="{no}" data-t="{e(name)}"{"" if i in FIX else " data-ok"} hidden><h2>No.{no} {e(name)}</h2>{f'<p class="f"><b>直した所</b>　{e(FIX[i])}</p>' if i in FIX else ""}<div class="g"><figure><img alt="{e(name)}のカード" src="data:image/png;base64,{base64.b64encode(b.getvalue()).decode()}"><figcaption>カード</figcaption></figure>
 <figure><video playsinline muted loop controls preload="none" src="data:video/mp4;base64,{mv[i][0]}"></video><figcaption>死ぬ時の動き（{mv[i][1]:.0f} 秒）</figcaption></figure></div>
 <dl><dt>ひとこと</dt><dd>{e(line)}</dd><dt>英語</dt><dd lang="en">{e(EN[i][0])}<br>{e(EN[i][1])}</dd></dl>
 ''' + ''.join(f'<div class="q" data-k="{k}"><span>{k}</span><button type="button" aria-pressed="false">OK</button><button type="button" aria-pressed="false">直す</button></div>' for k in ('絵', '文章', '動き'))
         + f'<label>直したいこと（あれば）<textarea rows="2"></textarea></label></section>')
 open('review/cards.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>死因カードの確認</title><meta name="claude:search" content="ゲーム「bye bye 金魚」の死因カード 40 枚を 1 枚ずつ確かめるページ。カードの絵、日本語と英語のひとこと、死ぬ時の動画を見て、絵・文章・動きに OK か直すを選び、メモを書いて結果をコピーする。"><style>
 :root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}body{font-family:system-ui,sans-serif;background:#eaf7f2;color:#2a1408;max-width:720px;margin:0 auto;padding:12px 12px 90px;line-height:1.5}h1{font-size:1.1rem;margin:0}h2{font-size:1.25rem;margin:10px 0}
-.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0}img,video{width:100%;display:block;border-radius:8px;image-rendering:pixelated;background:#1d4d4a}figcaption{font-size:.85rem;color:#4b5d57;text-align:center}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.f{background:#fff;border-radius:8px;padding:8px 12px;margin:0 0 10px}figure{margin:0}img,video{width:100%;display:block;border-radius:8px;image-rendering:pixelated;background:#1d4d4a}figcaption{font-size:.85rem;color:#4b5d57;text-align:center}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0}dt{color:#4b5d57}dd{margin:0;font-weight:600}.q{display:flex;gap:8px;align-items:center;margin:6px 0}.q span{width:3.5em}
 button,textarea,select{font:inherit}button,select{border:2px solid #226e64;background:#fff;color:#226e64;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}[aria-pressed=true],.m{background:#226e64;color:#fff}button:disabled{opacity:.4}textarea{width:100%;display:block;padding:8px;border:2px solid #9db8b1;border-radius:8px}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #226e64;padding:8px 12px;display:flex;gap:8px;justify-content:center}</style></head><body>
 <header><h1>死因カードの確認</h1><select id="s" aria-label="カードを選ぶ"></select></header><p id="p" aria-live="polite"></p>
 ''' + '\n'.join(body) + '''<label id="o" hidden>結果（ここからコピーできます）<textarea rows="8" readonly></textarea></label>
 <footer><button id="b" type="button">前へ</button><button id="a" type="button" class="m">次へ</button><button id="c" type="button">結果をコピー</button></footer>
-<script>(function(){var K='kingyo-card-review',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+<script>(function(){var K='kingyo-card-review-2',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 var S=[].slice.call(document.querySelectorAll('section')),cur=Math.min(d.cur||0,S.length-1),sel=$('s');
+S.forEach(function(s){if(s.hasAttribute('data-ok')&&!d[s.dataset.n])d[s.dataset.n]={'絵':'OK','文章':'OK','動き':'OK'}});
 function get(s){var n=s.dataset.n;return d[n]||(d[n]={})}function save(){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}
 function done(s){var r=d[s.dataset.n]||{};return r['絵']&&r['文章']&&r['動き']}function fix(s){var r=d[s.dataset.n]||{};return ['絵','文章','動き'].filter(function(k){return r[k]==='直す'})}
 function label(){S.forEach(function(s,i){sel.options[i].textContent=(fix(s).length?'△ ':done(s)?'✓ ':'　 ')+'No.'+s.dataset.n+' '+s.dataset.t});$('p').textContent=S.filter(done).length+' / '+S.length+' 枚を確認ずみ'}

@@ -9,6 +9,7 @@ namespace kingyo {
 
 const Opts& EX(const char* spec);
 static const real W = 160, WATER = 22, FLOOR = 212, EAT_Y = 30, CHASE_Y = 145, SAND_Y = 220;
+static Fx mkFx(FxK k, real x, real y, real t, real d) { Fx f; f.k = k; f.x = x; f.y = y; f.t = t; f.d = d; return f; }
 static const real NAP_LEN = 6;   // うたた寝の長さ（この間にボタンで起こせる）
 static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
 static inline real ease(real p) { return p * p * (3 - 2 * p); }
@@ -160,27 +161,55 @@ Co Game::actFeed() {
 Co Game::suckedDeath() {   // 掃除機（掃除の事故）
   sfx("suck"); audio.duck(3);
   fish.free = false;
-  if (artIndex("sucked") >= 0) {   // ユーザーの絵：上から管が来る → 前の版のように逃げようとする → 管の口に吸われて、そのまま消える
-    fish.dir = fish.face;
-    int s = artIndex("sucked"), n = artCount(s); real x0 = fish.x, y0 = fish.y, away = fish.x < 80 ? 1 : -1;
-    fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
-    for (int m = 0; m < n; m++) {
-      fish.artK = s; fish.artF = m;
-      if (m >= 2 && m <= 5) {   // にげる：横へじたばた、でも引きもどされる
-        real a = fish.x, b = x0 + away * (m - 1) * 5;
-        co_yield tween(0.16, [this, a, b](real p) { fish.x = a + (b - a) * ease(p); fish.ox = jround(sin(T * 50) * 1.5); });
-      } else if (m == 6) {
-        real a = fish.x; sfx("suck");
-        co_yield tween(0.2, [this, a, x0](real p) { fish.x = a + (x0 - a) * p * p; fish.ox = 0; });
-      } else co_yield m < 2 ? 0.18 : 0.11;
-      if (m >= 12 && m <= 16) fish.y = y0 - (m - 11) * 2;   // 管の口へ上がっていく
-    }
-    fish.ox = 0; fish.artK = -1; sfx("pop");
-    for (int i = 0; i < 5; i++) bubbles.push_back({fish.x + rnd(-8, 8), fish.y + rnd(-6, 6), 1.0, rnd(-30, -14)});
-  }
-  else co_yield tween(1.2, [this](real p) { fish.y -= p * 2; fish.sx = 1 + p * 0.4; });
+  // 画面の外から管がのびてくる → 逃げる → 口に吸いよせられる → 細くなって、すぽっ → 管の中を上る → 管が引っこむ（ユーザーの希望 2026-12-22）
+  mode = M_DEAD; queued = -1; fish.dir = fish.face; fish.opts = Opts(); fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
+  int s = artIndex("sucked"); real k = artScaleOf(s, stageNow()), away = fish.x < 80 ? 1 : -1;
+  real x0 = clampd(fish.x, 40, 120), y0 = jmax(fish.y, 84.0), nx = x0 - fish.face * -9 * k, ny = y0 - 18 * k;   // 絵のコマの、管の口の場所
+  hasNozzle = true; nozFish = -1; nozX = nx; nozY = -6;
+  { real xa = fish.x, ya = fish.y; fish.eyes = "normal"; bool wet = false;
+    co_yield tween(0.9, [this, xa, ya, x0, y0, nx, ny, &wet](real p) {   // にゅーっと、行きすぎてもどる
+      real q = p - 1, e = 1 + 2.4 * q * q * q + 1.4 * q * q; nozY = -6 + (ny - 26 + 6) * e; nozX = nx + sin(p * 7) * 4 * (1 - p);
+      fish.x = xa + (x0 - xa) * ease(p); fish.y = ya + (y0 - ya) * ease(p); if (p > 0.5) fish.eyes = "surprised"; if (!wet && nozY > WATER) { wet = true; splashAt(nozX, 25); sfx("splash"); } }); }
+  sfx("suck");
+  auto lines = [this] { if (frand() < 0.5) bubbles.push_back({nozX + rnd(-16, 16), nozY + rnd(14, 34), 1, -70}); };
+  fish.opts.parse("eyes=teary mouth=wavy sweat=true");
+  fish.dir = fish.face = (int)away; co_yield tween(0.7, [this, x0, y0, away, lines](real p) { fish.x = x0 + away * 26 * sin(p * JS_PI / 2); fish.y = y0 + 5 * p; fish.ox = jround(sin(T * 50)); nozX += (fish.x - nozX) * 0.12; lines(); });   // にげる
+  { real xa = fish.x, ya = fish.y, na = nozX, nb = nozY; fish.dir = fish.face = 1; real nx1 = x0 + 9 * k;
+    co_yield tween(0.45, [this, xa, ya, x0, y0, na, nb, nx1, ny, lines](real p) { real q = p * p; fish.x = xa + (x0 - xa) * q; fish.y = ya + (y0 - ya) * q; nozX = na + (nx1 - na) * ease(p); nozY = nb + (ny - nb) * ease(p); lines(); }); }   // 引きもどされる
+  fish.ox = 0; fish.dir = fish.face = -1; hasNozzle = false; sfx("suck");
+  for (int m = 1; m <= 14; m++) { fish.artK = s; fish.artF = m; co_yield tween(m < 4 ? 0.16 : 0.12, [this, lines](real) { fish.ox = jround(sin(T * 45)); lines(); }); }
+  fish.ox = 0; fish.artK = -1; fish.vis = false; sfx("pop"); hasNozzle = true;
+  { real yb = nozY; co_yield tween(1.0, [this, yb](real p) { nozFish = yb - 26 - (yb + 6) * p; nozX += sin(p * 40) * 0.4; }); nozFish = -1; sfx("gulp"); co_yield 0.25;
+    co_yield tween(0.6, [this, yb](real p) { nozY = yb - (yb + 14) * p * p; }); }
+  hasNozzle = false;
   fish.vis = false; hasWipes = true; wipes = {{80, 120, 200}}; wipeDirt = 0;
   int rr = co_yield deathSettle(C_SUCKED); co_return rr;
+}
+Co Game::polishedDeath() {   // 磨きすぎ：ふかれて白くなり、もうひとふきで、上から消えていく（ユーザーの希望 2026-12-22）
+  mode = M_DEAD; audio.setSong(nullptr); queued = -1; fish.free = false; fish.vx = fish.vy = 0;
+  fish.dir = fish.face = -1; fish.turnP = 0; fish.ex = Opts(); fish.rot = 0; fish.ox = fish.oy = 0;
+  real x0 = fish.x, y0 = fish.y, x1 = clampd(x0, 40, 120), y1 = clampd(y0, 60, 180), bx = hasBrush ? brush.x : 175, by = hasBrush ? brush.y : 30;
+  hasBrush = true; hasWipes = false; fish.opts = Opts(); fish.opts.parse("eyes=normal mouth=o");
+  co_yield tween(0.5, [this, x0, y0, x1, y1, bx, by](real p) { real e = ease(p); fish.x = x0 + (x1 - x0) * e; fish.y = y0 + (y1 - y0) * e; brush = {bx + (x1 + 26 - bx) * e, by + (y1 - 8 - by) * e, 0}; });
+  auto shine = [this](int n) { for (int i = 0; i < n; i++) fx.push_back(mkFx(FX_STAR, fish.x + rnd(-20, 20), fish.y + rnd(-12, 12), T + i * 0.06, 0.45)); };
+  for (int k = 0; k < 4; k++) {   // ごしごし。はじめは気持ちいい → まっ白
+    sfx("brush"); fish.opts = Opts(); fish.opts.parse(k < 2 ? "eyes=happy mouth=smile" : k == 2 ? "eyes=surprised mouth=o white=true" : "eyes=wide mouth=o white=true"); if (k >= 1) shine(3);
+    int s = k % 2 ? 1 : -1; co_yield tween(0.36, [this, x1, y1, s, k](real p) { brush.x = x1 - s * 26 * -cos(p * JS_PI) * -1; brush.y = y1 - 10 + k * 6; if (frand() < 0.4) bubbles.push_back({brush.x + rnd(-8, 8), brush.y + 6, (real)(1 + (int)(frand() * 2)), -14}); fish.ox = jround(sin(p * JS_PI * 2) * 1.5); });
+  }
+  fish.ox = 0; audio.tone(2200, 0.5, W_SINE, 0.15, 0, 1.2); shine(8); co_yield 0.7;
+  fish.opts = Opts(); fish.opts.parse("eyes=teary mouth=wavy white=true"); fish.clipD = 2; fish.clipX = y1 - 30;
+  for (int k = 0; k < 5; k++) {   // 左右にふくたびに、ふいた所まで消える
+    int s = k % 2 ? 1 : -1; sfx("brush");
+    co_yield tween(0.3, [this, x1, y1, s, k](real p) {
+      real q = (k + p) / 5; brush.x = x1 + s * 28 * cos(p * JS_PI); brush.y = y1 - 24 + 44 * q; fish.clipX = y1 - 22 + 42 * q;
+      if (frand() < 0.6) fx.push_back(mkFx(FX_STAR, x1 + rnd(-20, 20), fish.clipX + rnd(-3, 3), T, 0.35));
+      if (frand() < 0.5) bubbles.push_back({x1 + rnd(-20, 20), fish.clipX, (real)(1 + (int)(frand() * 2)), rnd(-26, -12)});
+    });
+  }
+  fish.vis = false; fish.clipD = 0; sfx("pop"); shine(10);
+  { real bx1 = brush.x, by1 = brush.y; co_yield tween(0.5, [this, bx1, by1](real p) { brush.x = bx1 + (190 - bx1) * p; brush.y = by1 - 40 * p; }); }
+  hasBrush = false; sfx("death"); co_yield 0.5;
+  int r = co_yield deathSettle(C_OVERPOLISHED); co_return r;
 }
 // ---------------- 掃除 ----------------
 Co Game::actClean() {
@@ -198,20 +227,7 @@ Co Game::actClean() {
     fish.tx = clampd(sx < 80 ? sx + 60 : sx - 60, 25, 135); fish.ty = clampd(sy + rnd(-30, 30), 40, 200);
     co_yield tween(0.35, [this, bx0, by0, sx, sy](real p) { brush.x = bx0 + (sx - bx0) * ease(p); brush.y = by0 + (sy - by0) * ease(p); });
     if (r.accident == C_OVERPOLISHED && i == 2) {
-      fish.free = false; real fx0 = fish.x, fy0 = fish.y;
-      co_yield tween(0.4, [this, sx, sy, fx0, fy0](real p) { brush.x = sx + (fx0 - sx) * p; brush.y = sy + (fy0 - sy) * p; });
-      co_yield tween(0.4, [this, fx0, fy0](real p) { brush.x = fx0 + p * 100; brush.y = fy0 - p * 100; });
-      hasBrush = false; hasWipes = false;
-      fish.dir = fish.face = -1; fish.turnP = 0; fish.opts = Opts(); fish.ex = Opts();
-      for (int k = 0; k < 4; k++) setTimeoutT([] { sfx("brush"); }, 0.3 + k * 0.5);
-      if (artIndex("overpolished") >= 0) co_yield artTo("overpolished", 1.3);   // ユーザーの絵：スポンジでこすられて真っ白に
-      else {
-        fish.asset = "overpolished";
-        co_yield tween(3.0, [this](real p) { fish.assetFrame = jmin(5.0, p * 6); });
-        fish.assetFrame = NAN;
-      }
-      sfx("death");
-      int rr = co_yield suddenDeath(C_OVERPOLISHED, true); co_return rr;
+      int rr = co_yield polishedDeath(); co_return rr;
     }
     size_t wi = wipes.size(); if (hasWipes) wipes.push_back({sx, sy, 0});
     for (int k = 0; k < 3; k++) {
@@ -282,19 +298,19 @@ Co Game::actTouch() {
 // ---------------- 網 ----------------
 Co Game::actNet() {
   NetResult r = g->net();
-  real tx = clampd(fish.x, 30, 130), ty = clampd(fish.y, 30, FLOOR);
-  hasNet = true; net = NetObj{tx + 34, -34, -0.35, 0.3, 1, false, false};
-  sfx("net");
-  co_yield tween(0.7, [this, tx, ty](real p) { real e = ease(p); net.x = tx + 34 * (1 - e); net.y = -34 + (ty + 16 + 34) * e; net.tilt = -0.35 * (1 - e); });
-  net.wet = true;
-  if (r.caught) {
-    fish.free = false; fish.eyes = "dizzy";
-    bool caught = false;   // 2026-12-21: すくわれたら、あわててじたばた（前は目を回してじっとしていた）
-    co_yield tween(0.35, [this, ty, &caught](real p) {
-      net.y = ty + 16 - 12 * ease(p);
-      if (!caught && p > 0.45) { caught = true; fish.inNet = true; sfx("splash"); }
-      if (caught) { fish.x = net.x + 2 + sin(T * 18) * 1.2; fish.y = net.y + 14; net.sag = 1; }
+  if (r.caught) {   // ちゃんとすくう：横から下りて、金魚の下へまわりこみ、持ち上げると金魚が網に入る（ユーザーの希望 2026-12-22）
+    fish.free = false; fish.vx = fish.vy = 0; fish.cruise = false; fish.opts = Opts(); hasThought = false;
+    real x0 = fish.x, y0 = fish.y, tx = clampd(x0, 36, 118), ty = clampd(y0, 60, 160); int f = tx < 80 ? 1 : -1;
+    hasNet = true; net = NetObj{tx + 42, -34, -0.35, 0.3, 1, false, false}; sfx("net");
+    fish.ex = EX("eyes=side mouth=o mark=?");
+    co_yield tween(0.8, [this, x0, y0, tx, ty](real p) { real e = ease(p); fish.x = x0 + (tx - x0) * e; fish.y = y0 + (ty - y0) * e; net.x = tx + 42; net.y = -34 + (ty + 6 + 34) * e; if (net.y > WATER) net.wet = true; });
+    fish.dir = fish.face = f; fish.turnP = 0; fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T;
+    co_yield tween(0.4, [this, tx, ty](real p) { real a = p * JS_PI / 2; net.x = tx - 2 + 44 * cos(a); net.y = ty + 6 + 20 * sin(a); net.tilt = -0.35 + 0.35 * p; });   // 下へまわりこむ
+    sfx("splash"); fish.opts = Opts();
+    co_yield tween(0.4, [this, ty, f](real p) {   // 持ち上げる。網が上がってきて、金魚は動かずに中へ入る
+      real e = ease(p); net.y = ty + 26 - 40 * e; net.sag = 0.3 + 0.7 * e; fish.rot = f * 0.3 * e; fish.opts.set(F_scale, 1 - 0.2 * e);
     });
+    fish.inNet = true; fish.rot = 0; fish.opts = Opts(); net.sag = 1; fish.x = net.x + 2; fish.y = net.y + 14;
     fish.eyes = "normal"; fish.ex = EX("eyes=surprised mouth=o sweat=true mark=!"); fish.surpT = T;
     for (int k = 0; k < 6; k++) {
       fish.dir = fish.face = k % 2 ? 1 : -1; fish.turnP = 0;
@@ -303,9 +319,9 @@ Co Game::actNet() {
     }
     fish.rot = 0; fish.ex = EX("eyes=teary mouth=wavy sweat=true");
     co_yield 0.15;
-    real y0 = net.y;
-    co_yield tween(1.0, [this, y0](real p) {
-      real e = p * p; net.y = y0 + (-60 - y0) * e; net.tilt = 0.25 * e;
+    real ny = net.y;
+    co_yield tween(1.0, [this, ny](real p) {
+      real e = p * p; net.y = ny + (-60 - ny) * e; net.tilt = 0.25 * e;
       if (net.y < WATER) net.drip = true;
       if (fish.inNet) { fish.x = net.x + 2 + sin(T * 22) * 2; fish.y = net.y + 14 - fabs(sin(T * 14)) * 2; int dd = sin(T * 9) > 0 ? 1 : -1; fish.dir = fish.face = dd; }
     });
@@ -316,6 +332,11 @@ Co Game::actNet() {
     sfx("death"); co_yield 0.6;
     showCard(C_NETTED); co_return 1;
   }
+  real tx = clampd(fish.x, 30, 130), ty = clampd(fish.y, 30, FLOOR);
+  hasNet = true; net = NetObj{tx + 34, -34, -0.35, 0.3, 1, false, false};
+  sfx("net");
+  co_yield tween(0.7, [this, tx, ty](real p) { real e = ease(p); net.x = tx + 34 * (1 - e); net.y = -34 + (ty + 16 + 34) * e; net.tilt = -0.35 * (1 - e); });
+  net.wet = true;
   fish.free = true; fish.speed = 95; fish.turn = 8; fish.tx = clampd(fish.x + rnd(-45, 45), 25, 135); fish.ty = 200; fish.sq = 1;
   fish.ex = EX("eyes=surprised mouth=o"); co_yield 0.15;
   co_yield tween(0.35, [this, ty](real p) { net.y = ty + 16 - 12 * ease(p); });
@@ -352,7 +373,7 @@ Co Game::artTo(const char* key, real slow) {
   int n = artCount(s);
   for (int m = 0; m < n; m++) {
     fish.artK = s; fish.artF = m;
-    co_yield (m < 2 ? 0.18 : 0.11) * slow;
+    co_yield (m < 2 ? 0.18 : m == n - 2 && !strcmp(key, "boiled") ? 0.7 : 0.11) * slow;   // のぼせた：ぐったりのコマを少し長く
   }
   fish.artK = -1;
   co_return 0;
@@ -367,7 +388,6 @@ void Game::dieAt(CauseId id, real p) {
   int hold = dieHold(k);
   fish.ex = Opts(); fish.rollF = INT_MIN; fish.dieK = k; fish.dieF = std::max(0, std::min(hold, (int)floor(p * (hold + 1))));
 }
-static Fx mkFx(FxK k, real x, real y, real t, real d) { Fx f; f.k = k; f.x = x; f.y = y; f.t = t; f.d = d; return f; }
 // 死んだあとの見た目（DEATH_LOOK）
 static void deathLook(FishSt& fish, CauseId id) {
   fish.opts = Opts(); fish.opts.set(F_variant, CAUSES[id].id);
@@ -440,19 +460,15 @@ Co Game::suddenDeath(CauseId id, bool already) {
       co_yield dieTo(id);
       fish.opts = Opts(); fish.opts.parse("variant=shock flip=true spark=true smoke=true"); fish.eyes = "x"; sfx("death");
       break;
-    case C_OVERPOLISHED:   // 真っ白になったら、ピカーッ
-      for (int i = 0; i < 10; i++) fx.push_back(mkFx(FX_STAR, fish.x + rnd(-20, 20), fish.y + rnd(-12, 12), T + i * 0.06, 0.5));
-      fx.push_back(mkFx(FX_FLASH, 0, 0, T, 0.1)); audio.tone(2200, 0.5, W_SINE, 0.15, 0, 1.2);
-      if (!already) deathLook(fish, id);
-      co_yield 1.0; fish.eyes = "x";
-      break;
+    case C_OVERPOLISHED: { int r = co_yield polishedDeath(); co_return r; }
     case C_DIZZY:
       co_yield dieTo(id); fish.eyes = "x"; fish.opts = Opts(); fish.opts.parse("variant=dizzy flip=true");
       for (int i = 0; i < 6; i++) fx.push_back(mkFx(FX_STAR, fish.x + cos(i * 1.05) * 18, fish.y - 4 + sin(i * 1.05) * 10, T + i * 0.12, 0.9));   // 目が回った星（絵の星は小さいと黒い点になるので、こちらで出す）
       break;
     case C_BUBBLEGONE: {   // 2026-12-21: 体がぷくぷく泡になってほどけ、消える
       if (artIndex("bubblegone") >= 0) {   // ユーザーの絵：泡に包まれ→はじけて目だけ→目が砂に落ちる。落ちるコマで砂まで下りる
-        int s = artIndex("bubblegone"), n = artCount(s); real y0 = fish.y, y1 = SAND_Y + 1 - artBot(s) * artStageScale(stageNow());
+        int s = artIndex("bubblegone"), n = artCount(s); real y0 = fish.y, y1 = sandY(fish.x) + 5 - artBot(s) * artStageScale(stageNow());   // 目は、本物の砂に半分うまる
+        fish.clipD = 3; fish.clipX = sandY(fish.x) + 1;
         fish.ex = Opts(); fish.rot = 0; fish.turnP = 0;
         for (int m = 0; m < n; m++) {
           fish.artK = s; fish.artF = m;
@@ -559,18 +575,24 @@ Co Game::suddenDeath(CauseId id, bool already) {
 // しぐさ中の突然死（GDEATH）
 Co Game::gestureDeath(CauseId id, int side) {
   fish.ex = Opts(); fish.rot = 0; fish.oy = 0; fish.ox = 0;
-  busy = true; queued = -1; fish.cruise = false; fish.free = false;
+  busy = true; queued = -1; fish.cruise = false; fish.free = false; fish.vx = fish.vy = 0;
   mode = M_DEAD; audio.setSong(nullptr);
   switch (id) {
-    case C_STUCK: {   // 勢いあまってガラスに刺さる
+    case C_STUCK: {   // 勢いあまってガラスに刺さる：頭からつっこんで、もがくほど深くめりこむ（ユーザーの希望 2026-12-22）
       if (!side) side = fish.x < 80 ? -1 : 1;
-      sfx("bonk"); sfx("zap"); fish.dir = fish.face = side; fish.turnP = 0;
-      hasCrack = true; crackX = side < 0 ? 17 : 143; crackY = jround(fish.y); crackSize = 16;
-      fish.x = side < 0 ? 30 : 130;
-      co_yield dieTo(id);
-      fish.opts = Opts(); fish.opts.parse("variant=stuck stuck=true"); fish.eyes = "x";
-      fx.push_back(mkFx(FX_STAR, crackX, crackY, T, 0.8));
-      co_yield 0.8;
+      real gx = side < 0 ? 18 : 142, x0 = fish.x; fish.dir = fish.face = side; fish.turnP = 0; fish.opts = Opts(); fish.opts.parse("eyes=sparkle mouth=grin");
+      co_yield tween(0.35, [this, x0, gx, side](real p) { fish.x = x0 + (gx - side * 62 - x0) * ease(p); });   // 助走
+      sfx("jump"); { real xa = fish.x; co_yield tween(0.24, [this, xa, gx, side](real p) { fish.x = xa + (gx - side * 14 - xa) * p * p; }); }
+      sfx("bonk"); sfx("zap"); shakeAmp = 2; hasCrack = hasHole = true; crackX = gx; holeX = gx; holeD = side; holeY = crackY = jround(fish.y); crackSize = 8; fish.clipD = -side; fish.clipX = gx;
+      fish.opts = Opts(); fish.opts.parse("eyes=wide mouth=o"); fx.push_back(mkFx(FX_STAR, crackX, crackY, T, 0.6)); co_yield 0.12; shakeAmp = 0; co_yield 0.4;
+      for (int k = 0; k < 3; k++) {   // ぬこうとして、かえって深く
+        sfx("pu"); real xa = fish.x; co_yield tween(0.34, [this, xa, side](real p) { fish.x = xa - side * 3 * sin(p * JS_PI); fish.rot = sin(p * JS_PI * 4) * 0.14; fish.sy = 1 + 0.05 * sin(p * JS_PI * 4); });
+        fish.rot = 0; fish.sy = 1; sfx("bonk"); crackSize = 11 + k * 2.5; real xb = fish.x; co_yield tween(0.12, [this, xb, side](real p) { fish.x = xb + side * 5 * p; }); co_yield 0.22;
+      }
+      for (int k = 0; k < 4; k++) co_yield tween(0.22 + k * 0.06, [this, k](real p) { fish.rot = sin(p * JS_PI * 2) * (0.2 - k * 0.04); });   // しっぽだけ、ばたばた
+      fish.rot = 0; fish.opts = Opts(); fish.opts.parse("eyes=x wag=0"); fish.eyes = "x"; sfx("death");
+      co_yield tween(0.5, [this, side](real p) { fish.rot = -side * 0.2 * ease(p); });
+      fx.push_back(mkFx(FX_STAR, crackX - side * 10, crackY - 14, T, 0.8)); co_yield 0.8;
       int r = co_yield deathSettle(id, true); co_return r; }
     case C_NOWAKE: {   // うたた寝のまま、魂が抜ける
       co_yield dieTo(id, 1.2);
@@ -621,13 +643,13 @@ Co Game::collectTask() {
     bool caught = false;
     co_yield tween(0.35, [this, ty, &caught](real p) {
       net.y = ty + 16 - 12 * ease(p);
-      if (!caught && p > 0.45) { caught = true; fish.inNet = true; sfx("splash"); }
+      if (!caught && p > 0.45) { caught = true; fish.inNet = true; fish.clipD = 0; sfx("splash"); }
       if (caught) { fish.x = net.x + 2 + sin(T * 18) * 1.2; fish.y = net.y + 14; net.sag = 1; }
     });
     co_yield 0.25;
-    real y0 = net.y;
-    co_yield tween(1.0, [this, y0](real p) {
-      real e = p * p; net.y = y0 + (-60 - y0) * e; net.tilt = 0.25 * e;
+    real ny = net.y;
+    co_yield tween(1.0, [this, ny](real p) {
+      real e = p * p; net.y = ny + (-60 - ny) * e; net.tilt = 0.25 * e;
       if (net.y < WATER) net.drip = true;
       if (fish.inNet) { fish.x = net.x + 2 + sin(T * 10) * 1; fish.y = net.y + 14; }
     });
@@ -800,13 +822,14 @@ Co Game::endingArt(CauseId id) {
       co_yield artFall(0.8, 8);
       for (int k = 0; k < 3; k++) { if (k == 0) pushSym("!", fish.x, fish.y - 28, 1.2, true); sfx("pet"); co_yield tween(0.4, [this](real p) { fish.oy = -jround(sin(p * JS_PI) * 4); }); }
       fish.oy = 0; co_yield 0.4; pushSym("?", 80, fish.y - 30, 1.3, true); sfx("nope"); co_yield 0.9;
-      for (int r = 0; r < 5; r++) for (int m : {11, 13, 12, 14, 15}) {   // もがく（泡がごぼごぼ）
-        fish.artF = m; fish.y = SAND_Y + 2 - artFrameBot(s, m) * artScaleOf(s, stageNow());
-        if (m == 13) { sfx("bubble"); bub(3, 14); }
-        co_yield tween(0.13 + (r > 2 ? 0.05 * (r - 2) : 0), [this](real) { fish.ox = jround(sin(T * 24) * 1.6); });
+      static const int8_t KN[12] = {11, 12, 11, 12, 13, 14, 13, 14, 13, 15, 14, 15};   // もがく：体の大きさはそのまま、ひざがかわるがわる、だんだん深くまがる
+      auto stand = [this, s](int m) { return SAND_Y + 2 - artFrameBot(s, m) * artScaleOf(s, stageNow()); };
+      for (int i = 0; i < 12; i++) {
+        real ya = fish.y, yb = stand(KN[i]); fish.artF = KN[i]; if (i % 3 == 0) { sfx("bubble"); bub(3, 14); }
+        co_yield tween(0.2 + i * 0.012, [this, ya, yb](real p) { fish.y = ya + (yb - ya) * ease(jmin(1.0, p * 1.6)); fish.ox = jround(sin(T * 24) * 1.4); });
       }
       fish.ox = 0; sfx("death");
-      for (int m = 16; m <= 18; m++) { fish.artF = m; fish.y = SAND_Y + 2 - artFrameBot(s, m) * artScaleOf(s, stageNow()); if (m == 17) sandPuff(fish.x, SAND_Y, 8); co_yield 0.45; }
+      for (int m = 16; m <= 19; m++) { real ya = fish.y, yb = stand(m); fish.artF = m; if (m == 17) sandPuff(fish.x, SAND_Y, 8); co_yield tween(0.2, [this, ya, yb](real p) { fish.y = ya + (yb - ya) * ease(p); }); co_yield 0.3; }
       bub(3, 6); co_yield 1.0;
       break; }
     case C_DRAGON: {   // 光って角がはえる → 体がのびる → 元の版の竜 → 金の雲をよんで、うねりながら遠くの空へ小さく
@@ -848,11 +871,12 @@ Co Game::endingArt(CauseId id) {
     case C_GIANT: {   // ぐっ・ぐっ・ぐぐーっ と段をつけて画面いっぱいに → ガラスが割れる（元の版）
       fish.dir = fish.face = -1; fish.artK = s; fish.artF = 0; co_yield 0.4;
       real x0 = fish.x, y0 = fish.y;
-      for (int m = 1; m < 8; m++) {
-        sfx("grow");
-        for (int k = 0; k < (m == 3 ? 3 : 2); k++) { fish.artF = m - 1; co_yield 0.06; fish.artF = m; co_yield 0.08; }   // 行ったり来たりして、ふくらむ
-        real e = m / 7.0; fish.x = x0 + (82 - x0) * e; fish.y = y0 + (128 - y0) * e; if (m == 3) flash(0.06);
-        shakeAmp = m > 4 ? 1 : 0; co_yield 0.18; shakeAmp = 0; co_yield 0.16;
+      for (int m = 1; m <= 12; m++) {   // 1,2＝ひとまわりずつ　3〜7＝のびて立ち上がり、巨大魚の形へ（なめらかに）　8〜12＝ぐんぐん
+        bool morph = m >= 3 && m <= 7; real xa = fish.x, ya = fish.y, e = m / 12.0, xb = x0 + (82 - x0) * e, yb = y0 + (128 - y0) * e;
+        if (m == 3 || !morph) sfx("grow");
+        if (!morph) for (int k = 0; k < 2; k++) { fish.artF = m - 1; co_yield 0.06; fish.artF = m; co_yield 0.08; }   // 行ったり来たりして、ふくらむ
+        fish.artF = m; if (m == 6) flash(0.06); shakeAmp = m > 9 ? 1 : 0;
+        co_yield tween(morph ? 0.2 : 0.16, [this, xa, ya, xb, yb](real p) { fish.x = xa + (xb - xa) * ease(p); fish.y = ya + (yb - ya) * ease(p); }); shakeAmp = 0; if (!morph) co_yield 0.16;
       }
       co_yield endingAnim(id);
       break; }

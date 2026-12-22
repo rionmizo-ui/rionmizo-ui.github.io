@@ -21,11 +21,11 @@ USE = {
     'frozen': (19, 17, 8), 'shock': (20, 20, 7),
     # 自分もこんがり：前の版の「赤くなって湯気」のあと（game_act.cpp）、絵の火をふく所 → 茶色のこげ → 黒い炭
     'burnt': {'frames': [11, 12, 13, 14, 15, 16, ('brown', 17, 1.0), ('brown', 18, 1.0), ('brown', 17, 0.55), 17, 18, 19, 20], 'after': 12},
-    'dizzy': (20, 20), 'boiled': (20, 20, 6), 'nowake': (23, 15), 'bubblegone': (23, 23),
-    'possessed': (23, 23, 6), 'sushi': (23, 23),   # おばけ：1〜6 コマ目のおばけが来る所はイベントが自分で出す
+    'boiled': {'frames': list(range(6, 20)) + [('shut', 20), 20], 'after': 15},   # のぼせた：× の目になる前に、ぐったり目をつむるコマを 1 つ（2026-12-22）
+    'nowake': (23, 15), 'bubblegone': (20, 20),   # 泡：最後は目だけ。砂にうまる所はゲームが本物の砂で見せる
+    'possessed': (23, 23, 6),   # おばけ：1〜6 コマ目のおばけが来る所はイベントが自分で出す
     'floataway': {'frames': list(range(0, 19)) + [23, 24, 25, 26], 'after': 22},   # 19〜22 コマ目は絵が欠けているので使わない
-    'photo': (12, 12),   # 写真：tools/make_photo_seq.py が組み立てたコマ   # 浮いたまま：ひもが出るまで（そのあと上へ飛ぶのはゲームが動かす）
-    'sucked': (17, 16),   # 吸い込まれた：管に吸われて消えるまで（管の中を上る所は使わない）。死んだあとの姿は足だけ出た管
+    # 回りすぎ・寿司・写真・吸い込まれたは tools/user_endings.py（画面に出る大きさのドット）
 }
 BODY, BELLY = (245, 130, 30), (255, 205, 160)   # 体色に合わせて塗りかえる色（die_sheet2px.py の FISH_PAL）
 
@@ -44,7 +44,7 @@ def fat_pupils(fr):   # 白目の中の小さい黒目（4 ドット以下）を
                 if 0 <= y < a.shape[0] and 0 <= x < a.shape[1] and light[y, x]: a[y, x] = col
     return Image.fromarray(a)
 
-X_EYES = {'sushi': range(16, 24), 'shock': range(16, 21)}   # このコマの目を、はっきりした ×× に描きなおす（細い × は小さく描くと消えるので）
+X_EYES = {'shock': range(16, 21), 'boiled': (20,)}   # このコマの目を、はっきりした ×× に描きなおす（細い × は小さく描くと消えるので）
 
 def x_eyes(fr):
     a = np.array(fr); c = a[..., :3].astype(int); op = a[..., 3] >= 128
@@ -70,12 +70,30 @@ def browner(fr, t):   # 黒こげ（灰色っぽい黒）を茶色のこげ色�
     c[m] = c[m] * (1 - t) + np.clip(brown[m], 0, 255) * t
     a[..., :3] = c.round().astype(np.uint8); return Image.fromarray(a)
 
-BODY_ONLY = {'dizzy': range(16, 21), 'bubblegone': range(1, 24), 'possessed': range(9, 12), 'floataway': range(1, 27)}   # 金魚の体だけ残す（まわりの星・線は小さく描くと黒い点になるので。星はゲームが出す）
+BODY_ONLY = {'bubblegone': range(1, 24), 'possessed': range(9, 12), 'floataway': range(1, 27)}   # 金魚の体だけ残す（まわりの星・線は小さく描くと黒い点になるので。星はゲームが出す）
 
 def body_only(fr):
     a = np.array(fr); lab, n = ndimage.label(a[..., 3] >= 128, structure=np.ones((3, 3)))
     if n > 1:
         sz = ndimage.sum(a[..., 3] >= 128, lab, range(1, n + 1)); a[lab != int(np.argmax(sz)) + 1] = 0
+    return Image.fromarray(a)
+
+def lids(a):   # 「起きなかった」の、もうとじている目（オレンジのまる）：(x, y, マスク)
+    c = a[..., :3].astype(int); body = (a[..., 3] >= 128) & (c.sum(2) > 260); lab, n = ndimage.label(body); out = []
+    for i in range(1, n + 1):
+        k = lab == i; ys, xs = np.where(k)
+        if 18 <= len(ys) <= 110 and max(np.ptp(xs), np.ptp(ys)) <= 1.8 * min(np.ptp(xs), np.ptp(ys)) and c[k].mean(0)[2] < 90 and c[k].mean(0)[1] > 90 and len(ys) > 0.68 * (np.ptp(xs) + 1) * (np.ptp(ys) + 1): out.append((xs.mean(), ys.mean(), k))
+    m = max([e[2].sum() for e in out], default=0); out = [e for e in out if e[2].sum() > m * 0.5]
+    return out[:2] if len(out) <= 2 else sorted(out, key=lambda e: e[0])[:2]
+
+def closed(k, i, fr):   # 目をつむったコマにする（ユーザーの希望 2026-12-22：魂の目も）
+    import user_endings as U
+    a = np.array(fr)
+    if k == 'nowake' and i >= 14:   # 下の段の絵がはみ出したちり（体とつながっていない、下はしのかたまり）を消す
+        lab, n = ndimage.label(a[..., 3] > 0, structure=np.ones((3, 3)))
+        for q in range(1, n + 1):
+            if np.where(lab == q)[0].min() >= 50: a[lab == q] = 0
+    if k == 'nowake' and i >= 5: return Image.fromarray(U.shut(a, up=i >= 11, fr=lids(a) if i <= 13 else None))
     return Image.fromarray(a)
 
 def rle(idx):
@@ -102,8 +120,12 @@ def main():
         im = Image.open(os.path.join(SRC, k + '_seq.png')).convert('RGBA')
         offs = []; outs = []
         for f in frames:
-            i, t = (f[1], f[2]) if isinstance(f, tuple) else (f, 0)
-            fr = fat_pupils(im.crop((i * w, 0, (i + 1) * w, h)))
+            sh = isinstance(f, tuple) and f[0] == 'shut'; i, t = (f[1], 0) if sh else (f[1], f[2]) if isinstance(f, tuple) else (f, 0)
+            fr = im.crop((i * w, 0, (i + 1) * w, h))
+            if sh: import user_endings as U; fr = Image.fromarray(U.shut(np.array(fr), flat=True))
+            elif k == 'nowake' and i >= 5: fr = closed(k, i, fr)
+            elif k == 'bubblegone' and i >= 16: import user_endings as U; fr = Image.fromarray(U.pupils(np.array(fr), 4, 30, mid=True))   # 目だけになったあと：黒目がまん中に見えるように
+            else: fr = fat_pupils(fr)
             if i in X_EYES.get(k, ()): fr = x_eyes(fr)
             if t: fr = browner(fr, t)
             if i in BODY_ONLY.get(k, ()): fr = body_only(fr)
