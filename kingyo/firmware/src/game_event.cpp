@@ -828,10 +828,14 @@ Co Game::visitDeath(CauseId id) {
       real x0 = fish.x, y0 = fish.y;
       co_yield tween(0.5, [this, x0, y0](real p) { fish.opts = Opts(); fish.opts.set(F_scale, jround((1 + 1.5 * p) * 20) / 20); fish.x = x0 + (80 - x0) * p; fish.y = y0 + (100 - y0) * p; fish.rot = p * JS_PI * 2; });
       v.jump = false; fish.rot = 0; sfx("koton"); fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1));
-      fish.ex = EX("front=true eyes=x mouth=o"); fish.opts = Opts(); fish.opts.parse("scale=2.5 sx=1.2 sy=0.85");
-      co_yield 1.0;
-      co_yield tween(1.6, [this](real p) { fish.y = 100 + 50 * p * p; });
-      fish.ex = Opts(); fish.opts = Opts(); fish.opts.parse("flip=true"); fish.eyes = "x";
+      // ガラスにべちゃっ：つぶれて × の目 → ずるずる → ぺりっとはがれて、ひっくり返りながら小さくなって落ちる（ユーザー 2026-12-22：「ガラスに突撃したあとが変」）
+      fish.ex = EX("front=true mouth=o"); fish.opts = Opts(); fish.splat = true; shakeAmp = 2; sfx("bonk");
+      co_yield tween(0.24, [this](real p) { real b = 1 - p; fish.opts.set(F_scale, 2.5).set(F_sx, jround((1.15 + 0.2 * b) * 20) / 20).set(F_sy, jround((0.9 - 0.15 * b) * 20) / 20); }); shakeAmp = 0; co_yield 0.8;
+      for (int k = 0; k < 3; k++) { real ya = fish.y; sfx("pet"); co_yield tween(0.45, [this, ya](real p) { fish.y = ya + 12 * ease(p); }); co_yield 0.12; }
+      sfx("pop"); { real ya = fish.y; co_yield tween(0.45, [this, ya](real p) { fish.opts.set(F_scale, jround((2.5 - 0.6 * p) * 20) / 20).set(F_sx, 1).set(F_sy, 1); fish.rot = JS_PI * ease(p); fish.y = ya - 8 * sin(p * JS_PI); }); }
+      fish.splat = false; fish.rot = 0; fish.ex = Opts(); fish.eyes = "x"; fish.mouthS = nullptr;
+      co_yield tween(0.4, [this](real p) { fish.opts = Opts(); fish.opts.parse("flip=true eyes=x"); real sc = jround((1.9 - 0.9 * p) * 20) / 20; if (sc > 1.01) fish.opts.set(F_scale, sc); });
+      fish.opts = Opts(); fish.opts.parse("flip=true");
       int r = co_yield deathSettle(id); co_return r; }
     case C_HAIRCUT: {   // カニのはさみで真っ二つ（頭側としっぽ側）。ユーザーの決定 2026-12-22：前の「散髪」はやめた
       // 金魚がカニのすぐ上まで来る → いつもの大きさの右のはさみで、おなかをチョキン → 線だけ → 離れる。はさみは大きくしない（ユーザーの希望 2026-12-22）
@@ -890,8 +894,9 @@ Co Game::visitDeath(CauseId id) {
       v.look = true; sfx("blink"); co_yield 0.7;
       pushSym("...", x + d * 17, v.y - 34, 1.6);
       co_yield 1.2; v.blink = true; co_yield 0.15; v.blink = false; co_yield 0.9;
-      v.look = false; { real vy0 = v.y, d0 = v.t0; co_yield tween(1.5, [this, vy0, d0](real p) { vis.y = vy0 + (66 + sin((T - d0) * 2) * 8 - vy0) * ease(p); }); }   // カメはそっと上へどく。つぶれた金魚が見えて、網ですくえる（2026-12-22）
-      v.falling = false; v.pauseUntil = 0;
+      v.look = false; { real wx = v.x, wy = v.y, len = d > 0 ? W + 44 - wx : wx + 44;   // カメは何もなかったように、砂の上をのそのそ歩いて、画面の外へ消える（ユーザーの希望 2026-12-22）
+        co_yield tween(len / 26, [this, wx, wy, len, d](real p) { real q = p * len; vis.x = wx + d * q; vis.y = wy + 6 * jmin(1.0, jmax(0.0, (q - 26) / 14)) - fabs(sin(q * 0.35)) * 1.2; }); }
+      hasVis = false; visitAt = T + rnd(18, 30);
       int r = co_yield deathSettle(id, true); co_return r; }
     case C_LOACH: {   // ドジョウのまね：ドジョウがもぐるのを見て、自分も砂へ。出られなくなる（ユーザーの決定 2026-12-22。前の丸のみはやめた）
       int d = v.x < 80 ? 1 : -1;   // 金魚はドジョウの、広い側のとなり

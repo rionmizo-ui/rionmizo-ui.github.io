@@ -39,6 +39,11 @@ int main(int argc, char** argv) {
   double el = 0, next = 0; bool pressed = false, wasIn = false; int after = 0;
   bool scoop = argc > 6 && !strcmp(argv[6], "net"); int nw = 0;
   while (el < (scoop ? 50 : 25) && g->mode != M_CARD && after < (scoop ? 600 : 270)) {
+    if (argc > 7 && g->netReady) {   // box：死体だけを描いて、1 段ごとの左右のはしを出す（tools/net_fit.py 用）
+      const pix_t KEY = 0x123456; g->fish.clipD = 0; double ox = g->fish.x, oy = g->fish.y; g->fish.x = 80; g->fish.y = 120; for (auto& q : fb) q = KEY;
+      c.resetTransform(); g->ctx = &c; g->drawFishEnt(); printf("face %d at %.0f %.0f\n", (int)g->fish.face, ox, oy);
+      for (int y = 0; y < 240; y++) { int l = -1, h = -1; for (int x = 0; x < 160; x++) if (fb[y * 160 + x] != KEY) { if (l < 0) l = x; h = x; } if (l >= 0) printf("row %d %d %d\n", y - 120, l - 80, h - 80); }
+      return 0; }
     if (scoop && g->netReady && ++nw == 36) g->pressNow(B_NET);
     if (!pressed && ev == 0 && g->evT0 > 0) pressed = true;   // 猫は何も押さないとつかまる
     if (!pressed && ev >= 0 && g->evT0 > 0 && g->T - g->evT0 > 0.6) { pressed = true; g->pressNow((Button)((NEED[ev] + 1) % 4)); }

@@ -36,11 +36,11 @@ struct Wipe { real x, y, r; };
 struct Treasure { const char* kind; real x, y; };
 struct Finger { real x, y; };
 struct Brush { real x, y, a; };
-struct NetObj { real x, y, tilt = 0, sag = 0, scale = 1; bool wet = false, drip = false; };
+struct NetObj { real x, y, tilt = 0, sag = 0, scale = 1; bool wet = false, drip = false; real rx = 0, deep = 0; };
 
 struct FishSt {
   real x = 80, y = -30; int dir = 1; const char* eyes = "normal"; const char* mouthS = nullptr; int mouth = 0;
-  bool vis = false; Opts opts; real rot = 0, speed = 25, tx = 80, ty = 120, ox = 0, oy = 0; bool free = true, glitch = false;
+  bool vis = false; Opts opts; real rot = 0, speed = 25, tx = 80, ty = 120, ox = 0, oy = 0; bool free = true, glitch = false, splat = false;
   real split = 0, smugUntil = 0, vx = 0, vy = 0, turn = 3, legLen = 0;
   const char* color = "orange"; bool cruise = false; const char* look = nullptr; std::vector<std::pair<real, real>> wps;
   real shakeUntil = 0, splitHead = 0; int face = 1; real turnP = 0, sq = 0, sx = 1, sy = 1, chewUntil = 0, blinkAt = 2, blinkUntil = 0;

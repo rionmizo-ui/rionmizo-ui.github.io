@@ -20,6 +20,7 @@ struct N {
   nf sag, tilt; bool wet, drip; nf c, s, D, handle;
   nf A, B;      // t*2.6 と t*2.1 を 2π で割った余り（t が大きくても float の sin が狂わないように）
   real t;
+  nf rx, k;     // 輪の半径と、いつもの網（23）の何倍か ÷1.5（1 以上。もとの刻みは 1 ドットの約半分なので、1.5 倍までは同じ刻みで足りる）
 };
 N netOpts(const NetOpt& o) {
   N n;
@@ -27,11 +28,11 @@ N netOpts(const NetOpt& o) {
   real tilt = std::isfinite(o.tilt) ? o.tilt : 0; tilt = jmax(-1.5, jmin(1.5, tilt));
   n.t = std::isfinite(o.t) ? o.t : 0;
   n.sag = (nf)sag; n.tilt = (nf)tilt; n.wet = o.wet; n.drip = o.drip;
-  n.c = cosf(n.tilt); n.s = sinf(n.tilt); n.D = 17.f + 12.f * n.sag; n.handle = o.handle ? (nf)o.handle : 290.f;
+  n.c = cosf(n.tilt); n.s = sinf(n.tilt); n.rx = o.rx > 0 ? (nf)o.rx : NET_RX; n.k = fmaxf(1.f, n.rx / NET_RX); n.D = o.deep > 0 ? (nf)o.deep : 17.f + 12.f * n.sag; n.k = fmaxf(1.f, fmaxf(n.k, n.D / 29.f) / 1.5f); n.handle = o.handle ? (nf)o.handle : 290.f;
   n.A = (nf)fmod(n.t * 2.6, 2 * JS_PI); n.B = (nf)fmod(n.t * 2.1, 2 * JS_PI);
   return n;
 }
-inline nf netR(nf v, const N& n) { nf b = sqrtf(fmaxf(0.f, 1.f - v * v)); return NET_RX * b * (1.f + 0.1f * n.sag * sinf(PI_F * v)); }
+inline nf netR(nf v, const N& n) { nf b = sqrtf(fmaxf(0.f, 1.f - v * v)); return n.rx * b * (1.f + 0.1f * n.sag * sinf(PI_F * v)); }
 // sin の早見表（1024 等分＋直線つなぎ）。ずれは 0.00001 以下＝網の大きさで 0.0003 ドット。網 1 コマで sin を約 1 万回呼ぶため
 struct SinTab { nf v[1026]; SinTab() { for (int i = 0; i < 1026; i++) v[i] = sinf(i * (PI2_F / 1024.f)); } };
 inline nf fsin(nf a) {
@@ -51,17 +52,18 @@ inline void netTo(nf x, nf y, const N& n, nf lx, nf ly, nf& qx, nf& qy) {
 }
 // sin(th) > 0 か（th は 0..約8.4）
 inline bool upper(nf th) { nf r = fmodf(th, PI2_F); if (r < 0) r += PI2_F; return r > 0.f && r < PI_F; }
-// 点の重なりを1回にする（JS の seen{}）。(x,y) のまわり 128×128 だけ見る。外は毎回描く（起きない）
+// 点の重なりを1回にする（JS の seen{}）。(x,y) のまわり 192×192 だけ見る（大網でも足りる大きさ）。外は毎回描く（起きない）
 struct Seen {
-  uint8_t m[128 * 128 / 8]; int ox, oy;
-  Seen(int x, int y) : ox(x - 64), oy(y - 64) { memset(m, 0, sizeof m); }
+  static uint8_t m[192 * 192 / 8]; int ox, oy;   // 一度に 1 つだけ使う
+  Seen(int x, int y) : ox(x - 96), oy(y - 48) { memset(m, 0, sizeof m); }
   bool add(int x, int y) {
     int i = x - ox, j = y - oy;
-    if (i < 0 || j < 0 || i >= 128 || j >= 128) return true;
-    int k = j * 128 + i; if (m[k >> 3] & (1 << (k & 7))) return false;
+    if (i < 0 || j < 0 || i >= 192 || j >= 192) return true;
+    int k = j * 192 + i; if (m[k >> 3] & (1 << (k & 7))) return false;
     m[k >> 3] |= 1 << (k & 7); return true;
   }
 };
+uint8_t Seen::m[192 * 192 / 8];
 struct Pts {
   std::vector<int16_t> v;
   void push(int x, int y) { v.push_back((int16_t)x); v.push_back((int16_t)y); }
@@ -84,11 +86,12 @@ void netMesh(nf x, nf y, const N& n, bool front, Pts& out) {
   const int K = 9;
   static const int NV = steps(0.04, 0.985, 0.012), NT = steps(0, JS_PI * 2 - 1e-12, 0.03);
   nf px, py, qx, qy;
-  nf rv[96]; for (int iv = 0; iv < NV && iv < 96; iv++) rv[iv] = netR(0.04f + iv * 0.012f, n);   // 深さごとの半径は 18 本の糸で同じ
+  const nf M = n.k; const int nv = (int)(NV * M), nt = (int)(NT * M); const nf dv = 0.012f / M, dt = 0.03f / M;
+  static nf rv[96 * 6]; for (int iv = 0; iv < nv && iv < 576; iv++) rv[iv] = netR(0.04f + iv * dv, n);   // 深さごとの半径は 18 本の糸で同じ
   for (int j = 0; j < K; j++) for (int sg = -1; sg <= 1; sg += 2) {
     nf th0 = (nf)j / K * PI2_F;
-    for (int iv = 0; iv < NV && iv < 96; iv++) {
-      nf v = 0.04f + iv * 0.012f;
+    for (int iv = 0; iv < nv && iv < 576; iv++) {
+      nf v = 0.04f + iv * dv;
       nf th = th0 + sg * 1.6f * v;
       if (upper(th) != front) continue;
       netPtR(th, v, rv[iv], n, px, py); netTo(x, y, n, px, py, qx, qy);
@@ -96,8 +99,8 @@ void netMesh(nf x, nf y, const N& n, bool front, Pts& out) {
       if (seen.add(ix, iy)) out.push(ix, iy);
     }
   }
-  for (int it = 0; it < NT; it++) {   // 輪のすぐ下の横糸
-    nf th = it * 0.03f;
+  for (int it = 0; it < nt; it++) {   // 輪のすぐ下の横糸
+    nf th = it * dt;
     if (upper(th) != front) continue;
     netPt(th, 0.3f, n, px, py); netTo(x, y, n, px, py, qx, qy);
     int ix = RI(qx), iy = RI(qy);
@@ -108,12 +111,12 @@ void netMesh(nf x, nf y, const N& n, bool front, Pts& out) {
 void netRim(Canvas& ctx, nf x, nf y, const N& n, bool front) {
   static const int NT = steps(0, JS_PI * 2 + 0.001, 0.025);
   struct P { int16_t x, y; nf c; };
-  P pts[260]; int np = 0;
+  static P pts[600]; int np = 0; const nf M = n.k;
   nf qx, qy;
-  for (int it = 0; it < NT && np < 260; it++) {
-    nf th = it * 0.025f, sn = sinf(th);
+  for (int it = 0; it < NT * M && np < 600; it++) {
+    nf th = it * (0.025f / M), sn = sinf(th);
     if (front ? sn < -0.02f : sn > 0.02f) continue;
-    netTo(x, y, n, NET_RX * cosf(th), NET_S * NET_RX * sn, qx, qy);
+    netTo(x, y, n, n.rx * cosf(th), NET_S * n.rx * sn, qx, qy);
     pts[np++] = {(int16_t)RI(qx), (int16_t)RI(qy), cosf(th)};
   }
   for (int i = 0; i < np; i++) rectc(ctx, pts[i].x - 1, pts[i].y - 1, 3, front ? 4 : 3, O);
@@ -129,7 +132,7 @@ void netRim(Canvas& ctx, nf x, nf y, const N& n, bool front) {
 // 柄：輪の右端から右上へ。wood=true（奥の木）/ false（手前の金具）
 void netHandle(Canvas& ctx, nf x, nf y, const N& n, bool wood) {
   const nf dx = cosf(-1.f), dy = sinf(-1.f), px = -dy, py = dx;
-  nf bx = NET_RX - 1, by = 0;
+  nf bx = n.rx - 1, by = 0;
   int i0 = wood ? 14 : 0, i1 = (int)floorf((wood ? n.handle : 9.f) * 2.f);   // sv = i/2
   nf qx, qy;
   int tx = 0, ty = 0; bool direct = ctx.intOffset(tx, ty);   // ずらすだけの時は 1 点ずつ直接塗る（答えは同じ）
@@ -170,6 +173,12 @@ void netHandle(Canvas& ctx, nf x, nf y, const N& n, bool wood) {
 // 袋の中の水（半透明の水色）
 void netWater(Canvas& ctx, nf x, nf y, const N& n) {
   const nf vw = 0.55f, zw = n.D * vw;
+  if (n.rx > NET_RX || n.D > 29.5f) {   // 大きい網：1 段ずつ横線で塗る（点ごとに調べると、画面いっぱいの網で重くなる）
+    ctx.setFill(RGBA(120, 210, 255, 0.38));
+    for (int j = (int)zw; j <= (int)n.D; j++) { int hw = RI(netR(fminf(1.f, (nf)j / n.D), n)) - 1; if (hw > 0) ctx.fillRect(x - hw, y + j, hw * 2 + 1, 1); }
+    ctx.setFill(RGBA(230, 250, 255, 0.55)); int hw = RI(netR(vw, n)) - 1; ctx.fillRect(x - hw, y + (int)zw, hw * 2 + 1, 1);
+    return;
+  }
   static const int NV = steps(0.55, 1.0001, 0.04);
   nf vz[16], vr[16], rMax = 0; int nv = 0;
   for (int i = 0; i < NV && nv < 16; i++) { nf v = vw + i * 0.04f; vz[nv] = n.D * v; vr[nv] = netR(v, n); if (vr[nv] > rMax) rMax = vr[nv]; nv++; }
@@ -226,9 +235,9 @@ void drawNetFront(Canvas& ctx, real x0, real y0, const NetOpt& o) {
   N n = netOpts(o);
   Pts pts; pts.v.reserve(512); Seen seen((int)x, (int)y);
   nf px, py, qx, qy;
-  static const int NV = steps(0.0, 1.0, 0.01);
+  static const int NV0 = steps(0.0, 1.0, 0.01); const nf M = n.k; const int NV = (int)(NV0 * M);
   for (int side = 0; side < 2; side++) for (int iv = 0; iv < NV; iv++) {   // 袋のふち（シルエット）をうっすら
-    netPt(side ? PI_F : 0.f, iv * 0.01f, n, px, py); netTo(x, y, n, px, py, qx, qy);
+    netPt(side ? PI_F : 0.f, iv * (0.01f / M), n, px, py); netTo(x, y, n, px, py, qx, qy);
     int ix = RI(qx), iy = RI(qy);
     if (seen.add(ix, iy)) pts.push(ix, iy);
   }

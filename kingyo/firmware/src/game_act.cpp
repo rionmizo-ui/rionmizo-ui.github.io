@@ -1,5 +1,6 @@
 // game_act.cpp — main.js の演出（世話・しぐさ・死・札）。まだ移していない演出は、ふつうの形で代わりに流す
 #include "game.h"
+#include "net_fit.h"
 #include "audio.h"
 #include "sprites.h"
 #include "jsmath.h"
@@ -638,26 +639,32 @@ Co Game::deathSettle(CauseId id, bool stay) {
   co_return 1;
 }
 void Game::collect() { netReady = false; startTask(collectTask()); }
-Co Game::collectTask() {
+Co Game::collectTask() {   // 死体の形に合わせた大きさの網で、下から包んで持ち上げる（ユーザーの希望 2026-12-22）。大きさの表は net_fit.h（tools/net_fit.py）
   if (fish.vis) {
-    if (fish.y < WATER + 4) fish.y = WATER + 6;
-    real tx = clampd(fish.x, 30, 130), ty = clampd(fish.y, 30, FLOOR);
-    hasNet = true; net = NetObj{tx + 34, -34, -0.35, 0.3, 1, false, false};
-    sfx("net"); real ny0 = jmin(ty + 16, SAND_Y - 2);   // 死体の下から網を持ち上げて、いまいる所のまま包む（砂の中にもぐらない）
-    co_yield tween(0.7, [this, tx, ny0](real p) { real e = ease(p); net.x = tx + 34 * (1 - e); net.y = -34 + (ny0 + 34) * e; net.tilt = -0.35 * (1 - e); });
-    net.wet = true;
-    bool caught = false;
-    co_yield tween(0.45, [this, ty, ny0, &caught](real p) {
-      net.y = ny0 + (ty - 14 - ny0) * ease(p);
-      if (!caught && p > 0.8) { caught = true; fish.inNet = true; fish.clipD = 0; sfx("splash"); }
-      if (caught) { fish.x = net.x + sin(T * 18) * 1.2; fish.y = net.y + 14; net.sag = 1; }
-    });
-    co_yield 0.25;
-    real ny = net.y;
-    co_yield tween(1.0, [this, ny](real p) {
-      real e = p * p; net.y = ny + (-60 - ny) * e; net.tilt = 0.25 * e;
-      if (net.y < WATER) net.drip = true;
-      if (fish.inNet) { fish.x = net.x + sin(T * 10) * 1; fish.y = net.y + 14; }
+    const NetFit& nf = NET_FIT[causeId]; const real k = artStageScale(stageNow()) / artStageScale(3); const bool heavy = causeId == C_OVEREAT || causeId == C_GIANT, huge = causeId == C_GIANT;
+    if (fish.y < WATER + 4 && !huge) fish.y = WATER + 6;
+    fish.clipD = 0;
+    const real cx = fish.x + nf.dx * k * (fish.face < 0 ? -1 : 1), off = -jround(nf.rim * k), D = jmax(20.0, nf.deep * k), rx = jmax(23.0, nf.rx * k), rim = fish.y - off;   // off：網の輪から見た、死体の中心
+    const real ny0 = jmin(fish.y + nf.bot * k + 2, SAND_Y - 2);
+    auto bag = [this, D] { net.deep = net.y > SAND_Y ? D : jmax(8.0, jmin(D, SAND_Y + 3 - net.y)); };   // 袋は、砂につかえる分だけ浅くなる
+    hasNet = true; net = NetObj{cx + 34, -34, -0.35, 0.3, 1, false, false, rx, D}; sfx("net");
+    if (huge) { net.x = cx; net.tilt = 0; co_yield tween(0.9, [this, ny0](real p) { net.y = Canvas::H + 30 + (ny0 - Canvas::H - 30) * ease(p); net.deep = 20; }); }   // 巨大化：画面いっぱいの大網が、下からせり上がる
+    else co_yield tween(0.7, [this, cx, ny0, bag](real p) { real e = ease(p); net.x = cx + 34 * (1 - e); net.y = -34 + (ny0 + 34) * e; net.tilt = -0.35 * (1 - e); bag(); });
+    net.wet = true; net.sag = 1;
+    co_yield tween(heavy ? 1.0 : 0.45, [this, rim, ny0, bag](real p) { net.y = ny0 + (rim - ny0) * ease(p); bag(); });
+    fish.inNet = true; sfx("splash");
+    const real fdx = fish.x - net.x, fy0 = fish.y;
+    auto lift = [this, fdx, fy0, rim, bag](real dy) { net.y = rim + dy; fish.y = fy0 + dy; fish.x = net.x + fdx; bag(); };
+    if (heavy) {   // 重い：ぐっ、ぐっ と少しだけ上がって、もどる → 力をこめて、ゆっくり
+      for (int i = 0; i < 3; i++) {
+        sfx("pu"); shakeAmp = 1; co_yield tween(0.28, [lift, i](real p) { lift(-(4 + i * 3) * ease(p)); }); shakeAmp = 0;
+        sfx("koton"); co_yield tween(0.2, [lift, i](real p) { lift(-(4 + i * 3) * (1 - p * p)); }); co_yield 0.15;
+      }
+      sfx("grow");
+    } else co_yield 0.25;
+    const real up = rim + D + 24;
+    co_yield tween(heavy ? 3.0 : 1.1, [this, lift, up, heavy](real p) {
+      real e = heavy ? p * (0.45 + 0.55 * p) : p * p; lift(-up * e); fish.x += heavy ? jround(sin(T * 16)) : 0; net.drip = net.y < WATER;
     });
     fish.inNet = false;
   }

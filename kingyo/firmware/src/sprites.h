@@ -70,7 +70,7 @@ void drawBadge(Canvas& ctx, real x, real y, const char* label);
 void drawBrush(Canvas& ctx, real x, real y, real t);
 
 // 金魚すくいの網（net.cpp）。(x,y)＝輪の中心。Back → 中身 → Front の順に描く
-struct NetOpt { real t = 0, sag = 0.45, tilt = 0; bool wet = false, drip = false; real handle = 0; };
+struct NetOpt { real t = 0, sag = 0.45, tilt = 0; bool wet = false, drip = false; real handle = 0; real rx = 0, deep = 0; };   // rx・deep：輪の半径と袋の深さ（0 はいつもの大きさ）
 void drawNetBack(Canvas& ctx, real x, real y, const NetOpt& o);
 void drawNetFront(Canvas& ctx, real x, real y, const NetOpt& o);
 

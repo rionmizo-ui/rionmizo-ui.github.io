@@ -87,7 +87,7 @@ void Game::render(Canvas& c) {
   if (shakeAmp > 0) c.setTransform(1, 0, 0, 1, RN(rnd(-shakeAmp, shakeAmp)), RN(rnd(-shakeAmp, shakeAmp)));
   drawTankCached(c, T, dirt);
   auto netDraw = [&](void (*fn)(Canvas&, real, real, const NetOpt&)) {   // net.scale=2 で大きな網
-    NetOpt o; o.t = T; o.tilt = net.tilt; o.sag = net.sag; o.wet = net.wet; o.drip = net.drip;
+    NetOpt o; o.t = T; o.tilt = net.tilt; o.sag = net.sag; o.wet = net.wet; o.drip = net.drip; o.rx = net.rx; o.deep = net.deep;
     if (net.scale == 1) { fn(c, RN(net.x), RN(net.y), o); return; }
     c.save(); c.translate(RN(net.x), RN(net.y)); c.scale(net.scale, net.scale); fn(c, 0, 0, o); c.restore();
   };
@@ -273,10 +273,9 @@ void Game::drawFishEnt() {
     ctx->clip(); fish.clipD = 0; drawFishEnt(); fish.clipD = d; ctx->restore(); return;
   }
   real gg = g->s.gauge / GAUGE_MAX; int stage = gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3;
-  if (fish.inNet && mode == M_DEAD) {   // 死んだあと：死体の絵をそのまま（顔・向き・大きさ）網に入れる（ユーザーの希望 2026-12-22）。大きすぎる巨大化だけ小さく
-    real r = fish.rot; Opts keep = fish.opts; fish.inNet = false; fish.rot = r + net.tilt;
-    if (causeId == C_GIANT && artIndex("giant") >= 0) fish.opts.set(F_scale, 0.4);
-    drawFishEnt(); fish.inNet = true; fish.rot = r; fish.opts = keep; return;
+  if (fish.inNet && mode == M_DEAD) {   // 死んだあと：死体の絵をそのまま（顔・向き・大きさ）網に入れる（ユーザーの希望 2026-12-22）
+    real r = fish.rot; fish.inNet = false; fish.rot = r + net.tilt;
+    drawFishEnt(); fish.inNet = true; fish.rot = r; return;
   }
   if (fish.inNet) {
     Opts o2; o2.set(F_dir, fish.face).set(F_t, T).set(F_eyes, fish.eyes).set(F_mouth, "o").set(F_stage, stage).set(F_color, fish.color);
@@ -351,6 +350,14 @@ void Game::drawFishEnt() {
     return;
   }
   drawFishCut(x, y, o);
+  if (fish.splat) {   // ガラスにはりついた顔：正面の絵には目の種類がないので、× の目を重ねる
+    real k = o.nor(F_scale, 1) / 2.5, r = o.nor(F_rot, 0), cs = cos(r), sn = sin(r);
+    for (int s : {-1, 1}) {
+      real ex = s * 16.5 * o.nor(F_sx, 1) / 1.15 * k, ey = -10 * k; int cx = RN(x + ex * cs - ey * sn), cy = RN(y + ex * sn + ey * cs), q = (int)jmax(2.0, RN(5 * k));
+      ellipse(*ctx, cx, cy, RN(8.5 * k), RN(8.5 * k), C(0xffffff)); ctx->setFill(0x3c1e14);
+      for (int t = -q; t <= q; t++) { ctx->fillRect(cx + t - 1, cy + t - 1, 3, 2); ctx->fillRect(cx + t - 1, cy - t - 1, 3, 2); }
+    }
+  }
 }
 
 void Game::drawFx(Fx& f) {

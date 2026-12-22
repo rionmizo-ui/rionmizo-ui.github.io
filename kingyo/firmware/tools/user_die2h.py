@@ -70,6 +70,19 @@ def browner(fr, t):   # 黒こげ（灰色っぽい黒）を茶色のこげ色�
     c[m] = c[m] * (1 - t) + np.clip(brown[m], 0, 255) * t
     a[..., :3] = c.round().astype(np.uint8); return Image.fromarray(a)
 
+def feet(fr):   # のぼせた：最後の 3 コマは元絵で胸びれと下のふち線が欠けているので、ひれを描き足して、線を閉じる（ユーザー 2026-12-22）
+    a = np.array(fr); a[45:, 60:] = 0   # となりのコマの切れはし
+    ink = (60, 30, 20, 255)
+    c = a[..., :3].astype(int); red = (a[..., 3] >= 128) & (c[..., 0] > 200) & (c[..., 1] < 150)
+    u, k = np.unique(a[red], axis=0, return_counts=True); col = u[k.argmax()]   # いちばん多い赤
+    lab, n = ndimage.label(red[48:]); big = np.zeros_like(red)
+    for q in range(1, n + 1):
+        if (lab == q).sum() >= 12: big[48:] |= lab == q
+    for x0 in (17, 33):
+        for y, l, r in ((54, 0, 4), (55, 0, 4), (56, 0, 4), (57, 0, 4), (58, 0, 4), (59, 1, 3)): a[y, x0 + l:x0 + r + 1] = col; big[y, x0 + l:x0 + r + 1] = True
+    edge = ndimage.binary_dilation(big) & (a[..., 3] < 128); edge[:46] = False; a[edge] = ink
+    return Image.fromarray(a)
+
 BODY_ONLY = {'bubblegone': range(1, 24), 'possessed': range(9, 12), 'floataway': range(1, 27)}   # 金魚の体だけ残す（まわりの星・線は小さく描くと黒い点になるので。星はゲームが出す）
 
 def body_only(fr):
@@ -122,6 +135,7 @@ def main():
         for f in frames:
             sh = isinstance(f, tuple) and f[0] == 'shut'; i, t = (f[1], 0) if sh else (f[1], f[2]) if isinstance(f, tuple) else (f, 0)
             fr = im.crop((i * w, 0, (i + 1) * w, h))
+            if k == 'boiled' and i >= 18: fr = feet(fr)
             if sh: import user_endings as U; fr = Image.fromarray(U.shut(np.array(fr), flat=True))
             elif k == 'nowake' and i >= 5: fr = closed(k, i, fr)
             elif k == 'bubblegone' and i >= 16: import user_endings as U; fr = Image.fromarray(U.pupils(np.array(fr), 4, 30, mid=True))   # 目だけになったあと：黒目がまん中に見えるように
