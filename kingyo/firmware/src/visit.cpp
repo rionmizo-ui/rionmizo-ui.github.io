@@ -5,6 +5,7 @@
 #include "jsmath.h"
 #include <algorithm>
 #include <cstring>
+#include <string>
 
 namespace kingyo {
 
@@ -469,6 +470,13 @@ void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump) {
   int fr = (int)floor(t * 8) & 3;
   BlitOpt bo; bo.mirror = dir < 0; bo.scale = 1.5;   // 2026-12-21: エビをひとまわり大きく
   blit(ctx, buildShrimp(jump ? 0 : fr, jump), x, y, bo);
+  // 目：1.5 倍の絵では黒目がつぶれるので、上から描き直す（白い丸＋縁＋前を見る黒目）
+  int d = dir < 0 ? -1 : 1, hx = jump ? 8 : 10, hy = jump ? -4 : -2; bool wink = fmod(t, 3.7) < 0.14;
+  for (int i = 0; i < 2; i++) {
+    int ex = (int)R(x + d * (hx + (i ? 4.4 : -2.2)) * 1.5), ey = (int)R(y + (hy + (i ? -3.2 : -4.4)) * 1.5);
+    ellipse(ctx, ex, ey, 5, 5, PK); ellipse(ctx, ex, ey, 4, 4, wink ? C(0xff7231) : WHITE);
+    if (wink) rectc(ctx, ex - 3, ey, 7, 1, PK); else rectc(ctx, d > 0 ? ex + 1 : ex - 2, ey - 1, 2, 3, PK);
+  }
 }
 
 void drawTurtle(Canvas& ctx, real x, real y, real t, int dir) {
@@ -568,10 +576,16 @@ static Grid* buildLoach(int fr, real dig, bool happy) {
   delete last; last = g; lastKey = key;
   return g;
 }
-void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy) {
+const char* loachKey(real t, real open, bool belly) { return open > 0.6 ? "loachm1" : open > 0.05 ? "loachm0" : belly ? "loachb" : "loach0"; }
+bool drawMouthFront(Canvas& ctx, const char* key, real x, real y, int dir) {
+  std::string k = std::string(key) + "f";
+  return hasProp(k.c_str()) && drawProp(ctx, k.c_str(), x, y, nullptr, dir > 0);
+}
+void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy, real open, bool belly) {
   int fr = (int)floor(t * 6) & 3;
   dig = R(std::max((real)0, std::min((real)1, dig)) * 6) / 6;
   static const char* LO[4] = {"loach0", "loach1", "loach2", "loach3"};   // ユーザーの絵のドジョウ（左向き）。もぐるときは頭を下へかたむける
+  if (hasProp("loach0") && (open > 0.05 || belly)) { drawProp(ctx, loachKey(t, open, belly), x, y, nullptr, dir > 0); return; }
   if (hasProp("loach0")) { drawProp(ctx, LO[fr], x, y + dig * 5, nullptr, dir > 0, dig * 0.5); return; }   // かたむきは左右反転の前にかかる
   BlitOpt bo; bo.mirror = dir < 0;
   blit(ctx, buildLoach(fr, dig, happy), x, y, bo);
@@ -655,40 +669,40 @@ static Grid* buildFrog(bool jump, int puff, bool open, bool belly) {
   popEye(g, R(10.4 * K), R(-7.8 * K), 3.6, 1);
   return cache[key] = g;
 }
-void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, bool open, bool belly) {
-  if (hasProp("frog0")) {   // ユーザーの絵のカエル（左向き）：すわる・跳ぶ・口をあける・おなかいっぱい。のどのふくろは上にかく
-    const char* k = jump ? "frog1" : open ? "frog2" : belly ? "frog3" : "frog0";
-    drawProp(ctx, k, x, y, nullptr, dir > 0);
-    if (puff > 0.02 && !open) {
-      real r = 2 + puff * 3, sx = R(x + (dir > 0 ? 1 : -1) * 11), sy = R(y + 2);
-      ellipse(ctx, sx, sy, r + 1, r * 0.8 + 1, C(0x3c2a14)); ellipse(ctx, sx, sy, r, r * 0.8, C(0xf4e8a0));
-      rectc(ctx, sx - 1, R(sy - r * 0.4), 1, 1, WHITE);
-    }
-    return;
-  }
+// ユーザーの絵のカエル（左向き）：0 すわる 1 泳ぐ 2 大口 3 おなかまん丸 4 口を半分とじた 5 とじた 6 おなかがへってきた
+const char* frogKey(bool jump, real puff, real open, int full) {
+  if (open > 0.5) return "frog2";
+  if (open > 0.05) return "frog4";
+  if (full) return full == 1 ? "frog5" : full == 2 ? "frog3" : "frog6";
+  return jump ? "frog1" : puff > 0.45 ? "frog6" : "frog0";   // 鳴くときは、のどとおなかがふくらんだ絵
+}
+void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, real open, int full) {
+  if (hasProp("frog0")) { drawProp(ctx, frogKey(jump, puff, open, full), x, y, nullptr, dir > 0); return; }
   BlitOpt bo; bo.mirror = dir < 0;
+  bool belly = full > 0;
   int pf = puff <= 0.02 ? 0 : std::min(3, 1 + (int)(puff * 3));
-  blit(ctx, buildFrog(jump, pf, open, belly), x, y + (jump ? 0 : 0), bo);
+  blit(ctx, buildFrog(jump, pf, open > 0, belly), x, y, bo);
 }
 // カエルの舌：口 (mx,my) から (tx,ty) まで。k（0〜1）はのびぐあい
 void drawFrogTongue(Canvas& ctx, real mx, real my, real tx, real ty, real k) {
   if (k <= 0) return;
   real ex = mx + (tx - mx) * k, ey = my + (ty - my) * k;
   int n = (int)std::max(fabs(ex - mx), fabs(ey - my)); if (n < 1) n = 1;
-  for (int i = 0; i <= n; i++) rectc(ctx, R(mx + (ex - mx) * i / n) - 1, R(my + (ey - my) * i / n) - 1, 3, 3, PK);
-  for (int i = 0; i <= n; i++) rectc(ctx, R(mx + (ex - mx) * i / n), R(my + (ey - my) * i / n), 1, 1, C(0xf08aa0));
-  ellipse(ctx, R(ex), R(ey), 3, 3, PK); ellipse(ctx, R(ex), R(ey), 2, 2, C(0xff9ab0));
+  auto X = [&](int i) { return R(mx + (ex - mx) * i / n); }; auto Y = [&](int i) { return R(my + (ey - my) * i / n + sin(i * JS_PI / n) * 2); };   // 太くて、少したわむ舌
+  for (int i = 0; i <= n; i++) rectc(ctx, X(i) - 3, Y(i) - 3, 7, 7, PK);
+  ellipse(ctx, R(ex), R(ey), 6, 6, PK); ellipse(ctx, R(ex), R(ey), 5, 5, C(0xff8ab4));
+  for (int i = 0; i <= n; i++) rectc(ctx, X(i) - 2, Y(i) - 2, 5, 5, C(0xff8ab4));
+  for (int i = 0; i <= n; i++) rectc(ctx, X(i), Y(i) - 1, 1, 1, C(0xffc0d8));
+}
+const char* catfishKey(real t, real open, bool belly) {   // cf0,1＝泳ぐ　2〜5＝口をあける
+  static const char* CF[6] = {"cf0", "cf1", "cf2", "cf3", "cf4", "cf5"};
+  real op = std::max((real)0, std::min((real)1, open));
+  return CF[op > 0.05 ? 2 + std::min(3, (int)floor(op * 4)) : belly ? 0 : (int)floor(t * 3) & 1];
 }
 void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly) {
   real op = std::max((real)0, std::min((real)1, open));
   int f = op > 0.05 ? 2 + std::min(3, (int)floor(op * 4)) : (belly ? 6 : ((int)floor(t * 3) & 1));
-  // ユーザーの絵のナマズ（cf0〜cf6。左向き。口が中心から前へ 32・上へ 2）
-  static const char* CF[7] = {"cf0", "cf1", "cf2", "cf3", "cf4", "cf5", "cf6"};
-  if (hasProp("cf0")) {
-    real bob = belly ? 0 : R(sin(t * 2.2) * 1);
-    drawProp(ctx, CF[f], x, y + bob, nullptr, dir > 0);
-    return;
-  }
+  if (hasProp("cf0")) { drawProp(ctx, catfishKey(t, open, belly), x, y + (belly || op > 0.05 ? 0 : R(sin(t * 2.2))), nullptr, dir > 0); return; }
   AssetOpt a; a.dir = dir < 0 ? -1 : 1; a.scale = 1; a.frame = f; a.sy = belly ? 1.08 : 1;
   drawAsset(ctx, "catfish", x, y + (belly ? 1 : 0), a);
 }

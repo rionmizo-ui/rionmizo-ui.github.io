@@ -218,8 +218,28 @@ void Game::drawWaves() {
   }
 }
 
+// 真っ二つ：頭側としっぽ側を別々に描き、切り口に身の色を見せる
+void Game::drawFishCut(real x, real y, const Opts& o) {
+  if (fish.cut < 0) { drawFish(*ctx, x, y, o); return; }
+  Canvas& c = *ctx; int f = o.nor(F_dir, 1) >= 0 ? 1 : -1, g = (int)RN(fish.cut), up = (int)RN(fish.cutA);
+  static const int RY[4] = {8, 8, 10, 11}; int st = stageNow(), ry = RY[st < 0 || st > 3 ? 3 : st];
+  for (int k = -1; k <= 1; k += 2) {   // k=1 頭側、-1 しっぽ側
+    int dx = f * k * g, dy = -k * up, cx = (int)x + dx;
+    c.save(); c.beginPath(); c.rect(f * k > 0 ? cx : cx - 80, 0, 80, H); c.clip();
+    drawFish(c, x + dx, y + dy, o); c.restore();
+    if (g > 0) {   // 切り口：縁・身・まん中の骨
+      ellipse(c, cx, y + dy, 3, ry + 1, C(0x3c1e14)); ellipse(c, cx, y + dy, 2, ry, C(0xffb8a8));
+      ellipse(c, cx, y + dy, 1, 2, C(0xfff8e8));
+    }
+  }
+}
 void Game::drawFishEnt() {
   if (!fish.vis) return;
+  if (fish.clipD) {
+    int d = fish.clipD; real q = fish.clipX; ctx->save(); ctx->beginPath();
+    if (d == 2) ctx->rect(-20, q, W + 40, H + 40); else if (d > 0) ctx->rect(q, -20, W + 40, H + 40); else ctx->rect(q - 400, -20, 400, H + 40);
+    ctx->clip(); fish.clipD = 0; drawFishEnt(); fish.clipD = d; ctx->restore(); return;
+  }
   real gg = g->s.gauge / GAUGE_MAX; int stage = gg < 0.36 ? 1 : gg < 0.72 ? 2 : 3;
   if (fish.inNet && fish.asset && (causeId == C_OVEREAT || causeId == C_FISHMAN)) {   // 2026-12-21: 40 食べすぎ・41 魚人は網の中でも結末の姿のまま
     AssetOpt a; a.color = fish.color; a.dir = fish.face; a.scale = (fish.assetScale ? fish.assetScale : 1) * 0.8;
@@ -231,7 +251,7 @@ void Game::drawFishEnt() {
     Opts o2; o2.set(F_dir, fish.face).set(F_t, T).set(F_eyes, fish.eyes).set(F_mouth, "o").set(F_stage, stage).set(F_color, fish.color);
     o2.over(fish.opts);
     o2.set(F_scale, 0.8).set(F_rot, fish.face * 0.3 + net.tilt + sin(T * 9) * 0.06);
-    drawFish(*ctx, RN(fish.x), RN(fish.y), o2);
+    drawFishCut(RN(fish.x), RN(fish.y), o2);
     return;
   }
   real TQ = floor(T * 24) / 24;
@@ -295,7 +315,7 @@ void Game::drawFishEnt() {
     ctx->save(); ctx->beginPath(); ctx->rect(0, 0, W, y - 4); ctx->rect(0, y + 1, W, H); ctx->clip(); drawFish(*ctx, x, y, o); ctx->restore();
     return;
   }
-  drawFish(*ctx, x, y, o);
+  drawFishCut(x, y, o);
 }
 
 void Game::drawFx(Fx& f) {

@@ -104,6 +104,7 @@ void drawDie(Canvas& ctx, real x, real y, const Opts& o);
 int artIndex(const char* k); int artCount(int s); int artTop(int s); int artBot(int s); real artStageScale(int st);
 void drawArt(Canvas& ctx, real x, real y, int s, int m, const Opts& o);
 bool drawArtAfter(Canvas& ctx, real x, real y, const Opts& o);
+bool propMouth(const char* k, real* mx, real* my, real* far, real* hh);   // 口に入る所（左向きのまま、小物の中心から）
 bool hasProp(const char* k); bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color = nullptr, bool mirror = false, real rot = 0); Col propMainColor(const char* k);
 
 // お客さん・イベントの小物（visit.cpp）
@@ -122,8 +123,10 @@ void drawCrab(Canvas& ctx, real x, real y, real t, bool pinch, bool angry);
 void drawShrimp(Canvas& ctx, real x, real y, real t, int dir, bool jump);
 void drawTurtle(Canvas& ctx, real x, real y, real t, int dir);
 void drawTurtleLook(Canvas& ctx, real x, real y, int dir, bool blink);
-void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy);
-void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, bool open, bool belly);
+void drawLoach(Canvas& ctx, real x, real y, real t, int dir, real dig, bool happy, real open = 0, bool belly = false);
+void drawFrog(Canvas& ctx, real x, real y, real t, int dir, bool jump, real puff, real open, int full);   // open：口（0〜1）full：1 口をとじた 2 おなかまん丸 3 へってきた
+const char* frogKey(bool jump, real puff, real open, int full); const char* catfishKey(real t, real open, bool belly); const char* loachKey(real t, real open, bool belly);   // いま出しているコマの名前
+bool drawMouthFront(Canvas& ctx, const char* key, real x, real y, int dir);   // 口の手前側（金魚より手前にかさねる）
 void drawFrogTongue(Canvas& ctx, real mx, real my, real tx, real ty, real k);
 void drawCatfish(Canvas& ctx, real x, real y, real t, int dir, real open, bool belly);
 void drawHook(Canvas& ctx, real x, real y, real t, bool worm);

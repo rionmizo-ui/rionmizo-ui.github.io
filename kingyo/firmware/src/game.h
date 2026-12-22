@@ -44,6 +44,8 @@ struct FishSt {
   real shakeUntil = 0, splitHead = 0; int face = 1; real turnP = 0, sq = 0, sx = 1, sy = 1, chewUntil = 0, blinkAt = 2, blinkUntil = 0;
   Opts ex; real exSx = 1, exSy = 1; real swimPh = 0, eatT = -9, surpT = -9; int rollF = INT_MIN;
   int dieK = -1, dieF = 0; int artK = -1, artF = 0; const char* asset = nullptr; real assetFrame = NAN, assetScale = 1; bool hermit = false, inNet = false;
+  int clipD = 0; real clipX = 0;   // 口・UFO に入るとき：clipD=1 は x>=clipX だけ、-1 は x<clipX だけ、2 は y>=clipX だけ見せる
+  real cut = -1, cutA = 0;         // 真っ二つ（カニ）：0 以上で頭側としっぽ側に分け、cut ドットずつ離す。cutA＝上下のずれ
 };
 
 class Game {
@@ -112,7 +114,7 @@ class Game {
     real hideUntil = 0, pauseUntil = 0, digUntil = 0, yawnUntil = 0, neck = 0, dig = 0, open = 0, hop = 0;
     bool jump = false, pinch = false, angry = false, happy = false, ride = false, falling = false, look = false, blink = false, eat = false, belly = false, friendDone = false;
     real cueT0 = 0; bool touched = false;
-    real puff = 0, tgx = 0, tgy = 0;   // カエル：のどのふくろ・舌の先   // ふれあいの合図（画面に入ってから数える）・もう押したか
+    real puff = 0, tgx = 0, tgy = 0, tg = 0; int full = 0;   // カエル：のどのふくろ・舌の先・舌ののび・おなかの具合   // ふれあいの合図（画面に入ってから数える）・もう押したか
   };
   struct GiftDrop { bool on = false; int kind = 0; real x = 0, y = 0, vy = 0; } giftDrop;   // もらった飾りが落ちていくところ
   bool hasVis = false; Vis vis; int visSeq = 0; real visitAt = 40; int forceVisitor = -1;   // forceVisitor はパソコンのテスト用
@@ -212,7 +214,10 @@ class Game {
   void lipAt(int f, real* x, real* y) const;
   void setDie(const char* k, real f);
   void drawVisitorBack();
-  bool catfishFront() const { return hasVis && vis.kind == VK_CATFISH && vis.eat && vis.open > 0.01; }
+  const char* visMouthKey() const;                    // お客さんがいま出しているコマの名前（口をあけるお客さんだけ）
+  bool visMouth(real* mx, real* my, real* far) const;  // 口のまん中と奥のはし（画面の座標）
+  Co swallowFish(int d, real dur);                      // 金魚を口の中へ（小さくせず、奥のはしで隠れていく）
+  void drawFishCut(real x, real y, const Opts& o);
   void drawVisitorFront();
   void drawXo();
   void drawEventBack();

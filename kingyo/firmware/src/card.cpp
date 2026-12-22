@@ -53,7 +53,7 @@ static void drawExtraArt(Canvas& ctx, int id, real x, real y, real w, real h, co
     std::string o = std::string("color=") + (color ? color : "orange") + " eyes=x mouth=o scale=0.9";
     drawFish(ctx, tx, ty, Opts().parse(o.c_str()));
     ctx.save(); ctx.translate(fx, fy); ctx.scale(F, F);
-    drawFrog(ctx, 0, 0, 0, 1, false, 0, true, false);
+    drawFrog(ctx, 0, 0, 0, 1, false, 0, 1, 0);
     ctx.restore();
     ctx.setFill(0xffffff); ctx.font(10, F_MARU); ctx.textAlign = TA_CENTER; ctx.textBaseline = TB_MIDDLE; ctx.fillText("ぱくっ", 74, 12); ctx.textAlign = TA_LEFT;
   }
@@ -62,7 +62,7 @@ static void drawExtraArt(Canvas& ctx, int id, real x, real y, real w, real h, co
 // 図鑑のマスの小さな絵（w×h の中心に）
 static void drawExtraCell(Canvas& ctx, int id, real cx, real cy, real sc) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
-  if (id == C_FROG) drawFrog(ctx, -2, 2, 0, 1, false, 0, false, false);
+  if (id == C_FROG) drawFrog(ctx, -2, 2, 0, 1, false, 0, 0, 0);
   ctx.restore();
 }
 

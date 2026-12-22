@@ -849,6 +849,31 @@ Co Game::gVisitor(int vid) {
   fish.ex = EX("eyes=side mouth=pout mark=?"); if (visAlive(vid)) friendV(); co_yield 0.9;
   co_return 0;
 }
+// ---- 丸のみ（ナマズ・カエル・ドジョウ）----
+const char* Game::visMouthKey() const {
+  const Vis& v = vis;
+  if (!hasVis) return nullptr;
+  return v.kind == VK_CATFISH ? catfishKey(T, v.open, v.belly) : v.kind == VK_FROG ? frogKey(v.jump, v.puff, v.open, v.full) : v.kind == VK_LOACH ? loachKey(T, v.open, v.belly) : nullptr;
+}
+bool Game::visMouth(real* mx, real* my, real* far) const {
+  static const char* WIDE[VK_COUNT] = {nullptr, nullptr, nullptr, nullptr, "loachm1", "cf5", "frog2"};   // いちばん大きくあけたコマ
+  real a, b, f, h; const char* k = visMouthKey(); int d = vis.vx >= 0 ? 1 : -1;
+  if (!k || !(propMouth(k, &a, &b, &f, &h) || (WIDE[vis.kind] && propMouth(WIDE[vis.kind], &a, &b, &f, &h)))) { a = -24; b = -2; f = -10; }
+  *mx = jround(vis.x) - d * a; *my = jround(vis.y) + b; *far = jround(vis.x) - d * f; return true;
+}
+// 口のほうへ引きこむ。金魚は小さくせず、少しだけ縦にすぼめる。口の奥のはしより先は見せない
+Co Game::swallowFish(int d, real dur) {
+  real x0 = fish.x, y0 = fish.y; fish.free = false;
+  co_yield tween(dur, [this, x0, y0, d](real p) {
+    real mx, my, far; visMouth(&mx, &my, &far); real q = p * p * (1.5 - 0.5 * p), hold = far - d * 24;   // 引っかかりながら、最後はするっと
+    fish.x = x0 + (hold - x0) * q; fish.y = y0 + (my - y0) * jmin((real)1, p * 2) + sin(p * 40) * (1 - p) * 1.5;
+    fish.clipD = d; fish.clipX = far;
+    fish.opts.set(F_scale, 1).set(F_sx, 1 + 0.06 * jround(p * 3) / 3).set(F_sy, 1 - 0.24 * jround(jmin((real)1, p * 1.6) * 4) / 4);
+    if (frand() < 0.35) fx.push_back(mkDrop(mx + d * rnd(4, 18), my + rnd(-9, 9), -d * 40, 0, T, 0.3));
+  });
+  fish.vis = false; fish.clipD = 0; fish.opts = Opts();
+  co_return 0;
+}
 // お客さんとの事故（GDEATH）
 Co Game::visitDeath(CauseId id) {
   Vis& v = vis;
@@ -869,17 +894,26 @@ Co Game::visitDeath(CauseId id) {
       co_yield tween(1.6, [this](real p) { fish.y = 100 + 50 * p * p; });
       fish.ex = Opts(); fish.opts = Opts(); fish.opts.parse("flip=true"); fish.eyes = "x";
       int r = co_yield deathSettle(id); co_return r; }
-    case C_HAIRCUT: {   // カニにチョキチョキ…ひれも尾もなくなる
-      fish.dir = fish.face = v.x > fish.x ? 1 : -1; fish.turnP = 0; v.pauseUntil = T + 9;
-      { real x0 = fish.x, y0 = fish.y, ax = clampd(v.x - fish.face * 18, 20, 140), ay = clampd(v.y - 8, 40, FLOOR - 6);   // カニのそばまで行ってから
+    case C_HAIRCUT: {   // カニのはさみで真っ二つ（頭側としっぽ側）。ユーザーの決定 2026-12-22：前の「散髪」はやめた
+      fish.dir = fish.face = v.x > fish.x ? 1 : -1; fish.turnP = 0; v.pauseUntil = T + 12;
+      { real x0 = fish.x, y0 = fish.y, vx0 = v.x, vx1 = clampd(v.x, 50, 110), ay = v.y - 34;   // カニのはさみの上まで行ってから
         fish.ex = EX("eyes=sparkle mouth=grin");
-        co_yield tween(0.5, [this, x0, y0, ax, ay](real p) { fish.x = x0 + (ax - x0) * ease(p); fish.y = y0 + (ay - y0) * ease(p); }); }
-      pushText("チョキ チョキ", v.x, v.y - 16, 2.2, 0xffffff);
-      int vid = v.id;
-      for (int k = 0; k < 8; k++) setTimeoutT([this, vid] { if (visAlive(vid)) { vis.pinch = !vis.pinch; sfx("brush"); } }, 0.5 + k * 0.22);
-      co_yield dieTo(id);
+        co_yield tween(0.7, [this, x0, y0, vx0, vx1, ay](real p) { real e = ease(p); vis.x = vx0 + (vx1 - vx0) * e; fish.x = x0 + (vx1 - x0) * e; fish.y = y0 + (ay - y0) * e; }); }
+      pushText("チョキ チョキ", v.x, v.y - 58, 0.9, 0xffffff);
+      for (int k = 0; k < 4; k++) { v.pinch = !v.pinch; sfx("brush"); co_yield 0.2; }
+      fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T; v.angry = true;
+      { real y0 = v.y; co_yield tween(0.28, [this, y0](real p) { vis.y = y0 - 12 * sin(p * JS_PI / 2); });   // はさみをのばして
+        v.pinch = true; sfx("bonk"); fx.push_back(mk(FX_FLASH, 0, 0, T, 0.1)); shakeAmp = 2;
+        fish.cut = 0; fish.ex = EX("eyes=wide mouth=o");
+        pushText("ジョキン！", fish.x, fish.y - 28, 1.2, 0xffd23a, true);
+        co_yield 0.12; shakeAmp = 0; fish.cut = 1; co_yield 0.55;                                              // 切れたことに、まだ気づいていない
+        co_yield tween(0.3, [this, y0](real p) { vis.y = y0 - 12 * (1 - p); }); v.y = y0; }
       v.pinch = false; v.angry = false;
-      fish.opts = Opts(); fish.opts.parse("variant=haircut trim=1 flip=true"); fish.eyes = "x"; sfx("death");
+      fish.ex = EX("eyes=side mouth=o mark=?"); co_yield 0.5;
+      fish.ex = Opts(); fish.opts = Opts(); fish.opts.parse("eyes=x mouth=tongue wag=0"); fish.eyes = "x"; sfx("death");
+      for (int k = 0; k < 4; k++) fx.push_back(mkDrop(fish.x + rnd(-3, 3), fish.y + rnd(-8, 8), rnd(-30, 30), rnd(-30, 0), T, 0.5));
+      co_yield tween(0.7, [this](real p) { fish.cut = 1 + 8 * ease(p); fish.cutA = 5 * ease(p); });            // 頭側としっぽ側が、すーっと離れる
+      co_yield 0.4; v.pauseUntil = T + 1;
       int r = co_yield deathSettle(id); co_return r; }
     case C_SQUASHED: {   // カメの背中に乗ろうとして、ぺたん
       v.pauseUntil = T + 12; v.falling = true;
@@ -919,80 +953,74 @@ Co Game::visitDeath(CauseId id) {
       pushText("……", x + d * 17, v.y - 34, 1.6, 0xffffff);
       co_yield 1.2; v.blink = true; co_yield 0.15; v.blink = false; co_yield 0.9;
       int r = co_yield deathSettle(id, true); co_return r; }
-    case C_LOACH: {   // ドジョウのまねをして砂にもぐって、出られなくなる
-      int dir = v.vx >= 0 ? 1 : -1; real x = clampd(v.x - dir * 28, 28, 132);
-      v.digUntil = T + 3; v.pauseUntil = T + 6;
-      fish.dir = fish.face = dir; fish.turnP = 0;
-      fish.ex = EX("eyes=side mouth=o mark=?");
-      sandPuff(v.x, SAND_Y, 8); co_yield 0.85;
-      real x0 = fish.x, y0 = fish.y;
-      fish.ex = EX("eyes=closed mouth=grin");
-      co_yield tween(0.65, [this, x0, y0, x, dir](real p) { fish.x = x0 + (x - x0) * ease(p); fish.y = y0 + (SAND_Y - 22 - y0) * ease(p); fish.rot = dir * p * JS_PI / 2; });
-      sfx("pop"); sandPuff(x, SAND_Y, 10);
-      real depth = SAND_Y + 11;
-      co_yield tween(0.42, [this, depth](real p) { fish.y = SAND_Y - 22 + (depth - SAND_Y + 22) * ease(p); });
-      co_yield tween(2.1, [this, depth, dir](real p) { fish.rot = dir * JS_PI / 2 + sin(p * 56) * 0.24 * (1 - p); fish.y = depth - fabs(sin(p * 32)) * 3 * (1 - p); });
-      fish.opts = Opts(); fish.opts.parse("wag=0 swimF=0");
-      sfx("koton");
-      int r = co_yield deathSettle(id, true); co_return r; }
+    case C_LOACH: {   // 砂にもぐったドジョウをのぞきこんだら、顔がふくらんで丸のみ（ユーザーの決定 2026-12-22）
+      int d = fish.x >= v.x ? 1 : -1; if ((d > 0 && v.x > 92) || (d < 0 && v.x < 68)) d = -d;
+      real vx1 = d > 0 ? clampd(v.x, 40, 78) : clampd(v.x, 82, 120), vx0 = v.x, vy0 = v.y; v.vx = d * 0.01;
+      v.pauseUntil = T + 99; v.digUntil = T + 1.9;
+      fish.ex = EX("eyes=side mouth=o mark=?"); sandPuff(v.x, SAND_Y, 8);
+      real x0 = fish.x, y0 = fish.y, x1 = vx1 + d * 56, y1 = SAND_Y - 28; fish.dir = fish.face = x1 >= x0 ? 1 : -1; fish.turnP = 0;
+      co_yield tween(1.3, [this, x0, y0, x1, y1, vx0, vx1](real p) { real e = ease(p); vis.x = vx0 + (vx1 - vx0) * e; fish.x = x0 + (x1 - x0) * e; fish.y = y0 + (y1 - y0) * e; });
+      fish.dir = fish.face = -d; pushText("なにかな？", fish.x, fish.y - 26, 0.9, 0xffffff); co_yield 0.8;
+      v.digUntil = 0; v.dig = 0; v.eat = true; sfx("pop"); sandPuff(v.x, SAND_Y, 14);
+      fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T;
+      co_yield tween(0.3, [this, vy0](real p) { vis.y = vy0 - 20 * ease(p); vis.open = 0.5; });
+      sfx("suck"); v.open = 1; pushText("がばっ", fish.x, fish.y - 28, 0.8, 0xffd23a, true); co_yield 0.35;
+      co_yield swallowFish(d, 1.0);
+      sfx("gulp"); v.open = 0.5; co_yield 0.14; v.open = 0; v.belly = true; v.eat = false; v.happy = true;
+      pushText("ごっくん", v.x, v.y - 26, 1.2, 0xffffff);
+      { real y2 = v.y; co_yield tween(0.8, [this, y2, vy0](real p) { vis.y = y2 + (vy0 - y2) * p * p; }); }
+      sandPuff(v.x, SAND_Y, 8); sfx("koton"); co_yield 0.6;
+      sfx("bubble"); bubbles.push_back({v.x + d * 24, v.y - 6, 4, -10}); pushText("げっぷ", v.x + d * 18, v.y - 26, 1.0, 0xffffff);
+      co_yield 0.6; v.pauseUntil = 0; v.vx = -d * 14;
+      int r = co_yield deathSettle(id); co_return r; }
     case C_CATFISH: {   // 魚がナマズの口のそばへ寄っていって、ひとのみにされる
-      // 2026-12-21: ナマズはその場。魚のほうが「なにかな？」と口の前まで泳いでいく → がばっと飲みこまれる
       v.pauseUntil = T + 99; v.eat = true;
       int d = fish.x >= v.x ? 1 : -1; v.vx = d * 0.01;   // 魚のほうを向く
-      { // 口が画面の外にならないよう、ナマズを少し内側へ
-        real vx0 = v.x, vy0 = v.y, vx1 = d > 0 ? clampd(v.x, 30, 90) : clampd(v.x, 70, 130), vy1 = clampd(v.y, 70, FLOOR - 8);
-        if (vx1 != vx0 || vy1 != vy0) co_yield tween(0.6, [this, vx0, vy0, vx1, vy1](real p) { vis.x = vx0 + (vx1 - vx0) * ease(p); vis.y = vy0 + (vy1 - vy0) * ease(p); });
-      }
+      { real vx0 = v.x, vy0 = v.y, vx1 = d > 0 ? clampd(v.x, 34, 72) : clampd(v.x, 88, 126), vy1 = clampd(v.y, 70, FLOOR - 16);   // 口が画面の外にならないよう、ナマズを少し内側へ
+        if (vx1 != vx0 || vy1 != vy0) co_yield tween(0.6, [this, vx0, vy0, vx1, vy1](real p) { vis.x = vx0 + (vx1 - vx0) * ease(p); vis.y = vy0 + (vy1 - vy0) * ease(p); }); }
       fish.free = false;
-      auto mx = [this, d] { return vis.x + d * 32; };
-      auto my = [this] { return vis.y - 2; };
-      { real fx0 = fish.x, fy0 = fish.y, fx1 = mx() + d * 14, fy1 = my();
+      real mx, my, far; visMouth(&mx, &my, &far);
+      { real fx0 = fish.x, fy0 = fish.y, fx1 = mx + d * 34, fy1 = my;
         fish.dir = fish.face = fx1 >= fx0 ? 1 : -1; fish.turnP = 0;
         fish.ex = EX("eyes=sparkle mouth=o mark=?");
         pushText("なにかな？", fx0, fy0 - 18, 1.2, 0xffffff);
         co_yield tween(1.5, [this, fx0, fy0, fx1, fy1](real p) { real e = ease(p); fish.x = fx0 + (fx1 - fx0) * e; fish.y = fy0 + (fy1 - fy0) * e + sin(p * JS_PI * 3) * 2; });
         fish.dir = fish.face = -d; fish.turnP = 0;
-        co_yield 0.4;
-      }
+        co_yield 0.4; }
       fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T; sfx("pu");
-      co_yield 0.3;
-      co_yield tween(0.25, [this](real p) { vis.open = ease(p); });
-      sfx("suck"); pushText("がばっ", mx(), my() - 22, 0.9, 0xffd23a, true);
-      real x0 = fish.x, y0 = fish.y;
-      // 2026-12-21: 魚は小さくしない（ポーズは縮む前のコマまで）。ナマズを魚より手前にかいて、口の奥へ入っていくように見せる
-      co_yield tween(0.6, [this, x0, y0, d, mx, my](real p) {
-        dieAt(C_CATFISH, p * 0.45); real q = p * p, ex = mx() - d * 24;
-        fish.x = x0 + (ex - x0) * q; fish.y = y0 + (my() - y0) * q;
-        if (frand() < 0.5) fx.push_back(mkDrop(mx() + d * rnd(6, 20), my() + rnd(-8, 8), -d * 40, 0, T, 0.3));
-      });
-      fish.vis = false; fish.dieK = -1; sfx("gulp");
-      co_yield tween(0.3, [this](real p) { vis.open = 1 - p; });
+      co_yield tween(0.45, [this](real p) { vis.open = p; }); v.open = 1;
+      sfx("suck"); pushText("がばっ", mx, my - 30, 0.9, 0xffd23a, true); co_yield 0.3;
+      co_yield swallowFish(d, 1.0);
+      sfx("gulp"); co_yield tween(0.35, [this](real p) { vis.open = 1 - p; });
       v.open = 0; v.belly = true; v.eat = false;
-      pushText("ごっくん", v.x, v.y - 18, 1.2, 0xffffff);
-      co_yield 0.8; sfx("bubble"); bubbles.push_back({mx(), my() - 4, 4, -10}); pushText("げっぷ", mx(), my() - 26, 1.0, 0xffffff);
+      pushText("ごっくん", v.x, v.y - 30, 1.2, 0xffffff);
+      { real y0 = v.y; co_yield tween(0.8, [this, y0](real p) { vis.y = y0 + sin(p * JS_PI * 2) * 3; }); }
+      sfx("bubble"); bubbles.push_back({mx, my - 4, 4, -10}); pushText("げっぷ", mx, my - 26, 1.0, 0xffffff);
       co_yield 0.6; v.pauseUntil = 0; v.vx = d * 10;
       int r = co_yield deathSettle(id); co_return r; }
-    case C_FROG: {   // カエルの長い舌で、ぱくっ
-      v.pauseUntil = T + 99; v.eat = true; v.vy = 0; v.jump = false;
-      int d = fish.x >= v.x ? 1 : -1; v.vx = d * 0.01;   // 魚のほうを向く
-      fish.dir = fish.face = -d; fish.turnP = 0; fish.ex = EX("eyes=sparkle mouth=o");
-      auto mx = [this, d] { return vis.x + d * 15; };
-      auto my = [this] { return vis.y - 3; };
-      v.puff = 1; sfx("ribbit"); co_yield 0.6;
-      real fx0 = fish.x, fy0 = fish.y;
-      v.tgx = fx0; v.tgy = fy0; v.belly = false;
-      sfx("pop");
-      co_yield tween(0.16, [this](real p) { vis.open = p; });
-      pushText("ペロッ", fx0, fy0 - 16, 0.8, 0xffffff); fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T;
-      co_yield 0.2;
-      co_yield tween(0.45, [this, fx0, fy0, mx, my](real p) {
-        dieAt(C_CATFISH, p * 0.7); real q = p * p; fish.x = fx0 + (mx() - fx0) * q; fish.y = fy0 + (my() - fy0) * q;
-        vis.tgx = fish.x; vis.tgy = fish.y; vis.open = 1;
-      });
-      fish.vis = false; fish.dieK = -1; v.open = 0; v.belly = true; sfx("gulp");
-      pushText("ぱくっ", v.x, v.y - 24, 1.2, 0xffd23a, true);
-      co_yield 1.0; v.puff = 1; sfx("ribbit"); pushText("ゲコッ", v.x, v.y - 26, 1.0, 0xffffff);
-      co_yield 0.6; v.eat = false; v.pauseUntil = 0; v.t0 = T - 30; v.vx = d * 10;   // 上へ泳いで帰っていく
+    case C_FROG: {   // 少し離れた所から、カエルの長い舌でつかまえて丸のみ（ユーザーの v2 の絵の流れ）
+      v.pauseUntil = T + 99; v.eat = true; v.vy = 0; v.open = 0;
+      int d = fish.x >= v.x ? 1 : -1; if ((d > 0 && v.x > 90) || (d < 0 && v.x < 70)) d = -d;
+      v.vx = d * 0.01;   // 魚のほうを向く
+      { real vx0 = v.x, vy0 = v.y, vx1 = d > 0 ? clampd(v.x, 30, 46) : clampd(v.x, 114, 130), vy1 = SAND_Y - 7, x0 = fish.x, y0 = fish.y, x1 = vx1 + d * 82, y1 = vy1 - 24;
+        fish.dir = fish.face = x1 >= x0 ? 1 : -1; fish.turnP = 0; fish.ex = EX("eyes=normal mouth=smile"); v.jump = true;   // 金魚は気づかずに泳いでいる
+        co_yield tween(0.9, [this, vx0, vy0, vx1, vy1, x0, y0, x1, y1](real p) { real e = ease(p); vis.x = vx0 + (vx1 - vx0) * e; vis.y = vy0 + (vy1 - vy0) * e - sin(p * JS_PI) * 16; fish.x = x0 + (x1 - x0) * e; fish.y = y0 + (y1 - y0) * e; }); }
+      v.jump = false; sandPuff(v.x, SAND_Y, 6); fish.dir = fish.face = d;   // 後ろを向いている
+      v.puff = 1; sfx("ribbit"); pushText("ケロ…", v.x, v.y - 56, 0.7, 0xffffff); co_yield 0.6; v.puff = 0; co_yield 0.25;
+      v.open = 1; sfx("pu"); co_yield 0.3;
+      v.tgx = fish.x - d * 14; v.tgy = fish.y + 2; sfx("pop");
+      co_yield tween(0.18, [this](real p) { vis.tg = p; }); v.tg = 1;
+      pushText("ペロッ", fish.x, fish.y - 28, 0.8, 0xffffff); fish.ex = EX("eyes=surprised mouth=o mark=!"); fish.surpT = T; fish.sq = 1;
+      { real x0 = fish.x; co_yield tween(0.6, [this, x0, d](real p) { fish.x = x0 + d * sin(p * JS_PI) * 3 + sin(p * 50); vis.tgx = fish.x - d * 14; }); }   // ふんばるけれど…
+      setTimeoutT([this] { sfx("suck"); }, 0.1);
+      { real x0 = fish.x, y0 = fish.y, mx, my, far; visMouth(&mx, &my, &far); real x1 = mx + d * 20;
+        co_yield tween(0.35, [this, x0, y0, x1, my, d](real p) { real q = p * p; fish.x = x0 + (x1 - x0) * q; fish.y = y0 + (my - y0) * q; vis.tgx = fish.x - d * 14; vis.tgy = fish.y + 2; }); }
+      v.tg = 0; fish.ex = EX("eyes=wide mouth=wavy sweat=true"); pushText("ばくっ", v.x + d * 20, v.y - 56, 0.9, 0xffd23a, true); sfx("bonk");
+      co_yield swallowFish(d, 1.1);
+      v.open = 0.3; co_yield 0.16; v.open = 0; v.full = 1; sfx("gulp"); co_yield 0.25;
+      v.full = 2; v.eat = false; v.pauseUntil = T + 99; pushText("ごっくん", v.x, v.y - 60, 1.2, 0xffffff); sandPuff(v.x, SAND_Y, 8); co_yield 1.2;
+      v.full = 3; co_yield 0.6; sfx("ribbit"); pushText("ゲコッ", v.x, v.y - 58, 1.0, 0xffffff); co_yield 0.6;
+      v.full = 0; co_yield 0.3; v.pauseUntil = 0; v.t0 = T - 30; v.vx = d * 10;   // 上へ泳いで帰っていく
       int r = co_yield deathSettle(id); co_return r; }
     default: { int r = co_yield suddenDeath(id); co_return r; }
   }
@@ -1006,7 +1034,7 @@ void Game::drawGifts() {   // もらった飾り（魚より奥）
 }
 void Game::drawVisCue() {   // ふれあいの合図（お客さんの上）
   if (!visTouchable()) return;
-  static const real UP[VK_COUNT] = {16, 28, 15, 18, 11, 22, 20};   // VisKind ごとの頭の高さ（カニは目の柄の上）
+  static const real UP[VK_COUNT] = {16, 28, 15, 18, 16, 24, 46};   // VisKind ごとの頭の高さ（カニは目の柄の上）
   real x = clampd(vis.x, 14, W - 14), y = clampd(vis.y - UP[vis.kind], 46, FLOOR);
   drawTouchCue(*ctx, x, y, visReady(), T);
 }
@@ -1018,11 +1046,10 @@ void Game::drawVisitorBack() {   // 砂の上・水中のもの（魚より奥�
     case VK_CRAB: drawCrab(c, x, y, T, v.pinch, v.angry); break;
     case VK_SHRIMP: drawShrimp(c, x, y, T, v.vx > 0 ? 1 : -1, v.jump); break;
     case VK_TURTLE: if (!v.falling) { if (v.look) drawTurtleLook(c, x, y, sgn(v.vx), v.blink); else drawTurtle(c, x, y, T, sgn(v.vx)); } break;
-    case VK_LOACH: drawLoach(c, x, y, T, dir, v.dig, v.happy); break;
-    case VK_CATFISH: if (!catfishFront()) drawCatfish(c, x, y, T, dir, v.open, v.belly); break;
+    case VK_LOACH: drawLoach(c, x, y, T, dir, v.dig, v.happy, v.open, v.belly); break;
+    case VK_CATFISH: drawCatfish(c, x, y, T, dir, v.open, v.belly); break;
     case VK_FROG:
-      drawFrogTongue(c, x + dir * 15, y - 3, v.tgx, v.tgy, v.eat ? v.open : 0);
-      drawFrog(c, x, y, T, dir, v.jump, v.puff, v.eat && v.open > 0, v.belly);
+      drawFrog(c, x, y, T, dir, v.jump, v.puff, v.open, v.full);
       break;
     default: break;
   }
@@ -1031,7 +1058,11 @@ void Game::drawVisitorFront() {   // ガラスに張りつくもの（魚より�
   if (!hasVis) return;
   Canvas& c = *ctx; Vis& v = vis; real x = jround(v.x), y = jround(v.y);
   if (v.kind == VK_TURTLE && v.falling) { if (v.look) drawTurtleLook(c, x, y, sgn(v.vx), v.blink); else drawTurtle(c, x, y, T, sgn(v.vx)); }
-  if (v.kind == VK_CATFISH && catfishFront()) drawCatfish(c, x, y, T, v.vx >= 0 ? 1 : -1, v.open, v.belly);   // 飲みこむ間は魚より手前
+  if (v.eat && v.open > 0.05) {   // 丸のみ：舌 → 口の手前側（奥半分）を金魚にかさねる
+    real mx, my, far;
+    if (v.tg > 0 && visMouth(&mx, &my, &far)) drawFrogTongue(c, mx, my + 4, v.tgx, v.tgy, v.tg);
+    if (const char* k = visMouthKey()) drawMouthFront(c, k, x, y, v.vx >= 0 ? 1 : -1);
+  }
   if (v.kind == VK_SNAIL) drawSnail(c, x, y, T, atan2(v.vy, v.vx), v.hideUntil > T);
 }
 void Game::drawEventBack() {   // 魚より奥のイベントの小物

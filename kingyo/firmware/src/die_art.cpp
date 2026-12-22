@@ -95,6 +95,10 @@ bool drawProp(Canvas& ctx, const char* k, real x, real y, const char* color, boo
   blit(ctx, g, x, y, bo);
   return true;
 }
+bool propMouth(const char* k, real* mx, real* my, real* far, real* hh) {
+  for (int i = 0; i < UPR_MOUTH_N; i++) if (!strcmp(UPR_MOUTH[i].k, k)) { *mx = UPR_MOUTH[i].mx; *my = UPR_MOUTH[i].my; *far = UPR_MOUTH[i].fx; *hh = UPR_MOUTH[i].hh; return true; }
+  return false;
+}
 // 小物 k のいちばん多い色（猫の腕の毛の色に使う）
 Col propMainColor(const char* k) {
   Grid* g = propGrid(k, 0); if (!g) return C(0x2a2226);
