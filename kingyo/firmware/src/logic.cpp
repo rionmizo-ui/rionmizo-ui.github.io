@@ -25,7 +25,7 @@ const Cause CAUSES[C_COUNT] = {
   {"kicked", "エビにけられた", SUDDEN, SINK},
   {"bug", "バグった", ENDING, FLOAT_UP}, {"duck", "アヒルに交代", ENDING, GONE}, {"moss", "コケまみれ", ENDING, SINK},
   {"stone", "緊張で石化", ENDING, SINK}, {"split", "分裂失敗", ENDING, FLOAT_UP}, {"skeleton", "空腹でスケルトン", ENDING, FLOAT_UP},
-  {"overeat", "食べすぎ", ENDING, SINK}, {"fishman", "魚人なのに溺死", ENDING, FLOAT_UP},
+  {"overeat", "食べすぎ", ENDING, SINK}, {"fishman", "魚人なのに溺死", ENDING, SINK},
   {"oldage", "大往生", ENDING, FLOAT_UP},
   {"dragon", "竜になった", ENDING, GONE}, {"golden", "純金になった", ENDING, SINK}, {"hermit", "人間不信", ENDING, SINK},
   {"giant", "巨大化", ENDING, STAY}, {"babies", "子だくさん", ENDING, FLOAT_UP},

@@ -211,14 +211,44 @@ def gasp(q, k):   # 魚人：苦しい顔。k=0 上を向いて大口をあけ�
             for t in range(-4, 5): put(q, x + t, top - s * t * 0.45, INK)
     return q
 
+FM = 'art/incoming/user_deaths/fishman.png'   # 魚人：ユーザーが描き直した 24 コマ（2026-12-22）。前の絵は fishman_v1.png
+def fm_cells():   # 白い背景を抜いて 24 コマに。うで・足でかこまれた白も抜く（目の白は残す：まわりが肌色かどうかで見分ける）
+    a = np.dstack([np.asarray(Image.open(FM).convert('RGB')).copy(), np.full((1024, 1536), 255, np.uint8)]); c = a[..., :3].astype(int)
+    lab, n = ndimage.label(c.min(-1) > 225); out = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    flesh = (c[..., 0] > 235) & (c[..., 1] > 185) & (c[..., 1] < 222) & (c[..., 2] > 140) & (c[..., 2] < 205)
+    for q, sl in enumerate(ndimage.find_objects(lab)):
+        w = np.s_[max(0, sl[0].start - 14):sl[0].stop + 14, max(0, sl[1].start - 14):sl[1].stop + 14]; k = lab[w] == q + 1
+        if k.sum() >= 60 and flesh[w][ndimage.binary_dilation(k, iterations=11) & ~k].mean() > 0.12: out.add(q + 1)
+    bg = np.isin(lab, list(out)); halo = ndimage.binary_dilation(bg, iterations=2) & (c.min(-1) > 170); a[bg | halo] = 0
+    return [body_only(a[i // 6 * 256:i // 6 * 256 + 256, i % 6 * 256:i % 6 * 256 + 256].copy()) for i in range(24)]
+# 目は縮めるとつぶれるので、元絵と同じ表情を、同じ場所にドットで描き直す。(左目の左上, 右目の左上（256 のコマの中）, 目の形)
+FM_L = {i: ((66, y - 2), (106, y), k) for i, (y, k) in enumerate(((134, 'dot'), (134, 'down'), (146, 'down'), (104, 'down'), (56, 'down'), (56, 'down'), (56, 'side'), (56, 'smile'), (56, 'smile'), (56, 'smile'), (56, 'proud'), (56, 'tiny'),
+        (56, 'dot'), (56, 'teary'), (56, 'tiny'), (56, 'up'), (70, 'shut'), (83, 'dot'), (108, 'roll'), (108, 'x')))}
+FM_L[15] = ((70, 40), (110, 53), 'up'); FM_L[20] = ((48, 154), (80, 127), 'x')
+for _i in (21, 22, 23): FM_L[_i] = ((38, 172), (76, 157), 'x')
+EYE = {   # 9×9。#＝こげ茶
+    'dot': ['', '', '', '...##', '...##'], 'down': ['', '', '', '', '', '....##', '....##'], 'side': ['', '', '', '.##', '.##'], 'tiny': ['', '', '', '', '....#'],
+    'smile': ['', '', '...###', '..#...#', '.#.....#'], 'proud': ['', '', '', '', '.#.....#', '..#####'], 'up': ['', '....##', '....##'],
+    'teary': ['', '..####', '.#..###', '.#..###', '.######', '.######', '..####'], 'shut': ['', '.##', '...##', '.....##', '...##', '.##'],
+    'roll': ['....#'], 'x': ['', '.##...##', '..##.##', '...###', '..##.##', '.##...##']}
+def fm_eyes(p, i, sc):
+    for side, (x, y) in enumerate(FM_L[i][:2]):
+        k = FM_L[i][2]; cx, cy = round((x + 13.5) * sc), round((y + 14) * sc); r = 4
+        for v in range(-r, r + 1):
+            for u in range(-r, r + 1):
+                if u * u + v * v > 18: continue
+                row = EYE[k][v + r] if v + r < len(EYE[k]) else ''; m = u + r if not (k == 'shut' and side) else r - u
+                put(p, cx + u, cy + v, (60, 30, 20) if m < len(row) and row[m] == '#' else (255, 255, 255))
+    return p
 def _fishman():
-    f = pick('fishman', list(range(2, 12))); d = frames_of('fishman', pre=lambda fr: drown_pre(fr)[16:24], w0=45)
-    p = big('fishman', 86, 'h'); tall = (p, *center(p, 0.52, 0.22)); B = []
-    for bl, br in ((.25, .1), (.1, .35), (.5, .3), (.35, .6), (.75, .6), (.95, .9)):   # 11〜16：かわるがわる、ひざがまがっていく（体は小さくしない）
-        q = bent_legs(p, bl, br)
-        gasp(q, (0, 1, 0, 1, 0, 2)[len(B)])
-        B.append((q, tall[1] + 12, tall[2]))
-    return (pack('fishman', f + [tall] + B + [(d[0][i], *center(d[0][i])) for i in (5, 6, 7)], len(f) + 8))   # 17〜19：くずれて、砂にしずむ
+    fr = fm_cells(); sc = W0 / D.fish_width(fr[0]); pal = D.build_palette(fr, k=6); it = []
+    for i, f in enumerate(fr):   # 中心：1〜20 コマめは同じ所（足の裏の高さがそろう）、たおれたコマは体のまん中
+        p = fm_eyes(body_only(D.to_pixels(f, sc, pal, med=3)), i, sc); ax, ay = (108, 148) if i < 20 else (108, 196); it.append((p, ax * sc, ay * sc))
+    m = it[0][0]; y0, y1, x0, x1 = [round(v * sc) for v in (158, 182, 76, 116)]; mouth = m[y0:y1, x0:x1].copy()   # 口は 1 コマめの、赤いくちびるにそろえる
+    for i in range(2, 11):
+        d = round((FM_L[i][1][1] - 134) * sc); q = it[i][0][y0 + d:y1 + d, x0:x1]; c = mouth.astype(int); rd = (c[..., 0] > 180) & (c[..., 1] < 90)
+        lip = ndimage.binary_dilation(ndimage.binary_fill_holes(rd)); q[lip] = mouth[lip]
+    return pack('fishman', it, 23)
 
 def _dragon():
     G = [(p, *center(p, 0.58, 0.5)) for p in (big('dragon', s, flip=True) for s in (92, 74, 58, 42, 28, 16))]

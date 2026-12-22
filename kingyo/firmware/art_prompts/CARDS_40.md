@@ -39,7 +39,7 @@
 | 31 | 分裂失敗 | 三びき寄っても、まとまらず。 | Failed to Split | Three heads, no better than one. |
 | 32 | 空腹でスケルトン | ごはん、まだですか。 | Skin and Bones | Is dinner ready yet? |
 | 33 | 食べすぎ | もう一口が、多かった。 | Overeaten | It was the last bite. |
-| 34 | 魚人なのに溺死 | 足はあるのに、泳げない。 | Drowned Merman | Got legs. Forgot how to swim. |
+| 34 | 魚人なのに溺死 | 人間になれた。水の中で。 | Drowned Merman | Became human. Underwater. |
 | 35 | 大往生 | いい魚生でした。 | A Long, Full Life | It was a good life. |
 | 36 | 竜になった | 鯉だけの特権じゃない。 | Became a Dragon | Not just for koi. |
 | 37 | 純金になった | 重すぎて、沈む24金。 | Solid Gold | 24 karats. Sinks like a rock. |

@@ -12,8 +12,8 @@ ns = {}; exec(txt[txt.index('EN = {'):txt.index('NAME_EN_MAX')], ns); EN = ns['E
 pick = {a: float(b) for a, b in re.findall(r"([a-z]+) ([\d.]+) [12] -?\d+ -?\d+(?=[|\n'])", open('tools/cards_from_game.py', encoding='utf-8').read())}; assert len(pick) == 40, len(pick)
 MORE = {'netted': 4, 'dragon': 5.5, 'giant': 5, 'sucked': 4.5, 'stuck': 3.5, 'cat': 3.2, 'nowake': 7, 'abducted': 3.5, 'boiled': 10.5, 'loach': 3.5, 'catfish': 6.5, 'squashed': 2, 'haircut': 4.5, 'fishman': 5, 'frog': 7}
 FIX = {   # 前の確認で「直す」だったカードと、直した所。先頭にならべる（残りは OK から始める）
-    'haircut': 'はさみは大きくなりません。いつもの大きさの右のはさみで、おなかをチョキンと切ります。',
-    'fishman': '絵・文章・動きは前のままです。新しい絵と文章が決まったら入れかえます。'}
+    'haircut': 'はさみがのびた時も、腕が肩からはさみまでつながったままになるように直しました。',
+    'fishman': '絵・動き・カードを、描き直してもらった 24 コマに入れかえました。文章は仮の案です。砂にたおれて終わるので、カードの「浮いた」も「沈んだ」に直しました。'}
 
 
 def faces():   # ゲームのカードの画面 40 枚（320×480。文字は本体と同じ大きさ）
@@ -53,7 +53,7 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:sp
 <header><h1>死因カードの確認</h1><select id="s" aria-label="カードを選ぶ"></select></header><p id="p" aria-live="polite"></p>
 ''' + '\n'.join(body) + '''<label id="o" hidden>結果（ここからコピーできます）<textarea rows="8" readonly></textarea></label>
 <footer><button id="b" type="button">前へ</button><button id="a" type="button" class="m">次へ</button><button id="c" type="button">結果をコピー</button></footer>
-<script>(function(){var K='kingyo-card-review-5',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+<script>(function(){var K='kingyo-card-review-6',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 var S=[].slice.call(document.querySelectorAll('section')),cur=Math.min(d.cur||0,S.length-1),sel=$('s');
 S.forEach(function(s){if(s.hasAttribute('data-ok')&&!d[s.dataset.n])d[s.dataset.n]={'絵':'OK','文章':'OK','動き':'OK'}});
 function get(s){var n=s.dataset.n;return d[n]||(d[n]={})}function save(){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}

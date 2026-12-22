@@ -40,7 +40,7 @@ static const char* const CAUSE_LINE[] = {
   "三びき寄っても、まとまらず。",   // split
   "ごはん、まだですか。",   // skeleton
   "もう一口が、多かった。",   // overeat
-  "足はあるのに、泳げない。",   // fishman
+  "人間になれた。水の中で。",   // fishman
   "いい魚生でした。",   // oldage
   "鯉だけの特権じゃない。",   // dragon
   "重すぎて、沈む24金。",   // golden
@@ -89,7 +89,7 @@ static const char* const CAUSE_LINE_EN[] = {
   "Three heads, no better than one.",   // split
   "Is dinner ready yet?",   // skeleton
   "It was the last bite.",   // overeat
-  "Got legs. Forgot how to swim.",   // fishman
+  "Became human. Underwater.",   // fishman
   "It was a good life.",   // oldage
   "Not just for koi.",   // dragon
   "24 karats. Sinks like a rock.",   // golden

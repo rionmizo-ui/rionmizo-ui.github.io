@@ -63,11 +63,11 @@ def build_palette(frames, k=12):
         extra = [c for c in extra if not orangeish(c)]
     return np.array(FISH_PAL + extra, float)
 
-def to_pixels(f, sc, pal, keep_dark=False, dk_min=0.25):   # dk_min：縁を優先する割合（大きくすると線が細くなる）
+def to_pixels(f, sc, pal, keep_dark=False, dk_min=0.25, med=7):   # dk_min：縁を優先する割合（大きくすると線が細くなる）
     h, w = f.shape[:2]
     tw, th = round(w * sc), round(h * sc)
     # 手描きのざらざら（クレヨンのむら）を消してから色を選ぶ
-    rgb = np.stack([ndimage.median_filter(f[..., c], size=7) for c in range(3)], -1).astype(float)
+    rgb = np.stack([ndimage.median_filter(f[..., c], size=med) for c in range(3)], -1).astype(float)
     al = f[..., 3] > 0
     # 1) 元の絵の 1 画素ずつを色表の番号にする
     k = np.zeros(al.shape, int)

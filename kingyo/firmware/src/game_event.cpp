@@ -1018,6 +1018,8 @@ void Game::drawVisitorFront() {   // ガラスに張りつくもの（魚より�
   Canvas& c = *ctx; Vis& v = vis; real x = jround(v.x), y = jround(v.y);
   if (v.kind == VK_CRAB && v.snip >= 0) {   // 右うで＋はさみ（肩から）。金魚は、はさみの輪の奥に見える。体をあとから重ねて、肩をつなぐ
     static const char* const CL[2] = {"claw0", "claw1"}; int s = v.snipD;
+    int ax = x + s * 15, top = y - 7 + jround(v.snipY);   // うで：肩からはさみのつけ根まで、のびた分もすき間なくつなぐ（ユーザー 2026-12-22：「腕が浮くからちゃんとつなげて」）
+    c.setFill(0x3c1e14); c.fillRect(ax - 4, top, 8, y + 2 - top); c.setFill(0xfa4309); c.fillRect(ax - 3, top, 6, y + 2 - top); c.setFill(0xbf280d); c.fillRect(ax + (s > 0 ? 1 : -3), top, 2, y + 2 - top);
     drawProp(c, CL[v.snip > 0], x + s * 15, y - 7 + jround(v.snipY), nullptr, s < 0);
     drawProp(c, "crabn", x, y, nullptr, s < 0);
   }
