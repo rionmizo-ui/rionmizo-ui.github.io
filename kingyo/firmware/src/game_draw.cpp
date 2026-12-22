@@ -42,10 +42,10 @@ static const real TANK_FPS = 8;    // 本体：水草・水面の動きは 1/8 �
 static const real TANK_FPS = 12;
 #endif
 // 背景を描き直すコマだけ 3 倍以上重くなり、間隔がガタつくので、次の 1 枚を前もって 1 コマに 1/3 ずつ描いておく
-struct TankCache { real tq = -1; int dirt = -1; pix_t* px = nullptr; int part = 0; uint32_t used = 0; };   // part＝描き終えた数（TANK_PARTS で完成）
+struct TankCache { real tq = -1; int dirt = -1, lv = 0; pix_t* px = nullptr; int part = 0; uint32_t used = 0; };   // part＝描き終えた数（TANK_PARTS で完成）
 static TankCache tankCache[4]; static uint32_t tankUse = 0;   // 今の 1 枚＋次の 1 枚。みがいている間は汚れ 2 通りで 4 枚
 static TankCache* tankFind(real tq, int dirt) {
-  for (auto& e : tankCache) if (e.px && e.tq == tq && e.dirt == dirt) { e.used = ++tankUse; return &e; }
+  for (auto& e : tankCache) if (e.px && e.tq == tq && e.dirt == dirt && e.lv == decorLv()) { e.used = ++tankUse; return &e; }
   TankCache* e = &tankCache[0];
   for (auto& k : tankCache) if (k.used < e->used) e = &k;   // いちばん長く使っていない 1 枚を使い回す
   if (!e->px) {
@@ -56,7 +56,7 @@ static TankCache* tankFind(real tq, int dirt) {
 #endif
     if (!e->px) return nullptr;
   }
-  e->tq = tq; e->dirt = dirt; e->part = 0; e->used = ++tankUse;
+  e->tq = tq; e->dirt = dirt; e->lv = decorLv(); e->part = 0; e->used = ++tankUse;
   return e;
 }
 static void tankStep(TankCache* e, int upTo) {
@@ -79,7 +79,7 @@ static void drawTankCached(Canvas& c, real T, int dirt) {
 void Game::render(Canvas& c) {
   ctx = &c;
   spritesFrameStart();
-  c.resetTransform(); c.globalAlpha = 1;
+  c.resetTransform(); c.globalAlpha = 1; setDecor(g->zukanCount() / DECOR_STEP);
   if (mode == M_TITLE || mode == M_BOOT) { c.clearRect(0, 0, W, H); renderTitle(); return; }
   // 水槽の背景は不透明で画面全体をおおうので、ゆれていないときは先に消さなくてよい（全画面を2回書くのを1回に）
   if (shakeAmp > 0) c.clearRect(0, 0, W, H);
@@ -116,7 +116,6 @@ void Game::render(Canvas& c) {
     c.globalAlpha = 1;
   }
   for (auto& b : bubbles) drawBubble(c, RN(b.x), RN(b.y), b.r);
-  drawGifts();
   drawVisitorBack();
   drawEventBack();
   if (hasNet) netDraw(drawNetBack);
@@ -133,6 +132,7 @@ void Game::render(Canvas& c) {
   if (hasNozzle) drawVacuum();
   drawVisitorFront();
   drawSandFront(c, T, dirt, nullptr);
+  drawGifts();   // お客さんのおみやげは、手前の砂の上（奥の図鑑の飾りと重ならないように）
   if (dirt >= 3 && hasWipes && !wipes.empty()) { c.save(); clipWipes(); drawSandFront(c, T, wipeDirt, nullptr); c.restore(); }
   if (hasFinger) drawFinger(RN(finger.x), RN(finger.y));
   if (hasBrush) { c.save(); c.translate(RN(brush.a), 0); drawBrush(c, RN(brush.x), RN(brush.y), T); c.restore(); }

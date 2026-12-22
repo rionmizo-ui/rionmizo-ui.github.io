@@ -154,8 +154,10 @@ void drawTankPart(Canvas& ctx, real t, int dirt, int part) {
     rectc(ctx, lx, ly, 5 + (k % 3) * 2, 1, C(0x8ee0cc));
     if (k % 2) rectc(ctx, lx + 2, ly + 1, 3, 1, C(0xf4f0d8));
   }
+  drawDecor(ctx, t, 0);
   return; }
   if (part == 1) {
+  drawDecor(ctx, t, 1);
   static const int BX[7] = {138, 146, 26, 120, 60, 150, 40};
   for (int b = 0; b < 7; b++) {
     real spd = 8 + b * 2, yy = 220 - fmod(t * spd + b * 37, 190);
@@ -201,6 +203,7 @@ void drawTankPart(Canvas& ctx, real t, int dirt, int part) {
     }
   }
   drawSandFront(ctx, t, dirt, nullptr);
+  drawDecor(ctx, t, 2);   // 図鑑の飾り。背景の写しに入れておくので、毎コマは描かない
 }
 
 // ---------- 演出 ----------

@@ -1,0 +1,137 @@
+// decor.cpp — 図鑑を埋めると水槽にふえる飾り（sprites.js の drawDecor から移植。2026-12-22）
+// ユーザーの決定：4 種ごとに 1 段・全 10 段。サンゴ・宝箱・スイレンはお客さんがくれる飾りと重なるので、ここには入れない
+#include "sprites.h"
+#include "grid.h"
+#include "jsmath.h"
+#include <initializer_list>
+
+namespace kingyo {
+
+#define R(v) jround(v)
+static const Col PK = C(0x2a1408);
+static bool pE(int x, int y, real cx, real cy, real rx, real ry) { real a = (x + (real)0.5 - cx) / rx, b = (y + (real)0.5 - cy) / ry; return a * a + b * b <= 1; }
+static bool pSeg(int x, int y, real x0, real y0, real x1, real y1, real r) {
+  real px = x + (real)0.5, py = y + (real)0.5, dx = x1 - x0, dy = y1 - y0, L = dx * dx + dy * dy, t = L > 0 ? ((px - x0) * dx + (py - y0) * dy) / L : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t; real qx = x0 + dx * t - px, qy = y0 + dy * t - py; return qx * qx + qy * qy <= r * r;
+}
+template <class F> static void shape(Grid* g, F fill) {   // 1px 広げた形を縁の色で → その上に本体
+  g->stamp([&](int x, int y) -> Col { return fill(x, y) || fill(x - 1, y) || fill(x + 1, y) || fill(x, y - 1) || fill(x, y + 1) ? PK : 0; }, PK);
+  g->stamp(fill, OL_NONE);
+}
+static void box(Grid* g, int x, int y, int w, int h, Col c) { for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->seti(x + i, y + j, c); }
+static void eyes(Grid* g, int y) {
+  box(g, -5, y, 4, 3, C(0xfff8e8)); box(g, 1, y, 4, 3, C(0xfff8e8)); box(g, -3, y + 1, 1, 2, PK); box(g, 3, y + 1, 1, 2, PK); g->seti(0, y + 4, PK);
+}
+static Grid* shell() {
+  Grid* g = new Grid(24, 16, 12, 12);
+  shape(g, [](int x, int y) -> Col { if (y > 0 || !pE(x, y, 0, -1, 9, 8)) return 0; return y >= -2 || (y <= -6 && (x == -4 || x == 3)) ? C(0xe66c9c) : C(0xffacd0); });
+  eyes(g, -5); return g;
+}
+static Grid* star() {
+  Grid* g = new Grid(26, 24, 13, 13);
+  shape(g, [](int x, int y) -> Col {
+    real px = x + 0.5, py = y + 1.5, k = cos((atan2(py, px) + JS_PI / 2) * 2.5), tip = 5 + 4 * k * k;
+    if (px * px + py * py > tip * tip) return 0;
+    return y >= 1 && fabs(x + 0.5) > 2 ? C(0xe77b28) : C(0xffb748); });
+  eyes(g, -3); return g;
+}
+static Grid* pebble(uint32_t c, uint32_t d) {
+  Grid* g = new Grid(12, 10, 6, 6);
+  shape(g, [&](int x, int y) -> Col { return pE(x, y, 0, 0, 3.5, 2.5) ? y >= 1 ? C(d) : C(c) : 0; }); return g;
+}
+static Grid* anemone(int f) {
+  Grid* g = new Grid(30, 23, 15, 20); real arm[5][3];
+  for (int i = 0; i < 5; i++) { real a = -JS_PI * (0.15 + i * 0.175); arm[i][0] = cos(a) * 4; arm[i][1] = cos(a) * 10 + sin(f * JS_PI / 4 + i); arm[i][2] = -4 + sin(a) * 10; }
+  shape(g, [&](int x, int y) -> Col {
+    if (y > 0) return 0;
+    if (pE(x, y, 0, -3, 8, 5)) return y >= -2 ? C(0x9e56b4) : C(0xe394ee);
+    for (auto& a : arm) if (pSeg(x, y, a[0], -4, a[1], a[2], 1.5)) return y >= -8 ? C(0x9e56b4) : C(0xe394ee);
+    return 0; });
+  eyes(g, -5); return g;
+}
+static Grid* castle(bool gold) {
+  Grid* g = new Grid(44, 55, 22, 52); const Col cream = C(0xffe8bb), stone = C(0xd5aa81);
+  shape(g, [&](int x, int y) -> Col {
+    if (x < -11 || x > 11 || y > 0 || y < -23) return 0;
+    if (y < -20 && (x < -10 || (x + 10) % 4 >= 2)) return 0;
+    return y >= -3 ? stone : cream; });
+  for (int tw : {-14, 14}) {
+    shape(g, [&](int x, int y) -> Col { int dx = x - tw; if (dx > 4 || dx < -4 || y < -30 || y > 0) return 0; return dx >= 2 || y >= -3 ? stone : cream; });
+    shape(g, [&](int x, int y) -> Col { real dx = x + 0.5 - tw; if (y < -42 || y > -31 || fabs(dx) > 1 + (y + 42) * 5 / 12.0) return 0; return dx >= 1 ? C(0xd9527e) : C(0xff85a7); });
+    const real b[4] = {(real)(tw - 3), -28, (real)(tw + 3), -20};
+    g->stamp([&](int x, int y) -> Col { return pE(x, y, tw, -24, 1.6, 2.4) ? C(0x80c7dc) : 0; }, PK, b);
+  }
+  shape(g, [](int x, int y) -> Col { return y <= 0 && pE(x, y, 0, -3, 4, 6) ? C(0xa95b2a) : 0; });
+  g->seti(2, -4, C(0xffd34e)); box(g, -15, -50, 2, 8, PK);
+  shape(g, [&](int x, int y) -> Col { return x >= -13 && x <= -8 && y >= -50 && y <= -47 ? gold ? C(0xffd34e) : C(0xff6b66) : 0; });
+  if (gold) shape(g, [](int x, int y) -> Col { if (y < -50 || y > -45 || x < 11 || x > 17) return 0; return y >= -46 || (x >= 13 && x <= 15) ? C(0xffd34e) : 0; });
+  return g;
+}
+static Grid* lighthouse(int f) {
+  Grid* g = new Grid(20, 34, 10, 31);
+  shape(g, [](int x, int y) -> Col {
+    if (y > 0 || y < -21 || fabs(x + 0.5) > 3.5 + (y + 21) * 0.06) return 0;
+    return ((y + 21) / 5) % 2 ? x >= 2 ? C(0xdac0a2) : C(0xfff0d8) : x >= 2 ? C(0xce423c) : C(0xff6b59); });
+  box(g, -5, -29, 10, 10, PK); box(g, -3, -26, 6, 5, f ? C(0xffe885) : C(0xf4b744)); box(g, -4, -31, 8, 2, PK);
+  box(g, -2, -12, 4, 5, PK); box(g, -1, -11, 2, 3, C(0x80c7dc)); return g;
+}
+static Grid* torii() {
+  Grid* g = new Grid(28, 26, 14, 23);
+  shape(g, [](int x, int y) -> Col {
+    int dx = x < 0 ? -x : x; const Col a = C(0xff6851), b = C(0xcb4032);
+    if (y >= -20 && y <= -17 && dx <= 11 - (y >= -18 ? 1 : 0)) return y >= -18 ? b : a;
+    if (y >= -13 && y <= -12 && dx <= 8) return a;
+    if (y >= -16 && y <= 0 && dx >= 4 && dx <= 6) return y >= -3 || x == 6 ? b : a;
+    return 0; });
+  return g;
+}
+
+static int gLv = 0;
+void setDecor(int lv) { gLv = lv < 0 ? 0 : lv > DECOR_MAX ? DECOR_MAX : lv; }
+int decorLv() { return gLv; }
+
+// 1 貝　2 ヒトデ　3 小石　4 イソギンチャク　5 鳥居　6 お城　7 差しこむ光　8 きらきら　9 灯台　10 虹・金色の旗
+// layer：0 光　1 虹　2 ほか全部。背景は 3 回に分けて描くので、重さが 1 コマにかたよらないように 1 つずつ入れる
+void drawDecor(Canvas& ctx, real t, int layer) {
+  const int lv = gLv; if (!lv) return;
+  const int SY = 220, CX = 78; const real al = ctx.globalAlpha; const int f2 = (int)floor(t * 2) & 1;
+  if (layer == 0) { if (lv < 7) return;
+    static const int RAY[4][3] = {{30, 53, 208}, {65, 83, 198}, {105, 116, 201}, {136, 145, 194}};
+    for (int r = 0; r < 4; r++) {
+      real x0 = RAY[r][0] + R(sin(t * 0.6 + r) * 2), y0 = tankSurfaceY(x0, t) + 1;
+      for (real y = y0; y < RAY[r][2]; y += 2) {
+        real p = (y - y0) / (RAY[r][2] - y0);
+        ctx.globalAlpha = al * (0.15 + 0.03 * sin(t * 1.3 + r)) * (1 - p * 0.65);
+        rectc(ctx, R(x0 + (RAY[r][1] - x0) * p), y, 3 + R(p * 3), 2, C(0xfff8dc));
+      }
+    }
+    ctx.globalAlpha = al; return;
+  }
+  if (layer == 1) { if (lv < 10) return;   // 低い虹。手前のお城と灯台が根もとをかくす
+    static const uint32_t RB[6] = {0xff727a, 0xffad50, 0xffe76a, 0x87d978, 0x66c9ff, 0xba9bff};
+    ctx.globalAlpha = al * 0.52;
+    static uint8_t top[6][117]; static bool made = false;
+    if (!made) { made = true; for (int c = 0; c < 6; c++) for (int w = 58 - c * 2, x = -w; x <= w; x++) { real u = (real)x / w; top[c][x + 58] = (uint8_t)(SY - R((66 - c * 2) * sqrt(1 - u * u))); } }
+    for (int c = 0; c < 6; c++) { ctx.setFill(paintOf(C(RB[c]))); for (int w = 58 - c * 2, x = -w; x <= w; x++) ctx.fillRect(CX + x, top[c][x + 58], 1, 2); }
+    ctx.globalAlpha = al; return;
+  }
+  if (lv >= 8) {
+    static const int GL[6][2] = {{58, 178}, {83, 160}, {104, 186}, {116, 172}, {142, 178}, {128, 190}};
+    for (int i = 0; i < 6; i++) if (sin(t * 2 + i * 1.7) > 0.2) { rectc(ctx, GL[i][0] - 1, GL[i][1], 3, 1, C(0xfff1a0)); rectc(ctx, GL[i][0], GL[i][1] - 1, 1, 3, C(0xfff8e8)); }
+  }
+  if (lv >= 5) { static Grid* g = torii(); blit(ctx, g, 46, sandY(46)); }
+  if (lv >= 6) { static Grid* g[2]; Grid*& q = g[lv >= 10]; if (!q) q = castle(lv >= 10); blit(ctx, q, CX, sandY(CX) + 2); }
+  if (lv >= 9) {
+    if (f2) { ctx.globalAlpha = al * 0.25; for (int q = 0; q < 14; q++) rectc(ctx, 142 - q * 2, SY - 25 - R(q * 0.4), 2, 2 + R(q * 0.3), C(0xfff6a0)); ctx.globalAlpha = al; }
+    static Grid* g[2]; if (!g[f2]) g[f2] = lighthouse(f2); blit(ctx, g[f2], 145, sandY(145));
+  }
+  if (lv >= 4) { static Grid* g[8]; int f = (int)floor(t * 3) & 7; if (!g[f]) g[f] = anemone(f); blit(ctx, g[f], 114, sandY(114)); }
+  if (lv >= 3) {
+    static const struct { int x; uint32_t c, d; } P[7] = {{31, 0xffb67a, 0xdb824b}, {58, 0xff919e, 0xd95c72}, {66, 0x8ad4ff, 0x459fce}, {74, 0xfff0d8, 0xccb395}, {90, 0xffe06a, 0xdeaa3c}, {104, 0xbd9bff, 0x9068d7}, {124, 0x8ae0a0, 0x4eaf72}};
+    static Grid* g[7]; for (int i = 0; i < 7; i++) { if (i == 3 && lv >= 6) continue;   /* お城の戸口をふさぐ 1 つ */ if (!g[i]) g[i] = pebble(P[i].c, P[i].d); blit(ctx, g[i], P[i].x, sandY(P[i].x) - 3); }
+  }
+  if (lv >= 2) { static Grid* g = star(); blit(ctx, g, 17, sandY(17) - 6); }
+  if (lv >= 1) { static Grid* g = shell(); blit(ctx, g, 132, sandY(132)); }
+}
+
+}  // namespace kingyo

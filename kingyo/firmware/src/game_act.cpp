@@ -663,10 +663,10 @@ Co Game::collectTask() {
 void Game::showCard(CauseId id) {
   mode = M_CARD; cardT = T;
   cardNew = !g->inZukan(id);
-  int lv0 = g->zukanCount() / 3;
+  int lv0 = g->zukanCount() / DECOR_STEP;
   g->record(id);
   if (onSave) onSave(*g);
-  if (g->zukanCount() / 3 > lv0) decorNews = g->zukanCount() / 3;
+  if (g->zukanCount() / DECOR_STEP > lv0) decorNews = g->zukanCount() / DECOR_STEP;
   sfx("card"); audio.setSong("card");
 }
 

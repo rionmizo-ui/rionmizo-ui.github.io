@@ -90,6 +90,8 @@ const char* causeRecipe(int id, int line);   // 「おしかた」の行（な�
 struct Crater { real x, y; };
 void drawTank(Canvas& ctx, real t, int dirt);
 static const int TANK_PARTS = 3;
+static const int DECOR_MAX = 10, DECOR_STEP = 4;   // 図鑑 4 種ごとに飾りが 1 段ふえる（40 種で 10 段。decor.cpp）
+void setDecor(int lv); int decorLv(); void drawDecor(Canvas& ctx, real t, int layer); real tankSurfaceY(real x, real t);
 void drawTankPart(Canvas& ctx, real t, int dirt, int part);
 void drawSandFront(Canvas& ctx, real t, int dirt, const Crater* crater);
 real tankSurfaceY(real x, real t);
