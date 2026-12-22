@@ -1,5 +1,6 @@
 // cardshot.cpp — 死に方をゲームの中で本当に起こして、場面を連続で撮る（カードの絵の材料。パソコン用）
-// 使い方: ./cardshot 出力フォルダ 死に方のid 色 [間隔(秒)]
+// 使い方: ./cardshot 出力フォルダ 死に方のid 色 [間隔(秒)] [full]
+//   full をつけると、ゲージ・札・合図も入れて、遊んでいる時と同じ画面を撮る（確認ページの動画用）
 //   出力：<id>_<色>.raw（160×240×RGB のコマの続き）と <id>_<色>.txt（時刻 金魚x 金魚y mode。1 行 1 コマ）
 //   乱数のたねは id で決まるので、色がちがっても同じ動きになる
 #define private public
@@ -24,13 +25,13 @@ int main(int argc, char** argv) {
   for (int i = 0; i < 360 && !(g->mode == M_PLAY && !g->busy); i++) g->update(DT);
   g->evAt = g->visitAt = g->gestAt = g->T + 999; g->fish.color = col; g->g->s.gauge = GAUGE_MAX * 0.8;
   for (int i = 0; i < 60; i++) g->update(DT);
-  g->sceneOnly = true; g->fish.color = col; g->fish.x = 80; g->fish.y = 115;   // まん中から始める
+  g->sceneOnly = argc <= 5; g->fish.color = col; g->fish.x = 80; g->fish.y = 115;   // まん中から始める
   bool netd = !strcmp(id, "netted");   // すくえちゃった：本物の網で、すくえるまでくり返す
   if (netd) {} else if (ev >= 0) { g->g->s.gauge = 1; g->startEvent(ev); }
   else if (vis >= 0) { g->forceVisitor = vis; g->visitAt = g->T; }
   else if (CAUSES[k].kind == ENDING) g->debugEnding((CauseId)k); else g->debugDeath((CauseId)k);
   std::string b = std::string(out) + "/" + id + "_" + col; FILE *r = fopen((b + ".raw").c_str(), "wb"), *t = fopen((b + ".txt").c_str(), "w");
-  double el = 0, next = 0; bool pressed = false; int after = 0;
+  double el = 0, next = 0; bool pressed = false, wasIn = false; int after = 0;
   while (el < 25 && g->mode != M_CARD && after < 270) {
     if (!pressed && ev == 0 && g->evT0 > 0) pressed = true;   // 猫は何も押さないとつかまる
     if (!pressed && ev >= 0 && g->evT0 > 0 && g->T - g->evT0 > 0.6) { pressed = true; g->pressNow((Button)((NEED[ev] + 1) % 4)); }
@@ -39,7 +40,8 @@ int main(int argc, char** argv) {
     if (netd && !g->busy && g->mode == M_PLAY) { while (true) { Logic q = *g->g; uint32_t sd = 1 + (uint32_t)(rnd(0, 1) * 1e6); seedRandom(sd); if (q.net().caught) { seedRandom(sd); break; } }   // すくえる乱数のたねを選ぶ
       g->g->s.gauge = GAUGE_MAX * 0.8; g->pressNow(B_NET); el = 0; next = 0; }
     g->update(DT); el += DT;
-    if (netd && !g->fish.inNet) { if (++after > 30 * 600) break; if (ftell(r)) break; continue; }
+    if (g->fish.inNet) wasIn = true;
+    if (netd && !g->fish.inNet && (g->sceneOnly || wasIn)) { if (++after > 30 * 600) break; if (ftell(r)) break; continue; }
     if (el < next || ((ev >= 0 || vis >= 0) && !pressed)) continue;
     next = el + every - 1e-6; g->render(c);
     uint8_t px[160 * 240 * 3]; for (int i = 0; i < 160 * 240; i++) { px[i * 3] = fb[i] >> 16; px[i * 3 + 1] = fb[i] >> 8; px[i * 3 + 2] = fb[i]; }

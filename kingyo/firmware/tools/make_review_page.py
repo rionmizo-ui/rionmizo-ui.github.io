@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""死因カードを 1 枚ずつ確かめるページ（review/cards.html）を作る：カード・文章（日英）・死に方の動画・OK／直す・メモ。
+使い方（kingyo/firmware で）: python3 tools/make_review_page.py cardshotの実行ファイル カードの画像のフォルダ（<id>.png） 作業フォルダ   （ffmpeg が要る）"""
+import base64, html, io, os, re, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image
+SHOT, CARDS, TMP = sys.argv[1:4]; FPS = 15
+txt = open('tools/make_card_prompts40.py', encoding='utf-8').read()
+C = re.findall(r"^ \((\d+),'([a-z]+)','([^']*)','([^']*)'", txt, re.M); assert len(C) == 40, len(C)
+ns = {}; exec(txt[txt.index('EN = {'):txt.index('NAME_EN_MAX')], ns); EN = ns['EN']
+pick = {a: float(b) for a, b in re.findall(r"([a-z]+) ([\d.]+) [12] -?\d+ -?\d+(?=[|\n'])", open('tools/cards_from_game.py', encoding='utf-8').read())}; assert len(pick) == 40, len(pick)
+MORE = {'netted': 9, 'dragon': 5.5, 'giant': 5}
+
+
+def movie(i):
+    o = subprocess.run([SHOT, TMP, i, 'orange', str(1 / FPS), 'full'], capture_output=True, text=True, timeout=100).stdout
+    assert f'cause={i}\n' in o, (i, o)
+    t = [float(l.split()[0]) for l in open(f'{TMP}/{i}_orange.txt')]; n = sum(x <= pick[i] + MORE.get(i, 3) for x in t)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '160x240', '-r', str(FPS), '-i', f'{TMP}/{i}_orange.raw', '-frames:v', str(n), '-vf', 'scale=320:480:flags=neighbor',
+                    '-c:v', 'libx264', '-crf', '26', '-preset', 'slow', '-threads', '1', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', f'{TMP}/{i}.mp4'], check=True)
+    os.remove(f'{TMP}/{i}_orange.raw')
+    return base64.b64encode(open(f'{TMP}/{i}.mp4', 'rb').read()).decode(), n / FPS
+
+
+with ThreadPoolExecutor(os.cpu_count()) as ex: mv = dict(zip([c[1] for c in C], ex.map(movie, [c[1] for c in C])))
+e = html.escape; body = []
+for no, i, name, line in C:
+    b = io.BytesIO(); Image.open(f'{CARDS}/{i}.png').convert('RGB').quantize(128, dither=Image.Dither.NONE).save(b, 'PNG', optimize=True)
+    body.append(f'''<section data-n="{no}" data-t="{e(name)}" hidden><h2>No.{no} {e(name)}</h2><div class="g"><figure><img alt="{e(name)}のカード" src="data:image/png;base64,{base64.b64encode(b.getvalue()).decode()}"><figcaption>カード</figcaption></figure>
+<figure><video playsinline muted loop controls preload="none" src="data:video/mp4;base64,{mv[i][0]}"></video><figcaption>死ぬ時の動き（{mv[i][1]:.0f} 秒）</figcaption></figure></div>
+<dl><dt>ひとこと</dt><dd>{e(line)}</dd><dt>英語</dt><dd lang="en">{e(EN[i][0])}<br>{e(EN[i][1])}</dd></dl>
+''' + ''.join(f'<div class="q" data-k="{k}"><span>{k}</span><button type="button" aria-pressed="false">OK</button><button type="button" aria-pressed="false">直す</button></div>' for k in ('絵', '文章', '動き'))
+        + f'<label>直したいこと（あれば）<textarea rows="2"></textarea></label></section>')
+open('review/cards.html', 'w', encoding='utf-8').write('''<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>死因カードの確認</title><style>
+:root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}body{font-family:system-ui,sans-serif;background:#eaf7f2;color:#2a1408;max-width:720px;margin:0 auto;padding:12px 12px 90px;line-height:1.5}h1{font-size:1.1rem;margin:0}h2{font-size:1.25rem;margin:10px 0}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0}img,video{width:100%;display:block;border-radius:8px;image-rendering:pixelated;background:#1d4d4a}figcaption{font-size:.85rem;color:#4b5d57;text-align:center}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0}dt{color:#4b5d57}dd{margin:0;font-weight:600}.q{display:flex;gap:8px;align-items:center;margin:6px 0}.q span{width:3.5em}
+button,textarea,select{font:inherit}button,select{border:2px solid #226e64;background:#fff;color:#226e64;border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}[aria-pressed=true],.m{background:#226e64;color:#fff}button:disabled{opacity:.4}textarea{width:100%;display:block;padding:8px;border:2px solid #9db8b1;border-radius:8px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #226e64;padding:8px 12px;display:flex;gap:8px;justify-content:center}</style></head><body>
+<header><h1>死因カードの確認</h1><select id="s" aria-label="カードを選ぶ"></select></header><p id="p" aria-live="polite"></p>
+''' + '\n'.join(body) + '''<label id="o" hidden>結果（ここからコピーできます）<textarea rows="8" readonly></textarea></label>
+<footer><button id="b" type="button">前へ</button><button id="a" type="button" class="m">次へ</button><button id="c" type="button">結果をコピー</button></footer>
+<script>(function(){var K='kingyo-card-review',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+var S=[].slice.call(document.querySelectorAll('section')),cur=Math.min(d.cur||0,S.length-1),sel=$('s');
+function get(s){var n=s.dataset.n;return d[n]||(d[n]={})}function save(){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}
+function done(s){var r=d[s.dataset.n]||{};return r['絵']&&r['文章']&&r['動き']}function fix(s){var r=d[s.dataset.n]||{};return ['絵','文章','動き'].filter(function(k){return r[k]==='直す'})}
+function label(){S.forEach(function(s,i){sel.options[i].textContent=(fix(s).length?'△ ':done(s)?'✓ ':'　 ')+'No.'+s.dataset.n+' '+s.dataset.t});$('p').textContent=S.filter(done).length+' / '+S.length+' 枚を確認ずみ'}
+S.forEach(function(s){sel.add(new Option(''));[].forEach.call(s.querySelectorAll('.q'),function(q){var B=[].slice.call(q.querySelectorAll('button'));function draw(){B.forEach(function(b){b.setAttribute('aria-pressed',(d[s.dataset.n]||{})[q.dataset.k]===b.textContent)})}
+B.forEach(function(b){b.onclick=function(){var r=get(s);if(r[q.dataset.k]===b.textContent)delete r[q.dataset.k];else r[q.dataset.k]=b.textContent;save();draw();label()}});draw()});
+var t=s.querySelector('textarea');t.value=(d[s.dataset.n]||{}).memo||'';t.oninput=function(){get(s).memo=t.value;save()}});
+function go(i){S.forEach(function(s,j){s.hidden=j!==i;if(j!==i)s.querySelector('video').pause()});cur=i;d.cur=i;save();sel.selectedIndex=i;$('b').disabled=i===0;$('a').disabled=i===S.length-1;var v=S[i].querySelector('video');v.currentTime=0;var p=v.play();if(p)p.catch(function(){});scrollTo(0,0)}
+$('b').onclick=function(){go(cur-1)};$('a').onclick=function(){go(cur+1)};sel.onchange=function(){go(sel.selectedIndex)};
+$('c').onclick=async function(){var L=['カードの確認 '+S.filter(done).length+' / '+S.length];S.forEach(function(s){var f=fix(s),m=((d[s.dataset.n]||{}).memo||'').trim();if(f.length||m)L.push('No.'+s.dataset.n+' '+s.dataset.t+'：'+(f.length?f.join('・')+'を直す':'メモ')+(m?'「'+m+'」':''))});if(L.length===1)L.push('直す所：なし');var un=S.filter(function(s){return !done(s)}).map(function(s){return s.dataset.n});if(un.length)L.push('まだ見ていない：'+un.join(', '));
+var t=L.join('\\n'),x=$('o').querySelector('textarea'),ok=false;x.value=t;$('o').hidden=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){x.select();try{ok=document.execCommand('copy')}catch(f){}}var c=$('c');c.textContent=ok?'コピーしました':'上の文をコピー';if(!ok)$('o').scrollIntoView();setTimeout(function(){c.textContent='結果をコピー'},2000)};
+label();go(cur)})()</script></body></html>''')
+print('review/cards.html', os.path.getsize('review/cards.html') // 1024, 'KB', ' '.join(f'{k}:{v[1]:.0f}s' for k, v in mv.items()))
