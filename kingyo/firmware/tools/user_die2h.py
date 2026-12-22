@@ -38,6 +38,24 @@ def fat_pupils(fr):   # 白目の中の小さい黒目（4 ドット以下）を
                 if 0 <= y < a.shape[0] and 0 <= x < a.shape[1] and light[y, x]: a[y, x] = col
     return Image.fromarray(a)
 
+X_EYES = {'sushi': range(16, 24)}   # このコマの目を、はっきりした ×× に描きなおす（細い × は小さく描くと消えるので）
+
+def x_eyes(fr):
+    a = np.array(fr); c = a[..., :3].astype(int); op = a[..., 3] >= 128
+    white = op & (c.min(2) > 200); dk = (60, 30, 20, 255)
+    fill = ndimage.binary_fill_holes(white)
+    lab, n = ndimage.label(fill)
+    for i in range(1, n + 1):
+        ys, xs = np.where(lab == i)
+        if len(ys) < 8: continue
+        y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+        a[lab == i] = (255, 255, 255, 255)
+        L = min(y1 - y0, x1 - x0)
+        for t in range(L + 1):
+            for (y, x) in ((y0 + t, x0 + t), (y0 + t, x0 + L - t), (y0 + t, x0 + t + 1), (y0 + t, x0 + L - t - 1)):
+                if y0 <= y <= y1 and x0 <= x <= x1 and lab[y, x] == i: a[y, x] = dk
+    return Image.fromarray(a)
+
 def rle(idx):
     out = []; i = 0
     while i < len(idx):
@@ -60,6 +78,7 @@ def main():
         offs = []
         for i in range(first, last + 1):
             fr = fat_pupils(im.crop((i * w, 0, (i + 1) * w, h)))
+            if i in X_EYES.get(k, ()): fr = x_eyes(fr)
             px = list(fr.get_flattened_data()) if hasattr(fr, 'get_flattened_data') else list(fr.getdata())
             offs.append(len(data))
             data += rle([0 if a < 128 else index((r, g, b)) for r, g, b, a in px])

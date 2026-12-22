@@ -250,8 +250,17 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   hasChef = false; fish.dir = fish.face = 1; fish.turnP = 0; fish.opts = Opts(); fish.rot = 0;
   for (int k = 0; k < 3; k++) setTimeoutT([this] { audio.tone(200, 0.08, W_SQUARE, 0.2); fx.push_back(mk(FX_STAR, fish.x, fish.y + 10, T, 0.3)); }, 0.8 + k * 0.45);
   if (artIndex("sushi") >= 0) {   // ユーザーの絵：板前の手がなでて、にぎって、シャリにのせる
-    co_yield artTo("sushi", 1.1);
-    fish.opts = Opts(); fish.opts.parse("variant=sushi");
+    // 2026-12-22：寿司は大きく見せる（にぎられながら 1.4 倍まで）。最後のコマの目ははっきりした ××（user_die2h.py）
+    int s = artIndex("sushi"), n = artCount(s);
+    fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;
+    for (int m = 0; m < n; m++) {
+      char b[24]; snprintf(b, sizeof b, "scale=%.2f", 1 + 0.4 * jmin(1.0, m / 10.0));
+      fish.opts = Opts(); fish.opts.parse(b);
+      fish.artK = s; fish.artF = m;
+      co_yield (m < 2 ? 0.18 : 0.11) * 1.1;
+    }
+    fish.artK = -1;
+    fish.opts = Opts(); fish.opts.parse("variant=sushi scale=1.4");
   } else co_yield playSeq("sushi", 3.0, 1, NAN, true);   // 2026-12-21: コマを重ねてなめらかに（ラグく見えないように）
   fish.eyes = "x";
   pushText("へい、おまち！", 80, 60, 1.8, 0xffd23a, true); sfx("fanfare");
