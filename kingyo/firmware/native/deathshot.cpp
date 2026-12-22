@@ -29,7 +29,7 @@ static const double DT = 1.0 / 30;
 static Game* startGame(uint32_t seed) {   // evshot.cpp と同じ：1 匹目を出して、イベント・お客さん・しぐさを止める
   seedRandom(seed);
   Game* g = new Game();
-  g->press(B_FEED);
+  g->press(B_FEED); g->press(B_FEED);
   for (int i = 0; i < 30 * 12 && !(g->mode == M_PLAY && !g->busy); i++) g->update(DT);
   g->evAt = g->T + 999; g->visitAt = g->T + 999; g->gestAt = g->T + 999;
   for (int i = 0; i < 30 * 2; i++) g->update(DT);

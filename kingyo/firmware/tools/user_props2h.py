@@ -86,6 +86,16 @@ def front_part(name, px, ox, oy, lip):   # 金魚より手前にかさねる絵�
     MOUTHS.append((name, round(mx) - ox, round(ys.mean()) - oy, int(xs.max()) + 1 - ox, int(ys.max() - ys.min() + 1) // 2))
     return (name + 'f', f, ox, oy)
 
+def white_eye(px, x, y):   # 小さい目：4×4 の白（角を落とす）＋黒目 2×2。まわりを縁で囲む
+    px[y - 1:y + 5, x:x + 4] = (*INK, 255); px[y:y + 4, x - 1:x + 5] = (*INK, 255); px[y:y + 4, x:x + 4] = (255, 255, 255, 255); px[y + 1:y + 3, x + 1:x + 3] = (*INK, 255)
+
+def draw_alien(px, cx, y, h=6):   # 宇宙人の頭：黄緑の顔・触角・大きい目 2 つ
+    G = (168, 236, 3)
+    for s in (-1, 1): px[y - 4:y, cx + s * 4] = (*INK, 255); px[y - 6:y - 4, cx + s * 5 - (s < 0):cx + s * 5 + 1 + (s > 0)] = (*G, 255); 
+    px[y - 1, cx - 4:cx + 5] = (*INK, 255); px[y:y + h, cx - 6] = (*INK, 255); px[y:y + h, cx + 6] = (*INK, 255); px[y:y + h, cx - 5:cx + 6] = (*G, 255)
+    px[y, cx - 5] = px[y, cx + 5] = (*INK, 255)
+    for x in (cx - 4, cx + 1): px[y + 1:y + 5, x:x + 4] = (255, 255, 255, 255); px[y + 2:y + 4, x + 1:x + 3] = (*INK, 255)
+
 def crop_item(name, px, ox, oy):
     bb = Image.fromarray(px).getbbox(); return (name, px[bb[1]:bb[3], bb[0]:bb[2]].copy(), int(round(ox - bb[0])), int(round(oy - bb[1])))
 
@@ -119,12 +129,14 @@ def frog_items():
     pal = free_palette(fr, k=10); items = []; pxs = []; scs = []
     for f, (_, how) in zip(fr, FROG):
         xs = np.where((f[..., 3] > 0).any(0))[0]; sc = FROG_SWIM_W / (xs.max() - xs.min() + 1) if how == 'swim' else FROG_SC
-        scs.append(sc); pxs.append(D.to_pixels(f, sc, pal))
+        scs.append(sc); pxs.append(D.to_pixels(f, sc, pal, dk_min=0.5 if len(pxs) in (0, 3, 5, 6) else 0.25))   # すわる・へるコマ：中の線も 1 ドットに（ユーザーの希望 2026-12-22）
     tidy(pxs, near=60)
     for i, (px, f, sc, (_, how)) in enumerate(zip(pxs, fr, scs, FROG)):
         peel(px); biggest(px)
         for ex, ey, k in sorted(eyes_of(f, 350, 2500), key=lambda e: e[1])[:2]: big_eye(px, ex * sc, ey * sc, k, sc)
-        thin(px); ys, xs = np.where(px[..., 3] > 0)
+        thin(px)
+        if i in (0, 3, 5, 6): thin_in(px)
+        ys, xs = np.where(px[..., 3] > 0)
         ox = (xs.min() + xs.max()) / 2 if how != 'side' else xs.max() - 24
         oy = (ys.min() + ys.max()) / 2 if how == 'swim' else ys.max() - 10   # すわる足もとは中心から 10 下
         it = crop_item('frog%d' % i, px, ox, oy); items.append(it)
@@ -197,42 +209,54 @@ def big_head(a):     # ドジョウの頭のほうを大きく、しっぽのほ
     out = np.zeros((H, W, 4), np.uint8); X = np.broadcast_to(sxi, (H, W)); out[ok] = a[yi[ok], X[ok]]
     return out
 
-FUR, FUR_L, PAD = (44, 36, 40), (92, 80, 88), (245, 140, 160)
-def cat_items():   # 猫：catarm＝上からのびるうで＋ひらいた手　cathold＝つかんだ手（まん中のあなから金魚の顔が見える）　catface＝水槽の向こうの大きな顔
-    out = []; H = 236
-    for name in ('catarm', 'cathold'):
-        hold = name == 'cathold'; W = 72; q = np.zeros((H, W, 4), np.uint8); yy, xx = np.mgrid[:H, :W]; u = H - 3 - yy   # u＝手の先からの高さ
-        cx = W / 2 + np.sin(u / 34.0) * 2.5 * np.clip((u - 40) / 60, 0, 1)
-        ry, rx, cu = (24, 27, 23) if hold else (19, 23, 19)
-        paw = rx * np.sqrt(np.clip(1 - ((u - cu) / ry) ** 2, 0, 1)); arm = 13 + 5 * np.clip((u - 40) / 190, 0, 1); arm = np.where(u > cu, arm, 0)
-        k = 9; hh = np.clip(0.5 + 0.5 * (paw - arm) / k, 0, 1); half = np.where(u > cu, arm * (1 - hh) + paw * hh + k * hh * (1 - hh), paw)   # なめらかにつなぐ（手首のくびれも自然に）
-        tuft = np.where(u > cu + 6, np.maximum(0, 1.7 - ((u + u // 29 * 5) % 17) * 0.35), 0); dx = xx + 0.5 - cx
-        m = np.abs(dx) <= half + tuft
-        toes = (-20, -7, 7, 20) if hold else (-16, -5.5, 5.5, 16)
-        for t in toes: m |= ((dx - t) / 7.5) ** 2 + ((u - (9 if abs(t) > 10 else 6)) / 8.0) ** 2 <= 1
-        if hold: win = (dx / 14.5) ** 2 + ((u - 17) / 15.5) ** 2 <= 1; m &= ~win; m &= ~((np.abs(dx) < 11) & (u < 14))
-        m &= u >= 0; ink = m & ~ndimage.binary_erosion(np.pad(m, ((0, 1), (1, 1)), mode='constant'), structure=np.ones((3, 3)), border_value=1)[:-1, 1:-1]
-        q[m] = (*FUR, 255); q[ink] = (18, 12, 14, 255)
-        inner = ndimage.binary_erosion(m, iterations=3, border_value=1); lite = inner & ~ndimage.binary_erosion(m, iterations=4, border_value=1) & (dx < 0) & (u > cu) & (u % 13 > 4); q[lite] = (*FUR_L, 255)   # 毛のつや
-        for t in toes[1:]:   # 指のすじ
-            g = (toes[toes.index(t) - 1] + t) / 2; ln = (np.abs(dx - g) < 0.8) & (u > 5) & (u < 15) & m; q[ln & ~(hold & (np.abs(dx) < 15))] = (18, 12, 14, 255)
-        if not hold:
-            for t in toes: q[((dx - t) / 3.6) ** 2 + ((u - (9 if abs(t) > 10 else 6)) / 3.6) ** 2 <= 1] = (*PAD, 255)
-            q[(dx / 8.5) ** 2 + ((u - 21) / 5.0) ** 2 <= 1] = (*PAD, 255)
-        out.append((name, q, W // 2, H - 3))
-    W, H = 148, 132; q = np.zeros((H, W, 4), np.uint8); yy, xx = np.mgrid[:H, :W]; X = xx + 0.5 - W / 2; Y = yy + 0.5 - 78
-    m = (X / 70) ** 2 + (Y / 52) ** 2 <= 1
-    ear = lambda s, e: (Y < -18) & (Y > -76 + e * 2.2) & (np.abs(X * s - 48 - (Y + 45) * -0.12) < (Y + 78 - e * 2.6) * 0.37)   # 三角の耳
-    m |= ear(1, 0) | ear(-1, 0); q[m] = (*FUR, 255); q[(ear(1, 6) | ear(-1, 6)) & (Y < -34)] = (150, 88, 100, 255)
-    muz = ((np.abs(X) - 13) / 17) ** 2 + ((Y - 24) / 14) ** 2 <= 1; blaze = (np.abs(X) < 2 + (Y + 30) * 0.16) & (Y > -30) & (Y < 24); chin = (X / 17) ** 2 + ((Y - 38) / 11) ** 2 <= 1
-    q[(muz | blaze | chin) & m] = (232, 226, 222, 255)
-    for s in (-1, 1):
-        e = ((X - s * 31) / 17) ** 2 + ((Y + 7) / 15) ** 2; q[e <= 1.16] = (18, 12, 14, 255); q[e <= 1] = (244, 214, 74, 255); q[((X - s * 29) / 6.5) ** 2 + ((Y + 5) / 12.5) ** 2 <= 1] = (18, 12, 14, 255); q[((X - s * 26) / 2.6) ** 2 + ((Y + 11) / 3.2) ** 2 <= 1] = (255, 255, 255, 255)
-    q[(np.abs(X) < 7 - (Y - 12) * 0.9) & (Y > 11) & (Y < 19)] = (*PAD, 255); q[(np.abs(X) < 1) & (Y >= 18) & (Y < 27)] = (18, 12, 14, 255)
-    for s in (-1, 1): q[(np.abs(np.hypot(X - s * 9, Y - 25) - 9) < 0.9) & (Y > 26)] = (18, 12, 14, 255)
-    for s in (-1, 1):
-        for d in (-0.16, 0.02, 0.2): q[(X * s > 34) & (X * s < 66) & (np.abs(Y - 22 - (X * s - 34) * d) < 0.8)] = (232, 226, 222, 255)   # ひげ
-    out.append(('catface', q, W // 2, 66)); return out
+REF = os.path.join(ROOT, 'art', 'ref_gpt')
+FUR, FUR_L, WHT, PAD = (62, 54, 60), (92, 84, 90), (248, 240, 238), (252, 134, 132)
+CAT_PAL = [INK, FUR, FUR_L, WHT, PAD, (232, 96, 72)]
+def cat_src(name, box):
+    a = np.asarray(Image.open(os.path.join(REF, name)).convert('RGBA').crop(box)).copy(); a[a[..., 3] < 128] = 0; a[a[..., 3] > 0, 3] = 255; return a[::2, ::2].copy()
+def cat_items():   # 猫：もとからある元絵（ref_gpt の 13_house_cat・22_cat_paw）から（ユーザーの希望 2026-12-22）
+    # catarm＝上からのびるうで＋肉球の手　cathold＝つかんだ指（金魚の手前にかさねる）　catface＝水槽の奥からのぞきこむ大きな顔（黒目はゲームが描く）
+    out = []; f = cat_src('22_cat_paw.png', (500, 0, 930, 930)); px = D.to_pixels(f, 0.26, CAT_PAL); bb = Image.fromarray(px).getbbox(); px = px[bb[1]:bb[3], bb[0]:bb[2]]
+    h, w = px.shape[:2]; H = 236; q = np.zeros((H, w, 4), np.uint8); q[H - h:] = px; top = px[6].copy(); q[:H - h + 6] = top   # うでは、上のはしまで同じ太さでのばす
+    out.append(('catarm', q, w // 2, H - 3))
+    g = np.zeros((26, w, 4), np.uint8); yy, xx = np.mgrid[:26, :w]; m = np.zeros((26, w), bool)
+    for i, (x, y) in enumerate(((0.13, 11), (0.87, 11), (0.38, 15), (0.62, 15))):   # 指：外の 2 本 → まん中の 2 本
+        d = ((xx + 0.5 - x * w) / 7.2) ** 2 + ((yy + 0.5 - y) / 9.0) ** 2; g[d <= 1.36] = (*INK, 255); g[d <= 1] = (*WHT, 255); g[(d <= 1) & (d > 0.62) & (yy > y + 2)] = (226, 210, 210, 255)
+    out.append(('cathold', g, w // 2, 21))
+    f = cat_src('13_house_cat.png', (380, 130, 930, 660)); al = f[..., 3] > 0; hole = ndimage.binary_fill_holes(al) & ~al; f[hole] = (255, 255, 255, 255); H0 = f.shape[0]
+    c = f[..., :3].astype(int); dk = (c.sum(-1) < 150) & al; lab, n = ndimage.label(dk)   # 黒目（白目の中の小さい黒い丸）を白くぬる
+    white = ndimage.binary_dilation(hole, iterations=3)
+    for i in range(1, n + 1):
+        k = lab == i
+        if k.sum() < 900 and white[k].mean() > 0.2: f[ndimage.binary_dilation(k, iterations=3)] = (255, 255, 255, 255)
+    # あごの下の体は消す：顔のいちばん下の線（y=553-30/2 のあたり）より下
+    yb = (645 - 130 + 12) // 2; f[yb:] = 0
+    px = D.to_pixels(f, 0.44, CAT_PAL + [(255, 255, 255)]); biggest(px); bb = Image.fromarray(px).getbbox(); px = px[bb[1]:bb[3], bb[0]:bb[2]].copy(); px[-7:, :27] = 0; px[-7:, 92:] = 0; px[-3:] = 0   # 首の切れはしを消す
+    out.append(('catface', px, px.shape[1] // 2, px.shape[0] // 2)); return out
+
+RED, RED_D, RED_L = (250, 67, 9), (191, 40, 13), (247, 190, 140)
+def snip_items():   # カニの大きいはさみ（ユーザーの元絵 crab_snip_fish の流れ）：右向きの C の形。中心＝刃先が合う所。clawN：0 ひらく → 3 とじる
+    out = []
+    for i, (gap, R) in enumerate(((0.95, 23), (0.6, 22.5), (0.28, 22), (0.0, 21.5))):
+        S = 72; m = np.zeros((S, S), bool); sh = np.zeros((S, S), bool); li = np.zeros((S, S), bool); yy, xx = np.mgrid[:S, :S]; cx, cy = 28, 36
+        for s in (-1, 1):   # 上の刃・下の刃：つけ根（左）から刃先へ細くなる弧
+            for t in np.linspace(0, 1, 90):
+                a = np.pi * (1 - t) + 0 * t; a = np.pi - t * (np.pi - gap); r = (6.6 if s < 0 else 6.0) * (1 - t) ** 0.55 + 1.1
+                rad = R + (1 - t) * 1.0; x, y = cx + np.cos(a) * rad, cy + s * np.sin(a) * rad * 0.92; d = (xx + .5 - x) ** 2 + (yy + .5 - y) ** 2; m |= d <= r * r
+                if s > 0: sh |= (xx + .5 - x) ** 2 + (yy + .5 - y - 0.45 * r) ** 2 <= (0.6 * r) ** 2
+                elif 0.3 < t < 0.62: li |= (xx + .5 - x) ** 2 + (yy + .5 - y + 0.5 * r) ** 2 <= 1.6
+            for t in (0.45, 0.6, 0.75):   # 内がわのぎざぎざ
+                a = np.pi - t * (np.pi - gap); x, y = cx + np.cos(a) * (R - 5 * (1 - t) ** 0.55 - 1.2), cy + s * np.sin(a) * (R - 5 * (1 - t) ** 0.55 - 1.2) * 0.92; m |= (xx + .5 - x) ** 2 + (yy + .5 - y) ** 2 <= 2.4
+        q = np.zeros((S, S, 4), np.uint8); q[ndimage.binary_dilation(m)] = (*INK, 255); q[m] = (*RED, 255); q[m & sh] = (*RED_D, 255); q[m & li] = (*RED_L, 255)
+        out.append(crop_item('claw%d' % i, q, cx + R, cy))
+    return out
+
+def soul_item():   # 起きなかった：抜けた魂（ユーザーの絵 nowake の 21 コマめ）。このあと空へ飛んでいく。目はつむったまま
+    import user_endings as U
+    fr = U.raw('nowake'); f = fr[20]; sc = U.W0 / D.fish_width(fr[0]); c = f[..., :3].astype(int); mint = (f[..., 3] > 0) & (c[..., 1] > c[..., 0] + 25) & (c[..., 1] > 190)
+    lab, n = ndimage.label(mint); k = lab == int(np.argmax(ndimage.sum(mint, lab, range(1, n + 1)))) + 1; y1 = np.where(k.any(1))[0].max(); k = ndimage.binary_dilation(k, iterations=26) & (f[..., 3] > 0) & ~((c[..., 0] > 220) & (c[..., 1] > 180) & (c[..., 2] < 120)); k[y1 - 14:] = False
+    f = f.copy(); f[~k] = 0; body = (f[..., 3] > 0) & (c[..., 0] > 200) & (c[..., 1] < 215) & (c[..., 2] < 180) & (c[..., 1] > 110); f[body] = 0
+    px = biggest(U.specks(D.to_pixels(f, sc, D.build_palette([f], k=6)))); U.shut(px, up=True); return crop_item('nwsoul', px, px.shape[1] / 2, np.where((px[..., 3] > 0).any(1))[0].mean())
 
 def nozzle_item():   # そうじ機の口（吸い込まれた）：user_endings.py のコマと同じ大きさ。中心＝管のまん中・口の下
     import user_endings as U
@@ -245,6 +269,33 @@ def thin(px):   # カエル：外の縁を 1 ドットに（ユーザーの希�
     out = ~op; edge = ndimage.binary_propagation(ndimage.binary_dilation(out) & ink, mask=ink)
     px[edge & ~ndimage.binary_dilation(col, structure=np.ones((3, 3))) & ndimage.binary_dilation(out, iterations=4)] = 0
     return px
+
+def thin_in(px):   # カエルのすわる・へるコマ：体の中の線も 1 ドットに（細線化。けずった所は、となりの色でうめる）
+    h, w = px.shape[:2]; ink = (px[..., 3] > 0) & np.all(px[..., :3] == INK, -1); lab, n = ndimage.label(ink, structure=np.ones((3, 3)))
+    sz = ndimage.sum(ink, lab, range(1, n + 1)); keep = np.isin(lab, [i + 1 for i in range(n) if sz[i] < 12]); keep |= ndimage.binary_dilation(px[..., 3] == 0) | (px[..., 3] == 0)   # 黒目と外の縁はそのまま
+    N = [(-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1)]; go = True
+    while go:
+        go = False
+        for step in (0, 1):
+            cut = []
+            for y in range(1, h - 1):
+                for x in range(1, w - 1):
+                    if not ink[y, x] or keep[y, x]: continue
+                    p = [bool(ink[y + a, x + b]) for a, b in N]; t = sum(not p[k] and p[(k + 1) % 8] for k in range(8))
+                    if not (2 <= sum(p) <= 6 and t == 1): continue
+                    a, b, c, d = p[0], p[2], p[4], p[6]
+                    if (step == 0 and not (a and b and c) and not (b and c and d)) or (step == 1 and not (a and b and d) and not (a and c and d)): cut.append((y, x))
+            for y, x in cut: ink[y, x] = False; go = True
+    old = (px[..., 3] > 0) & np.all(px[..., :3] == INK, -1); hole = old & ~ink; src = (px[..., 3] > 0) & ~old
+    iy, ix = ndimage.distance_transform_edt(~src, return_distances=False, return_indices=True); px[hole] = px[iy[hole], ix[hole]]
+    red = (px[..., 3] > 0) & (px[..., 0] > 200) & (px[..., 1] < 120) & (px[..., 2] < 120); lab, n = ndimage.label(red); iy, ix = ndimage.distance_transform_edt(red | ~src | hole, return_distances=False, return_indices=True)
+    for q in range(1, n + 1):   # 赤いちりは、となりの色に
+        if (lab == q).sum() < 12: k = lab == q; px[k] = px[iy[k], ix[k]]
+    # くちびる：1 ドットの縁と、とじた口の線を描き直す
+    lip = ndimage.binary_fill_holes(lab == int(np.argmax(ndimage.sum(red, lab, range(1, n + 1)))) + 1); lipc = tuple(int(v) for v in np.median(px[red][:, :3], axis=0))
+    ys, xs = np.where(lip); cx, cy = (xs.min() + xs.max()) // 2, (ys.min() + ys.max()) // 2; rx, ry = (xs.max() - xs.min()) / 2 + .5, (ys.max() - ys.min()) / 2 + .5
+    yy, xx = np.mgrid[:h, :w]; lip = ((xx - (xs.min() + xs.max()) / 2) / rx) ** 2 + ((yy - (ys.min() + ys.max()) / 2) / ry) ** 2 <= 1.1
+    px[lip] = (*lipc, 255); px[ndimage.binary_dilation(lip) & ~lip & (px[..., 3] > 0) & (~np.all(px[..., :3] > 240, -1) | (yy > cy - 2))] = (*INK, 255); px[cy, cx - 4:cx + 5] = (*INK, 255); return px
 
 def visitor_items():
     items = []
@@ -274,6 +325,8 @@ def visitor_items():
                 else: a = (w / 2, h / 2)
                 off = (a[0] - mx, a[1] - my)
             items.append(('%s%d' % (name, i), px, int(round(mx + off[0])), int(round(my + off[1]))))
+    c = [it for it in items if it[0] == 'crab0'][0]; q = c[1].copy(); yy, xx = np.mgrid[:q.shape[0], :q.shape[1]]; q[(xx >= 33) & (yy < 22)] = 0; q[(xx >= 26) & (yy < 14)] = 0
+    items.append(('crabn', q, c[2], c[3]))   # 右のはさみがない姿（大きいはさみを別に描くとき）
     return items
 
 def load(did):
@@ -309,16 +362,16 @@ def main():
                 if i + 1 != big and sl[0].stop <= top + 2: px[lab == i + 1] = 0
         bb = Image.fromarray(px).getbbox()
         px = px[bb[1]:bb[3], bb[0]:bb[2]]
+        if name == 'ufo':   # 宇宙人の目と触角（ユーザーの希望 2026-12-22：吸い込んでいる時とカードにも目を）
+            px[4:10, 14:28] = np.where((px[4:10, 14:28, :3].astype(int).sum(-1) < 120)[..., None], (91, 249, 249, 255), px[4:10, 14:28]).astype(np.uint8); draw_alien(px, 21, 9)
         if name == 'ufofish':   # 小さくて目が消えるので描きなおす（ユーザーの希望 2026-12-22）。左が宇宙人、右が金魚
-            yy, xx = np.mgrid[:px.shape[0], :px.shape[1]]; org = tuple(int(v) for v in D.FISH_PAL[1])
-            px[12:17, 25:33] = (*org, 255)
-            for x, y in ((14, 13), (19, 13), (26, 13), (31, 13)):
-                d = (xx - x) ** 2 + (yy - y) ** 2; px[d <= 8] = (*INK, 255); px[d <= 4] = (255, 255, 255, 255); px[y:y + 2, x:x + 2] = (*INK, 255)
+            org = tuple(int(v) for v in D.FISH_PAL[1]); px[12:17, 25:33] = (*org, 255); px[6:12, 10:22] = np.where((px[6:12, 10:22, :3].astype(int).sum(-1) < 160)[..., None], (16, 245, 248, 255), px[6:12, 10:22]).astype(np.uint8); draw_alien(px, 16, 10, 7)
+            for x in (25, 30): white_eye(px, x, 11)
             px[16, 28:30] = (226, 60, 36, 255)
         h, w = px.shape[:2]
         ox, oy = (w // 2, h - 1) if anc == 'bottom' else (w // 2, h // 2)
         items.append((name, px, ox, oy))
-    items += cat_items() + [nozzle_item()]
+    items += cat_items() + snip_items() + [nozzle_item(), soul_item()]
     items += catfish_items()
     items += frog_items()
     items += visitor_items()

@@ -103,7 +103,11 @@ void Game::render(Canvas& c) {
     c.setFill(0xc4ece3); c.fillRect(0, 0, W, dy);
     for (int i = 0; i < W; i += 2) { int w = (int)RN(sin(i * 0.3 + T * 6)); c.setFill(0xf4f0d8); c.fillRect(i, dy + w, 2, 1); c.setFill(0x3fb8ac); c.fillRect(i, dy + w + 1, 2, 1); }
   }
-  if (hasCat) { c.globalAlpha = clampd(catA, 0, 1) * 0.36; drawCatFace(c, catX, catY, T); c.globalAlpha = 1; }
+  if (hasCat) {   // 奥から顔。砂より下は見せない（水槽のうしろにいるように）
+    c.save(); c.beginPath(); c.rect(0, WATER + 4, W, 220 - WATER - 4); c.clip(); c.globalAlpha = clampd(catA, 0, 1) * 0.72;
+    drawCatFace(c, catX, catY, T, hasPaw ? pawX : fish.x, hasPaw ? pawY - 16 : fish.y);
+    c.restore(); c.globalAlpha = 1;
+  }
   if (sparkle) drawSparkles();
   for (auto& tr : treasures) drawTreasure(tr.kind, RN(tr.x), RN(tr.y));
   drawAirStone();
@@ -128,7 +132,8 @@ void Game::render(Canvas& c) {
   for (auto& p : pellets) if (p.atMouth) drawPellet(c, RN(p.x), RN(p.y), p.type, 0);
   for (auto& k : cracks) drawCrack(c, k.x, k.y, k.size);
   if (hasCrack) drawCrack(c, crackX, crackY, crackSize);
-  if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
+  if (hasSoul && soulArt) { c.globalAlpha = 0.9; drawProp(c, "nwsoul", RN(soulX), RN(soulY), nullptr, fish.dir > 0); c.globalAlpha = 1; }
+  else if (hasSoul) drawSoul(c, RN(soulX), RN(soulY), T, 1);
   if (hasHole) drawHole();
   if (hasNozzle) drawVacuum();
   drawVisitorFront();
@@ -234,9 +239,10 @@ void Game::drawFishCut(real x, real y, const Opts& o) {
     int dx = f * k * g, dy = -k * up, cx = (int)x + dx, s = f * k;   // s：切り口から見て体のある向き
     c.save(); c.beginPath(); c.rect(s > 0 ? cx : cx - 80, 0, 80, H); c.clip();
     drawFish(c, x + dx, y + dy, o); c.restore();
-    if (g <= 0) continue;
+    if (g <= 0) { if (k < 0) { c.setFill(0x3c1e14); c.fillRect(cx, RN(y + cy - ry), 1, RN(ry * 2) + 1); } continue; }   // 切れたばかり：細い線だけ
+    const real wide = jmin(1.0, g / 6.0);   // 離れるほど、切り口が見えてくる
     for (int yy = (int)RN(-ry); yy <= (int)RN(ry); yy++) {   // 切り口：外は少しふくらみ、内は体へなじむ
-      real v = yy / ry, w = sqrt(jmax(0.0, 1 - v * v)); int out = (int)RN(w * 2), in = (int)RN(w * 4), Y = (int)RN(y + dy + cy + yy);
+      real v = yy / ry, w = sqrt(jmax(0.0, 1 - v * v)); int out = (int)RN(w * 2 * wide), in = (int)RN(w * 4 * wide), Y = (int)RN(y + dy + cy + yy);
       auto px = [&](int i, Col col) { c.setFill(col & 0xffffff); c.fillRect(s > 0 ? cx + i : cx - 1 - i, Y, 1, 1); };   // i：体の中へ＋
       px(-out - 1, C(0x3c1e14));
       bool rim = fabs(v) > 0.86;
@@ -562,6 +568,53 @@ void Game::drawQuests() {
   }
 }
 
+void Game::drawTitleMenu() {
+  Canvas& c = *ctx; c.textAlign = TA_LEFT;
+  auto row = [&](int y, const char* b, const char* s, uint32_t col = UI_O) { uiBox(20, y, 120, 20, P_(0xfffaf0)); drawFormula(c, 33, y + 10, b, UI_O); c.font(9); c.setFill(col); c.fillText(s, 48, y + 14); };
+  auto head = [&](const char* s) { c.font(12, F_MARU); c.setFill(UI_O); c.textAlign = TA_CENTER; c.fillText(s, 80, 74); c.textAlign = TA_LEFT; };
+  uiBox(12, 56, 136, 128, RGBA(255, 248, 232, 0.96));
+  if (titlePage == 1) {
+    head(tr("メニュー", "Menu"));
+    row(82, "@b0", ""); c.font(9);   // 言語：選んでいる方だけ濃い札
+    c.setFill(0x226e64); c.fillRect(gLang ? 91 : 46, 85, gLang ? 42 : 38, 14);
+    c.setFill(gLang ? 0x9a8a6a : 0xffffff); c.fillText("日本語", 50, 96); c.setFill(gLang ? 0xffffff : 0x9a8a6a); c.fillText("English", 94, 96);
+    row(106, "@b1", tr("あそびかた", "How to play")); row(130, "@b2", tr("最初からやり直す", "Erase save"), 0xc0301a); row(154, "@b3", tr("もどる", "Back"));
+  } else if (titlePage == 3) {
+    head(tr("ぜんぶ消しますか？", "Erase it all?"));
+    c.font(9); c.setFill(UI_O); c.textAlign = TA_CENTER;
+    std::string n = std::to_string(g->zukanCount()) + " / " + std::to_string(ZUKAN_N);
+    c.fillText((std::string(tr("図鑑 ", "Cards ")) + n).c_str(), 80, 92);
+    c.fillText(gLang ? ("Goldfish " + std::to_string(g->fishNo)).c_str() : ("金魚 " + std::to_string(g->fishNo) + " 匹").c_str(), 80, 105);
+    c.setFill(0xc0301a); c.fillText(tr("元には戻せません", "This cannot be undone"), 80, 120); c.textAlign = TA_LEFT;
+    row(130, "@b1", tr("消す", "Erase"), 0xc0301a); row(154, "@b3", tr("やめる", "Keep"));
+  } else {
+    head(tr("消しました", "Erased")); c.font(9); c.setFill(UI_O); c.textAlign = TA_CENTER;
+    c.fillText(tr("はじめから遊べます", "Ready for a new start"), 80, 110); c.textAlign = TA_LEFT; drawFormula(c, 80, 140, "@b0", UI_O);
+  }
+}
+void Game::drawHelp() {   // あそびかた（1 枚だけ。はじめて遊ぶときと、メニューから）
+  Canvas& c = *ctx; c.textAlign = TA_LEFT;
+  uiBox(6, 8, 148, 224, RGBA(255, 248, 232, 0.97));
+  c.font(12, F_MARU); c.setFill(UI_O); c.textAlign = TA_CENTER; c.fillText(tr("あそびかた", "How to play"), 80, 26);
+  c.font(8); c.setFill(0xc0301a); c.fillText(tr("金魚の死に方 40 種を集めよう", "Collect all 40 goldfish deaths"), 80, 40); c.textAlign = TA_LEFT;
+  static const char* const BI[4] = {"@b0 @food", "@b1 @clean", "@b2 @touch", "@b3 @net"};
+  const char* BT[4] = {tr("餌をやる", "Feed"), tr("掃除する", "Clean"), tr("ふれあう", "Play"), tr("死んだらすくう", "Scoop when dead")};
+  for (int i = 0; i < 4; i++) { int y = 47 + i * 19; uiBox(12, y, 136, 17, P_(0xfffdf6)); drawFormula(c, 34, y + 8, BI[i], UI_O); c.font(9); c.setFill(UI_O); c.fillText(BT[i], 60, y + 12); }
+  c.setFill(0xd8c8a0); c.fillRect(14, 126, 132, 1);
+  // 画面の見方：本物と同じ絵のとなりに、ひとこと
+  auto say = [&](int y, const char* s) { c.font(8); c.setFill(UI_O); c.fillText(s, 46, y); };
+  uiBox(24, 131, 6, 22, P_(0xe6dcc4)); c.setFill(0xf2c830); c.fillRect(25, 138, 4, 14); say(140, tr("左の棒が満タンで", "Left bar full:")); say(150, tr("一生が終わる", "its life ends"));
+  int y = 160; c.setFill(UI_O); c.fillRect(13, y, 6, 6); c.setFill(0xc98a3a); c.fillRect(14, y + 1, 4, 4);
+  uiBox(22, y - 1, 8, 8, P_(0x5bbf5a)); c.setFill(UI_O); c.fillRect(24, y + 2, 1, 1); c.fillRect(27, y + 2, 1, 1); c.fillRect(24, y + 4, 4, 1);
+  c.fillRect(33, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(34, y + 1, 4, 4); say(167, tr("おなか・ストレス・よごれ", "Hunger, stress, dirt"));
+  int ty = 175 + (int)RN(sin(T * 6)); c.setFill(UI_O); c.fillRect(22, ty, 9, 1); c.setFill(BTN_COL[B_FEED]); c.fillRect(23, ty + 1, 7, 1); c.fillRect(24, ty + 2, 5, 1); c.fillRect(25, ty + 3, 3, 1); c.fillRect(26, ty + 4, 1, 1);
+  say(181, tr("今してほしいこと", "What it wants now"));
+  drawFormula(c, 26, 192, "@b0 @b3", UI_O); say(195, tr("同時に押すと図鑑", "Together: card book"));
+  c.setFill(0x226e64); c.fillRect(30, 207, 100, 17); c.setFill(0xffffff); c.font(9); c.textAlign = TA_CENTER;
+  if (((int)(T * 2)) % 3 || !helpStart) c.fillText(helpStart ? tr("どれか押してスタート", "Press to start") : tr("もどる", "Back"), 80, 219);
+  c.textAlign = TA_LEFT;
+}
+
 void Game::renderTitle() {
   Canvas& c = *ctx;
   drawTankCached(c, T, 0);
@@ -580,6 +633,8 @@ void Game::renderTitle() {
     if (t > D * 0.6) for (int i = 0; i < 12; i++) { real a = fmod(t * 3 + i * 0.37, 1); if (a < 0.2) { c.setFill(0xffffff); c.fillRect((i * 53) % 150 + 5, (i * 97) % 220 + 10, 2, 2); } }
     return;
   }
+  if (titlePage == 2) { drawHelp(); return; }
+  if (titlePage) { drawTitleMenu(); return; }
   uiBox(14, 70, 132, 70, RGBA(255, 248, 232, 0.94));
   c.setFill(UI_O); c.textAlign = TA_CENTER;
   c.font(15, F_MARU); c.fillText("bye bye", 80, 96);
@@ -587,11 +642,8 @@ void Game::renderTitle() {
   c.textAlign = TA_LEFT;
   { static const char* const B[4] = {"@b0", "@b1", "@b2"};   // 網のほかはスタート：3 つの色が順にはねる
     for (int i = 0; i < 3; i++) drawFormula(c, 62 + i * 18, 129 - (((int)(T * 5)) % 4 == i ? 2 : 0), B[i], UI_O); }
-  uiBox(32, 144, 96, 17, RGBA(255, 248, 232, 0.94));   // 言語：網のボタンで切りかえ。選んでいる方だけ濃い札
-  drawFormula(c, 42, 152, "@b3", UI_O);
-  c.setFill(0x226e64); c.fillRect(gLang ? 87 : 53, 146, gLang ? 38 : 32, 13);
-  c.font(8); c.textAlign = TA_CENTER;
-  c.setFill(gLang ? 0x9a8a6a : 0xffffff); c.fillText("日本語", 69, 156); c.setFill(gLang ? 0xffffff : 0x9a8a6a); c.fillText("English", 106, 156);
+  uiBox(32, 144, 96, 17, RGBA(255, 248, 232, 0.94));   // 網のボタン：メニュー（言語・あそびかた・初期化）
+  drawFormula(c, 44, 152, "@b3", UI_O); c.font(8); c.setFill(UI_O); c.fillText("メニュー Menu", 56, 156);
   c.textAlign = TA_LEFT;
   Opts o; o.set(F_dir, cos(T) > 0 ? 1 : -1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
   drawFish(c, 80 + RN(sin(T) * 30), 180, o);

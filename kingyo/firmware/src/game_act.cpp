@@ -597,12 +597,17 @@ Co Game::gestureDeath(CauseId id, int side) {
     case C_NOWAKE: {   // うたた寝のまま、魂が抜ける
       co_yield dieTo(id, 1.2);
       fish.eyes = "closed"; fish.opts = Opts(); fish.opts.parse("variant=nowake soul=false");
-      co_yield 0.6; sfx("yawn");
-      if (artIndex("nowake") >= 0) { int r = co_yield deathSettle(id, true); co_return r; }   // ユーザーの絵は魂が抜ける所までコマにある
-      hasSoul = true; soulX = fish.x; soulY = fish.y - 6;
+      if (artIndex("nowake") < 0) co_yield 0.6;
+      sfx("yawn"); hasSoul = true; soulArt = artIndex("nowake") >= 0; soulX = fish.x - (soulArt ? fish.dir * 2 : 0); soulY = fish.y - (soulArt ? 26 : 6);   // 絵の魂が抜けたコマから、そのままつなぐ
       real x0 = soulX, y0 = soulY;
-      co_yield tween(3.5, [this, x0, y0](real p) { soulY = y0 + (-30 - y0) * p; soulX = x0 + sin(p * 8) * 6; });
-      hasSoul = false;
+      co_yield tween(0.8, [this, y0](real p) { soulY = y0 - 3 * sin(p * JS_PI); });   // ふわっと浮いて、体を見おろして
+      bool wet = false; int stars = 0;
+      co_yield tween(4.2, [this, x0, y0, &wet, &stars](real p) {   // ゆらゆら、空へ飛んでいく（画面の上へ出るまで。ユーザーの希望 2026-12-22）
+        soulY = y0 + (-34 - y0) * p * p * (1.6 - 0.6 * p); soulX = clampd(x0 + sin(p * 9) * 14 * jmin(1.0, p * 3), 18, 142);
+        if ((int)(p * 14) > stars) { stars++; fx.push_back(mkFx(FX_STAR, soulX + rnd(-12, 12), soulY + 14, T, 0.5)); }
+        if (!wet && soulY < WATER) { wet = true; splashAt(soulX, 12); sfx("chapon"); }
+      });
+      hasSoul = soulArt = false;
       int r = co_yield deathSettle(id, true); co_return r; }
     default: { int r = co_yield suddenDeath(id); co_return r; }
   }

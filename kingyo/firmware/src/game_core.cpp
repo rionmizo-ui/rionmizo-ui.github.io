@@ -98,10 +98,9 @@ void Game::openZukan(int from) {
 void Game::pressNow(Button btn) {
   g->press(btn, T);
   if (ev && !evResult && mode == M_PLAY) { evResult = btn == evNeed ? 1 : 2; return; }   // 特殊イベント中は、押したボタンで結果が決まる
-  if (mode == M_TITLE) {   // 網＝言語の切りかえ、ほか＝スタート
+  if (mode == M_TITLE) {   // 網＝メニュー、ほか＝スタート
     if (bootT >= 0) return;
-    if (btn == B_NET) { gLang ^= 1; sfx("blink"); if (onSave) onSave(*g); } else boot();
-    return;
+    pressTitle(btn); return;
   }
   if (mode == M_BOOT) return;
   if (mode == M_CARD) {
@@ -127,6 +126,31 @@ void Game::pressNow(Button btn) {
   if (T < restUntil) { restUntil = 0; pushSym("!", 80, 46, 0.8, true); }
   if (busy) { queued = btn; return; }
   runAction(btn);
+}
+
+// スタート画面：網でメニュー（言語・あそびかた・初期化）。はじめて遊ぶときは、スタートの前にあそびかたを 1 枚
+void Game::pressTitle(Button btn) {
+  titleT = T; sfx("blink");
+  switch (titlePage) {
+    case 0:
+      if (btn == B_NET) { titlePage = 1; return; }
+      if (g->fishNo == 0) { titlePage = 2; helpStart = true; return; }
+      boot(); return;
+    case 1:
+      if (btn == B_FEED) { gLang ^= 1; if (onSave) onSave(*g); }
+      else if (btn == B_CLEAN) { titlePage = 2; helpStart = false; }
+      else titlePage = btn == B_TOUCH ? 3 : 0;
+      return;
+    case 2: if (helpStart) { titlePage = 0; boot(); } else titlePage = 1; return;
+    case 3:   // 開いたボタン（ふれあい）と、消すボタン（掃除）はちがう色。続けて押してしまっても消えない
+      if (btn == B_CLEAN) { resetSave(); sfx("death"); titlePage = 4; } else if (btn == B_NET) titlePage = 1;
+      return;
+    default: titlePage = 0; return;
+  }
+}
+void Game::resetSave() {   // 図鑑・匹数・おみやげを消す（言語はそのまま）。スタート画面だけから呼ぶ
+  g->zukan = 0; g->fishNo = 0; g->gifts = 0; causeId = C_NONE;
+  if (onSave) onSave(*g);
 }
 
 // ---------------- 進行 ----------------

@@ -60,11 +60,19 @@ static void alphaRect(Canvas& ctx, real x, real y, real w, real h, int r, int g,
 // (x,y)＝手の先。うでと手は 1 枚の絵（tools/user_props2h.py cat_items）。つかんだら、指のあいだから金魚の顔が見える
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color) {
   x = R(x); y = R(y);
-  if (withFish) { Opts o; o.parse("scale=0.75 eyes=wide mouth=wavy t=0 rot=0 dir=1 wag=0 fx=false"); if (color) o.set(F_color, color); drawFish(ctx, x - 3, y - 15, o); }
-  drawProp(ctx, withFish ? "cathold" : "catarm", x, y);
+  drawProp(ctx, "catarm", x, y);
+  if (!withFish) return;   // つかんだ：手のひら → 金魚 → 指、の順にかさねる
+  Opts o; o.parse("scale=0.8 eyes=wide mouth=wavy t=0 rot=0 dir=1 wag=0 fx=false"); if (color) o.set(F_color, color);
+  drawFish(ctx, x - 1, y - 20, o); drawProp(ctx, "cathold", x, y + 3);
 }
-void drawCatFace(Canvas& ctx, real x, real y, real t) {   // 水槽の向こうから、うっすらのぞく大きな顔（うすさは ctx.globalAlpha）
-  drawProp(ctx, "catface", R(x), R(y) + R(sin(t * 1.7) * 2));
+// 水槽の奥から、のぞきこむ大きな顔（うすさは ctx.globalAlpha）。黒目は (lx,ly) を追う
+void drawCatFace(Canvas& ctx, real x, real y, real t, real lx, real ly) {
+  x = R(x); y = R(y) + R(sin(t * 1.7)); drawProp(ctx, "catface", x, y);
+  static const int EX_[2] = {-28, 14}, EY_[2] = {11, 14};
+  for (int k = 0; k < 2; k++) {
+    real ex = x + EX_[k], ey = y + EY_[k];
+    real dx = lx - ex, dy = ly - ey, d = std::max((real)1, (real)sqrt(dx * dx + dy * dy)); ellipse(ctx, R(ex + dx / d * 10), R(ey + dy / d * 10), 5, 5, O); rectc(ctx, R(ex + dx / d * 10) - 3, R(ey + dy / d * 10) - 3, 2, 2, C(0xffffff));
+  }
 }
 
 // ================= なぞの粒 =================

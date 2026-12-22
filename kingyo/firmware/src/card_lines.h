@@ -9,7 +9,7 @@ static const char* const CAUSE_LINE[] = {
   "ごはんに、しびれた。",   // shock
   "ゴミと、まちがえられた。",   // sucked
   "汚れも色も、落ちました。",   // overpolished
-  "飼い主の手じゃ、なかった。",   // cat
+  "見てたのは、飼い主じゃなかった。",   // cat
   "",   // bird
   "世界のほうが回っている。",   // dizzy
   "のこったのは、目だけ。",   // bubblegone
@@ -58,7 +58,7 @@ static const char* const CAUSE_LINE_EN[] = {
   "Shockingly good food.",   // shock
   "Mistaken for dirt.",   // sucked
   "No more dirt. No more fish.",   // overpolished
-  "That was not my owner.",   // cat
+  "That was not my owner watching.",   // cat
   "",   // bird
   "The world is spinning, not me.",   // dizzy
   "Only the eyes remain.",   // bubblegone

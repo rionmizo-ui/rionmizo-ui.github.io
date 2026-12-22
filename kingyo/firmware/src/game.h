@@ -118,6 +118,7 @@ class Game {
     real hideUntil = 0, pauseUntil = 0, digUntil = 0, yawnUntil = 0, neck = 0, dig = 0, open = 0, hop = 0;
     bool jump = false, pinch = false, angry = false, happy = false, ride = false, falling = false, look = false, blink = false, eat = false, belly = false, friendDone = false;
     real cueT0 = 0; bool touched = false;
+    int snip = -1; real snipX = 0, snipY = 0; int snipD = 1;   // カニの大きいはさみ：コマ（-1 はなし）・刃先・向き
     real puff = 0, tgx = 0, tgy = 0, tg = 0; int full = 0;   // カエル：のどのふくろ・舌の先・舌ののび・おなかの具合   // ふれあいの合図（画面に入ってから数える）・もう押したか
   };
   struct GiftDrop { bool on = false; int kind = 0; real x = 0, y = 0, vy = 0; } giftDrop;   // もらった飾りが落ちていくところ
@@ -131,7 +132,7 @@ class Game {
   std::vector<Baby> babies; bool babyRing = false;   // babyRing：ママのまわりをぐるぐる
   struct CrackP { real x, y, size; }; std::vector<CrackP> cracks; real drainY = 0;
   int lastStage = 0; real stageAt = 0;   // 成長の演出（本体版だけ）
-  bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false; real soulX = 0, soulY = 0;
+  bool hasCrack = false; real crackX = 0, crackY = 0, crackSize = 1; bool hasSoul = false, soulArt = false; real soulX = 0, soulY = 0;
   // 波
   static const int WN = 161; float waveH[WN], waveV[WN]; bool wavesCalm = true;   // wavesCalm：水面が完全に静か（計算を省く）
   real lastY[4]; bool hasLastY[4] = {false, false, false, false};
@@ -234,8 +235,11 @@ class Game {
   void splash(real x, real y);
   void sandPuff(real x, real y, int n);
   void pushSym(const std::string& f, real x, real y, real d, bool big = false, real t = NAN);
+  // スタート画面：0 題名 1 メニュー 2 あそびかた 3 初期化の確認 4 消した
+  int titlePage = 0; bool helpStart = false; real titleT = 0;
+  void pressTitle(Button b); void resetSave();
   // 描画
-  void renderTitle();
+  void renderTitle(); void drawTitleMenu(); void drawHelp();
   void drawWaves();
   void drawFishEnt();
   void drawFx(Fx& f);

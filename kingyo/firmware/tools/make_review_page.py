@@ -9,13 +9,11 @@ txt = open('tools/make_card_prompts40.py', encoding='utf-8').read()
 C = re.findall(r"^ \((\d+),'([a-z]+)','([^']*)','([^']*)'", txt, re.M); assert len(C) == 40, len(C)
 ns = {}; exec(txt[txt.index('EN = {'):txt.index('NAME_EN_MAX')], ns); EN = ns['EN']
 pick = {a: float(b) for a, b in re.findall(r"([a-z]+) ([\d.]+) [12] -?\d+ -?\d+(?=[|\n'])", open('tools/cards_from_game.py', encoding='utf-8').read())}; assert len(pick) == 40, len(pick)
-MORE = {'netted': 4, 'dragon': 5.5, 'giant': 5, 'sucked': 4.5, 'stuck': 3.5, 'cat': 2, 'catfish': 4, 'squashed': 2, 'fishman': 5}
+MORE = {'netted': 4, 'dragon': 5.5, 'giant': 5, 'sucked': 4.5, 'stuck': 3.5, 'cat': 2.5, 'nowake': 6, 'abducted': 3.5, 'boiled': 10.5, 'loach': 3.5, 'catfish': 6.5, 'squashed': 2, 'fishman': 5, 'frog': 7}
 FIX = {   # 前の確認で「直す」だったカードと、直した所。先頭にならべる（残りは OK から始める）
-    'sucked': '画面の上から管がのびてきて、逃げる金魚を吸いこむ動きに。吸われた金魚は管の中を上ります。', 'overpolished': 'ふかれて白くなり、もうひとふきで上から消えます。', 'cat': 'うっすら大きな猫の顔。手とうでは 1 つの形に描き直し。カードも。',
-    'dizzy': '線を細くしました。', 'bubblegone': '目だけが、本物の砂に半分うまります。', 'netted': '網が下へまわりこみ、すくい上げます。', 'stuck': '頭がかくれるまで、めりこみます。カードも。', 'nowake': '金魚も魂も、目をつむっています。カードも。',
-    'abducted': 'UFO の窓の中の金魚と宇宙人に、目があります。', 'sushi': '線を細くしました。', 'boiled': '最後の前に、目をつむってぐったりするコマを足しました。', 'photo': '写真の中の金魚を描き直しました。', 'haircut': '切り口を体の形に合わせ、色をなじませました。',
-    'squashed': 'カメのこうらの真下でつぶれます。', 'loach': 'ドジョウがもぐるのを見て、まねして、出られなくなります。名前と文章も変えました。', 'catfish': 'ナマズは後ろへ下がりません。金魚はゆっくり下りてきます。', 'fishman': '体の大きさはそのままで、ひざがだんだん曲がります。',
-    'dragon': '黒目を大きくしました。', 'giant': '変わる途中のコマを 5 枚足しました。', 'frog': 'カエルのふちを 1 ドットに細くしました。'}
+    'cat': 'もとからある猫の絵に変えました。水槽の奥からのぞきこみ、目で金魚を追います。手も肉球の手に。カードとひとことも新しくしました。', 'nowake': '抜けた魂が、ゆらゆら空へ飛んでいきます。', 'abducted': '吸い込んでいる時の宇宙人にも、カードにも、目をつけました。',
+    'boiled': '7 秒ほどかけて、いい湯 → ほてる → 真っ赤 → 目がまわる → ぐったり、とだんだんのぼせます。', 'haircut': '大きいはさみで体をはさんで、チョキン。切れた直後は細い線だけで、少ししてから離れます。', 'loach': 'あばれたあとは動かなくなり、ドジョウから「？」が出ます。',
+    'catfish': '食べたあと、げっぷをひとつして、そのまま泳ぎ去ります。', 'fishman': 'カードは前のものに戻しました。上を向いて大口、歯をくいしばる、× の目、と苦しい顔に。まげた足も、立っている絵と同じ細さです。', 'frog': '食べたあとから最後まで、体の中の線も 1 ドットに細くしました。'}
 
 
 def movie(i):
@@ -46,7 +44,7 @@ header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:sp
 <header><h1>死因カードの確認</h1><select id="s" aria-label="カードを選ぶ"></select></header><p id="p" aria-live="polite"></p>
 ''' + '\n'.join(body) + '''<label id="o" hidden>結果（ここからコピーできます）<textarea rows="8" readonly></textarea></label>
 <footer><button id="b" type="button">前へ</button><button id="a" type="button" class="m">次へ</button><button id="c" type="button">結果をコピー</button></footer>
-<script>(function(){var K='kingyo-card-review-2',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+<script>(function(){var K='kingyo-card-review-3',d={},$=function(i){return document.getElementById(i)};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 var S=[].slice.call(document.querySelectorAll('section')),cur=Math.min(d.cur||0,S.length-1),sel=$('s');
 S.forEach(function(s){if(s.hasAttribute('data-ok')&&!d[s.dataset.n])d[s.dataset.n]={'絵':'OK','文章':'OK','動き':'OK'}});
 function get(s){var n=s.dataset.n;return d[n]||(d[n]={})}function save(){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}

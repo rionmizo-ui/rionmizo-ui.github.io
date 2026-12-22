@@ -27,7 +27,7 @@ static const double DT = 1.0 / 30;
 static Game* startGame(uint32_t seed) {
   seedRandom(seed);
   Game* g = new Game();
-  g->press(B_FEED);
+  g->press(B_FEED); g->press(B_FEED);
   for (int i = 0; i < 30 * 12 && !(g->mode == M_PLAY && !g->busy); i++) g->update(DT);
   g->evAt = g->T + 999; g->visitAt = g->T + 999; g->gestAt = g->T + 999;
   for (int i = 0; i < 30 * 2; i++) g->update(DT);
@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
     Game* g = startGame(100 + k);
     g->g->s.gauge = 1; g->startEvent(k);
     std::vector<std::vector<pix_t>> fr; bool pressed = false;
-    shoot(g, c, 9, 0.3, fr, [&](double t) {
+    shoot(g, c, k == 7 ? 18 : 9, k == 7 ? 0.6 : 0.3, fr, [&](double t) {
       if (!pressed && g->evT0 > 0 && g->T - g->evT0 > 0.6) { pressed = true; g->pressNow(ok ? NEED[k] : (Button)((NEED[k] + 1) % 4)); }
     });
     snprintf(fn, sizeof fn, "%s/ev_%02d_%s.ppm", out, k, ok ? "ok" : "ng"); writePPM(fn, fr, 10);

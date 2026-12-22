@@ -180,16 +180,43 @@ def bent_legs(p, bl, br):   # 立っている姿 p の足だけを、ひざで�
         a = b * 1.25; kx, ky = x0 + d * np.sin(a) * 19, hip - 2 + np.cos(a) * 19; ends.append((x0, kx, ky, a, d))
     foot = max(ky + np.cos(a) * 19 for _, _, ky, a, _ in ends)
     for x0, kx, ky, a, d in ends:
-        fx, fy = kx - d * np.sin(a) * 15, ky + np.cos(a) * 19; seg(x0, hip - 2, kx, ky, 1.7); seg(kx, ky, fx, fy, 1.5); seg(fx - 5, fy + 1, fx + 2, fy + 1, 1.9)
+        fx, fy = kx - d * np.sin(a) * 15, ky + np.cos(a) * 19; seg(x0, hip - 2, kx, ky, 1.15); seg(kx, ky, fx, fy, 1.15); seg(fx - 4, fy + 1, fx + 1, fy + 1, 1.3)
     ink = ndimage.binary_dilation(m, structure=np.ones((3, 3))) & ~m; o = q[..., 3] > 0
     q[ink & ~o] = (*INK, 255); q[m & ~(o & (yy < hip - 1))] = (*BELLY, 255); return specks(q)
+
+def gasp(q, k):   # 魚人：苦しい顔。k=0 上を向いて大口をあける 1 目をぎゅっとつむって歯をくいしばる 2 × の目で大口
+    E = whites(q, 40)[:2]; h, w = q.shape[:2]; yy, xx = np.mgrid[:h, :w]; c = q[..., :3].astype(int)
+    ex = [(x, y) for x, y, _ in E]; mx, my = sum(e[0] for e in ex) / 2 + 1, max(e[1] for e in ex) + 11
+    red = (q[..., 3] > 0) & (c[..., 0] > 150) & (c[..., 1] < 90) & (c[..., 2] < 80); lab, n = ndimage.label(red); m = lab == int(np.argmax(ndimage.sum(red, lab, range(1, n + 1)))) + 1
+    ys, xs = np.where(m); mx, my = (xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2 + 1
+    old = (xx >= xs.min() - 3) & (xx <= xs.max() + 3) & (yy >= ys.min() - 3) & (yy <= ys.max() + 3) & (q[..., 3] > 0) & ~np.all(q[..., :3] > 215, -1); near = np.zeros((h, w), bool)
+    for _, _, e in E: near |= ndimage.binary_dilation(e, iterations=2)
+    q[old & ~near & (yy < 38)] = (*BODY, 255)
+    if k == 1:   # 歯をくいしばる
+        d = (np.abs(xx - mx) <= 7) & (np.abs(yy - my) <= 3); q[d] = (*INK, 255); d = (np.abs(xx - mx) <= 6) & (np.abs(yy - my) <= 2); q[d] = (255, 255, 255, 255)
+        q[d & ((xx - int(mx)) % 3 == 0)] = (*INK, 255); q[d & (yy == int(round(my)))] = (*INK, 255)
+    else:        # 大口：くちびる → 口の中 → 舌
+        R = ((xx - mx) / 6.2) ** 2 + ((yy - my - 1) / 6.6) ** 2; q[R <= 1.32] = (*INK, 255); q[R <= 1] = (226, 60, 36, 255); R = ((xx - mx) / 4.3) ** 2 + ((yy - my - 1) / 4.7) ** 2; q[R <= 1] = (104, 22, 26, 255); q[(R <= 1) & (yy > my + 2.5)] = (240, 110, 100, 255)
+    for i, (x, y, e) in enumerate(E):
+        if k == 0:   # 黒目は上：3×3
+            q[e] = (255, 255, 255, 255); ey, ex_ = np.where(e); x0 = int(round(x)) - 1; y0 = ey.min() + 1; q[y0:y0 + 3, x0:x0 + 3] = (*INK, 255)
+        elif k == 1:   # ＞＜
+            inn = ndimage.binary_erosion(q[..., 3] > 0, structure=np.ones((3, 3))); q[ndimage.binary_dilation(e, iterations=3) & inn] = (*BODY, 255); s = 1 if i == 0 else -1
+            for t in range(-4, 5):
+                for g in (0, 1): put(q, x + s * (3 - abs(t)) + g, y + t * 0.8, INK)
+    if k == 2: x_eyes(q)
+    for i, (x, y, e) in enumerate(E):   # まゆ：八の字
+        if k != 2:
+            s = 1 if i == 0 else -1; top = np.where(e)[0].min() - 3
+            for t in range(-4, 5): put(q, x + t, top - s * t * 0.45, INK)
+    return q
 
 def _fishman():
     f = pick('fishman', list(range(2, 12))); d = frames_of('fishman', pre=lambda fr: drown_pre(fr)[16:24], w0=45)
     p = big('fishman', 86, 'h'); tall = (p, *center(p, 0.52, 0.22)); B = []
     for bl, br in ((.25, .1), (.1, .35), (.5, .3), (.35, .6), (.75, .6), (.95, .9)):   # 11〜16：かわるがわる、ひざがまがっていく（体は小さくしない）
         q = bent_legs(p, bl, br)
-        if bl > .7: x_eyes(q)
+        gasp(q, (0, 1, 0, 1, 0, 2)[len(B)])
         B.append((q, tall[1] + 12, tall[2]))
     return (pack('fishman', f + [tall] + B + [(d[0][i], *center(d[0][i])) for i in (5, 6, 7)], len(f) + 8))   # 17〜19：くずれて、砂にしずむ
 

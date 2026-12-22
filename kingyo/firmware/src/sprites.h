@@ -119,7 +119,7 @@ void drawArtPipe(Canvas& ctx, real x, real y, int s, int m, const Opts& o); void
 
 // お客さん・イベントの小物（visit.cpp）
 void drawCatPaw(Canvas& ctx, real x, real y, bool withFish, const char* color = nullptr);
-void drawCatFace(Canvas& ctx, real x, real y, real t);
+void drawCatFace(Canvas& ctx, real x, real y, real t, real lx, real ly);
 void drawMysteryPellet(Canvas& ctx, real x, real y, real t);
 void drawAlert(Canvas& ctx, real x, real y, real t, const char* icon, uint32_t col = 0);   // col＝押すボタンの色（0 なら赤）
 void drawUFO(Canvas& ctx, real x, real y, real t, bool withFish = false, const char* color = nullptr);

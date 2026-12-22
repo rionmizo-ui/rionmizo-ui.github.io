@@ -14,7 +14,7 @@
 | 6 | 感電 | ごはんに、しびれた。 | Electrocuted | Shockingly good food. |
 | 7 | 吸い込まれた | ゴミと、まちがえられた。 | Vacuumed Up | Mistaken for dirt. |
 | 8 | 磨きすぎ | 汚れも色も、落ちました。 | Over-Polished | No more dirt. No more fish. |
-| 9 | 猫の手だった | 飼い主の手じゃ、なかった。 | The Cat's Paw | That was not my owner. |
+| 9 | 猫の手だった | 見てたのは、飼い主じゃなかった。 | The Cat's Paw | That was not my owner watching. |
 | 10 | 回りすぎ | 世界のほうが回っている。 | Spun Out | The world is spinning, not me. |
 | 11 | 泡と消えた | のこったのは、目だけ。 | Burst Like a Bubble | Only the eyes remain. |
 | 12 | 浮いたまま | もう、下りられない。 | Floated Away | No way down now. |

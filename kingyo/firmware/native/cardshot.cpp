@@ -21,10 +21,10 @@ int main(int argc, char** argv) {
   if (k < 0) return 1;
   int ev = -1, vis = -1; for (auto& t : TRIG) if (!strcmp(t.id, id)) { ev = t.ev; vis = t.vis; }
   Canvas c; c.attach(fb); seedRandom(500 + k);
-  Game* g = new Game(); g->press(B_FEED);
+  Game* g = new Game(); g->press(B_FEED); g->press(B_FEED);
   for (int i = 0; i < 360 && !(g->mode == M_PLAY && !g->busy); i++) g->update(DT);
   for (int r = 1; r < 40 && !strcmp(g->fish.eyes, "x"); r++) {   // 生まれてすぐ死んだ金魚（即死）に当たったら、別の金魚で撮る
-    seedRandom(500 + k + r * 1000); delete g; g = new Game(); g->press(B_FEED);
+    seedRandom(500 + k + r * 1000); delete g; g = new Game(); g->press(B_FEED); g->press(B_FEED);
     for (int i = 0; i < 360 && !(g->mode == M_PLAY && !g->busy); i++) g->update(DT);
   }
   g->evAt = g->visitAt = g->gestAt = g->T + 999; g->fish.color = col; g->g->s.gauge = GAUGE_MAX * 0.8;
