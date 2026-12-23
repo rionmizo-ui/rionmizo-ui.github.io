@@ -164,7 +164,7 @@ void Game::pressTitle(Button btn) {
     case 1:
       if (btn == B_FEED) { gLang = (gLang + 1) % LANG_N; if (onSave) onSave(*g); }
       else if (btn == B_CLEAN) { titlePage = 2; helpPage = 0; helpStart = false; }
-      else if (btn == B_TOUCH) { if (mode != M_MENU) { titlePage = 3; resetAskT = T; } }   // 初期化はスタート画面だけ
+      else if (btn == B_TOUCH) { if (mode != M_MENU) { titlePage = 3; resetAskT = T; } else if (canTitle()) toTitle(); else sfx("nope"); }   // 初期化はスタート画面だけ。途中のメニューでは「タイトルにもどる」
       else { titlePage = 0; if (mode == M_MENU) mode = menuFrom; }
       return;
     case 2: if (!helpPage) { helpPage = 1; return; } if (helpStart) { titlePage = 0; boot(); } else titlePage = 1; return;
@@ -174,6 +174,16 @@ void Game::pressTitle(Button btn) {
       return;
     default: titlePage = 0; return;
   }
+}
+// 途中のメニューの「タイトルにもどる」（ユーザーの希望 2026-12-24）。育てている途中の金魚はいなくなる（途中の金魚は残さない、というユーザーの決定どおり）
+// 死に際・網ですくっている間は選べない（死因がまだ図鑑に入っていないので、記録がもれてしまう）
+bool Game::canTitle() const { return mode == M_MENU && (menuFrom == M_PLAY || (menuFrom == M_DEAD && netReady)); }
+void Game::toTitle() {
+  if (menuFrom == M_DEAD && causeId >= 0) { int lv0 = g->zukanCount() / DECOR_STEP; g->record(causeId); if (g->zukanCount() / DECOR_STEP > lv0) decorNews = g->zukanCount() / DECOR_STEP; if (onSave) onSave(*g); }   // 死んだあと、すくう前にもどった：図鑑には入れる
+  if (task.it.valid()) graveyard.push_back(std::move(task.it));
+  task.live = false; task.gen++; timers.clear(); pendingBtn = -1; pendingId++;
+  resetScene(); g->s.phase = ALIVE; g->s.cause = C_NONE; for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0; wavesCalm = true;
+  causeId = C_NONE; bootT = -1; titlePage = 0; titleT = T; mode = M_TITLE; menuFrom = M_PLAY;
 }
 void Game::resetSave() {   // 図鑑・匹数・おみやげを消す（言語はそのまま）。スタート画面だけから呼ぶ
   g->zukan = 0; g->fishNo = 0; g->gifts = 0; causeId = C_NONE;

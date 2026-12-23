@@ -577,14 +577,15 @@ void Game::drawTitleMenu() {
   Canvas& c = *ctx; c.textAlign = TA_LEFT;
   auto row = [&](int y, const char* b, const char* s, uint32_t col = UI_O) { uiBox(20, y, 120, 20, P_(0xfffaf0)); drawFormula(c, 33, y + 10, b, UI_O); c.font(9); c.setFill(col); c.fillText(s, 48, y + 14); };
   auto head = [&](const char* s) { c.font(12, F_MARU); c.setFill(UI_O); c.textAlign = TA_CENTER; c.fillText(s, 80, 74); c.textAlign = TA_LEFT; };
-  uiBox(12, 56, 136, mode == M_MENU ? 104 : 128, RGBA(255, 248, 232, 0.96));
+  uiBox(12, 56, 136, 128, RGBA(255, 248, 232, 0.96));
   if (titlePage == 1) {
     head(tr("メニュー", "Menu", "選單"));
     row(82, "@b0", ""); c.font(9);   // 言語：選んでいる方だけ濃い札
     static const struct { const char* s; uint8_t x, w; } LG[LANG_N] = {{"日本語", 44, 33}, {"English", 79, 35}, {"中文", 116, 23}};
     for (int i = 0; i < LANG_N; i++) { bool on = i == gLang; if (on) { c.setFill(0x226e64); c.fillRect(LG[i].x, 85, LG[i].w, 14); } c.setFill(on ? 0xffffff : 0x9a8a6a); c.fillText(LG[i].s, LG[i].x + 3, 96); }
     row(106, "@b1", tr("あそびかた", "How to play", "玩法")); if (mode != M_MENU) row(130, "@b2", tr("最初からやり直す", "Erase save", "清除紀錄重來"), 0xc0301a);
-    row(mode == M_MENU ? 130 : 154, "@b3", tr("もどる", "Back", "返回"));
+    else row(130, "@b2", tr("タイトルにもどる", "Back to title", "回到標題"), canTitle() ? 0x3a2418 : 0xb8a890);   // 死に際は選べない（うすい字）
+    row(154, "@b3", tr("もどる", "Back", "返回"));
   } else if (titlePage == 3) {
     head(tr("ぜんぶ消しますか？", "Erase it all?", "要全部清除嗎？"));
     c.font(9); c.setFill(UI_O); c.textAlign = TA_CENTER;

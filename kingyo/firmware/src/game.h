@@ -188,7 +188,7 @@ class Game {
   Co deathSettle(CauseId id, bool stay = false);
   Co collectTask();
   Co nextFishTask(bool instant);
-  Co bootTask();
+  Co bootTask(); bool canTitle() const; void toTitle();
   Co bubbleWipeTask();
   Co endingTask(CauseId id);
   Co endingAnim(CauseId id);
