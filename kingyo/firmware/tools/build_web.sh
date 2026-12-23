@@ -15,6 +15,7 @@ python3 - "$OUT/kingyo.wasm" <<'EOF'
 import base64, sys
 wasm = open(sys.argv[1], 'rb').read()
 html = open('web/template.html', encoding='utf-8').read().replace('%%WASM_BASE64%%', base64.b64encode(wasm).decode())
+for k in ('ja', 'tc'): html = html.replace('%%FONT_' + k.upper() + '%%', base64.b64encode(open(f'web/font_{k}.woff2', 'rb').read()).decode())   # tools/make_zh_font.py が作る
 open('web/kingyo.html', 'w', encoding='utf-8').write(html)
 print('web/kingyo.html  wasm=%d bytes  html=%d bytes' % (len(wasm), len(html.encode())))
 EOF

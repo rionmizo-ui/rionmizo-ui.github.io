@@ -36,8 +36,9 @@
 <script>
 "use strict";
 const WASM_B64 = "%%WASM_BASE64%%";
-const FONT_TC = '"PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif';
-let FONT; const FONT_JA = FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif';
+const FONTS_B64 = { KingyoJA: "%%FONT_JA%%", KingyoTC: "%%FONT_TC%%" };   // 本体と同じ丸い字体（使う字だけ）
+const FONT_TC = '"KingyoTC", "KingyoJA", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+let FONT; const FONT_JA = FONT = '"KingyoJA", "KingyoTC", "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
 const VOL_LV = [0, 9000, 17000, 26000];   // 本体の main.cpp と同じ
 const SAVE_KEY = "kingyo-firmware-web-save";
 const screen = document.getElementById("screen");
@@ -100,7 +101,7 @@ function draw() {
   for (const t of texts) {
     const f = t.px + "px " + FONT; if (f !== font) { ctx.font = font = f; }
     const st = styleOf(t.rgb, t.a); if (st !== style) { ctx.fillStyle = style = st; }
-    ctx.fillText(t.s, t.x, t.y); ctx.fillText(t.s, t.x + 0.6, t.y); if (FONT !== FONT_TC) ctx.fillText(t.s, t.x + 0.3, t.y + 0.6);   // 本体と同じく、少しだけ太く
+    ctx.fillText(t.s, t.x, t.y); if (FONT === FONT_TC) ctx.fillText(t.s, t.x + 0.6, t.y);   // 繁体字は、本体と同じく少しだけ太く
   }
 }
 
@@ -156,6 +157,7 @@ addEventListener("keydown", (e) => {
 
 (async () => {
   const bin = Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0));
+  for (const k in FONTS_B64) try { document.fonts.add(await new FontFace(k, Uint8Array.from(atob(FONTS_B64[k]), c => c.charCodeAt(0))).load()); } catch (e) {}   // 読めなければ、端末の字体で描く
   const { instance } = await WebAssembly.instantiate(bin, imports);
   ex = instance.exports;
   ex._initialize();
