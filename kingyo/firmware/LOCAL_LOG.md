@@ -12,6 +12,23 @@
 - 起動の行（`kingyo start`・`boots=`・`reset_history=`・`I2S init failed`）は取れなかった（再起動の合図が効かなかった）＝未確認
 - 配線の 3 つの質問・画面・熱：ユーザーに聞いたが、1 つずつの答えはもらっていない＝未確認。聞いたあとにユーザーから「書き込んで」の OK が出た
 
+**3. 書き込みの後**：成功（COM7、8b6daa1 の版、4,666,352 バイト、Hash 確認 OK、`erase` なし）。画面・ボタン・音はユーザーに確認中
+```
+kingyo start  psram=8388608 free=248976 reset=1 float=1
+audio  i2s=ok volume=2 (0=mute) bclk=4 lrc=5 din=6
+fail: rsth NOT_FOUND
+boots=1 reset_history=1
+save loaded  zukan=3 fishNo=17
+ready  free=141212 psram_free=8068288
+fps=18.3 goal=24 upd=0ms draw=10ms push=4ms sent=9% heap=140348 min=137956 psram=7802524   （起動直後）
+fps=24.0 goal=24 upd=0ms draw=10ms push=4ms sent=6% heap=139616 min=137956 psram=7802524   （約 20 秒後）
+```
+- セーブは残っている（zukan=3・fishNo=17）。書き込み前の zukan の数は取れていないので、読み替えで減った数は未確認
+- `rsth NOT_FOUND`・`boots=1`：再起動の記録はこの版が初めて書いたもの。前の版の電源不足の履歴は分からない
+- heap は 15 秒で 140348 → 139616 と少し減った。短すぎて判断できない（30 分後の値で見る）
+- 注意：書き込み後、PC の読み取りスクリプトの再起動の合図で本体が「書き込み待ち」に入った。`esptool --after watchdog-reset flash-id` でふつうに起動した（故障ではない）
+- まだ：[C#50] の 6 場面の測定、30 分後の heap、音量「大」の確認
+
 ## [S#41] 2026-12-21 C#41 の処理：Codex に X#12 → 確かめて commit・push
 
 **やったこと**
