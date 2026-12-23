@@ -3,6 +3,7 @@
 //   全部の版（40 種・約 64 秒）：40 種 → 見送った匹数 → スタッフ → お客さんと飾り → 題名とひとこと
 //   隠しコマンド：スタート画面で網（緑）を 6 回続けて押すと、図鑑がそろっていなくても全部の版が見られる（説明用。記録は変えない）
 //   とばす：どれかのボタンを 3 回続けて押す（1 回ごとに 1.2 秒以内。ユーザーの決定 2026-12-24）。終わるとスタート画面へ
+//         全部の版は、とばしても最後の「遊んでくれてありがとう」だけは見せる（ユーザーの希望 2026-12-24）。そこでもう一度 3 回連打するとスタート画面へ
 #include "game.h"
 #include "game_util.h"
 #include "audio.h"
@@ -35,8 +36,13 @@ void Game::rollCheck(int before) {
   if (before < ZUKAN_N && n >= ZUKAN_N) rollPending = 2; else if (before < ROLL_SHORT_AT && n >= ROLL_SHORT_AT) rollPending = 1;
 }
 void Game::pressRoll() {
+  const real last = rollEnd() - R_LAST, t = T - rollT;   // last＝最後の場面が始まる時刻
+  if (rollFull && t >= last && t < last + 2.5) return;   // 文字が出るまでは数えない（連打の押しすぎで、ありがとうまで飛ばないように）
   rollSkipN = T - rollSkipT < 1.2 ? rollSkipN + 1 : 1;
-  if (rollSkipN >= 3) { goTitle(); return; }
+  if (rollSkipN >= 3) {
+    if (!rollFull || t >= last) { goTitle(); return; }
+    rollT = T - last; rollSkipT = -99; rollSkipN = 0; sfx("blink"); return;
+  }
   rollSkipT = T; sfx("blink");
 }
 
