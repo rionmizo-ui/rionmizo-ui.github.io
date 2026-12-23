@@ -37,6 +37,23 @@
 
 **2. 書き込みの前**：ユーザーの「配線は大丈夫」と書き込みの OK を待っている。8a9ca72 までの版は書き込んでいない。本体は PC につながっていない（COM ポートなし）
 
+**3. 書き込みの後**：今の本体に成功（COM7、MAC で本体だと確かめた。src は 56e6820、4,669,408 バイト、Hash 確認 OK、`erase` なし）。ユーザーの OK あり
+```
+kingyo start  psram=8388608 free=246928 reset=1 float=1
+audio  i2s=ok rate=44100 volume=2 (0=mute) bclk=4 lrc=5 din=6
+boots=15 reset_history=1,11,1,1,1,1,1,11,1,11
+save loaded  zukan=4 fishNo=11
+ready  free=135908 psram_free=8066716
+ 5.23 秒 fps=17.0 goal=15 upd=0ms draw=13ms push=13ms sent=34% heap=134572 min=133312 psram=7800952
+ 5.89 秒 saved  zukan=4 fishNo=12 gifts=00
+10.21 秒 fps=15.0 goal=15 upd=1ms draw=13ms push=11ms sent=27% heap=124936 min=118676 psram=7690160
+15.22 秒 fps=22.3 goal=24 upd=1ms draw=13ms push=8ms sent=18% heap=113844 min=107668 psram=7417148
+```
+- 起動の履歴に 9（電圧低下）と 4〜7（落ちた）はない。1 と 11 だけ
+- fps：遊び始めの場面で `goal` が 15 に落ち、15 秒後に 24 へ戻った。[C#51] の版でも遊び始めに 15 まで落ちたので、音の直しのせいとは言えない。落ち着いたあとの 24.0 が続くかは未確認
+- ポートは 1 回だけ開いて閉じた。見張りは動かしていない
+- 未確認（ユーザーに確認中）：音、画面の文字、音量「大」で暗くなる・再起動しないか、アンプの VIN を 3V3 に移したか
+
 ## [S#53] 2026-12-23 C#53 の途中経過
 
 **1. ビルド**：成功（0ac6dff、コンパイラの警告・エラー 0）。Flash 70.7%（4,632,919 / 6,553,600 バイト）、RAM 25.4%（83,100 / 327,680 バイト）
