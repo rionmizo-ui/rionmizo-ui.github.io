@@ -180,11 +180,13 @@ void Game::render(Canvas& c) {
   if (mode == M_DEAD && netQueued) icon = "net";
   drawIconSlot(c, icon, !icon ? 0 : mode == M_DEAD ? BTN_COL[B_NET] : BTN_COL[queued]);
 
-  if (mode == M_DEAD && netReady && T - deadT > DEAD_WAIT - 10) {   // もうすぐ自動でもどる（どれか押せば、また数え直し）
+  auto backSoon = [&] {   // もうすぐ自動でタイトルへ：画面のいちばん下の帯（ユーザーの希望 2026-12-24）。どれか押せば、また数え直し
+    if (!deadWaiting() || T - deadT <= DEAD_WAIT - 10) return;
     const std::string n = std::to_string((int)jmax(1, ceil(DEAD_WAIT - (T - deadT))));
-    uiBox(20, 96, 120, 17, RGBA(255, 248, 232, 0.94)); c.font(9); c.setFill(0xc0301a); c.textAlign = TA_CENTER;
-    c.fillText((tr("あと ", "Title in ", "再過 ") + n + tr(" 秒でタイトルへ", " sec", " 秒回標題")).c_str(), 80, 108); c.textAlign = TA_LEFT;
-  }
+    c.setFill(0xc0301a); c.fillRect(0, 226, W, 14); c.font(9); c.setFill(0xffffff); c.textAlign = TA_CENTER;
+    c.fillText((tr("あと ", "Title in ", "再過 ") + n + tr(" 秒でタイトルへ", " sec", " 秒回標題")).c_str(), 80, 236); c.textAlign = TA_LEFT;
+  };
+  if (mode == M_DEAD) backSoon();
   if (mode == M_MENU) { c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H); if (titlePage == 2) drawHelp(); else drawTitleMenu(); return; }
   if (mode == M_CARD || mode == M_ZUKAN) {
     c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H);
@@ -230,6 +232,7 @@ void Game::render(Canvas& c) {
         c.setFill(0x1d4d4a); c.fillRect(0, 227, W, 13);
         drawFormula(c, 44, 234, "@b3 > @zukan", 0xfff8e0); drawFormula(c, 112, 234, "@b0 @b1 @b2 > @baby", 0xfff8e0);   // 網＝図鑑、ほか＝つぎの金魚
       }
+      backSoon();
     } else {
       drawZukan(c, g->zukan, zukanCur);
       drawZukanUI(c, g->zukan, zukanCur);
@@ -648,9 +651,10 @@ void Game::drawHelp() {   // あそびかた（2 枚：ボタンと画面の見�
   c.fillRect(33, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(34, y + 1, 4, 4); say(146, tr("おなか・ストレス・よごれ", "Hunger, stress, dirt", "肚子、壓力、髒污"));
   int ty = 152 + (int)RN(sin(T * 6)); c.setFill(UI_O); c.fillRect(22, ty, 9, 1); c.setFill(BTN_COL[B_FEED]); c.fillRect(23, ty + 1, 7, 1); c.fillRect(24, ty + 2, 5, 1); c.fillRect(25, ty + 3, 3, 1); c.fillRect(26, ty + 4, 1, 1);
   say(158, tr("今してほしいこと", "What it wants now", "牠現在想要的事"));
-  drawFormula(c, 26, 170, "@b0 @b3", UI_O); say(173, tr("同時に押すと図鑑", "Together: card book", "同時按：看圖鑑"));
-  drawFormula(c, 26, 183, "@b1 @b3", UI_O); say(186, tr("同時に押すとメニュー", "Together: menu", "同時按：開選單"));
-  drawFormula(c, 26, 196, "@b2 @b3", UI_O); say(199, tr("同時に押すと音量", "Together: volume", "同時按：調音量"));
+  // 同時押し：丸＋丸 と、開くものの名前だけ（ユーザーの希望 2026-12-24）
+  static const char* const PR[3] = {"@b0 + @b3", "@b1 + @b3", "@b2 + @b3"};
+  const char* PT[3] = {tr("図鑑", "Card book", "圖鑑"), tr("メニュー", "Menu", "選單"), tr("音量", "Volume", "音量")};
+  for (int i = 0; i < 3; i++) { drawFormula(c, 34, 170 + i * 13, PR[i], UI_O); c.font(9); c.setFill(UI_O); c.fillText(PT[i], 60, 174 + i * 13); }
   foot(tr("つぎへ  1 / 2", "Next  1 / 2", "下一頁  1 / 2"), true);
 }
 

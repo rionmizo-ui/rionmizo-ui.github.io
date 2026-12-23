@@ -83,7 +83,7 @@ class Game {
   Task task, gest;
   void startTask(Co&& c);
   void stepTask(Task& tk, real dt, bool isMain);
-  bool netReady = false, netQueued = false; real deadT = 0; static constexpr real DEAD_WAIT = 60;   // 死んだ画面で、この秒数さわらないとスタート画面へ（ユーザーの決定 2026-12-24）
+  bool netReady = false, netQueued = false; real deadT = 0; static constexpr real DEAD_WAIT = 60; bool deadWaiting() const { return (mode == M_DEAD && netReady) || mode == M_CARD; }   // 死んだ画面と死因カードで、この秒数さわらないとスタート画面へ（ユーザーの決定 2026-12-24）
   bool napping = false, napWoke = false;   // うたた寝（しぐさ GK_NAP）中・起こしてもらった
   CauseId causeId = C_NONE; real cardT = 0; bool cardNew = false; real cardHintT = -1; std::string cardHintS;
   std::vector<Wipe> wipes; bool hasWipes = false; int wipeDirt = 0; bool sparkle = false;

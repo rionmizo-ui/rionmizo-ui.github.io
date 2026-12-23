@@ -412,8 +412,8 @@ void Game::update(real dt) {
   if (mode == M_ZUKAN && zukanFrom >= 0 && zukanFrom != M_CARD) return;
   Tacc += dt; T = (real)Tacc;
   if (mode == M_ROLL && !rollFull && T - rollT >= rollEnd()) goTitle();   // 全部の版は「またね」のまま、ボタンを押すまで残す（ユーザーの希望 2026-12-24）
-  if (mode != M_DEAD || !netReady) deadT = T;   // すくえるようになってから数える
-  else if (T - deadT >= DEAD_WAIT) { menuFrom = M_DEAD; toTitle(); }   // 図鑑に入れてからもどる（30・40 種目ならエンドロールへ）
+  if (!deadWaiting()) deadT = T;   // 死んだ画面はすくえるようになってから、カードは出てから数える
+  else if (T - deadT >= DEAD_WAIT) { menuFrom = mode; toTitle(); }   // 図鑑に入れてからもどる（30・40 種目ならエンドロールへ）
   stepTask(task, dt, true);
 
   if (fish.free && fish.vis) {

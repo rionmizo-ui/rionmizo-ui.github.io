@@ -1,4 +1,4 @@
-// deadwait_test.cpp — 死んだ画面で 60 秒さわらないと、図鑑に入れてからスタート画面へもどる試験
+// deadwait_test.cpp — 死んだ画面と死因カードで 60 秒さわらないと、図鑑に入れてからスタート画面へもどる試験
 //   g++ -std=gnu++20 -O1 -DCANVAS_RGB888 -Isrc native/deadwait_test.cpp $(ls src/*.cpp | grep -v main.cpp) -o /tmp/deadwait && /tmp/deadwait
 #define private public
 #include "game.h"
@@ -19,7 +19,9 @@ static Game* dead(CauseId id, int have) {   // 図鑑に have 種ある状態で
 }
 int main() {
   { Game* g = dead(C_CAT, 3); saves = 0; ck(g->mode == M_DEAD && g->netReady && !g->g->inZukan(C_CAT), "死んだ直後は、まだ図鑑に入っていない"); run(g, 58); ck(g->mode == M_DEAD, "58 秒では、もどらない"); run(g, 3); ck(g->mode == M_TITLE && g->titlePage == 0, "60 秒でスタート画面"); ck(g->g->inZukan(C_CAT) && g->g->zukanCount() == 4 && saves == 1, "図鑑に入って、セーブされる"); run(g, 90); ck(g->mode == M_TITLE, "スタート画面のまま"); g->press(B_FEED); run(g, 5); ck(g->mode == M_PLAY, "つぎの金魚で遊べる"); }
-  { Game* g = dead(C_CAT, 3); run(g, 55); g->press(B_FEED); run(g, 55); ck(g->mode == M_DEAD, "どれか押すと数え直し"); g->openCombo(false); run(g, 100); ck(g->mode == M_ZUKAN, "図鑑を見ている間は、もどらない"); g->press(B_NET); run(g, 50); ck(g->mode == M_DEAD, "図鑑を閉じても、数え直し"); g->press(B_NET); run(g, 100); ck(g->mode == M_CARD, "すくったあとのカードでは、もどらない"); }
+  { Game* g = dead(C_CAT, 3); run(g, 55); g->press(B_FEED); run(g, 55); ck(g->mode == M_DEAD, "どれか押すと数え直し"); g->openCombo(false); run(g, 100); ck(g->mode == M_ZUKAN, "図鑑を見ている間は、もどらない"); g->press(B_NET); run(g, 50); ck(g->mode == M_DEAD, "図鑑を閉じても、数え直し"); g->press(B_NET); run(g, 15); ck(g->mode == M_CARD, "すくうとカード"); int n = g->g->zukanCount();
+    g->press(B_NET); run(g, 100); ck(g->mode == M_ZUKAN, "カードから開いた図鑑では、もどらない"); g->press(B_NET); run(g, 55); ck(g->mode == M_CARD, "閉じると、カードで数え直し"); run(g, 6); ck(g->mode == M_TITLE && g->g->zukanCount() == n, "カードでも 60 秒でスタート画面"); }
+  { Game* g = dead(C_CAT, 29); g->press(B_NET); run(g, 15); ck(g->mode == M_CARD, "30 種目のカード"); run(g, 60); ck(g->mode == M_ROLL, "カードで待っても、エンドロールへ"); }
   { Game* g = dead(C_CAT, 29); run(g, 61); ck(g->mode == M_ROLL && !g->rollFull, "30 種目なら、短いエンドロールへ"); run(g, 30); ck(g->mode == M_TITLE, "そのあとスタート画面"); }
   { Game* g = dead(C_CAT, 39); run(g, 61); ck(g->mode == M_ROLL && g->rollFull, "40 種目なら、全部のエンドロールへ"); }
   puts(ng ? "NG" : "ALL OK"); return ng != 0;
