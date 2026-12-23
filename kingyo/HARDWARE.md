@@ -52,6 +52,8 @@
 
 ### 2.2 アンプ MAX98357A
 
+**音の速さ**：資料では 8・16・32・44.1・48・88.2・96kHz だけに対応し、**22.05kHz は対応外**。本体は 44.1kHz で出す（2026-12-23 まで 22.05kHz で送っていて、無音の原因の候補）。BCLK・LRC・DIN に抵抗は要らない。SD は基板の上の抵抗で「入」になるのがふつう（VIN と SD の間を測って約 1MΩ なら外の抵抗は不要。この基板での値は未確認）
+
 | アンプ ピン | つなぎ先 | 用途 |
 |---|---|---|
 | VIN | 5V | 電源（5V のほうが音が大きい） |
@@ -347,7 +349,7 @@ static LGFX lcd;
 static LGFX_Sprite canvas(&lcd);
 static I2SClass i2s;
 
-static const int SAMPLE_RATE = 22050;
+static const int SAMPLE_RATE = 44100;   // アンプ（MAX98357A）は 22050 に対応していない
 static const int VOLUME = 2000;   // 最大 32767。最初は小さく
 
 struct Btn {
@@ -368,15 +370,15 @@ static Btn btns[4] = {
 
 static void beep(int freq, int ms) {
   const int n = SAMPLE_RATE * ms / 1000;
-  static int16_t buf[256];
+  static int16_t buf[512];   // 左右同じ音
   int i = 0;
   const int half = SAMPLE_RATE / (2 * freq);
   while (i < n) {
     int chunk = min(256, n - i);
     for (int k = 0; k < chunk; k++) {
-      buf[k] = (((i + k) / half) % 2) ? VOLUME : -VOLUME;
+      buf[k * 2] = buf[k * 2 + 1] = (((i + k) / half) % 2) ? VOLUME : -VOLUME;
     }
-    i2s.write((uint8_t*)buf, chunk * sizeof(int16_t));
+    i2s.write((uint8_t*)buf, chunk * 2 * sizeof(int16_t));
     i += chunk;
   }
 }
@@ -409,7 +411,7 @@ void setup() {
   for (auto& b : btns) pinMode(b.pin, INPUT_PULLUP);
 
   i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
-  if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
+  if (!i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
     Serial.println("I2S init failed");
   } else {
     beep(880, 120);

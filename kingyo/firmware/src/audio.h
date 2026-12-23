@@ -21,6 +21,12 @@ struct AudioCmd {
 class Audio {
  public:
   static const int SR = 22050;
+  // アンプ（MAX98357A）は 22.05kHz に対応していない（資料：8・16・32・44.1・48・88.2・96kHz だけ）。
+  // 計算は 22.05kHz のまま、出す時に 2 倍の 44.1kHz・左右同じ音にする（間の点は前後のまん中）。out は n*4 個。prev は前のかたまりの最後の点
+  static const int OUT_SR = SR * 2;
+  static void toOut(const int16_t* in, int n, int16_t* out, int16_t& prev) {
+    for (int i = 0; i < n; i++) { int16_t m = (int16_t)(((int)prev + in[i]) / 2); out[0] = out[1] = m; out[2] = out[3] = in[i]; out += 4; prev = in[i]; }
+  }
   bool on = false;           // init 済み
   bool bgmOn = true;
   // ---- ゲーム側から ----

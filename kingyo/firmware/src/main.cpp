@@ -180,10 +180,11 @@ static void pushScreen(bool all) {
 
 // ---------- 音（コア 0 で回す） ----------
 static void audioTask(void*) {
-  static int16_t buf[256];
+  static int16_t buf[256], out[256 * 4]; int16_t prev = 0;
   for (;;) {
     audio.render(buf, 256, VOL_LV[volLv]);
-    i2s.write((uint8_t*)buf, sizeof(buf));   // DMA が空くまで待つので、これが時計になる
+    Audio::toOut(buf, 256, out, prev);
+    i2s.write((uint8_t*)out, sizeof(out));   // DMA が空くまで待つので、これが時計になる
   }
 }
 
@@ -289,7 +290,7 @@ void setup() {
   }
 
   i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
-  const bool i2sOk = i2s.begin(I2S_MODE_STD, Audio::SR, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+  const bool i2sOk = i2s.begin(I2S_MODE_STD, Audio::OUT_SR, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
   if (!i2sOk) Serial.println("I2S init failed");
   { static int16_t z[512] = {0}; for (int k = 0; k < 8; k++) i2s.write((uint8_t*)z, sizeof(z)); }   // 最初に無音を流して「プツッ」を防ぐ
   xTaskCreatePinnedToCore(audioTask, "audio", 8192, nullptr, 5, nullptr, 0);
@@ -307,7 +308,7 @@ void setup() {
   game->g->gifts = prefs.getUChar("gifts", 0) & 0x7f;   // 7 種（カエルのスイレンまで）
   gLang = prefs.getUChar("lang", 0); if (gLang >= LANG_N) gLang = 0;
   volLv = prefs.getInt("vol", 2) & 3;
-  Serial.printf("audio  i2s=%s volume=%d (0=mute) bclk=%d lrc=%d din=%d\n", i2sOk ? "ok" : "NG", volLv, PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);   // 音が出ない時に、消音か配線かを見分ける
+  Serial.printf("audio  i2s=%s rate=%d volume=%d (0=mute) bclk=%d lrc=%d din=%d\n", i2sOk ? "ok" : "NG", Audio::OUT_SR, volLv, PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);   // 音が出ない時に、消音か配線かを見分ける
   {  // 再起動の記録：直近 10 回のリセット理由（1=電源 3=ソフト 4=パニック 5,6,7=ウォッチドッグ 9=電圧低下 11=USB）
     String h = prefs.getString("rsth", "");
     h = String((int)esp_reset_reason()) + (h.length() ? "," : "") + h;
