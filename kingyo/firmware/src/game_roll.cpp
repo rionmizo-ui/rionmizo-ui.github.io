@@ -94,8 +94,8 @@ void Game::renderRoll() {
         case VK_SNAIL: drawSnail(c, x, gy - 4, T, 0, false); break;
         case VK_CRAB: drawCrab(c, x, gy, T, false, false); break;
         case VK_SHRIMP: drawShrimp(c, x, gy - 3, T, 1, false); break;
-        case VK_TURTLE: drawTurtle(c, x, gy, T, 1); break;
-        case VK_LOACH: drawLoach(c, x, gy - 2, T, 1, 0, true); break;
+        case VK_TURTLE: drawTurtle(c, x, gy - 9, T, 1); break;   // 足が画面の下に切れない高さ
+        case VK_LOACH: drawLoach(c, x, gy - 5, T, 1, 0, true); break;
         case VK_CATFISH: drawCatfish(c, x, gy - 50 + RN(sin(T * 2) * 3), T, 1, 0, false); break;
         default: {   // カエルは平泳ぎ（ユーザーの希望 2026-12-24）：脚をちぢめる間はゆっくり、けるとスーッと進む
           const real KT = 1.15, p = fmod(u / KT, (real)1), e = p < 0.24 ? 0.25 * p : 0.06 + 0.94 * (1 - exp(-3.5 * (p - 0.24))) / (1 - exp(-3.5 * 0.76));
