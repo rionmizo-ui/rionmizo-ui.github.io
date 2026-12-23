@@ -180,6 +180,11 @@ void Game::render(Canvas& c) {
   if (mode == M_DEAD && netQueued) icon = "net";
   drawIconSlot(c, icon, !icon ? 0 : mode == M_DEAD ? BTN_COL[B_NET] : BTN_COL[queued]);
 
+  if (mode == M_DEAD && netReady && T - deadT > DEAD_WAIT - 10) {   // もうすぐ自動でもどる（どれか押せば、また数え直し）
+    const std::string n = std::to_string((int)jmax(1, ceil(DEAD_WAIT - (T - deadT))));
+    uiBox(20, 96, 120, 17, RGBA(255, 248, 232, 0.94)); c.font(9); c.setFill(0xc0301a); c.textAlign = TA_CENTER;
+    c.fillText((tr("あと ", "Title in ", "再過 ") + n + tr(" 秒でタイトルへ", " sec", " 秒回標題")).c_str(), 80, 108); c.textAlign = TA_LEFT;
+  }
   if (mode == M_MENU) { c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H); if (titlePage == 2) drawHelp(); else drawTitleMenu(); return; }
   if (mode == M_CARD || mode == M_ZUKAN) {
     c.setFill(RGBA(16, 40, 40, 0.45)); c.fillRect(0, 0, W, H);
@@ -673,9 +678,11 @@ void Game::renderTitle() {
   for (auto& r : TITLE_RUN) { c.setFill(TITLE_PAL[r[3]]); c.fillRect((W - TITLE_W) / 2 + r[0], 34 + r[1], r[2], 1); }   // 題名：ユーザーの絵（3 言語とも同じ）
   Opts o; o.set(F_dir, cos(T) > 0 ? 1 : -1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
   drawFish(c, 80 + RN(sin(T) * 30), 160, o);
-  uiBox(45, 186, 71, 17, RGBA(255, 248, 232, 0.94));
-  static const char* const B[3] = {"@b0", "@b1", "@b2"};   // 網のほかはスタート
-  for (int i = 0; i < 3; i++) drawFormula(c, 60 + i * 20, 194, B[i], UI_O);
+  // 網のほかはスタート：小さい丸 3 つを左に寄せて「スタート」と書く（ユーザーの決定 2026-12-24）
+  auto dot = [&](int x, int y, uint32_t col) { c.setFill(UI_O); c.fillRect(x - 2, y - 4, 5, 9); c.fillRect(x - 4, y - 2, 9, 5); c.fillRect(x - 3, y - 3, 7, 7); c.setFill(col); c.fillRect(x - 2, y - 3, 5, 7); c.fillRect(x - 3, y - 2, 7, 5); c.setFill(0xffffff); c.fillRect(x - 1, y - 2, 2, 1); c.fillRect(x - 2, y - 1, 1, 1); };
+  uiBox(32, 186, 96, 17, RGBA(255, 248, 232, 0.94));
+  { const char* st = tr("スタート", "Start", "開始"); c.font(9); c.setFill(UI_O); c.textAlign = TA_LEFT; const real sx = RN(80 - (31 + 6 + c.measureText(st)) / 2);
+    for (int i = 0; i < 3; i++) dot((int)sx + 4 + i * 11, 194, BTN_COL[i]); c.setFill(UI_O); c.fillText(st, sx + 37, 198); }
   uiBox(32, 208, 96, 17, RGBA(255, 248, 232, 0.94));   // 網のボタン：メニュー（言語・あそびかた・初期化）。ボタンと文字を合わせてまん中に
   const char* m = tr("メニュー Menu", "メニュー Menu", "選單 Menu"); c.font(8); const real mx = RN(80 - (11 + 5 + c.measureText(m)) / 2);
   drawFormula(c, mx + 6, 216, "@b3", UI_O); c.setFill(UI_O); c.textAlign = TA_LEFT; c.fillText(m, mx + 16, 220);

@@ -58,7 +58,7 @@ static void shot(Game* g, Canvas& c, FILE* o) {
   its.clear(); g->render(c);
   for (int y = 0; y < 480; y++) for (int x = 0; x < 320; x++) for (int k = 0; k < 3; k++) out[(y * 320 + x) * 3 + k] = fb[y / 2 * 160 + x / 2] >> (16 - 8 * k);
   for (auto& t : its) {
-    int w = tW(t.s.c_str(), t.f) + 1, h = tH(t.s.c_str(), t.f); std::vector<uint8_t> px(w * h + 1); tR(t.s.c_str(), t.f, px.data(), w, h); if (!getenv("THIN")) thickenText(px.data(), w, h);   // THIN=1：太くする前
+    int w = tW(t.s.c_str(), t.f) + 1, h = tH(t.s.c_str(), t.f); std::vector<uint8_t> px(w * h + 1); tR(t.s.c_str(), t.f, px.data(), w, h); if (!getenv("THIN")) thickenText(px.data(), w, h); if (gLang != 2 && !getenv("THIN1")) { px.resize(w * (h + 1)); thickenDown(px.data(), w, ++h); }   // THIN=1：太くする前、THIN1=1：横の線を太くする前
     for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int x = t.x + i, y = t.y + j; if (px[j * w + i] && x >= 0 && x < 320 && y >= 0 && y < 480) for (int k = 0; k < 3; k++) out[(y * 320 + x) * 3 + k] = t.c >> (16 - 8 * k); }
   }
   fwrite(out, 1, sizeof out, o); shots++;

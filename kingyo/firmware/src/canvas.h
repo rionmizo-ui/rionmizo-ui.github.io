@@ -39,6 +39,10 @@ inline void thickenText(uint8_t* px, int w, int h) {
   for (int j = 0; j < h; j++) { uint8_t* r = px + j * w;
     for (int i = w - 1; i > 0; i--) if (!r[i] && r[i - 1] && !(i + 1 < w && r[i + 1])) r[i] = 1; }   // 右から見るので、足した点からは広がらない
 }
+// 日本語と英語だけ、もう少し太く（2026-12-24 のユーザーの希望。繁体字はそのまま）：横の線も下へ 1 ドット足す。すき間が 1 ドットの所は足さない。下の余白用に、h は字の高さ＋1 で作っておく
+inline void thickenDown(uint8_t* px, int w, int h) {
+  for (int i = 0; i < w; i++) for (int j = h - 1; j > 0; j--) if (!px[j * w + i] && px[(j - 1) * w + i] && !(j + 1 < h && px[(j + 1) * w + i])) px[j * w + i] = 1;
+}
 struct TextEngine {
   virtual ~TextEngine() {}
   // 文字の形を mask(w×h, 1=塗る) に描いて返す。基準点は左上 (0,0)＝文字列の左端・ベースライン-ascent

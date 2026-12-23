@@ -90,7 +90,7 @@ void Game::stepTask(Task& tk, real dt, bool isMain) {
 }
 
 // ---------------- 入力 ----------------
-void Game::press(Button btn, bool waited) {   // 同時押し：餌＋網＝図鑑、掃除＋網＝メニュー。この 3 つは少しだけ待ってから効く
+void Game::press(Button btn, bool waited) { deadT = T;   // 同時押し：餌＋網＝図鑑、掃除＋網＝メニュー。この 3 つは少しだけ待ってから効く
   audio.init();
   if (mode == M_PLAY || mode == M_DEAD) {
     if (pendingBtn >= 0 && pendingBtn != btn) {
@@ -111,7 +111,7 @@ void Game::press(Button btn, bool waited) {   // 同時押し：餌＋網＝図�
   pressNow(btn);
 }
 void Game::openCombo(bool menu) {
-  audio.init(); if (!comboMode()) return;
+  audio.init(); deadT = T; if (!comboMode()) return;
   if (menu) { menuFrom = mode; mode = M_MENU; titlePage = 1; sfx("card"); } else openZukan(mode);
 }
 void Game::openZukan(int from) {
@@ -412,6 +412,8 @@ void Game::update(real dt) {
   if (mode == M_ZUKAN && zukanFrom >= 0 && zukanFrom != M_CARD) return;
   Tacc += dt; T = (real)Tacc;
   if (mode == M_ROLL && !rollFull && T - rollT >= rollEnd()) goTitle();   // 全部の版は「またね」のまま、ボタンを押すまで残す（ユーザーの希望 2026-12-24）
+  if (mode != M_DEAD || !netReady) deadT = T;   // すくえるようになってから数える
+  else if (T - deadT >= DEAD_WAIT) { menuFrom = M_DEAD; toTitle(); }   // 図鑑に入れてからもどる（30・40 種目ならエンドロールへ）
   stepTask(task, dt, true);
 
   if (fish.free && fish.vis) {

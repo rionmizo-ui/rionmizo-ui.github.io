@@ -61,7 +61,8 @@ struct LgfxText : TextEngine {
   }
   TextGlyph* glyph(const char* s, int f) {
     const bool zh = zhUse(s, f, gLang == 2);
-    std::string key = (zh ? "z" : "") + std::to_string(f) + ":" + s;
+    const bool more = gLang != 2;   // 日本語・英語：横の線も太く
+    std::string key = (more ? "m" : zh ? "z" : "") + std::to_string(f) + ":" + s;
     for (auto* g : cache) if (g->key == key) { g->used = frame; return g; }
     int w, h;
     if (zh) { w = zhWidth(s, f); h = zhHeight(f); } else { spr.setFont(font(f)); w = spr.textWidth(s); h = spr.fontHeight(); }
@@ -75,11 +76,12 @@ struct LgfxText : TextEngine {
       size_t k = 0; for (size_t i = 1; i < cache.size(); i++) if (cache[i]->used < cache[k]->used) k = i;
       if (cache[k]->used < frame) { free(cache[k]->px); delete cache[k]; cache.erase(cache.begin() + k); }
     }
-    TextGlyph* g = new TextGlyph{key, w + 1, h, (uint8_t*)ps_calloc((w + 1) * h, 1), frame, ++nextId};   // 幅の +1 は太くするぶん
+    TextGlyph* g = new TextGlyph{key, w + 1, h + more, (uint8_t*)ps_calloc((w + 1) * (h + more), 1), frame, ++nextId};   // 幅と高さの +1 は太くするぶん
     if (!g->px) { delete g; return nullptr; }   // メモリが足りないとき：この字だけ出さない（落ちないように）
     if (zh) zhRender(s, f, g->px, w + 1, h);
     else for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->px[j * (w + 1) + i] = spr.readPixel(i, j) ? 1 : 0;
     thickenText(g->px, w + 1, h);
+    if (more) thickenDown(g->px, w + 1, h + 1);
     cache.push_back(g);
     return g;
   }
@@ -92,7 +94,7 @@ struct LgfxText : TextEngine {
     if (!g) return;
     // ゲームの座標 → 画面のドット（変換の平行移動と拡大を使う）。文字の高さを px*sc に合わせて上下中央に置く
     real gx = c.m[0] * x + c.m[2] * y + c.m[4], gy = c.m[1] * x + c.m[3] * y + c.m[5];
-    int X = (int)floorf(gx * 2 + 0.5f), Y = (int)floorf(gy * 2 + (2 * px * sc - g->h) * 0.5f + 0.5f);
+    int X = (int)floorf(gx * 2 + 0.5f), Y = (int)floorf(gy * 2 + (2 * px * sc - (g->h - (gLang != 2))) * 0.5f + 0.5f);
     uint32_t rgb = c.fill.rgb;
     uint16_t col = (uint16_t)(((rgb >> 8) & 0xf800) | ((rgb >> 5) & 0x07e0) | ((rgb >> 3) & 0x001f));
     items.push_back(TextItem{g, g->id, X, Y, g->h, col, (uint8_t)(a >= 1 ? 255 : a * 255)});
