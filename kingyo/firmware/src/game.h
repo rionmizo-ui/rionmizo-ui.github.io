@@ -56,7 +56,8 @@ class Game {
  public:
   Game();
   void press(Button b, bool waited = false);   // ボタン（押した瞬間）。waited＝同時押しを待ったあと（もう待たない）
-  bool netWaiting() const { return pendingBtn == B_NET; }   // 網が押されて、2 つ目のボタンを待っている
+  bool comboMode() const { return mode == M_PLAY || mode == M_DEAD; }   // 図鑑・メニューの同時押しが使える場面
+  void openCombo(bool menu);   // 同時押し：図鑑（餌＋網）・メニュー（掃除＋網）を開く。本体は buttons.h で組を見つけて、これを呼ぶ
   void update(real dt);         // dt 秒進める
   void frame(real dt);          // update を細かく分けて呼ぶ。描き直しが要るなら true
   bool needRender();
@@ -244,7 +245,7 @@ class Game {
   static constexpr int ROLL_SHORT_AT = 30;   // 図鑑がこの数になったら短い版
   bool rollFull = false; int rollPending = 0, rollSkipN = 0; real rollT = 0, rollSkipT = -99; std::vector<int8_t> rollIds; int secretN = 0; real secretT = -99;   // rollPending：1 短い版 2 全部の版。secret：隠しコマンド
   void startRoll(bool full); void rollCheck(int before); void pressRoll(); void renderRoll(); real rollStrip() const, rollScrollEnd() const, rollEnd() const;
-  void goTitle(); void stopMain(); void drawAllGifts(); void drawTankNow();
+  void goTitle(); void stopMain(); void drawAllGifts(); void drawTankNow(real ready = 0);
   void pressTitle(Button b); void resetSave();
   // 描画
   void renderTitle(); void drawTitleMenu(); void drawHelp();

@@ -2,8 +2,8 @@
 //   短い版（図鑑 30 種・約 16 秒）：見つけた死因から 10 種 → 「あと ○ 種」
 //   全部の版（40 種・約 64 秒）：40 種 → 見送った匹数 → スタッフ → お客さんと飾り → 題名とひとこと
 //   隠しコマンド：スタート画面で網（緑）を 6 回続けて押すと、図鑑がそろっていなくても全部の版が見られる（説明用。記録は変えない）
-//   とばす：どれかのボタンを 3 回続けて押す（1 回ごとに 1.2 秒以内。ユーザーの決定 2026-12-24）。終わるとスタート画面へ
-//         全部の版は、とばしても最後の「遊んでくれてありがとう」だけは見せる（ユーザーの希望 2026-12-24）。そこでもう一度 3 回連打するとスタート画面へ
+//   とばす：どれかのボタンを 3 回続けて押す（1 回ごとに 1.2 秒以内。ユーザーの決定 2026-12-24）。短い版は終わるとスタート画面へ
+//         全部の版は、とばしても最後の「遊んでくれてありがとう」だけは見せる（ユーザーの希望 2026-12-24）。最後の場面はそのまま残り、ボタンを 1 回押すとスタート画面へ（同日の希望）
 #include "game.h"
 #include "game_util.h"
 #include "audio.h"
@@ -38,9 +38,10 @@ void Game::rollCheck(int before) {
 void Game::pressRoll() {
   const real last = rollEnd() - R_LAST, t = T - rollT;   // last＝最後の場面が始まる時刻
   if (rollFull && t >= last && t < last + 2.5) return;   // 文字が出るまでは数えない（連打の押しすぎで、ありがとうまで飛ばないように）
+  if (rollFull && t >= last) { goTitle(); return; }   // 最後の場面は、どれかを 1 回押すとスタート画面へ
   rollSkipN = T - rollSkipT < 1.2 ? rollSkipN + 1 : 1;
   if (rollSkipN >= 3) {
-    if (!rollFull || t >= last) { goTitle(); return; }
+    if (!rollFull) { goTitle(); return; }
     rollT = T - last; rollSkipT = -99; rollSkipN = 0; sfx("blink"); return;
   }
   rollSkipT = T; sfx("blink");
@@ -51,10 +52,11 @@ void Game::renderRoll() {
   const bool hint = T - rollSkipT < 2;   // 1 回押すと、下のはしの帯に「3 回連打でスキップ」。2 秒さわらないと消える（ユーザーの決定 2026-12-24）
   auto shown = [&](real y) { return !(hint && y > 225); };   // 本体の文字はいつも絵の手前に出るので、帯にかかる文字は描かない（かさなり防止）
   auto center = [&](const char* s, real y, int px, uint32_t col) { if (!shown(y)) return; c.font(px); c.setFill(col); c.textAlign = TA_CENTER; c.fillText(s, 80, y); c.textAlign = TA_LEFT; };
-  auto dim = [&](real a) { if (a > 0) { c.setFill(RGBA(8, 24, 34, a)); c.fillRect(0, 0, W, H); } };
+  // 幕：上と下から閉まる・開く（全画面をうすく重ね塗りすると、本体では 18 コマ/秒まで落ちた。S#70）
+  auto curtain = [&](real k) { const int h = (int)RN(clampd(k, 0, 1) * (H / 2)); if (h > 0) { c.setFill(0x081822); c.fillRect(0, 0, W, h); c.fillRect(0, H - h, W, h); } };
   if (t < t1) {
     // 流れている間は水槽を描かず、暗い 1 色の上に流す（全画面の重ね塗りがなくなって、本体で軽い）
-    if (t < R_FADE) { drawTankNow(); dim(t / R_FADE); } else { c.setFill(0x081822); c.fillRect(0, 0, W, H); }
+    if (t < R_FADE) { drawTankNow(-1); const real k = t / R_FADE; curtain(k * k * (3 - 2 * k)); } else { c.setFill(0x081822); c.fillRect(0, 0, W, H); }
     // 泡は左はしだけ：本体は「変わった所の左はし〜右はし」を送るので、全体に散らすと送る量がふえて重い
     for (int i = 0; i < 4; i++) { real by = H + 6 - fmod(T * (14 + i * 5) + i * 67, (real)(H + 12)); c.setFill(0x2c5a68); c.fillRect(3 + i * 2, RN(by), 1 + i % 2, 1 + i % 2); }
     const real y0 = RN(H - jmax(0.0, t - R_FADE) * R_SPEED);
@@ -86,6 +88,7 @@ void Game::renderRoll() {
       for (int i = 0; i < STAFF_N; i++) { real q = ys + 34 + i * STAFF_H + (i > 5 ? GUEST_H : 0); if (!on(q)) continue; center(ST[i][0], q + 8, 8, 0xffe9a8); center(ST[i][1], q + 20, 9, 0xffffff);
         if (i == 5) center(tr("タニシ、カメ、カニ、エビ", "Turtle, Crab, Shrimp", "烏龜、螃蟹、蝦子"), q + 32, 9, 0xffffff); }   // 客演だけ 2 行
     }
+    if (rollFull && t > t1 - 2) drawTankNow(rollT + t1);   // つぎの場面の水槽を前もって
   } else if (t < t1 + R_VIS) {   // もらった飾りの前を、お客さん 7 種が 1 列で横切る
     const real u = t - t1; drawTankNow(); drawAllGifts();
     for (int i = 0; i < VK_COUNT; i++) {
@@ -102,7 +105,7 @@ void Game::renderRoll() {
           drawFrog(c, RN(x - 16 + 48 * KT * (e - p)), RN(gy - 34 + (p < 0.24 ? 4 * p / 0.24 : 4 * (1 - p) / 0.76)), T, 1, true, 0, 0, 0, p); break; }
       }
     }
-    dim(jmax(0.0, 1 - u));
+    { const real k = clampd(1 - u, 0, 1); curtain(k * k * (3 - 2 * k)); }
     if (u > 0.6 && u < R_VIS - 0.4) center(tr("遊びに来てくれたお客さん", "Friends who came to visit", "來玩的客人們"), 60, 9, 0x1d4d4a);
   } else {   // 題名と、元気な金魚が 1 匹
     const real u = t - t1 - R_VIS; drawTankNow(); drawAllGifts();

@@ -64,8 +64,8 @@ static void tankStep(TankCache* e, int upTo) {
   Canvas tmp; tmp.attach(e->px);
   while (e->part < upTo) drawTankPart(tmp, e->tq, e->dirt, e->part++);
 }
-static void drawTankCached(Canvas& c, real T, int dirt) {
-  real k = floor(T * TANK_FPS), tq = k / TANK_FPS;
+static void drawTankCached(Canvas& c, real T, int dirt, real fps = TANK_FPS) {
+  real k = floor(T * fps), tq = k / fps;
   int tx = 0, ty = 0;
   if (!c.intOffset(tx, ty) || ((tx || ty) && c.hasClip())) { drawTank(c, tq, dirt); return; }   // 画面がゆれている時も、描いてある 1 枚をずらして写す（前は毎コマ描き直していた）
   TankCache* e = tankFind(tq, dirt);
@@ -74,14 +74,21 @@ static void drawTankCached(Canvas& c, real T, int dirt) {
   tankStep(e, TANK_PARTS);
   c.copyFrom(e->px, tx, ty);
   if (!ready) return;   // このコマはもう描き直しをした。次の分は次のコマから
-  if (TankCache* n = tankFind((k + 1) / TANK_FPS, dirt)) tankStep(n, n->part < TANK_PARTS ? n->part + 1 : TANK_PARTS);
+  if (TankCache* n = tankFind((k + 1) / fps, dirt)) tankStep(n, n->part < TANK_PARTS ? n->part + 1 : TANK_PARTS);
 }
 
-void Game::drawTankNow() { drawTankCached(*ctx, T, 0); }   // エンドロール用
+// エンドロール用。水草・水面の動きは 1/8 秒ごと。ready＞0：その時刻から使う 2 枚を、1 コマに 1/3 ずつ前もって描く（画面には出さない）
+static const real ROLL_TANK_FPS = 8;
+void Game::drawTankNow(real ready) {
+  if (ready < 0) { drawTankCached(*ctx, T, 0); return; }   // はじまり：スタート画面・カードで使っていた絵をそのまま
+  if (ready == 0) { drawTankCached(*ctx, T, 0, ROLL_TANK_FPS); return; }
+  const real k = floor(ready * ROLL_TANK_FPS);
+  for (int i = 0; i < 2; i++) if (TankCache* e = tankFind((k + i) / ROLL_TANK_FPS, 0)) if (e->part < TANK_PARTS) { tankStep(e, e->part + 1); return; }
+}
 void Game::render(Canvas& c) {
   ctx = &c;
   spritesFrameStart();
-  c.resetTransform(); c.globalAlpha = 1; setDecor(mode == M_ROLL && rollFull ? DECOR_MAX : g->zukanCount() / DECOR_STEP);
+  c.resetTransform(); c.globalAlpha = 1; setDecor(mode == M_ROLL && rollFull && T - rollT > rollScrollEnd() - 2 ? DECOR_MAX : g->zukanCount() / DECOR_STEP);
   if (mode == M_TITLE || mode == M_BOOT) { c.clearRect(0, 0, W, H); renderTitle(); return; }
   if (mode == M_ROLL) { renderRoll(); return; }
   // 水槽の背景は不透明で画面全体をおおうので、ゆれていないときは先に消さなくてよい（全画面を2回書くのを1回に）
@@ -626,18 +633,19 @@ void Game::drawHelp() {   // あそびかた（2 枚：ボタンと画面の見�
   c.font(8); c.setFill(0xc0301a); c.fillText(tr("金魚の死に方 40 種を集めよう", "Collect all 40 goldfish deaths", "收集 40 種金魚死法吧"), 80, 40); c.textAlign = TA_LEFT;
   static const char* const BI[4] = {"@b0 @food", "@b1 @clean", "@b2 @touch", "@b3 @net"};
   const char* BT[4] = {tr("餌をやる", "Feed", "餵食"), tr("掃除する", "Clean", "清潔"), tr("ふれあう", "Play", "互動"), tr("死んだらすくう", "Scoop when dead", "死了就撈起來")};
-  for (int i = 0; i < 4; i++) { int y = 46 + i * 18; uiBox(12, y, 136, 17, P_(0xfffdf6)); drawFormula(c, 34, y + 8, BI[i], UI_O); c.font(9); c.setFill(UI_O); c.fillText(BT[i], 60, y + 12); }
-  c.setFill(0xd8c8a0); c.fillRect(14, 120, 132, 1);
+  for (int i = 0; i < 4; i++) { int y = 45 + i * 16; uiBox(12, y, 136, 15, P_(0xfffdf6)); drawFormula(c, 34, y + 7, BI[i], UI_O); c.font(9); c.setFill(UI_O); c.fillText(BT[i], 60, y + 11); }
+  c.setFill(0xd8c8a0); c.fillRect(14, 111, 132, 1);
   // 画面の見方：本物と同じ絵のとなりに、ひとこと
   auto say = [&](int y, const char* s) { c.font(8); c.setFill(UI_O); c.fillText(s, 46, y); };
-  uiBox(24, 123, 6, 22, P_(0xe6dcc4)); c.setFill(0xf2c830); c.fillRect(25, 130, 4, 14); say(132, tr("お世話 15 回で", "After 15 cares,", "照顧滿 15 次，")); say(142, tr("一生が終わる", "its life ends", "一生就結束"));
-  int y = 149; c.setFill(UI_O); c.fillRect(13, y, 6, 6); c.setFill(0xc98a3a); c.fillRect(14, y + 1, 4, 4);
+  uiBox(24, 114, 6, 22, P_(0xe6dcc4)); c.setFill(0xf2c830); c.fillRect(25, 121, 4, 14); say(123, tr("お世話 15 回で", "After 15 cares,", "照顧滿 15 次，")); say(133, tr("一生が終わる", "its life ends", "一生就結束"));
+  int y = 139; c.setFill(UI_O); c.fillRect(13, y, 6, 6); c.setFill(0xc98a3a); c.fillRect(14, y + 1, 4, 4);
   uiBox(22, y - 1, 8, 8, P_(0x5bbf5a)); c.setFill(UI_O); c.fillRect(24, y + 2, 1, 1); c.fillRect(27, y + 2, 1, 1); c.fillRect(24, y + 4, 4, 1);
-  c.fillRect(33, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(34, y + 1, 4, 4); say(156, tr("おなか・ストレス・よごれ", "Hunger, stress, dirt", "肚子、壓力、髒污"));
-  int ty = 163 + (int)RN(sin(T * 6)); c.setFill(UI_O); c.fillRect(22, ty, 9, 1); c.setFill(BTN_COL[B_FEED]); c.fillRect(23, ty + 1, 7, 1); c.fillRect(24, ty + 2, 5, 1); c.fillRect(25, ty + 3, 3, 1); c.fillRect(26, ty + 4, 1, 1);
-  say(169, tr("今してほしいこと", "What it wants now", "牠現在想要的事"));
-  drawFormula(c, 26, 180, "@b0 @b3", UI_O); say(183, tr("同時に押すと図鑑", "Together: card book", "同時按：看圖鑑"));
-  drawFormula(c, 26, 194, "@b1 @b3", UI_O); say(197, tr("同時に押すとメニュー", "Together: menu", "同時按：開選單"));
+  c.fillRect(33, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(34, y + 1, 4, 4); say(146, tr("おなか・ストレス・よごれ", "Hunger, stress, dirt", "肚子、壓力、髒污"));
+  int ty = 152 + (int)RN(sin(T * 6)); c.setFill(UI_O); c.fillRect(22, ty, 9, 1); c.setFill(BTN_COL[B_FEED]); c.fillRect(23, ty + 1, 7, 1); c.fillRect(24, ty + 2, 5, 1); c.fillRect(25, ty + 3, 3, 1); c.fillRect(26, ty + 4, 1, 1);
+  say(158, tr("今してほしいこと", "What it wants now", "牠現在想要的事"));
+  drawFormula(c, 26, 170, "@b0 @b3", UI_O); say(173, tr("同時に押すと図鑑", "Together: card book", "同時按：看圖鑑"));
+  drawFormula(c, 26, 183, "@b1 @b3", UI_O); say(186, tr("同時に押すとメニュー", "Together: menu", "同時按：開選單"));
+  drawFormula(c, 26, 196, "@b2 @b3", UI_O); say(199, tr("同時に押すと音量", "Together: volume", "同時按：調音量"));
   foot(tr("つぎへ  1 / 2", "Next  1 / 2", "下一頁  1 / 2"), true);
 }
 

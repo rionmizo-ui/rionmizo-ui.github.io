@@ -12,6 +12,8 @@
 #include "audio.h"
 #include "sprites.h"
 #include "pace.h"
+#include "buttons.h"
+#include <esp_timer.h>
 #include "zhfont.h"
 
 using namespace kingyo;
@@ -20,7 +22,7 @@ SET_LOOP_TASK_STACK_SIZE(48 * 1024);   // 金魚の絵を作る処理が深い�
 
 static LGFX lcd;
 static I2SClass i2s;
-// 音量：ふれあい＋掃除の同時押しで 消音→小→中→大 と切り替える（NVS の "vol" に覚える）。
+// 音量：網＋ふれあいの同時押しで（2026-12-24 ユーザーの決定。前は ふれあい＋掃除） 消音→小→中→大 と切り替える（NVS の "vol" に覚える）。
 // 合成の出力が小さいので値は大きめ（中で 16bit に丸める）。大きすぎると電源が下がり画面が暗くなるので最大 26000
 // 大＝いちばん大きい場面で上限（32767）の約 85%。音が重なっても 94% で止まる（audio.cpp）（ユーザーの希望 2026-12-24「上限の少し手前」。前は 26000 で 2 割弱）。中は小と大のまんなか
 static const int VOL_LV[4] = {0, 9000, 38000, 160000};
@@ -193,39 +195,38 @@ static void audioTask(void*) {
 }
 
 // ---------- ボタン ----------
-struct Btn { int pin; Button b; bool idle, last; uint32_t changedAt; };
-static Btn btns[4] = {
-  {PIN_BTN_FEED, B_FEED, true, true, 0},
-  {PIN_BTN_CLEAN, B_CLEAN, true, true, 0},
-  {PIN_BTN_TOUCH, B_TOUCH, true, true, 0},
-  {PIN_BTN_NET, B_NET, true, true, 0},
-};
+static const int BTN_PIN[4] = {PIN_BTN_FEED, PIN_BTN_CLEAN, PIN_BTN_TOUCH, PIN_BTN_NET};   // Button の順（0 餌 1 掃除 2 ふれあい 3 網）
+static bool btnIdle[4] = {true, true, true, true};   // 押していない時の値
+static BtnScan btnScan; static BtnCombo btnCombo;
+static void btnTimer(void*) {   // 2ms ごと（画面を描いている間も読む）
+  bool d[4]; for (int i = 0; i < 4; i++) d[i] = digitalRead(BTN_PIN[i]) != btnIdle[i];
+  btnScan.sample(millis(), d);
+}
 
 static Preferences prefs;
 
-// ふれあい・掃除は少しだけ待ってからゲームに渡す。待つ間にもう片方が押されたら音量の切り替え
-static const uint32_t COMBO_MS = 150;
-static int heldBtn = -1; static uint32_t heldAt = 0;
 static uint32_t volShownAt = 0;   // 音量の表示を出した時刻（0 = 出していない）
-static void onPress(Button b, uint32_t now) {
-  Serial.printf("press %d t=%u\n", (int)b, (unsigned)now);   // 0餌 1掃除 2ふれあい 3網。押していないのに出たら、ボタンの線のノイズ
-  if (b == B_CLEAN && game->netWaiting()) { game->press(b); return; }   // 網→掃除の同時押し：メニュー（待たせると間に合わない）
-  if (b != B_CLEAN && b != B_TOUCH) {   // 餌・網：待たせている分を先に渡す（掃除→網ならメニューになる）
-    if (heldBtn >= 0) { Button h = (Button)heldBtn; heldBtn = -1; game->press(h); }
-    game->press(b); return;
+static void giveGame(int b, bool waited) { game->press((Button)b, waited); }
+static void nextVolume() {   // 音量を 1 段上げる（大の次は消音）
+  volLv = (volLv + 1) % 4;
+  prefs.putInt("vol", volLv);
+  uint32_t now = millis(); volShownAt = now ? now : 1;
+  audio.init();
+  if (volLv) audio.tone(880, 0.08, W_SQUARE, 0.15);
+  Serial.printf("volume=%d\n", volLv);
+}
+static void doCombo(ComboKind k) {
+  Serial.printf("combo %s\n", k == CB_VOL ? "volume" : k == CB_ZUKAN ? "zukan" : "menu");
+  if (k == CB_VOL) nextVolume(); else game->openCombo(k == CB_MENU);
+}
+static void readButtons() {   // 決め方は buttons.h
+  for (BtnEvent e; btnScan.pop(e);) {
+    btnCombo.tick(e.t, giveGame);
+    if (e.down) Serial.printf("press %d t=%u\n", (int)e.b, (unsigned)e.t);   // 0餌 1掃除 2ふれあい 3網。押していないのに出たら、ボタンの線のノイズ
+    else Serial.printf("release %d t=%u\n", (int)e.b, (unsigned)e.t);   // press との差＝押していた長さ。同時押しが出ない時に見る
+    btnCombo.event(e, game->comboMode(), giveGame, doCombo);
   }
-  if (heldBtn >= 0 && heldBtn != b) {   // 2 つ目：音量を 1 段上げる（大の次は消音）
-    heldBtn = -1;
-    volLv = (volLv + 1) % 4;
-    prefs.putInt("vol", volLv);
-    volShownAt = now ? now : 1;
-    audio.init();
-    if (volLv) audio.tone(880, 0.08, W_SQUARE, 0.15);
-    Serial.printf("volume=%d\n", volLv);
-    return;
-  }
-  if (heldBtn >= 0) game->press((Button)heldBtn, true);   // 同じボタンを 2 回：前の分を先に渡す
-  heldBtn = b; heldAt = now;
+  btnCombo.tick(millis(), giveGame);
 }
 
 // 音量の表示：上のまん中にスピーカーと目盛り（1.5 秒）。ゲームの絵の上に直接描く
@@ -286,12 +287,12 @@ void setup() {
   textEng.begin();
   canvas.text = &textEng;
 
-  for (auto& b : btns) pinMode(b.pin, INPUT_PULLUP);
+  for (int p : BTN_PIN) pinMode(p, INPUT_PULLUP);
   delay(50);
-  for (auto& b : btns) {   // 押していない時の電圧を覚える（部品によって HIGH/LOW が違う）
+  for (int i = 0; i < 4; i++) {   // 押していない時の電圧を覚える（部品によって HIGH/LOW が違う）
     int hi = 0;
-    for (int k = 0; k < 20; k++) { hi += digitalRead(b.pin); delay(2); }
-    b.idle = hi >= 10; b.last = b.idle;
+    for (int k = 0; k < 20; k++) { hi += digitalRead(BTN_PIN[i]); delay(2); }
+    btnIdle[i] = hi >= 10;
   }
 
   i2s.setPins(PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);
@@ -329,6 +330,8 @@ void setup() {
   textEng.beginFrame();
   game->render(canvas);
   pushScreen(true);
+  { esp_timer_create_args_t a = {}; a.callback = btnTimer; a.name = "btn"; a.skip_unhandled_events = true; esp_timer_handle_t h = nullptr;
+    const bool ok = esp_timer_create(&a, &h) == ESP_OK && esp_timer_start_periodic(h, 2000) == ESP_OK; Serial.printf("buttons  timer=%s idle=%d%d%d%d\n", ok ? "ok" : "NG", btnIdle[0], btnIdle[1], btnIdle[2], btnIdle[3]); }   // idle は 4 つとも同じ数のはず（ちがう数＝起動の時に押していた・線の不良）
   Serial.printf("ready  free=%u psram_free=%u\n", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
 }
 
@@ -338,14 +341,7 @@ static uint32_t lastUs = 0, statAt = 0; static int nFrames = 0; static uint32_t 
 void loop() {
   uint32_t now = millis();
   serialCommand();
-  for (auto& b : btns) {
-    bool v = digitalRead(b.pin);
-    if (v != b.last && now - b.changedAt > 20) {   // 20ms のチャタリング除去
-      b.last = v; b.changedAt = now;
-      if (v != b.idle) onPress(b.b, now);
-    }
-  }
-  if (heldBtn >= 0 && now - heldAt >= COMBO_MS) { game->press((Button)heldBtn, true); heldBtn = -1; }
+  readButtons();
   uint32_t us = micros();
   // 2026-12-20：前は loop のたび（約 1ms ごと）に更新していて、1 コマ描く間に 20〜40 回動かしていた（upd=7〜11ms の正体）。
   // 1/48 秒ごとにまとめて動かす（1 コマに 2 回ずつ。ボタンは上で毎回読むので反応は変わらない。音は 0.25 秒先まで予約するので平気）

@@ -97,8 +97,8 @@ void Game::press(Button btn, bool waited) {   // 同時押し：餌＋網＝図�
       Button was = (Button)pendingBtn; pendingBtn = -1; pendingId++;
       if (was == B_NET || btn == B_NET) {
         Button other = was == B_NET ? btn : was;
-        if (other == B_FEED) { openZukan(mode); return; }
-        if (other == B_CLEAN) { menuFrom = mode; mode = M_MENU; titlePage = 1; sfx("card"); return; }
+        if (other == B_FEED) { openCombo(false); return; }
+        if (other == B_CLEAN) { openCombo(true); return; }
       }
       pressNow(was);   // 組にならない：前の分を先に
     }
@@ -109,6 +109,10 @@ void Game::press(Button btn, bool waited) {   // 同時押し：餌＋網＝図�
     }
   }
   pressNow(btn);
+}
+void Game::openCombo(bool menu) {
+  audio.init(); if (!comboMode()) return;
+  if (menu) { menuFrom = mode; mode = M_MENU; titlePage = 1; sfx("card"); } else openZukan(mode);
 }
 void Game::openZukan(int from) {
   zukanFrom = from; mode = M_ZUKAN; zukanDetail = false; zukanCur = causeId >= 0 ? causeId : 0; sfx("card");
@@ -172,7 +176,7 @@ void Game::pressTitle(Button btn) {
       return;
     case 2: if (!helpPage) { helpPage = 1; return; } if (helpStart) { titlePage = 0; boot(); } else titlePage = 1; return;
     case 3:   // 開いたボタン（ふれあい）と、消すボタン（掃除）はちがう色。続けて押してしまっても消えない
-      if (btn == B_CLEAN && T - resetAskT < 1) return;   // 音量の同時押し（ふれあい＋掃除）が少しずれただけで記録が消えないように、1 秒は受けつけない
+      if (btn == B_CLEAN && T - resetAskT < 1) return;   // 同時押しやボタンの連打が少しずれただけで記録が消えないように、1 秒は受けつけない
       if (btn == B_CLEAN) { resetSave(); sfx("death"); titlePage = 4; } else if (btn == B_NET) titlePage = 1;
       return;
     default: titlePage = 0; return;
@@ -407,7 +411,7 @@ void Game::update(real dt) {
   if (mode == M_MENU) return;
   if (mode == M_ZUKAN && zukanFrom >= 0 && zukanFrom != M_CARD) return;
   Tacc += dt; T = (real)Tacc;
-  if (mode == M_ROLL && T - rollT >= rollEnd()) goTitle();
+  if (mode == M_ROLL && !rollFull && T - rollT >= rollEnd()) goTitle();   // 全部の版は「またね」のまま、ボタンを押すまで残す（ユーザーの希望 2026-12-24）
   stepTask(task, dt, true);
 
   if (fish.free && fish.vis) {

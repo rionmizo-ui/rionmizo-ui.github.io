@@ -171,7 +171,7 @@ Co Game::evMystery() {   // なぞの粒：網で取る？ 食べさせる？（
     co_yield tween(1.0, [this, ny](real p) { real e = p * p; net.y = ny + (-60 - ny) * e; net.tilt = 0.25 * e; if (net.y < WATER) net.drip = true; mpelX = net.x + 2 + sin(T * 10); mpelY = net.y + 10; });
     hasNet = false; hasMpel = false;
     fish.ex = EX("eyes=side mouth=pout mark=?");
-    pushSym("v", 80, 70, 1.2, true); co_yield 0.9;
+    sfx("fanfare"); co_yield 0.9;   // 札は出さない（金魚の「？」と 2 つならんで、おかしく見えた。2026-12-24）
     co_return 0;
   }
   co_yield swimTo(clampd(mpelX - fish.face * 20, 24, 136), mpelY, 70);
@@ -1108,7 +1108,7 @@ void Game::drawEventLayer() {
       for (int i = 4; i >= 1; i--) ellipseP(c, jround(finger.x), jround(finger.y + 2), r * 2 * i / 4, r * 2 * i / 4, RGBA(255, 240, 170, 0.14));
     }
   }
-  if (ev && !evResult && evT0 > 0) {   // 押すボタンのアイコンを大きく＋残り時間
+  if (ev && !evResult && evT0 > 0) {   // 押すボタンのアイコンを大きく＋残り時間。記号のままにする：パニックを起こさせやすいから（ユーザーの決定 2026-12-24）
     real left = jmax(0.0, 1 - (T - evT0) / evLimit);
     c.save(); c.translate(80, 58); c.scale(2, 2); drawAlert(c, 0, 0, T, EV_ICON[evNeed], BTN_COL[evNeed]); c.restore();
     uiBox(39, 100, 82, 5, P_(0xfff8e8));
