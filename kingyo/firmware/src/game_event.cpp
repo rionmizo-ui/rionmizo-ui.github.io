@@ -523,6 +523,8 @@ void Game::updateVisitor(real dt, bool idle) {
     if (hasVis && mode == M_ENDING) { vis.going = true; vis.ride = vis.falling = vis.pinch = false; vis.dig = 0; }
     if (hasVis && vis.going) {
       if (vis.kind == VK_FROG) { vis.swim = vis.jump = true; vis.kick = fmod(vis.kick + dt / 0.8, (real)1); vis.tgx = 0; vis.tgy = -80; vis.y -= 80 * dt; }
+      else if (vis.kind == VK_SHRIMP) {   // ぴょん、ぴょんと、はねて逃げる
+        vis.hop += dt; real ph = fmod(vis.hop, 0.6) / 0.6; vis.jump = ph < 0.45; vis.x += (vis.vx < 0 ? -75 : 75) * dt * (vis.jump ? 1.9 : 0.35); }
       else { vis.vx = (vis.vx < 0 ? -1 : 1) * jmax((real)16, fabs(vis.vx)); vis.vy = 0; vis.x += (vis.vx < 0 ? -75 : 75) * dt; }
       if (vis.x < -44 || vis.x > W + 44 || vis.y < -44) hasVis = false;
     }
@@ -863,6 +865,7 @@ Co Game::visitDeath(CauseId id) {
       fish.splat = false; fish.rot = 0; fish.ex = Opts(); fish.eyes = "x"; fish.mouthS = nullptr;
       co_yield tween(0.4, [this](real p) { fish.opts = Opts(); fish.opts.parse("flip=true eyes=x"); real sc = jround((1.9 - 0.9 * p) * 20) / 20; if (sc > 1.01) fish.opts.set(F_scale, sc); });
       fish.opts = Opts(); fish.opts.parse("flip=true");
+      v.going = true; v.hop = 0;   // 金魚が死んだら、エビは画面の外へ逃げる（ユーザーの希望 2026-12-23。updateVisitor が動かす）
       int r = co_yield deathSettle(id); co_return r; }
     case C_HAIRCUT: {   // カニのはさみで真っ二つ（頭側としっぽ側）。ユーザーの決定 2026-12-22：前の「散髪」はやめた
       // 金魚がカニのすぐ上まで来る → いつもの大きさの右のはさみで、おなかをチョキン → 線だけ → 離れる。はさみは大きくしない（ユーザーの希望 2026-12-22）
