@@ -1031,6 +1031,7 @@ void Game::drawGifts() {   // もらった飾り（魚より奥）
   for (int k = 0; k < VK_COUNT; k++) if (((g->gifts >> k) & 1) && !(giftDrop.on && giftDrop.kind == k)) drawGift(c, k, GIFT_X[k], giftY(k));
   if (giftDrop.on) drawGift(c, giftDrop.kind, giftDrop.x + sin(T * 5) * 1.5, giftDrop.y);
 }
+void Game::drawAllGifts() { for (int k = 0; k < VK_COUNT; k++) drawGift(*ctx, k, GIFT_X[k], giftY(k)); }   // エンドロール用：7 つとも
 void Game::drawVisCue() {   // ふれあいの合図（お客さんの上）
   if (!visTouchable()) return;
   static const real UP[VK_COUNT] = {16, 28, 15, 18, 16, 24, 46};   // VisKind ごとの頭の高さ（カニは目の柄の上）

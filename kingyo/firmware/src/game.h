@@ -16,7 +16,7 @@ namespace kingyo {
 constexpr real RENDER_HZ = 24;   // 絵を描く回数の上限（コマ/秒）。本体の間隔は pace.h
 
 
-enum Mode : uint8_t { M_TITLE, M_BOOT, M_PLAY, M_DEAD, M_ENDING, M_CARD, M_ZUKAN, M_MENU };   // M_MENU＝遊んでいる途中のメニュー（図鑑と同じく時間が止まる）
+enum Mode : uint8_t { M_TITLE, M_BOOT, M_PLAY, M_DEAD, M_ENDING, M_CARD, M_ZUKAN, M_MENU, M_ROLL };   // M_MENU＝遊んでいる途中のメニュー（図鑑と同じく時間が止まる）
 
 // fx の種類
 enum FxK : uint8_t { FX_SYM, FX_DROP, FX_STAR, FX_POP, FX_OMEN, FX_RAINBOW, FX_SCRUB, FX_SAND, FX_RING, FX_SPORE, FX_SKULL,
@@ -240,6 +240,11 @@ class Game {
   void pushSym(const std::string& f, real x, real y, real d, bool big = false, real t = NAN);
   // スタート画面：0 題名 1 メニュー 2 あそびかた 3 初期化の確認 4 消した
   int titlePage = 0, helpPage = 0; bool helpStart = false; real titleT = 0, resetAskT = 0;
+  // エンドロール（game_roll.cpp）
+  static constexpr int ROLL_SHORT_AT = 30;   // 図鑑がこの数になったら短い版
+  bool rollFull = false; int rollPending = 0; real rollT = 0, rollSkipT = -99; std::vector<int8_t> rollIds; int secretN = 0; real secretT = -99;   // rollPending：1 短い版 2 全部の版。secret：隠しコマンド
+  void startRoll(bool full); void rollCheck(int before); void pressRoll(); void renderRoll(); real rollStrip() const, rollScrollEnd() const, rollEnd() const;
+  void goTitle(); void stopMain(); void drawAllGifts(); void drawTankNow();
   void pressTitle(Button b); void resetSave();
   // 描画
   void renderTitle(); void drawTitleMenu(); void drawHelp();

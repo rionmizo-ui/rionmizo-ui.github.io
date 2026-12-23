@@ -658,7 +658,7 @@ void Game::showCard(CauseId id) {
   mode = M_CARD; cardT = T;
   cardNew = !g->inZukan(id);
   int lv0 = g->zukanCount() / DECOR_STEP;
-  g->record(id);
+  { int n0 = g->zukanCount(); g->record(id); rollCheck(n0); }
   if (onSave) onSave(*g);
   if (g->zukanCount() / DECOR_STEP > lv0) decorNews = g->zukanCount() / DECOR_STEP;
   sfx("card"); audio.setSong("card");

@@ -77,11 +77,13 @@ static void drawTankCached(Canvas& c, real T, int dirt) {
   if (TankCache* n = tankFind((k + 1) / TANK_FPS, dirt)) tankStep(n, n->part < TANK_PARTS ? n->part + 1 : TANK_PARTS);
 }
 
+void Game::drawTankNow() { drawTankCached(*ctx, T, 0); }   // エンドロール用
 void Game::render(Canvas& c) {
   ctx = &c;
   spritesFrameStart();
-  c.resetTransform(); c.globalAlpha = 1; setDecor(g->zukanCount() / DECOR_STEP);
+  c.resetTransform(); c.globalAlpha = 1; setDecor(mode == M_ROLL && rollFull ? DECOR_MAX : g->zukanCount() / DECOR_STEP);
   if (mode == M_TITLE || mode == M_BOOT) { c.clearRect(0, 0, W, H); renderTitle(); return; }
+  if (mode == M_ROLL) { renderRoll(); return; }
   // 水槽の背景は不透明で画面全体をおおうので、ゆれていないときは先に消さなくてよい（全画面を2回書くのを1回に）
   if (shakeAmp > 0) c.clearRect(0, 0, W, H);
   int dirt = (int)g->s.dirt;

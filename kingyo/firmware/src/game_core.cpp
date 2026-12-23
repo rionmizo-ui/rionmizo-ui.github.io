@@ -115,6 +115,7 @@ void Game::openZukan(int from) {
 }
 void Game::pressNow(Button btn) {
   if (mode == M_MENU) { pressTitle(btn); return; }
+  if (mode == M_ROLL) { pressRoll(); return; }
   if (mode != M_ZUKAN) g->press(btn, T);   // 図鑑とメニューは時間が止まっているので、連打（バグった）に数えない
   if (ev && !evResult && mode == M_PLAY) {   // 特殊イベント中は、押したボタンで結果が決まる
     if (evT0 <= 0) return;                       // ボタンの絵が出る前に押したものは数えない（前は、まちがいとして死んでいた）
@@ -128,7 +129,7 @@ void Game::pressNow(Button btn) {
   if (mode == M_BOOT) return;
   if (mode == M_CARD) {
     if (T - cardT < 4) return;
-    if (btn == B_NET) openZukan(M_CARD); else bubbleWipe();
+    if (btn == B_NET) openZukan(M_CARD); else if (rollPending) startRoll(rollPending == 2); else bubbleWipe();
     return;
   }
   if (mode == M_ZUKAN) {
@@ -154,6 +155,10 @@ void Game::pressNow(Button btn) {
 // スタート画面：網でメニュー（言語・あそびかた・初期化）。10 匹育てるまでは、スタートの前にあそびかたを 2 枚
 void Game::pressTitle(Button btn) {
   titleT = T; sfx("blink");
+  if (mode == M_TITLE) {   // 隠しコマンド：網（緑）を 6 回続けて（1 回ごとに 1.2 秒以内）→ エンドロール。メニューが開いて閉じるだけなので、途中でやめても何も起きない
+    secretN = btn == B_NET && titlePage <= 1 ? (T - secretT < 1.2 ? secretN + 1 : 1) : 0; secretT = T;
+    if (secretN >= 6) { secretN = 0; startRoll(true); return; }
+  }
   switch (titlePage) {
     case 0:
       if (btn == B_NET) { titlePage = 1; return; }
@@ -177,14 +182,21 @@ void Game::pressTitle(Button btn) {
 // 死に際・網ですくっている間は選べない（死因がまだ図鑑に入っていないので、記録がもれてしまう）
 bool Game::canTitle() const { return mode == M_MENU && (menuFrom == M_PLAY || (menuFrom == M_DEAD && netReady)); }
 void Game::toTitle() {
-  if (menuFrom == M_DEAD && causeId >= 0) { int lv0 = g->zukanCount() / DECOR_STEP; g->record(causeId); if (g->zukanCount() / DECOR_STEP > lv0) decorNews = g->zukanCount() / DECOR_STEP; if (onSave) onSave(*g); }   // 死んだあと、すくう前にもどった：図鑑には入れる
+  if (menuFrom == M_DEAD && causeId >= 0) { int n0 = g->zukanCount(), lv0 = n0 / DECOR_STEP; g->record(causeId); rollCheck(n0); if (g->zukanCount() / DECOR_STEP > lv0) decorNews = g->zukanCount() / DECOR_STEP; if (onSave) onSave(*g); }   // 死んだあと、すくう前にもどった：図鑑には入れる
+  if (rollPending) { startRoll(rollPending == 2); return; }   // 30・40 種目だった：エンドロールを見てからスタート画面へ
+  goTitle();
+}
+void Game::stopMain() {   // 動いている演出・タイマー・押しかけのボタンを止める
   if (task.it.valid()) graveyard.push_back(std::move(task.it));
   task.live = false; task.gen++; timers.clear(); pendingBtn = -1; pendingId++;
+}
+void Game::goTitle() {
+  stopMain();
   resetScene(); g->s.phase = ALIVE; g->s.cause = C_NONE; for (int i = 0; i < WN; i++) waveH[i] = waveV[i] = 0; wavesCalm = true;
   causeId = C_NONE; bootT = -1; titlePage = 0; titleT = T; mode = M_TITLE; menuFrom = M_PLAY;
 }
 void Game::resetSave() {   // 図鑑・匹数・おみやげを消す（言語はそのまま）。スタート画面だけから呼ぶ
-  g->zukan = 0; g->fishNo = 0; g->gifts = 0; causeId = C_NONE;
+  g->zukan = 0; g->fishNo = 0; g->gifts = 0; causeId = C_NONE; rollPending = 0;
   if (onSave) onSave(*g);
 }
 
@@ -395,6 +407,7 @@ void Game::update(real dt) {
   if (mode == M_MENU) return;
   if (mode == M_ZUKAN && zukanFrom >= 0 && zukanFrom != M_CARD) return;
   Tacc += dt; T = (real)Tacc;
+  if (mode == M_ROLL && T - rollT >= rollEnd()) goTitle();
   stepTask(task, dt, true);
 
   if (fish.free && fish.vis) {

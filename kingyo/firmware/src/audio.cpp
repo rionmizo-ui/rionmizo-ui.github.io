@@ -116,6 +116,7 @@ static const int8_t B_TITLE[8] = {48, 45, 41, 43, 48, 41, 43, 48};
 #define N(a) (int)(sizeof(a) / sizeof(a[0]))
 static const Song SONGS[] = {
   {"title", 96, W_TRIANGLE, M_TITLE_, N(M_TITLE_), K_TITLE, B_TITLE, 8, "k---h---k---h-h-"},
+  {"roll", 72, W_TRIANGLE, M_TITLE_, N(M_TITLE_), K_TITLE, B_TITLE, 8, "k-------k-------"},   // エンドロール：スタート画面の曲をゆっくり
   {"main", 104, W_TRIANGLE, M_MAIN, N(M_MAIN), K_MAIN, B_MAIN, 8, "k-h-s-h-k-hkh-s-h"},
   {"card", 84, W_SQUARE, M_CARD, N(M_CARD), K_CARD, B_CARD, 4, "k---h---k---h---"},
   {"happy", 128, W_SQUARE, M_HAPPY, N(M_HAPPY), K_HAPPY, B_HAPPY, 4, "k-h-shh-k-hks-hh"},

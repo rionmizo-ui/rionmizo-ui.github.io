@@ -47,6 +47,7 @@ static bool drawExBaked(Canvas& ctx, int img, int x, int y, int w) {
   if (img < 0) return false;
   drawRle(ctx, EX_RLE + EX_OFS[img], EX_RLE + EX_OFS[img + 1], x, y, w); return true;
 }
+void drawDeathSmall(Canvas& ctx, int id, int x, int y) { drawExBaked(ctx, EX_SMALL[id], x, y, SMALL_W); }
 static int colorIndex(const char* color) {
   static const char* N[6] = {"orange", "lime", "pink", "yellow", "sky", "purple"};
   for (int i = 0; i < 6; i++) if (color && !strcmp(color, N[i])) return i;
@@ -170,7 +171,7 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     ctx.textAlign = TA_LEFT;
     std::string num = std::to_string(zukanNo(cur));
     if (has) {
-      drawExBaked(ctx, EX_SMALL[cur], SMALL_X, SMALL_Y, SMALL_W);
+      drawDeathSmall(ctx, cur, SMALL_X, SMALL_Y);
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
       { const char* kd = c.kind == ENDING ? tr("けつまつ", "Ending", "結局") : tr("しいん", "Death", "死因");   // 番号は分けて書く（英数字だけの文は読みやすい字体になる）
         ctx.fillText(kd, 50, Y0 + 9); ctx.fillText(("No." + num).c_str(), 50 + ceil(ctx.measureText(kd)) + 3, Y0 + 9); }

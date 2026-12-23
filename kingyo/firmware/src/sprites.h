@@ -65,6 +65,7 @@ void drawNetFront(Canvas& ctx, real x, real y, const NetOpt& o);
 // 死亡カード・図鑑（card.cpp）。死因の絵は cards_data.h に焼いたもの
 void drawCard(Canvas& ctx, int causeId, bool isNew, int no, int total, const char* color);
 void drawZukan(Canvas& ctx, uint64_t found, int cursor);
+void drawDeathSmall(Canvas& ctx, int id, int x, int y);   // 死因の小さい絵（34×28。図鑑の下の枠・エンドロール）
 void drawZukanUI(Canvas& ctx, uint64_t found, int cur);
 extern uint8_t gLang;                 // 言語：0 日本語、1 英語、2 繁体字（台湾）。スタート画面の網のボタン → メニューで切りかえ
 static const uint8_t LANG_N = 3;

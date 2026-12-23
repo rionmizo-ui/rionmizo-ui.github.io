@@ -6,7 +6,7 @@ import gzip, re, tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 NOTO, EFONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc', '/usr/share/fonts/X11/misc/b12.pcf.gz'
-src = open('src/card.cpp', encoding='utf-8').read() + open('src/game_draw.cpp', encoding='utf-8').read()
+src = open('src/card.cpp', encoding='utf-8').read() + open('src/game_draw.cpp', encoding='utf-8').read() + open('src/game_roll.cpp', encoding='utf-8').read()
 lines = open('src/card_lines.h', encoding='utf-8').read()
 ui = [m for m in re.findall(r'\btr\("[^"]*", "[^"]*", "([^"]*)"\)', src)]
 tab = {n: re.findall(r'^  "(.*?)",', b, re.M) for n, b in re.findall(r'(CAUSE_\w+)\[\] = \{(.*?)\n\};', lines, re.S)}
