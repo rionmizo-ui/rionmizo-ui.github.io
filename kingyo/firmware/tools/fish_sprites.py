@@ -44,7 +44,7 @@ def shrink(a, lab, piece, sc):
     return out
 
 def eyes(g):
-    lab, n = ndimage.label(g == 6)
+    lab, n = ndimage.label(g == 6, np.ones((3, 3)))   # ななめのつながりも 1 つの白目
     if n == 0: return []
     sizes = ndimage.sum(g == 6, lab, range(1, n + 1))
     order = np.argsort(-sizes)[:2]
@@ -55,53 +55,91 @@ def eyes(g):
         res.append((sl[0].start, sl[1].start, sl[0].stop, sl[1].stop))   # y0 x0 y1 x1
     return sorted(res, key=lambda e: e[1])
 
+def rnd(v):
+    return int(np.floor(v + 0.5))   # round() は .5 を偶数へ寄せるので、2×2 の黒目がつぶれることがある
+
+def solid(m):
+    # 横にも縦にも白目にはさまれた所は、目の中とみなす（黒目がふちにくっついて穴にならない時も埋まる）
+    def between(a): return np.logical_or.accumulate(a, 1) & np.logical_or.accumulate(a[:, ::-1], 1)[:, ::-1]
+    return ndimage.binary_fill_holes(m | (between(m) & between(m.T).T))
+
+def eyeAreas(g):
+    # 白目とその中（黒目・縮めた時にまざった色）をぜんぶ含む形。[(範囲, 形)]
+    res = []
+    for (y0, x0, y1, x1) in eyes(g):
+        lab, _ = ndimage.label(g[y0:y1, x0:x1] == 6, np.ones((3, 3)))
+        big = np.argmax(ndimage.sum(lab > 0, lab, range(1, lab.max() + 1))) + 1
+        m = np.zeros(g.shape, bool); m[y0:y1, x0:x1] = solid(lab == big)
+        res.append(((y0, x0, y1, x1), m))
+    return res
+
+def pupil(g, m, cy, cx):
+    # 黒目：小さい目は 2×2、大きい目は 3×3
+    n = 3 if m.sum() >= 60 else 2
+    y, x = rnd(cy - (n - 1) / 2), rnd(cx - (n - 1) / 2)
+    for yy in range(max(0, y), min(g.shape[0], y + n)):
+        for xx in range(max(0, x), min(g.shape[1], x + n)):
+            if m[yy, xx]: g[yy, xx] = 9
+
+def cleanPupils(g, redraw):
+    # 元の絵を縮めた時に、黒目へ体や口の色がまざる。まん中へんの黒目は形ごと描き直し、ふちの黒目は色だけそろえる
+    g = g.copy(); src = g.copy()
+    for _, m in eyeAreas(src):
+        ys, xs = np.where(m & (src != 6))
+        if redraw and len(ys):
+            g[m] = 6; pupil(g, m, ys.mean(), xs.mean()); continue
+        g[m & (src != 6)] = 9
+        if redraw: continue
+        # ふちの黒目：白目と黒目の両方にふれている、まざった色の点
+        for y in range(1, g.shape[0] - 1):
+            for x in range(1, g.shape[1] - 1):
+                if src[y, x] in (2, 3, 4, 5, 8) and m[y - 1:y + 2, x - 1:x + 2].any():
+                    near = [src[y - 1, x], src[y + 1, x], src[y, x - 1], src[y, x + 1]]
+                    if 9 in near and 6 in near: g[y, x] = 9
+    return g
+
 def eyeVariant(base, kind):
     g = base.copy()
-    for (y0, x0, y1, x1) in eyes(base):
+    for (y0, x0, y1, x1), m in eyeAreas(base):
         h, w = y1 - y0, x1 - x0; cy, cx = (y0 + y1 - 1) / 2, (x0 + x1 - 1) / 2
-        reg = (slice(y0 - 1, y1 + 1), slice(x0 - 1, x1 + 1))
-        inside = np.zeros_like(g, bool); inside[y0:y1, x0:x1] = True
-        inside &= (base == 6) | (base == 9)
-        if kind in ('closed', 'half', 'annoyed'):
-            g[inside] = 2
-            if kind == 'closed':   # にっこり閉じた目（∩）
-                for x in range(x0, x1):
-                    t = abs(x - cx) / max(1, w / 2); g[int(round(cy + t * h * 0.25)), x] = 1
-            else:   # 半分閉じ：下半分だけ白目と黒目
-                yy = int(round(cy)) if kind == 'half' else int(round(cy - h * 0.1))
-                for y in range(yy, y1):
-                    for x in range(x0, x1):
-                        if base[y, x] in (6, 9): g[y, x] = 6
-                g[int(round(cy + h * 0.2)):y1, int(round(cx - 0.5)):int(round(cx + 1.5))] = 9
-                g[yy, x0:x1] = 1
-        else:
-            g[inside] = 6
-            def put(y, x, c):
-                y, x = int(round(y)), int(round(x))
-                if y0 <= y < y1 and x0 <= x < x1: g[y, x] = c
-            if kind == 'x':
-                for t in np.linspace(-0.35, 0.35, 9):
-                    put(cy + t * h, cx + t * w, 9); put(cy + t * h, cx - t * w, 9)
-            elif kind == 'dizzy':
-                for t in np.linspace(0, 4 * np.pi, 40):
-                    r = 0.08 + 0.32 * t / (4 * np.pi); put(cy + np.sin(t) * r * h, cx + np.cos(t) * r * w, 9)
-            elif kind == 'wide':
-                put(cy, cx, 9)
-            elif kind == 'side':   # 前（左）を見る
-                for dy in (0, 1):
-                    for dx in (0, 1): put(cy - 0.5 + dy, x0 + 0.5 + dx, 9)
-            elif kind == 'up':
-                for dy in (0, 1):
-                    for dx in (0, 1): put(y0 + 0.5 + dy, cx - 0.5 + dx, 9)
-            elif kind == 'teary':
-                for dy in (0, 1):
-                    for dx in (0, 1): put(cy - 0.5 + dy, cx - 0.5 + dx, 9)
-                for k in range(3):
-                    yy = y1 + k; xx = int(round(cx))
-                    if yy < g.shape[0] and g[yy, xx] not in (0,): g[yy, xx] = 10
-            elif kind == 'sparkle':
-                for dy, dx in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)): put(cy + dy, cx + dx, 9)
-                put(cy - 1, cx - 1, 6)
+        g[m] = 6
+        def put(y, x, c):
+            y, x = rnd(y), rnd(x)
+            if 0 <= y < g.shape[0] and 0 <= x < g.shape[1] and m[y, x]: g[y, x] = c
+        def dot(y, x): pupil(g, m, y, x)
+        half = 1 if m.sum() >= 60 else 0.5   # 黒目の半分の大きさ
+        if kind == 'closed':   # にっこり閉じた目（∩）
+            g[m] = 2
+            for x in range(x0, x1):
+                t = abs(x - cx) / (w / 2); put(cy + (t * t - 0.4) * h * 0.3, x, 1)
+        elif kind in ('half', 'annoyed'):   # 半分閉じ：下半分だけ白目と黒目
+            yy = rnd(cy) if kind == 'half' else rnd(cy - h * 0.1)
+            for y in range(y0, yy):
+                for x in range(x0, x1): put(y, x, 2)
+            for x in range(x0, x1): put(yy, x, 1)
+            dot(yy + 1 + half, cx)
+        elif kind == 'x':
+            r = 4 if m.sum() >= 40 else 3; c0, c1 = rnd(cy - r / 2), rnd(cx - r / 2)
+            for k in range(r + 1): put(c0 + k, c1 + k, 9); put(c0 + k, c1 + r - k, 9)
+        elif kind == 'dizzy':   # うずまき（小さい目は、輪と点）
+            SP = ['.KKKK.', 'K....K', 'K.KK.K', 'K..K.K', 'K.KK.K', '.K....'] if min(h, w) >= 8 else ['.KKK.', 'K...K', 'K.K.K', 'K.KK.', '.....']
+            q = (len(SP) - 1) / 2
+            for j, row in enumerate(SP):
+                for i, ch in enumerate(row):
+                    if ch == 'K': put(rnd(cy - q) + j, rnd(cx - q) + i, 9)
+        elif kind == 'wide':
+            dot(cy, cx)
+        elif kind == 'side':   # 前（左）を見る
+            dot(cy, x0 + 1 + half)
+        elif kind == 'up':
+            dot(y0 + 1 + half, cx)
+        elif kind == 'teary':
+            dot(cy, cx)
+            for k in range(3):
+                yy = y1 + k; xx = rnd(cx)
+                if yy < g.shape[0] and g[yy, xx] not in (0,): g[yy, xx] = 10
+        elif kind == 'sparkle':
+            for dy, dx in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)): put(cy + dy, cx + dx, 9)
     return g
 
 def mirrorBlush(g):
@@ -142,6 +180,8 @@ def main():
         f = {}
         for n, i in S12.items(): f[n] = shrink(a12, l12, p12[i], sc12)
         for n, (r, c) in S64.items(): f[n] = shrink(a64, l64, p64[r * 8 + c], sc64)
+        for n in f:
+            if n not in ('happy', 'back'): f[n] = cleanPupils(f[n], n in ('idle', 'notice', 'front', 'spin1', 'spin2', 'spin3', 'dash'))
         base = f['idle']
         for k in ('closed', 'half', 'annoyed', 'x', 'dizzy', 'wide', 'side', 'teary', 'sparkle'): f[k] = eyeVariant(base, k)
         f['lookup'] = eyeVariant(base, 'up')
@@ -165,7 +205,7 @@ def main():
                 assert g.shape == base.shape, g.shape
                 t = base.copy(); t[:, cut:] = g[:, cut:]   # 体は今の絵のまま、尾びれ（x cut〜）だけ差しかえる
                 f['tail%d' % i] = t
-            f['turnq'] = loadIdx('art/new/turn/%s_turn1.png' % nm)
+            f['turnq'] = cleanPupils(loadIdx('art/new/turn/%s_turn1.png' % nm), True)
             hasNew[st] = True
         else:
             f['tail0'] = f['tail1'] = base; f['tail2'] = f['tail3'] = f['swim']
