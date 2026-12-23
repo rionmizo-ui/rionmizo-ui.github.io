@@ -521,7 +521,7 @@ void Game::updateVisitor(real dt, bool idle) {
     if (d.y >= ty) { d.on = false; sandPuff(tx, ty, 5); sfx("koton"); setTimeoutT([] { sfx("twinkle"); }, 0.3); }
   }
   if (mode != M_PLAY) {   // 結末が始まったら、お客さんは急ぎ足で画面の外へ帰る（ぱっと消えないように）。事故の死に際は visitDeath が動かす
-    if (hasVis && mode == M_ENDING) { vis.going = true; vis.ride = vis.falling = vis.pinch = false; vis.dig = 0; }
+    if (hasVis && (mode == M_ENDING || (mode == M_DEAD && !visKill))) { vis.going = true; vis.ride = vis.falling = vis.pinch = false; vis.dig = 0; }
     if (hasVis && vis.going) {
       if (vis.kind == VK_FROG) { vis.swim = vis.jump = true; vis.kick = fmod(vis.kick + dt / 0.8, (real)1); vis.tgx = 0;   // 脚をちぢめて、けるたびにスーッと上へ
         vis.tgy = vis.kick < 0.24 ? -30 : -150 * exp(-(vis.kick - 0.24) * 1.6); const real y0 = vis.y; vis.y += vis.tgy * dt;
@@ -847,6 +847,7 @@ Co Game::swallowFish(int d, real dur) {
 }
 // お客さんとの事故（GDEATH）
 Co Game::visitDeath(CauseId id) {
+  visKill = true;   // お客さんとの事故：お客さんはこの演出が動かす（ほかの死因なら、急ぎ足で帰る）
   Vis& v = vis;
   switch (id) {
     case C_KICKED: {   // エビの後ろげりで、画面のガラスにべちゃっ → ずり落ちる

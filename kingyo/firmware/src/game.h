@@ -125,7 +125,7 @@ class Game {
     real puff = 0, tgx = 0, tgy = 0, tg = 0; int full = 0; bool swim = false; real kick = 0, sx = 0, sy = 0;   // カエル：泳いでいるか・ひとかきの進み（0〜1）・泳ぐ先／のどのふくろ・舌の先・舌ののび・おなかの具合   // ふれあいの合図（画面に入ってから数える）・もう押したか
   };
   struct GiftDrop { bool on = false; int kind = 0; real x = 0, y = 0, vy = 0; } giftDrop;   // もらった飾りが落ちていくところ
-  bool hasVis = false; Vis vis; int visSeq = 0; real visitAt = 40; int forceVisitor = -1;   // forceVisitor はパソコンのテスト用
+  bool hasVis = false, visKill = false; Vis vis; int visSeq = 0; real visitAt = 40; int forceVisitor = -1;   // forceVisitor はパソコンのテスト用
   int zukanFrom = -1, zukanCur = 0; Mode menuFrom = M_PLAY; bool zukanDetail = false;
   int pendingBtn = -1, pendingId = 0;
   int decorNews = 0; real lastRenderFno = -1;

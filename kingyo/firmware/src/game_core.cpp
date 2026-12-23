@@ -239,7 +239,7 @@ void Game::resetScene() {
   balloon = false; hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasGhost = false; ghostPellets.clear();
   hasHook = false; decoy.clear(); hasSun = false; heat = 0; thermo = NAN; ices.clear();
   hasCamera = hasPhoto = false;
-  hasVis = false; visitAt = frand() < VISIT_P ? T + rnd(9, 18) : INFINITY;   // 来ない金魚もいる（ユーザー「お客さんが思ったより来すぎかも」2026-12-23。前は毎回来た）
+  hasVis = visKill = false; visitAt = frand() < VISIT_P ? T + rnd(9, 18) : INFINITY;   // 来ない金魚もいる（ユーザー「お客さんが思ったより来すぎかも」2026-12-23。前は毎回来た）
   fish = FishSt();
   fish.x = 80; fish.y = -30;
   if (gest.it.valid()) graveyard.push_back(std::move(gest.it));
