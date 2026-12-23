@@ -242,7 +242,7 @@ class Game {
   int titlePage = 0, helpPage = 0; bool helpStart = false; real titleT = 0, resetAskT = 0;
   // エンドロール（game_roll.cpp）
   static constexpr int ROLL_SHORT_AT = 30;   // 図鑑がこの数になったら短い版
-  bool rollFull = false; int rollPending = 0; real rollT = 0, rollSkipT = -99; std::vector<int8_t> rollIds; int secretN = 0; real secretT = -99;   // rollPending：1 短い版 2 全部の版。secret：隠しコマンド
+  bool rollFull = false; int rollPending = 0, rollSkipN = 0; real rollT = 0, rollSkipT = -99; std::vector<int8_t> rollIds; int secretN = 0; real secretT = -99;   // rollPending：1 短い版 2 全部の版。secret：隠しコマンド
   void startRoll(bool full); void rollCheck(int before); void pressRoll(); void renderRoll(); real rollStrip() const, rollScrollEnd() const, rollEnd() const;
   void goTitle(); void stopMain(); void drawAllGifts(); void drawTankNow();
   void pressTitle(Button b); void resetSave();

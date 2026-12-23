@@ -2,7 +2,7 @@
 //   短い版（図鑑 30 種・約 16 秒）：見つけた死因から 10 種 → 「あと ○ 種」
 //   全部の版（40 種・約 64 秒）：40 種 → 見送った匹数 → スタッフ → お客さんと飾り → 題名とひとこと
 //   隠しコマンド：スタート画面で網（緑）を 6 回続けて押すと、図鑑がそろっていなくても全部の版が見られる（説明用。記録は変えない）
-//   とばす：どれかのボタンを 2 回続けて押す。終わるとスタート画面へ
+//   とばす：どれかのボタンを 3 回続けて押す（1 回ごとに 1.2 秒以内。ユーザーの決定 2026-12-24）。終わるとスタート画面へ
 #include "game.h"
 #include "game_util.h"
 #include "audio.h"
@@ -14,7 +14,7 @@
 namespace kingyo {
 
 static const char* const ROLL_MAKER = "RION";   // 作った人・絵（ユーザーの決定 2026-12-24）
-static const real R_FADE = 1.2, R_SPEED = 48, R_HEAD = 46, R_ROW = 32, R_VIS = 11.5, R_LAST = 12;   // 秒・1 秒に流れる（24 コマで 2 ドットずつ。はんぱな数だとガタつく）ドット・見出し・1 行の高さ・お客さん・最後の場面
+static const real R_FADE = 1.2, R_SPEED = 48, R_HEAD = 46, R_ROW = 32, R_VIS = 11.5, R_LAST = 14;   // 秒・1 秒に流れる（24 コマで 2 ドットずつ。はんぱな数だとガタつく）ドット・見出し・1 行の高さ・お客さん・最後の場面
 static const int ROLL_SHORT_N = 10, STAFF_N = 7; static const real STAFF_H = 30, GUEST_H = 12, R_TAIL = 90;
 #define RN(v) jround(v)
 
@@ -23,7 +23,7 @@ real Game::rollScrollEnd() const { return R_FADE + (Canvas::H + rollStrip()) / R
 real Game::rollEnd() const { return rollScrollEnd() + (rollFull ? R_VIS + R_LAST : 0); }
 
 void Game::startRoll(bool full) {
-  stopMain(); resetScene(); mode = M_ROLL; rollFull = full; rollT = T; rollSkipT = -99; rollPending = 0;
+  stopMain(); resetScene(); mode = M_ROLL; rollFull = full; rollT = T; rollSkipT = -99; rollSkipN = 0; rollPending = 0;
   rollIds.clear();
   for (int p = 0; p < ZUKAN_N; p++) { int k = zukanAt(p); if (full || g->inZukan((CauseId)k)) rollIds.push_back((int8_t)k); }
   while (!full && (int)rollIds.size() > ROLL_SHORT_N) rollIds.erase(rollIds.begin() + (int)(frand() * rollIds.size()));   // 並びはそのまま、10 種だけ残す
@@ -35,13 +35,16 @@ void Game::rollCheck(int before) {
   if (before < ZUKAN_N && n >= ZUKAN_N) rollPending = 2; else if (before < ROLL_SHORT_AT && n >= ROLL_SHORT_AT) rollPending = 1;
 }
 void Game::pressRoll() {
-  if (T - rollSkipT < 2) { goTitle(); return; }
+  rollSkipN = T - rollSkipT < 1.2 ? rollSkipN + 1 : 1;
+  if (rollSkipN >= 3) { goTitle(); return; }
   rollSkipT = T; sfx("blink");
 }
 
 void Game::renderRoll() {
   Canvas& c = *ctx; const real t = T - rollT, t1 = rollScrollEnd();
-  auto center = [&](const char* s, real y, int px, uint32_t col) { c.font(px); c.setFill(col); c.textAlign = TA_CENTER; c.fillText(s, 80, y); c.textAlign = TA_LEFT; };
+  const bool hint = T - rollSkipT < 2;   // 1 回押すと、下のはしの帯に「3 回連打でスキップ」。2 秒さわらないと消える（ユーザーの決定 2026-12-24）
+  auto shown = [&](real y) { return !(hint && y > 225); };   // 本体の文字はいつも絵の手前に出るので、帯にかかる文字は描かない（かさなり防止）
+  auto center = [&](const char* s, real y, int px, uint32_t col) { if (!shown(y)) return; c.font(px); c.setFill(col); c.textAlign = TA_CENTER; c.fillText(s, 80, y); c.textAlign = TA_LEFT; };
   auto dim = [&](real a) { if (a > 0) { c.setFill(RGBA(8, 24, 34, a)); c.fillRect(0, 0, W, H); } };
   if (t < t1) {
     // 流れている間は水槽を描かず、暗い 1 色の上に流す（全画面の重ね塗りがなくなって、本体で軽い）
@@ -55,7 +58,7 @@ void Game::renderRoll() {
       real y = y0 + R_HEAD + i * R_ROW; if (!on(y)) continue;
       int k = rollIds[i];
       c.setFill(0xfff8e8); c.fillRect(14, y - 1, 36, 30); drawDeathSmall(c, k, 15, (int)y);
-      c.font(9); c.setFill(0xffffff); c.fillText(causeName(k), 57, y + 18);
+      c.font(9); c.setFill(0xffffff); if (shown(y + 18)) c.fillText(causeName(k), 57, y + 18);
     }
     real y = y0 + R_HEAD + rollIds.size() * R_ROW + 24;
     if (y > -70 && y < H + 10) {
@@ -99,11 +102,14 @@ void Game::renderRoll() {
     const real p = jmin(1.0, u / 4); Opts o; o.set(F_dir, 1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
     drawFish(c, RN(-24 + 104 * (1 - (1 - p) * (1 - p))), 148 + RN(sin(T * 2) * 3), o);
     if (u > 2) {
-      uiBox(8, 170, 144, 30, RGBA(255, 248, 232, 0.94));
-      center(tr("またね。", "See you.", "再見囉。"), 182, 9, 0x2a1408); center(tr("つぎの金魚が待っています。", "The next goldfish is waiting.", "下一隻金魚在等你。"), 194, 9, 0x2a1408);
+      const bool ps = u > 6;   // 追伸は、少しおいてから（オチ）
+      uiBox(8, 170, 144, ps ? 58 : 43, RGBA(255, 248, 232, 0.94));
+      center(tr("遊んでくれてありがとう。", "Thank you for playing.", "謝謝你陪我們玩。"), 181, 9, 0x2a1408); center(tr("またね。", "See you.", "再見囉。"), 193, 9, 0x2a1408);
+      center(tr("RION と 金魚より", "From RION and the goldfish", "RION 和金魚敬上"), 205, 9, 0x226e64);
+      if (ps) center(tr("追伸：つぎは長生きさせてね", "P.S. Let me live longer.", "PS：下次讓我活久一點"), 220, 9, 0xc0301a);
     }
   }
-  if (T - rollSkipT < 2) { uiBox(24, 219, 112, 16, P_(0xfff8e0)); center(tr("もう一度押すと とばす", "Press again to skip", "再按一次跳過"), 230, 8, 0x2a1408); }
+  if (hint) { c.setFill(0x081822); c.fillRect(0, 228, W, 12); c.font(8); c.setFill(0x9fc4c8); c.textAlign = TA_RIGHT; c.fillText(tr("3 回連打でスキップ", "Press 3 times to skip", "連按 3 次跳過"), 156, 237); c.textAlign = TA_LEFT; }
 }
 
 }  // namespace kingyo
