@@ -522,7 +522,9 @@ void Game::updateVisitor(real dt, bool idle) {
   if (mode != M_PLAY) {   // 結末が始まったら、お客さんは急ぎ足で画面の外へ帰る（ぱっと消えないように）。事故の死に際は visitDeath が動かす
     if (hasVis && mode == M_ENDING) { vis.going = true; vis.ride = vis.falling = vis.pinch = false; vis.dig = 0; }
     if (hasVis && vis.going) {
-      if (vis.kind == VK_FROG) { vis.swim = vis.jump = true; vis.kick = fmod(vis.kick + dt / 0.8, (real)1); vis.tgx = 0; vis.tgy = -80; vis.y -= 80 * dt; }
+      if (vis.kind == VK_FROG) { vis.swim = vis.jump = true; vis.kick = fmod(vis.kick + dt / 0.8, (real)1); vis.tgx = 0;   // 脚をちぢめて、けるたびにスーッと上へ
+        vis.tgy = vis.kick < 0.24 ? -30 : -150 * exp(-(vis.kick - 0.24) * 1.6); const real y0 = vis.y; vis.y += vis.tgy * dt;
+        if (y0 >= WATER - 4 && vis.y < WATER - 4) { sfx("splash"); for (int k = 0; k < 6; k++) fx.push_back(mkDrop(vis.x + rnd(-6, 6), WATER, rnd(-30, 30), rnd(-60, -20), T, 0.5)); } }
       else if (vis.kind == VK_SHRIMP) {   // ぴょん、ぴょんと、はねて逃げる
         vis.hop += dt; real ph = fmod(vis.hop, 0.6) / 0.6; vis.jump = ph < 0.45; vis.x += (vis.vx < 0 ? -75 : 75) * dt * (vis.jump ? 1.9 : 0.35); }
       else { vis.vx = (vis.vx < 0 ? -1 : 1) * jmax((real)16, fabs(vis.vx)); vis.vy = 0; vis.x += (vis.vx < 0 ? -75 : 75) * dt; }
@@ -1017,7 +1019,7 @@ Co Game::visitDeath(CauseId id) {
       v.open = 0.3; co_yield 0.16; v.open = 0; v.full = 1; sfx("gulp"); co_yield 0.25;
       v.full = 2; v.eat = false; v.pauseUntil = T + 99; sandPuff(v.x, SAND_Y, 8); co_yield 1.2;
       v.full = 3; co_yield 0.6; sfx("ribbit"); co_yield 0.6;
-      v.full = 0; co_yield 0.3; v.pauseUntil = 0; v.t0 = T - 30; v.vx = d * 10;   // 上へ泳いで帰っていく
+      v.full = 0; co_yield 0.3; v.vx = d * 10; v.kick = 0; v.going = true;   // 上へ泳いで帰っていく（死んだあとは updateVisitor が動かす）
       int r = co_yield deathSettle(id); co_return r; }
     default: { int r = co_yield suddenDeath(id); co_return r; }
   }
