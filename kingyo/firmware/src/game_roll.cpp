@@ -14,7 +14,7 @@
 namespace kingyo {
 
 static const char* const ROLL_MAKER = "RION";   // 作った人・絵（ユーザーの決定 2026-12-24）
-static const real R_FADE = 1.2, R_SPEED = 48, R_HEAD = 46, R_ROW = 32, R_VIS = 11.5, R_LAST = 14;   // 秒・1 秒に流れる（24 コマで 2 ドットずつ。はんぱな数だとガタつく）ドット・見出し・1 行の高さ・お客さん・最後の場面
+static const real R_FADE = 1.2, R_SPEED = 48, R_HEAD = 46, R_ROW = 32, R_VIS = 12.2, R_LAST = 14;   // 秒・1 秒に流れる（24 コマで 2 ドットずつ。はんぱな数だとガタつく）ドット・見出し・1 行の高さ・お客さん・最後の場面
 static const int ROLL_SHORT_N = 10, STAFF_N = 7; static const real STAFF_H = 30, GUEST_H = 12, R_TAIL = 90;
 #define RN(v) jround(v)
 
@@ -91,7 +91,9 @@ void Game::renderRoll() {
         case VK_TURTLE: drawTurtle(c, x, gy, T, 1); break;
         case VK_LOACH: drawLoach(c, x, gy - 2, T, 1, 0, true); break;
         case VK_CATFISH: drawCatfish(c, x, gy - 50 + RN(sin(T * 2) * 3), T, 1, 0, false); break;
-        default: drawFrog(c, x, gy, T, 1, false, 0, 0, 0); break;
+        default: {   // カエルは平泳ぎ（ユーザーの希望 2026-12-24）：脚をちぢめる間はゆっくり、けるとスーッと進む
+          const real KT = 1.15, p = fmod(u / KT, (real)1), e = p < 0.24 ? 0.25 * p : 0.06 + 0.94 * (1 - exp(-3.5 * (p - 0.24))) / (1 - exp(-3.5 * 0.76));
+          drawFrog(c, RN(x - 16 + 48 * KT * (e - p)), RN(gy - 34 + (p < 0.24 ? 4 * p / 0.24 : 4 * (1 - p) / 0.76)), T, 1, true, 0, 0, 0, p); break; }
       }
     }
     dim(jmax(0.0, 1 - u));
