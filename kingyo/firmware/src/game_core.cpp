@@ -164,11 +164,12 @@ void Game::pressTitle(Button btn) {
     case 1:
       if (btn == B_FEED) { gLang = (gLang + 1) % LANG_N; if (onSave) onSave(*g); }
       else if (btn == B_CLEAN) { titlePage = 2; helpPage = 0; helpStart = false; }
-      else if (btn == B_TOUCH) { if (mode != M_MENU) titlePage = 3; }   // 初期化はスタート画面だけ
+      else if (btn == B_TOUCH) { if (mode != M_MENU) { titlePage = 3; resetAskT = T; } }   // 初期化はスタート画面だけ
       else { titlePage = 0; if (mode == M_MENU) mode = menuFrom; }
       return;
     case 2: if (!helpPage) { helpPage = 1; return; } if (helpStart) { titlePage = 0; boot(); } else titlePage = 1; return;
     case 3:   // 開いたボタン（ふれあい）と、消すボタン（掃除）はちがう色。続けて押してしまっても消えない
+      if (btn == B_CLEAN && T - resetAskT < 1) return;   // 音量の同時押し（ふれあい＋掃除）が少しずれただけで記録が消えないように、1 秒は受けつけない
       if (btn == B_CLEAN) { resetSave(); sfx("death"); titlePage = 4; } else if (btn == B_NET) titlePage = 1;
       return;
     default: titlePage = 0; return;

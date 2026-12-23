@@ -239,7 +239,7 @@ class Game {
   void sandPuff(real x, real y, int n);
   void pushSym(const std::string& f, real x, real y, real d, bool big = false, real t = NAN);
   // スタート画面：0 題名 1 メニュー 2 あそびかた 3 初期化の確認 4 消した
-  int titlePage = 0, helpPage = 0; bool helpStart = false; real titleT = 0;
+  int titlePage = 0, helpPage = 0; bool helpStart = false; real titleT = 0, resetAskT = 0;
   void pressTitle(Button b); void resetSave();
   // 描画
   void renderTitle(); void drawTitleMenu(); void drawHelp();
