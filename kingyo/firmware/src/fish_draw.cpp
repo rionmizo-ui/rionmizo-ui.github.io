@@ -22,16 +22,16 @@ static const VariantDef VARIANT_DEFS[] = {
   {"frozen", "frozen=true eyes=wide"}, {"flower", "flower=true flowerStage=3 eyes=happy butterfly=true"},
   {"burnt", "burnt=true eyes=x smoke=true"}, {"shock", "eyes=x spiky=true bolt=true spark=true flip=true"},
   {"sucked", "eyes=dizzy gone=true icon=nozzle"}, {"overpolished", "white=true shine=true sparkle=true eyes=x mouth=o"},
-  {"cat", "gone=true icon=cat"}, {"bird", "gone=true icon=feather"}, {"dizzy", "eyes=dizzy flip=true stars=true mouth=tongue"},
+  {"cat", "gone=true icon=cat"}, {"dizzy", "eyes=dizzy flip=true stars=true mouth=tongue"},
   {"bubblegone", "gone=true icon=bubble"}, {"floataway", "balloon=true eyes=dizzy rot=-0.15"}, {"netted", "gone=true icon=net"},
-  {"bug", "glitch=true eyes=wide"}, {"duck", "gone=true icon=duck"}, {"moss", "moss=true eyes=sleepy"},
+  {"bug", "glitch=true eyes=wide"}, {"moss", "moss=true eyes=sleepy"},
   {"split", "splitBody=18 eyes=wide sweat=true"}, {"skeleton", "bones=true eyes=x"}, {"overeat", "belly=true eyes=happy mouth=1 sweat=true"},
-  {"fishman", "legs=true drown=true eyes=wide"}, {"stuck", "stuck=true"}, {"hiccupfly", "halo=true wings=true eyes=closed mouth=smile"},
-  {"knotted", "knot=true eyes=dizzy mouth=wavy"}, {"flat", "flat=true eyes=x mouth=o"}, {"nowake", "eyes=closed soul=true"},
-  {"overhere", "gone=true eyes=wide"}, {"jumpout", "eyes=surprised sweat=true"}, {"golden", "palette=gold shine=true sparkle=true eyes=smug"},
-  {"hermit", "hermit=true"}, {"abducted", "eyes=surprised mouth=o"}, {"meteor", "meteor=true"}, {"possessed", "ghost=true"},
+  {"fishman", "drown=true eyes=wide"}, {"stuck", "stuck=true"}, 
+  {"nowake", "eyes=closed soul=true"},
+  {"jumpout", "eyes=surprised sweat=true"}, {"golden", "palette=gold shine=true sparkle=true eyes=smug"},
+  {"abducted", "eyes=surprised mouth=o"}, {"possessed", "ghost=true"},
   {"babies", "mom=true"}, {"fished", "eyes=x mouth=o rot=-1.57 gone=true"}, {"boiled", "boiled=true eyes=x mouth=smile blush=true"},
-  {"photo", "photo=true"}, {"pigeon", "gone=true"}, {"star", "gone=true"}};
+  {"photo", "photo=true"}};
 static const int NVAR = sizeof(VARIANT_DEFS) / sizeof(VARIANT_DEFS[0]);
 const Opts* variantOf(const char* id) {
   static Opts* table = nullptr;
@@ -41,8 +41,8 @@ const Opts* variantOf(const char* id) {
   return nullptr;
 }
 
-static const F FLAG_KEYS[] = {F_bubbly, F_spiky, F_white, F_frozen, F_burnt, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_wrinkles, F_puff, F_balloon,
-  F_spark, F_shine, F_glitch, F_blush, F_stuck, F_knot, F_flat, F_bald, F_round, F_sushi, F_zen, F_meteor};
+static const F FLAG_KEYS[] = {F_bubbly, F_spiky, F_white, F_frozen, F_burnt, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_puff, F_balloon,
+  F_spark, F_shine, F_glitch, F_blush, F_stuck};
 
 // ---------- キャッシュ（600 枚をこえたら捨てる。捨てた絵は次の drawFish まで生かしておく） ----------
 static std::unordered_map<std::string, Grid*> fishCache;
@@ -221,15 +221,8 @@ static real q20(real v, real lo, real hi) {
 static Opts newCauseOpts(const Opts& o) {
   Opts a;
   auto dflt = [&](F f, const char* d) { if (o.isNull(f)) a.set(f, d); else a.copyField(o, f); };
-  auto dfltN = [&](F f, real d) { if (o.isNull(f)) a.set(f, d); else a.copyField(o, f); };
   auto dfltB = [&](F f, bool d) { if (o.isNull(f)) a.setb(f, d); else a.copyField(o, f); };
-  if (o.b(F_meteor)) {
-    a.setb(F_burnt, true); dflt(F_eyes, "dizzy"); dflt(F_mouth, "wavy"); dfltB(F_stars, true); dfltB(F_smoke, true); dfltN(F_wag, 0);
-    a.set(F_sx, (o.isNull(F_sx) ? 1 : o.nor(F_sx, 1)) * 1.3); a.set(F_sy, (o.isNull(F_sy) ? 1 : o.nor(F_sy, 1)) * 0.55);
-  }
-  if (o.b(F_sushi)) { dflt(F_eyes, "x"); dfltN(F_wag, 0); dfltN(F_mouth, 0); }
   if (o.b(F_ghost)) { dflt(F_eyes, "sleepy"); dflt(F_mouth, "wavy"); dflt(F_brows, "worried"); }
-  if (o.b(F_zen)) { dflt(F_eyes, "calm"); dflt(F_mouth, "smile"); dfltN(F_wag, 0.3); if (o.isNull(F_front) && o.isNull(F_turn)) a.setb(F_front, true); }
   if (o.b(F_mom)) { dflt(F_eyes, "closed"); dflt(F_mouth, "smile"); dfltB(F_sweat, true); dfltB(F_blush, true); }
   return merge(o, a);
 }
@@ -267,7 +260,6 @@ static void drawFishFx(Canvas& ctx, real x, real y, const Opts& o, real sc, cons
   if (o.b(F_smoke)) drawSmoke(ctx, x - dir * 3 * sc, y - hh - 2, t);
   if (o.b(F_fumes)) drawFumes(ctx, x, y - hh - 1, t);
   if (o.b(F_stars)) drawStars(ctx, headX - dir * 2, y - hh - 6 * sc, t);
-  if (o.b(F_lightning)) { drawLightning(ctx, x - 22 * sc, y - 4, t); drawLightning(ctx, x + 22 * sc, y + 2, t + 0.37); }
   if (o.b(F_bolt)) drawBolt(ctx, headX - dir * R(4 * sc), y - hh - R(o.b(F_spiky) ? 13 : 6) * sc, jmin(1, sc), (int)floor(t * 6) & 1, o.b(F_flip));
   if (o.b(F_sparkle)) drawSparkles(ctx, x, y, t, 22 * sc);
   if (o.b(F_sweat)) {
@@ -279,9 +271,6 @@ static void drawFishFx(Canvas& ctx, real x, real y, const Opts& o, real sc, cons
     for (int bk = 0; bk < 4; bk++) { real bq = fmod(t * 0.5 + bk / 4.0, 1); drawBubble(ctx, x + R((hash(bk, 3) - 0.5) * 36 * sc + sin(bq * 7 + bk) * 2), y - R((6 + bq * 30) * sc), bk & 1 ? 1 : 2); }
   if (o.b(F_balloon))
     for (int k = 0; k < 3; k++) { real bp = fmod(t * 0.6 + k / 3.0, 1); drawBubble(ctx, x + dir * R((k - 1) * 9 * sc) + R(sin(bp * 6 + k) * 1.5), y - R((10 + bp * 14) * sc), k == 1 ? 2 : 1); }
-  if (o.b(F_zen))
-    for (int zk = 0; zk < 5; zk++) { real zp = fmod(t * 0.35 + zk / 5.0, 1); rectc(ctx, x + R((hash(zk, 7) - 0.5) * 34 * sc + sin(zp * 7 + zk) * 2), y + R((10 - zp * 34) * sc), 1, 1, zk & 1 ? C(0xfff6b0) : C(0xffe14a)); }
-  if (o.b(F_halo)) drawHalo(ctx, headX - dir * R(2 * sc), o.b(F_flip) ? y + hh + R(5 * sc) : y - hh - R(5 * sc), sc, t);
   if (o.b(F_soul)) drawSoul(ctx, x + dir * R(4 * sc), y - hh - R(14 * sc), t, sc < 0.9 ? jmax(0.4, sc) : 1);
   if (o.b(F_stuck)) { real ckx = x + dir * R((S.cx - 1 - S.vc) * sc * info->fx); drawCrack(ctx, ckx, y - R(2 * sc), 0.55 * sc); }
   if (o.b(F_butterfly)) drawButterfly(ctx, headX + R(cos(t * 1.7) * 12 * sc), (o.b(F_flip) ? y + hh + 16 * sc : y - hh - 16 * sc) + R(sin(t * 3.4) * 4), t);
@@ -344,11 +333,10 @@ static Grid* spriteGrid(int st, int id, const Pal* p) {
 }
 // 形が変わる飾り（とげ・苔・骨・花など）があるときは、前の描き方のまま
 // 新しい金魚の上に「飾り」として重ねられるもの（体の形は変えないもの）
-static const F OVERLAY[] = {F_bubbly, F_spiky, F_flower, F_moss, F_belly, F_meteor, F_wings, F_glitch, F_frozen, F_legs, F_sushi, F_zen};
-static bool overlayOutsideOnly(const Opts& o) { return o.b(F_frozen) || o.b(F_legs) || o.b(F_sushi) || o.b(F_zen); }   // 体の内側は新しい絵のまま
+static const F OVERLAY[] = {F_bubbly, F_spiky, F_flower, F_moss, F_belly, F_glitch, F_frozen};
+static bool overlayOutsideOnly(const Opts& o) { return o.b(F_frozen); }   // 体の内側は新しい絵のまま
 static bool spriteOk(const Opts& o) {
-  static const F SHAPE[] = {F_bubbly, F_spiky, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_glitch, F_knot, F_flat,
-    F_bald, F_round, F_sushi, F_zen, F_meteor, F_legs, F_wings, F_hermit, F_split, F_splitBody, F_trim, F_frozen};   // ふくらむ（puff・balloon）は新しい絵をふくらませる。凍ったときは新しい絵を凍った色で、氷の箱だけ重ねる
+  static const F SHAPE[] = {F_bubbly, F_spiky, F_flower, F_moss, F_stone, F_skeleton, F_bones, F_belly, F_glitch, F_split, F_splitBody, F_trim, F_frozen};   // ふくらむ（puff・balloon）は新しい絵をふくらませる。凍ったときは新しい絵を凍った色で、氷の箱だけ重ねる
   for (F f : SHAPE) if (o.b(f)) return false;
   if (o.gm) return false;   // 死に際のコマ（_dk・色まぜ・裏返り）は、新しい絵に色と傾きをのせて描く
   return true;
@@ -388,7 +376,7 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   if (o.b(F_boiled)) { drawBoiled(ctx, x, y, o); return; }
   if (o.b(F_balloon) && !o.b(F_puff)) o.setb(F_puff, true);
   if (o.b(F_bubble) && !o.b(F_mark)) o.copyField(o, F_bubble), o.v[F_mark] = o.v[F_bubble];
-  if (o.b(F_meteor) || o.b(F_sushi) || o.b(F_ghost) || o.b(F_zen) || o.b(F_mom)) o = newCauseOpts(o);
+  if (o.b(F_ghost) || o.b(F_mom)) o = newCauseOpts(o);
   KF KFv; bool hasKF = keyframes(o, KFv);
   if (hasKF) o = merge(o, KFv.ov);
   int st = stageOf(o); const Stage& S = STAGES[st];
@@ -397,41 +385,25 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   real wag = o.isNull(F_wag) ? 1 : o.num(F_wag);
   if (!std::isfinite(wag)) wag = 1;
   int tframe = toInt32(floor(tt * 8 * wag)) & 7;
-  if (o.b(F_stone) || o.b(F_frozen) || o.b(F_flat)) frame = tframe = 0;
+  if (o.b(F_stone) || o.b(F_frozen)) frame = tframe = 0;
   if (o.b(F_stuck)) tframe = ((int)fmod(floor(tt * 7), 5) < 2) ? ((int)floor(tt * 16) & 1) * 2 : 0;
-  if (hasKF && KFv.sw8 >= 0 && !(o.b(F_stone) || o.b(F_frozen) || o.b(F_flat))) frame = tframe = KFv.sw8;
+  if (hasKF && KFv.sw8 >= 0 && !(o.b(F_stone) || o.b(F_frozen))) frame = tframe = KFv.sw8;
   real tv = o.b(F_front) ? 0.5 : o.nor(F_turn, 0);
   tv = jmax(0, jmin(1, tv));
   if (hasKF && KFv.tu >= 0) { static const real TU[5] = {0, 0.25, 0.5, 0.75, 1}; tv = TU[KFv.tu]; }
-  if (o.b(F_sushi)) tv = tv > 0.5 ? 1 : 0;
   real cs = cos(JS_PI * tv), ac = fabs(cs);
-  bool noFront = o.b(F_stone) || o.b(F_bones) || o.b(F_split) || o.b(F_splitBody) || o.b(F_stuck) || o.b(F_knot) || o.b(F_sushi);
-  bool isQ = hasKF && (KFv.tu == 1 || KFv.tu == 3) && !noFront && !(o.b(F_puff) || o.b(F_legs) || o.b(F_ghost) || o.b(F_moss) || o.b(F_flower) || o.b(F_flat) || o.b(F_wings) || o.b(F_hermit) || o.b(F_dragon));
+  bool noFront = o.b(F_stone) || o.b(F_bones) || o.b(F_split) || o.b(F_splitBody) || o.b(F_stuck);
+  bool isQ = hasKF && (KFv.tu == 1 || KFv.tu == 3) && !noFront && !(o.b(F_puff) || o.b(F_ghost) || o.b(F_moss) || o.b(F_flower));
   bool isFront = !isQ && ac < 0.35 && !noFront;
   bool turnBack = cs < 0 && !isFront;
   real tsx = isFront || isQ ? 1 : jmax(0.3, ac);
-  bool shrinkT = o.has(F__shrink) && (o.b(F_flat) || o.b(F_knot) || o.b(F_split));
+  bool shrinkT = o.has(F__shrink) && o.b(F_split);
   if (shrinkT) tsx *= o.shrink[0];
   real shY = shrinkT ? o.shrink[1] : 1;
   real qx = q20(tsx * (o.isNull(F_sx) ? 1 : o.num(F_sx)) * (hasKF ? KFv.sx : 1), 0.15, 3);
   real qy = q20((o.isNull(F_sy) ? 1 : o.num(F_sy)) * (hasKF ? KFv.sy : 1) * shY, 0.15, 3);
   const char* mk = mouthOf(o);
-  std::string key = std::to_string(st) + "|" + std::to_string(frame) + "|" + (o.b(F_eyes) ? jstr(o, F_eyes) : "normal") + "|" + mk + "|" +
-                    (o.b(F_palette) ? jstr(o, F_palette) : "") + "|" + (o.b(F_look) ? jstr(o, F_look) : "");
-  for (F f : FLAG_KEYS) if (o.b(f)) { key += "|"; key += F_NAMES[f]; }
-  if (o.b(F_spiky)) key += "|sk" + jstr(o, F_spiky);
-  if (o.b(F_legs)) key += "|L";
-  if (o.type(F_moss) == V_NUM && o.num(F_moss) < 1) key += "|ms" + std::to_string((int)jround(o.num(F_moss) * 20));   // 生えかけのコケ（5% きざみ）
-  if (o.b(F_flower)) key += "|fs" + (o.isNull(F_flowerStage) ? std::string("3") : jnum(R(o.nor(F_flowerStage, 0))));
-  if (tframe != frame) key += "|w" + std::to_string(tframe);
-  if (o.b(F_brows)) key += "|b" + jstr(o, F_brows);
-  if (o.b(F_cheeks)) key += "|ch" + jnum(cheekBob(o));
-  if (isFront) key += "|FRONT";
-  if (isQ) key += "|Q";
-  if (hasKF) key += KFv.key;
-  if (o.b(F__dk)) key += "|D" + jstr(o, F__dk);
-  int fcol = colorOf(o);
-  if (fcol != CO_orange) { key += "|c"; key += COLOR_NAMES[fcol]; }
+  const int fcol = colorOf(o);
   real sc = o.isTrue(F_scale) ? 2 : o.nor(F_scale, 1);
   bool mirror = (o.nor(F_dir, 1) < 0) != turnBack;
   BlitOpt bo; bo.mirror = mirror; bo.flip = o.b(F_flip) != (hasKF && KFv.flip); bo.rot = o.nor(F_rot, 0); bo.scale = sc;
@@ -439,8 +411,6 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
   HeadInfo fxInfo{isFront, isQ ? qx * 0.45 : qx, qy, mirror};
   if (hasKF && KFv.dy) y += KFv.dy * sc;
   real sqx = (hasKF && KFv.tailAnchor && !isFront && !isQ) ? S.tb - S.tl : bo.offx, sqy = hasKF && KFv.ay ? R(KFv.ay * S.ry) : 0;
-  std::string sqk = (sqx != bo.offx || sqy) ? "@" + jnum(sqx) + "," + jnum(sqy) : "";
-  if (o.b(F_hermit)) { drawHermit(ctx, x, y + R(8 * sc), tt); return; }
   const Col softK = palOf(o)->K == FK ? FK : 0;   // 輪郭を体の色の濃い色に（X線・おばけなど色のちがう縁はそのまま）
   if (useSpriteFish && spriteOk(o)) {
     int id = pickSprite(o, isFront || isQ, frame, mk, st);
@@ -472,6 +442,22 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
     if (o.b(F_mark)) drawFishMark(ctx, x, y, o, sc, S, tt, &fxInfo);
     return;
   }
+  // ここから下（古い描き方・飾り）だけが使う、絵のキャッシュの鍵。新しい絵だけで描けた時は作らない（文字列づくりは本体で重い）
+  std::string key = std::to_string(st) + "|" + std::to_string(frame) + "|" + (o.b(F_eyes) ? jstr(o, F_eyes) : "normal") + "|" + mk + "|" +
+                    (o.b(F_palette) ? jstr(o, F_palette) : "") + "|" + (o.b(F_look) ? jstr(o, F_look) : "");
+  for (F f : FLAG_KEYS) if (o.b(f)) { key += "|"; key += F_NAMES[f]; }
+  if (o.b(F_spiky)) key += "|sk" + jstr(o, F_spiky);
+  if (o.type(F_moss) == V_NUM && o.num(F_moss) < 1) key += "|ms" + std::to_string((int)jround(o.num(F_moss) * 20));   // 生えかけのコケ（5% きざみ）
+  if (o.b(F_flower)) key += "|fs" + (o.isNull(F_flowerStage) ? std::string("3") : jnum(R(o.nor(F_flowerStage, 0))));
+  if (tframe != frame) key += "|w" + std::to_string(tframe);
+  if (o.b(F_brows)) key += "|b" + jstr(o, F_brows);
+  if (o.b(F_cheeks)) key += "|ch" + jnum(cheekBob(o));
+  if (isFront) key += "|FRONT";
+  if (isQ) key += "|Q";
+  if (hasKF) key += KFv.key;
+  if (o.b(F__dk)) key += "|D" + jstr(o, F__dk);
+  if (fcol != CO_orange) { key += "|c"; key += COLOR_NAMES[fcol]; }
+  std::string sqk = (sqx != bo.offx || sqy) ? "@" + jnum(sqx) + "," + jnum(sqy) : "";
   static int overlayDepth = 0;
   if (useSpriteFish && !overlayDepth) {
     // 古い描き方で「飾りあり」と「飾りなし」を作り、ちがう画素（＝飾り）だけを、新しい金魚の上に重ねる
@@ -481,20 +467,9 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
     if (any && spriteOk(ob)) {
       const Pal* po = palOf(o);
       if (po != palOf(ob)) { ob.pal = po; ob.v[F__pal].t = V_NUM; }   // 凍った色・苔の色などは体にも入れる
-      if (o.b(F_wings) && !o.isFalse(F_fx)) drawWings(ctx, x, y, o, sc, S, tt, fxInfo.front, fxInfo.fx, fxInfo.fy, fxInfo.mirror);
-      if (o.b(F_legs) && !o.b(F_skeleton)) {
-        real ll = o.isNull(F_legLen) ? 24 : jmax(2, R(o.nor(F_legLen, 0)));
-        std::string lkey = std::to_string(st) + "|legs|" + std::to_string(frame) + "|" + jnum(ll) + "|" + (fcol != CO_orange ? std::string("c") + COLOR_NAMES[fcol] : "") + (o.b(F__dk) ? "|D" + jstr(o, F__dk) : "");
-        Grid* lg = cached(lkey, [&]() { return buildLegs(o, frame, S, ll); });
-        BlitOpt lbo = bo;
-        if (isFront) { lbo.offx = S.cx - 1; lbo.mirror = false; }
-        real lqx = isFront ? q20(o.isNull(F_sx) ? 1 : o.num(F_sx), 0.15, 3) : qx;
-        if (lqx != 1 || qy != 1) { Grid* lg0 = lg; real lofx = lbo.offx; lg = cached(lkey + "|q" + jnum(lqx) + "," + jnum(qy) + (isFront ? "F" : ""), [&]() { return squeeze(lg0, lqx, qy, lofx, 0); }); }
-        blit(ctx, lg, x, y, lbo);
-      }
       Opts os = ob; os.setb(F_fx, false); os.unset(F_mark); os.unset(F_variant);   // variant はもう o に混ぜてある（混ぜ直すと飾りがもどる）
       overlayDepth++; drawFish(ctx, x, y, os); overlayDepth--;
-      std::string qk = "|q" + jnum(qx) + "," + jnum(qy) + sqk + (o.b(F_meteor) ? "|bump" : "");
+      std::string qk = "|q" + jnum(qx) + "," + jnum(qy) + sqk;
       Grid* deco = cached(key + qk + "|deco", [&]() -> Grid* {
         std::vector<Grid*> tmp;   // とちゅうで作った写し（あとで消す）
         auto proc = [&](const Opts& q, const std::string& k) {
@@ -503,7 +478,6 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
             return q.gm ? q.gm(gb0, q, S, frame, tframe, isFront) : gb0;
           });
           if (qx != 1 || qy != 1) { g0 = squeeze(g0, qx, qy, sqx, sqy); tmp.push_back(g0); }
-          if (q.b(F_meteor)) { g0 = addBump(g0, S, isFront, bo.offx, qx); tmp.push_back(g0); }
           return g0;
         };
         Grid* gf = proc(o, key);
@@ -529,39 +503,12 @@ void drawFish(Canvas& ctx, real x, real y, const Opts& opts) {
       return;
     }
   }
-  if (o.b(F_wings) && !o.isFalse(F_fx)) drawWings(ctx, x, y, o, sc, S, tt, fxInfo.front, fxInfo.fx, fxInfo.fy, fxInfo.mirror);
-  if (o.b(F_flat) || o.b(F_knot)) {
-    std::string k1 = key + (o.b(F_flat) ? "|flat" : "|knot");
-    Grid* gk = cached(k1, [&]() { Grid* gk1 = o.b(F_flat) ? buildFlat(o, S) : buildKnot(o, frame, S, tframe); return o.gm ? o.gm(gk1, o, S, frame, tframe, false) : gk1; });
-    if (o.b(F_flat)) { bo.mirror = false; fxInfo.front = true; }
-    bo.offx = 0;
-    if (qx != 1 || qy != 1) { Grid* gk0 = gk; gk = cached(k1 + "|q" + jnum(qx) + "," + jnum(qy), [&]() { return squeeze(gk0, qx, qy, 0, 0); }); }
-    gk->soft = softK;
-    blit(ctx, gk, x, y, bo);
-    if (!o.isFalse(F_fx)) drawFishFx(ctx, x, y, o, sc, S, tt, &fxInfo);
-    if (o.b(F_mark)) drawFishMark(ctx, x, y, o, sc, S, tt, &fxInfo);
-    return;
-  }
-  if (o.b(F_legs) && !o.b(F_skeleton)) {
-    real ll = o.isNull(F_legLen) ? 24 : jmax(2, R(o.nor(F_legLen, 0)));
-    std::string lkey = std::to_string(st) + "|legs|" + std::to_string(frame) + "|" + jnum(ll) + "|" + (o.b(F_palette) ? jstr(o, F_palette) : "") +
-                       (o.b(F_white) ? "w" : "") + (o.b(F_frozen) ? "f" : "") + (o.b(F_burnt) ? "b" : "") + (o.b(F_stone) ? "s" : "") + (o.b(F_wrinkles) ? "o" : "") +
-                       (o.b(F_drown) ? "d" : "") + (fcol != CO_orange ? std::string("|c") + COLOR_NAMES[fcol] : "") + (o.b(F__dk) ? "|D" + jstr(o, F__dk) : "");
-    Grid* lg = cached(lkey, [&]() { return buildLegs(o, frame, S, ll); });
-    BlitOpt lbo = bo;
-    if (isFront) { lbo.offx = S.cx - 1; lbo.mirror = false; }
-    real lqx = isFront ? q20(o.isNull(F_sx) ? 1 : o.num(F_sx), 0.15, 3) : qx;
-    if (lqx != 1 || qy != 1) { Grid* lg0 = lg; real lofx = lbo.offx; lg = cached(lkey + "|q" + jnum(lqx) + "," + jnum(qy) + (isFront ? "F" : ""), [&]() { return squeeze(lg0, lqx, qy, lofx, 0); }); }
-    lg->soft = softK;
-    blit(ctx, lg, x, y, lbo);
-  }
   Grid* g = cached(key, [&]() {
     Grid* gb = isQ ? buildQuarter(o, frame, S, tframe) : isFront ? buildFront(o, frame, S, tframe) : buildFish(o, frame, S, nullptr, tframe);
     if (o.gm) gb = o.gm(gb, o, S, frame, tframe, isFront);
     return gb;
   });
   if (qx != 1 || qy != 1) { Grid* g0 = g; g = cached(key + "|q" + jnum(qx) + "," + jnum(qy) + sqk, [&]() { return squeeze(g0, qx, qy, sqx, sqy); }); }
-  if (o.b(F_meteor)) { Grid* g1 = g; real ofx = bo.offx; g = cached(key + "|q" + jnum(qx) + "," + jnum(qy) + "|bump", [&]() { return addBump(g1, S, isFront, ofx, qx); }); }
   if (o.b(F_glitch)) glitchGhosts(ctx, g, x, y, bo, frame);
   real ga0 = ctx.globalAlpha;
   if (o.b(F_ghost)) ctx.globalAlpha = ga0 * (0.78 + 0.08 * sin(tt * 3));

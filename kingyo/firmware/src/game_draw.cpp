@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #endif
 #include "game.h"
+#include "game_util.h"
 #include "audio.h"
 #include "sprites.h"
 #include "title_data.h"
@@ -18,9 +19,7 @@ const Pal* palOf(const Opts& o);
 static const char* const QUEST_ICON[3] = {"food", "clean", "touch"};
 
 
-static const real W = 160, H = 240, WATER = 22, FLOOR = 212, SAND_Y = 220, AIR_X = 98, BOOT_T = 2.6, REST_LEN = 5;
 static const uint32_t UI_O = 0x2a1408;
-static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
 #define RN(v) jround(v)
 
 void Game::uiBox(real x, real y, real w, real h, Paint fill, bool hasFill) {
@@ -307,7 +306,6 @@ void Game::drawFishEnt() {
     Opts od; od.dieK = fish.dieK; od.dieF = fish.dieF; od.v[F_die].t = V_NUM;
     od.set(F_color, fish.color).set(F_stage, stage).set(F_dir, fish.face).set(F_t, TQ);
     if (fish.opts.b(F_scale)) od.copyField(fish.opts, F_scale);
-    if (fish.legLen) od.set(F_legLen, fish.legLen);
     drawFish(*ctx, RN(fish.x + fish.ox), RN(fish.y + fish.oy), od);
     return;
   }
@@ -330,7 +328,6 @@ void Game::drawFishEnt() {
     if (o.is(F_eyes, "normal") && T < fish.blinkUntil) { real bp = 1 - (fish.blinkUntil - T) / 0.2; static const int BF[4] = {1, 2, 2, 1}; int bi = (int)jmin(3.0, floor(bp * 4)); if (bi >= 0) o.set(F_blinkF, BF[bi]); }
   }
   if (fish.rot) o.set(F_rot, RN(fish.rot / (JS_PI / 16)) * (JS_PI / 16));
-  if (fish.legLen) o.set(F_legLen, fish.legLen);
   if (fish.look) o.set(F_look, fish.look);
   real x = RN(fish.x + fish.ox + (T < fish.shakeUntil ? sin(T * 30) * 2 : 0)), y = RN(fish.y + fish.oy);
   if (fish.asset) {

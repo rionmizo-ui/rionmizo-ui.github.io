@@ -55,8 +55,12 @@ static void addDerived(Grid* owner, const Grid* d) {
 }
 // 写しを全部捨てる。blit のいちばん外の呼び出しの頭でだけ呼ぶ（写しを使っている最中には捨てない）
 static void dropDerived() {
-  std::vector<Grid*> owners; owners.swap(derivedOwners);
-  for (Grid* g : owners) { g->derivedListed = false; g->clearCaches(); }
+  // 写しが、さらに自分の写しを持っていることがある（回転した絵の縮小など）。親を消すとその写しも消えて一覧からぬけるので、
+  // 一覧は必ず 1 つずつ取り直す（前は先に控えた一覧を回していて、消えた写しに書きこんでいた＝本体が落ちる原因になる）
+  while (!derivedOwners.empty()) {
+    Grid* g = derivedOwners.back(); derivedOwners.pop_back();
+    g->derivedListed = false; g->clearCaches();
+  }
 }
 Grid::~Grid() {
   clearCaches();

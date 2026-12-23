@@ -82,37 +82,6 @@ static Grid* dieGm(Grid* g, const Opts& o, const Stage& S, int frame, int tframe
     real lo = S.tb - S.tl - 5, hi = S.cx + S.rx + 5, th = lo + (hi - lo) * P->wipeK;
     Grid* gc = compose(g, gB, th); delete g; delete gB; g = gc;   // 元の2枚はもう使わない（キャッシュに入るのは合成したほう）
   }
-  if (P->beak) {
-    int L = P->beak; Eyes E = eyeCenters(S, o); real my = R(S.ry * 0.16) + 1, bx = E.front - 2 + L * 0.5;
-    real box[4] = {bx - L - 3, my - 5, bx + L + 3, my + 5};
-    g->stamp([&](int x, int y) -> Col {
-      real dx = (x + 0.5 - bx) / (L * 0.62 + 1.5), dy = (y + 0.5 - my) / (1.6 + L * 0.2);
-      if (dx * dx + dy * dy > 1) return 0;
-      return y + 0.5 > my + 0.3 ? C(0xe0761a) : (y + 0.5 < my - 1 && x < bx) ? C(0xffc060) : C(0xff9a2a);
-    }, O, box);
-    for (int k = 1; k < L; k++) g->set((int)R(bx - L * 0.62 + k), (int)my, C(0xb85a10));
-  }
-  if (P->wing) {
-    int n = P->wing; real wx = S.cx - 9 + n * 0.5, wy = 2, ru = 3 + n * 1.5, rv = 2 + n * 0.6, a = 0.25 + n * 0.08, c = cos(a), s = sin(a);
-    real box[4] = {wx - ru - 2, wy - ru - 2, wx + ru + 2, wy + ru + 2};
-    g->stamp([&](int x, int y) -> Col {
-      real dx = x + 0.5 - wx, dy = y + 0.5 - wy, u = c * dx + s * dy, v = -s * dx + c * dy;
-      if (u * u / (ru * ru) + v * v / (rv * rv) > 1) return 0;
-      if (u < -ru * 0.3 && (x & 1) == 0 && v > -rv * 0.3) return C(0xe0a820);
-      return v < -rv * 0.3 ? C(0xfff6b0) : C(0xffe060);
-    }, O, box);
-  }
-  if (P->spikes) {
-    int n = P->spikes; const Col* AC = ACCENT[colorOf(o)]; real top = -R(S.ry) + 1;
-    Pt tri[4][3];
-    for (int i = 0; i < 4; i++) { real bx = S.cx - 13 + i * 5; tri[i][0] = {bx - 2, top + 1}; tri[i][1] = {bx + 2, top + 1}; tri[i][2] = {bx - 1, top - n - (i == 1 ? 1 : 0)}; }
-    real box[4] = {S.cx - 18, top - n - 3, S.cx + 8, top + 2};
-    g->stamp([&](int x, int y) -> Col { for (int j = 0; j < 4; j++) if (inPoly(x + 0.5, y + 0.5, tri[j], 3)) return (x & 1) ? AC[0] : AC[1]; return 0; }, O, box);
-    Eyes E = eyeCenters(S, o); int hx = (int)E.ex2, hy = (int)(E.ey - R(E.r) - 1);
-    for (int k = 0; k < std::min(4, n); k++) { g->set(hx - 1 - k, hy - k, C(0xfff0b0)); g->set(hx - k, hy - k, C(0xc8a040)); }
-    int my = (int)R(S.ry * 0.16) + 2;
-    for (int w = 0; w < n + 1; w++) g->set((int)E.front + w, my + 1 + (w >> 1), AC[1]);
-  }
   return g;
 }
 
@@ -291,65 +260,6 @@ static void dieFx(Canvas& ctx, int id, const DieA& A, int k) {
 }
 
 // ---------- 小物（完成形の代わりに描く絵） ----------
-static Grid* hermitMound() {
-  static Grid* g = nullptr;
-  if (g) return g;
-  g = new Grid(52, 17, 26, 5);
-  for (int x = -26; x < 26; x++) {
-    int top = (int)R(-4 + 12 * pow(fabs(x + 0.5) / 26, 2));
-    for (int y = top; y < 12; y++) {
-      real hv = hash(x + 50, y + 50);
-      g->set(x, y, y == top ? C(0x8a5228) : hv > 0.88 ? SAND_D : hv < 0.08 ? C(0xffd8a0) : SAND);
-    }
-  }
-  return g;
-}
-static Grid* EYEBALL() {
-  static Grid* g = nullptr;
-  if (!g) g = artL({"...ooo...", "..oWWWo..", ".oWWWWWo.", "oWrWKKKWo", "oWWKKhKWo", "orWKKKKWo", "oWrWKKWWo", ".oWWWrWo.", "..ooooo.."},
-    Legend()('o', O)('W', C(0xffffff))('K', C(0x111111))('h', C(0xffffff))('r', C(0xe06060)));
-  return g;
-}
-static bool pE(int x, int y, real cx, real cy, real rx, real ry) { real a = (x + 0.5 - cx) / rx, b = (y + 0.5 - cy) / ry; return a * a + b * b <= 1; }
-static Col shade3(int x, int y, real cx, real cy, real ry, Col base, Col dark, Col light) { real py = y + 0.5 - cy; return py > ry * 0.38 ? dark : (py < -ry * 0.45 && x + 0.5 < cx) ? light : base; }
-static void popEye(Grid* g, real cx, real cy, real r, real look) {
-  real box[4] = {cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2};
-  g->stamp([&](int x, int y) -> Col { return pE(x, y, cx, cy, r, r) ? C(0xffffff) : 0; }, FK, box);
-  real lx = R(cx - 1 + look), ly = R(cy - 0.5);
-  g->set(lx, ly, FK); g->set(lx + 1, ly, FK); g->set(lx, ly + 1, FK); g->set(lx + 1, ly + 1, FK); g->set(lx, ly, C(0xffffff));
-}
-static Grid* duckToy() {   // buildDuckToy
-  static Grid* g = nullptr;
-  if (g) return g;
-  g = new Grid(36, 30, 17, 16); const Col Y = C(0xffd83a), D = C(0xf0a818), Lc = C(0xfff6a8);
-  { real b[4] = {-16, -6, 14, 13}; g->stamp([&](int x, int y) -> Col { return pE(x, y, 0, 4, 12, 7.5) || pE(x, y, -10, -1, 4, 4) ? shade3(x, y, 0, 4, 7.5, Y, D, Lc) : 0; }, FK, b); }
-  { real b[4] = {-4, -14, 12, 2}; g->stamp([&](int x, int y) -> Col { return pE(x, y, 4, -6, 6.5, 6) ? shade3(x, y, 4, -6, 6, Y, D, Lc) : 0; }, FK, b); }
-  { real b[4] = {6, -8, 18, 0}; g->stamp([&](int x, int y) -> Col { return pE(x, y, 12, -4, 4.5, 2.3) ? (y + 0.5 > -4 ? C(0xe86a20) : C(0xff9a3a)) : 0; }, FK, b); }
-  for (int i = 9; i <= 15; i++) g->set(i, -4, C(0xc04a10));
-  popEye(g, 4, -8, 3.5, 1); popEye(g, 9, -8, 2.9, 1); g->set(4, -4, C(0xff8aa0)); g->set(5, -4, C(0xff8aa0));
-  { real b[4] = {-7, 0, 5, 8}; g->stamp([&](int x, int y) -> Col { return pE(x, y, -1, 4, 5, 3) ? (y + 0.5 > 4 ? C(0xf0a818) : C(0xffe060)) : 0; }, FK, b); }
-  g->set(-6, 1, C(0xffffff)); g->set(-5, 0, C(0xffffff)); g->set(1, -10, C(0xffffff)); g->set(2, -11, C(0xffffff));
-  return g;
-}
-static Grid* STARF() {
-  static Grid* g = nullptr;
-  if (g) return g;
-  g = new Grid(30, 30, 15, 15); Pt pts[10];
-  for (int i = 0; i < 10; i++) { real a = -JS_PI / 2 + i * JS_PI / 5, r = (i & 1) ? 5.5 : 12; pts[i] = {cos(a) * r, sin(a) * r + 1}; }
-  { real b[4] = {-13, -12, 13, 13}; g->stamp([&](int x, int y) -> Col { real px = x + 0.5, py = y + 0.5; return inPoly(px, py, pts, 10) ? (py < -2 && px < 0 ? C(0xfff27a) : py > 4 ? C(0xf0b020) : C(0xffd23a)) : 0; }, C(0x8a5a08), b); }
-  { real b[4] = {-6, -4, 6, 2}; g->stamp([&](int x, int y) -> Col { real px = x + 0.5, py = y + 0.5; return ((px + 3) * (px + 3) + (py + 1) * (py + 1) < 5.5 || (px - 3) * (px - 3) + (py + 1) * (py + 1) < 5.5) ? C(0xffffff) : 0; }, FK, b); }
-  g->set(-3, -1, C(0x000000)); g->set(3, -1, C(0x000000));
-  { real b[4] = {-3, 2, 3, 6}; g->stamp([&](int x, int y) -> Col { real px = x + 0.5, py = y + 0.5; return px * px / 7 + (py - 4) * (py - 4) / 2.5 < 1 ? LIP : 0; }, FK, b); }
-  g->set(-1, 4, SLIT); g->set(0, 4, SLIT); g->set(-6, 2, BLUSH); g->set(6, 2, BLUSH);
-  return g;
-}
-void drawFishStar(Canvas& ctx, real x, real y, real t, real s) {
-  if (!std::isfinite(t)) t = 0; if (!s) s = 1; int tw = (int)floor(t * 4) % 4;
-  BlitOpt bo; bo.scale = s; blit(ctx, STARF(), x, y, bo);
-  real L = R((3 + (tw == 1 ? 3 : tw == 3 ? 1 : 2)) * s), x0 = R(x + 12 * s), y0 = R(y - 11 * s);
-  star4(ctx, x0, y0, L, C(0xffffff), C(0xfff27a));
-  if (tw & 1) star4(ctx, R(x - 13 * s), R(y + 8 * s), R(2 * s), C(0xfff8c0));
-}
 
 // ---------- ゆでられた：赤い体＋頭に手ぬぐい＋湯気（sprites.js 2611・2710行） ----------
 static void drawTowel(Canvas& ctx, real x, real y) {
@@ -405,7 +315,7 @@ void drawDie(Canvas& ctx, real x, real y, const Opts& o) {
   int f = o.dieF; f = f < 0 ? 0 : f >= n ? n - 1 : f;
   const DiePose& P = DIE_POSE[Q.start + f]; bool hold = f == n - 1;
   Opts q;
-  static const F KEEP[] = {F_color, F_stage, F_dir, F_scale, F_rot, F_sx, F_sy, F_t, F_fx, F_legLen, F_wag};
+  static const F KEEP[] = {F_color, F_stage, F_dir, F_scale, F_rot, F_sx, F_sy, F_t, F_fx, F_wag};
   for (F kf : KEEP) if (!o.undef(kf)) q.copyField(o, kf);
   q.parse(P.opts);
   int dir = q.nor(F_dir, 1) < 0 ? -1 : 1;
@@ -417,10 +327,9 @@ void drawDie(Canvas& ctx, real x, real y, const Opts& o) {
   if (!std::isnan(P.sx)) q.set(F_sx, (q.isNull(F_sx) ? 1 : q.nor(F_sx, 1)) * (real)P.sx);
   if (!std::isnan(P.sy)) q.set(F_sy, (q.isNull(F_sy) ? 1 : q.nor(F_sy, 1)) * (real)P.sy);
   if (!hold && !P.hasT) q.set(F_t, (real)f / (Q.fps ? Q.fps : 12));
-  if (!std::isnan(P.legK)) q.set(F_legLen, std::max(2.0, R((o.isNull(F_legLen) ? 24 : o.nor(F_legLen, 24)) * (real)P.legK)));
   int col = colorOf(q);
   if (P.mix) { q.pal = mixPal(col, P.mix, P.mixK); q.v[F__pal].t = V_NUM; }
-  bool gm = P.wipe || P.beak || P.wing || P.spikes;
+  bool gm = P.wipe;
   if (gm) { q.gm = dieGm; q.v[F__gm].t = V_NUM; }
   if (!std::isnan(P.roll)) {
     real ra = std::max(0.0, std::min(1.0, (real)P.roll));
@@ -442,26 +351,19 @@ void drawDie(Canvas& ctx, real x, real y, const Opts& o) {
     ctx.clip();
   }
   const DiePose* prev = g_pose; g_pose = &P;
-  if (P.draw == 1) {
-    BlitOpt bo; bo.scale = sc; bo.mirror = dir < 0; blit(ctx, duckToy(), X, Y + R(sin(q.nor(F_t, 0) * 3)), bo);
-  } else if (P.draw == 3) { BlitOpt bo; bo.scale = sc; blit(ctx, EYEBALL(), A.eye[0], A.eye[1], bo); }
-  else if (P.draw == 2) drawFishStar(ctx, X, Y, q.nor(F_t, 0), sc);
-  else {
-    drawFish(ctx, X, Y, q);
-    if (!std::isnan(P.twin)) {   // 体のうしろから逆向きの頭がもう一つ
-      real ts = R((0.35 + 0.65 * P.twin) * 20) / 20 * sc, Xr = R(X);
-      ctx.save(); ctx.beginPath();
-      if (dir > 0) ctx.rect(Xr - 400, Y - 400, 401, 800); else ctx.rect(Xr, Y - 400, 400, 800);
-      ctx.clip();
-      Opts t2 = q; t2.set(F_dir, -dir).set(F_scale, ts).set(F_turn, 0).set(F_sx, 1).set(F_sy, 1);
-      drawFish(ctx, X, Y, t2);
-      ctx.restore();
-    }
+  drawFish(ctx, X, Y, q);
+  if (!std::isnan(P.twin)) {   // 体のうしろから逆向きの頭がもう一つ
+    real ts = R((0.35 + 0.65 * P.twin) * 20) / 20 * sc, Xr = R(X);
+    ctx.save(); ctx.beginPath();
+    if (dir > 0) ctx.rect(Xr - 400, Y - 400, 401, 800); else ctx.rect(Xr, Y - 400, 400, 800);
+    ctx.clip();
+    Opts t2 = q; t2.set(F_dir, -dir).set(F_scale, ts).set(F_turn, 0).set(F_sx, 1).set(F_sy, 1);
+    drawFish(ctx, X, Y, t2);
+    ctx.restore();
   }
   g_pose = prev;
   if (clip) ctx.restore();
   ctx.globalAlpha = a0;
-  if (P.mound) { BlitOpt bo; bo.scale = sc; blit(ctx, hermitMound(), x, y, bo); }
   if (!o.isFalse(F_fx)) for (auto& fr : P.fx) if (fr.id != 255) dieFx(ctx, fr.id, A, fr.k);
 }
 

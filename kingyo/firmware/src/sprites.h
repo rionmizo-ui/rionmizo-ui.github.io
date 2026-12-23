@@ -22,12 +22,10 @@ extern bool useSpriteFish;   // 新しい金魚の絵を使う（PC のテスト
 void drawSmoke(Canvas& ctx, real x, real y, real t);
 void drawFumes(Canvas& ctx, real x, real y, real t);
 void drawStars(Canvas& ctx, real x, real y, real t);
-void drawLightning(Canvas& ctx, real x, real y, real t);
 void drawBolt(Canvas& ctx, real x, real y, real sc, int ph, bool flip);
 void drawSparkles(Canvas& ctx, real x, real y, real t, real r);
 void drawDrop(Canvas& ctx, real x, real y);
 void drawBubble(Canvas& ctx, real x, real y, real r);
-void drawHalo(Canvas& ctx, real x, real y, real s, real t);
 void drawSoul(Canvas& ctx, real x, real y, real t, real s);
 void drawCrack(Canvas& ctx, real x, real y, real size);
 void drawBaby(Canvas& ctx, real x, real y, real t, const char* color, int dir, real phase);   // 結末：稚魚
@@ -35,12 +33,6 @@ void drawButterfly(Canvas& ctx, real x, real y, real t);
 void drawFly(Canvas& ctx, real x, real y, real t);
 void drawPolaroid(Canvas& ctx, real x, real y, const Opts& o);
 void drawBoiled(Canvas& ctx, real x, real y, const Opts& o);
-void drawHermit(Canvas& ctx, real x, real y, real t);
-void drawWings(Canvas& ctx, real x, real y, const Opts& o, real sc, const Stage& S, real t, bool front, real fx, real fy, bool mirror);
-Grid* buildFlat(const Opts& o, const Stage& S);
-Grid* buildKnot(const Opts& o, int frame, const Stage& S, int tframe);
-Grid* buildLegs(const Opts& o, int frame, const Stage& S, real legLen);
-Grid* addBump(Grid* g0, const Stage& S, bool isFront, real offx, real qx);
 bool dieExists(int k);
 int dieSeqIndex(const char* k);   // 死に方の名前 → 表の番号（なければ -1）
 int dieHold(int k); int dieSub(int k);

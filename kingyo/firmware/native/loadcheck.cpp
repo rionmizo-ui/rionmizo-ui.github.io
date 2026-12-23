@@ -1,6 +1,6 @@
 // loadcheck.cpp — 全部の場面（死に方 40・お客さん 7・イベント 9・画面）の「1 コマの重さ」と、音の重なり・メモリを測る（パソコン用）
 // 使い方: ./loadcheck [full]   full＝飾りを全部そろえた水槽（10 段＋おみやげ 7）
-//   1 行 1 場面：名前 平均us 最大us（どちらも 描画＋動きの計算） 同時に鳴る声の最大 音割れしたサンプル数 音の計算の最大us（256 サンプルあたり） メモリの増え
+//   1 行 1 場面：名前 平均us 最大us（どちらも 描画＋動きの計算） 同時に鳴る声の最大 音割れしたサンプル数 音の計算の最大us（256 サンプルあたり。音量は本体の最大 26000） メモリの増え
 #define private public
 #include "../src/game.h"
 #include "../src/audio.h"
@@ -19,7 +19,7 @@ static void frame(Game* g, Stat& st) {
   double t0 = us(); g->frame(DT); double tu = us() - t0, tr = 1e9;
   for (int k = 0; k < 3; k++) { double a = us(); g->render(c); tr = std::min(tr, us() - a); }   // ほかのプログラムのじゃまを除くため、3 回のいちばん速いもの
   double t = std::min(tu, (double)3000.0) + tr; st.sum += t; st.mx = std::max(st.mx, tr); st.n++;
-  static int16_t buf[256]; double am = 1e9; for (int left = 735; left > 0; left -= 256) { double a = us(); audio.render(buf, std::min(left, 256), 100); am = std::min(am, us() - a); for (int i = 0; i < std::min(left, 256); i++) if (abs(buf[i]) >= 32700) st.clip++; }
+  static int16_t buf[256]; double am = 1e9; for (int left = 735; left > 0; left -= 256) { double a = us(); audio.render(buf, std::min(left, 256), 26000); am = std::min(am, us() - a); for (int i = 0; i < std::min(left, 256); i++) if (abs(buf[i]) >= 32700) st.clip++; }
   st.amx = std::max(st.amx, am); int v = 0; for (auto& q : audio.v_) v += q.live; st.voices = std::max(st.voices, v);
 }
 static Game* fresh(int seed, bool full) {
@@ -30,6 +30,7 @@ static Game* fresh(int seed, bool full) {
     if (g->mode == M_PLAY && strcmp(g->fish.eyes, "x")) break;
     delete g->g; delete g;
   }
+  { static int16_t b[512]; for (int i = 0; i < 200; i++) audio.render(b, 512, 0); }   // 準備の間（音を鳴らさずに進めた分）にたまった音を流しておく。まとめて鳴って割れたように見えるため
   g->evAt = g->visitAt = g->gestAt = g->T + 999; g->g->s.gauge = GAUGE_MAX * 0.8; return g;
 }
 static void out(const char* kind, const char* nm, const Stat& s, size_t m0) {

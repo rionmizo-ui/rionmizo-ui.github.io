@@ -65,6 +65,21 @@ struct BlendLut {
 static BlendLut lut;
 #endif
 
+// 横に n ドット、同じ色で埋める（2 ドットずつまとめて書く。1 ドットずつより速い）
+static inline void fillRow(pix_t* p, int n, pix_t v) {
+#ifndef CANVAS_RGB888
+  if (n >= 8) {
+    if ((uintptr_t)p & 2) { *p++ = v; n--; }
+    typedef uint32_t __attribute__((may_alias)) u32a;
+    u32a* q = (u32a*)p; const uint32_t vv = (uint32_t)v << 16 | v;
+    for (int k = n >> 1; k > 0; k--) *q++ = vv;
+    if (n & 1) *(pix_t*)q = v;
+    return;
+  }
+#endif
+  while (n-- > 0) *p++ = v;
+}
+
 void Canvas::fillSpan(int y, int x0, int x1, uint32_t rgb, real a) {
   if (y < 0 || y >= H) return;
   if (x0 < 0) x0 = 0;
@@ -74,7 +89,7 @@ void Canvas::fillSpan(int y, int x0, int x1, uint32_t rgb, real a) {
   const uint8_t* mk = clipIdx >= 0 ? clipMask[clipIdx] + y * W : nullptr;
   if (a >= 1) {
     pix_t v = fromRGB(rgb);
-    if (!mk) { for (int x = x0; x < x1; x++) row[x] = v; }
+    if (!mk) fillRow(row + x0, x1 - x0, v);
     else for (int x = x0; x < x1; x++) if (mk[x]) row[x] = v;
     return;
   }
@@ -98,13 +113,6 @@ void Canvas::fillSpan(int y, int x0, int x1, uint32_t rgb, real a) {
     int b = (sb + (d & 255) * ia) / 255;
     row[x] = fromRGB((uint32_t)(r << 16 | g << 8 | b));
   }
-}
-
-void Canvas::plotDevice(int x, int y, Paint p, real alpha) {
-  if (x < 0 || y < 0 || x >= W || y >= H) return;
-  real a = p.a * alpha;
-  if (a <= 0) return;
-  blend(x, y, p.rgb, a);
 }
 
 void Canvas::save() {
@@ -172,6 +180,15 @@ void Canvas::fillRect(real x, real y, real w, real h) {
     }
     if (y0 < 0) y0 = 0;
     if (y1 > H) y1 = H;
+    if (a >= 1 && clipIdx < 0) {   // 不透明・切りぬきなし（ほとんどがこれ。1 コマに数千回）：1 行ずつ fillSpan を呼ばずに直接塗る
+      if (x0 < 0) x0 = 0;
+      if (x1 > W) x1 = W;
+      if (x0 >= x1 || y0 >= y1) return;
+      const pix_t v = fromRGB(fill.rgb); const int n = x1 - x0;
+      pix_t* p = fb + y0 * W + x0;
+      for (int k = y1 - y0; k > 0; k--, p += W) { if (n == 1) *p = v; else fillRow(p, n, v); }
+      return;
+    }
     for (int yy = y0; yy < y1; yy++) fillSpan(yy, x0, x1, fill.rgb, a);
     return;
   }

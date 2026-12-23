@@ -2,6 +2,8 @@
 #include "spr.h"
 #include "sprites.h"
 
+#include <algorithm>
+#include <vector>
 namespace kingyo {
 
 static Grid* SOUL(int fr) {
@@ -43,64 +45,8 @@ void drawSoul(Canvas& ctx, real x, real y, real t, real s) {
   ctx.globalAlpha = a0;
 }
 
-Grid* addBump(Grid* g0, const Stage& S, bool isFront, real offx, real qx) {
-  Grid* g = new Grid(g0->w, g0->h + 8, g0->ox, g0->oy + 8);
-  for (int i = 0; i < g0->w * g0->h; i++) if (g0->c[i]) g->c[i + 8 * g0->w] = g0->c[i];
-  g->K = g0->K; g->keep[0] = g0->keep[0]; g->keep[1] = g0->keep[1]; g->nkeep = g0->nkeep; g->keepSep = g0->keepSep;
-  int hx = isFront ? 1 : (int)R(offx + (S.cx + S.rx * 0.2 - offx) * qx);
-  int ty = -g->oy; while (ty < g->h - g->oy && !g->get(hx, ty)) ty++;
-  real cy = ty + 1;
-  real box[4] = {(real)hx - 6, cy - 7, (real)hx + 6, cy + 1};
-  g->stamp([&](int x, int y) -> Col {
-    real dx = x + 0.5 - (hx + 0.5), dy = y + 0.5 - cy;
-    if (dy > 0.5 || dx * dx / 16 + dy * dy / 20 > 1) return 0;
-    return (dx < 0 && dy < -1.5 && dx > -2.6) ? C(0xe8a090) : (dy < -2 ? C(0xc8645a) : C(0xa8443e));
-  }, g->K, box);
-  g->set(hx - 1, cy - 3, C(0xffffff));
-  return g;
-}
 
 // ---------- 天使の羽・光る輪（sprites.js 1977〜2017行） ----------
-static Grid* WING() {
-  static Grid* g = nullptr;
-  if (!g) g = artL({"oo..........", "oWoo........", "oWWWoo......", ".oWWWWoo....", ".oWsWWWWoo..", "..oWWsWWWWo.", "..oWsWWsWWWo", "...oWWsWWWWo", "....ooWWsWWo", "......ooWWo.", "........oo.."},
-    Legend()('o', C(0x5a7a8a))('W', C(0xffffff))('s', C(0xcfdde6)));
-  return g;
-}
-static const real WINGF[6] = {0, 0.25, 0.5, 0.3, 0.05, -0.2};
-void drawWings(Canvas& ctx, real x, real y, const Opts& o, real sc, const Stage& S, real t, bool front, real fx, real fy, bool mirror) {
-  if (!std::isfinite(t)) t = 0;
-  int fi = (int)floor(t * 12) % 6; if (fi < 0) fi += 6;
-  real flap = WINGF[fi], s = sc * 1.7, a0 = ctx.globalAlpha;
-  if (front) {
-    BlitOpt b1; b1.rot = -flap; b1.offx = 5; b1.offy = 4; b1.scale = s;
-    blit(ctx, WING(), R(x - (S.ry * 0.9) * sc), R(y - 2 * sc), b1);
-    BlitOpt b2; b2.rot = flap; b2.offx = 5; b2.offy = 4; b2.scale = s; b2.mirror = true;
-    blit(ctx, WING(), R(x + (S.ry * 0.9) * sc), R(y - 2 * sc), b2);
-    return;
-  }
-  int dir = mirror ? -1 : 1; bool flip = o.b(F_flip);
-  real rx = x + dir * ((S.cx - 2) - S.vc) * sc * fx, ry = y + (flip ? 1 : -1) * (S.ry + 1) * sc;
-  ctx.globalAlpha = a0 * 0.75;
-  BlitOpt b1; b1.rot = dir * (flap - 0.25); b1.offx = 5; b1.offy = 4; b1.scale = s * 0.9; b1.mirror = dir < 0; b1.flip = flip;
-  blit(ctx, WING(), R(rx + dir * 5 * sc), R(ry), b1);
-  ctx.globalAlpha = a0;
-  BlitOpt b2; b2.rot = dir * (flap - 0.85); b2.offx = 5; b2.offy = 4; b2.scale = s; b2.mirror = dir < 0; b2.flip = flip;
-  blit(ctx, WING(), R(rx), R(ry), b2);
-}
-void drawHalo(Canvas& ctx, real x, real y, real s, real t) {
-  if (!std::isfinite(t)) t = 0;
-  x = R(x); y = R(y + sin(t * 3) * 1.2);
-  real rx = std::max(4.0, 6.5 * s), ry = std::max(1.6, 2.2 * s);
-  ellipseP(ctx, x, y, rx + 3, ry + 2.5, RGBA(255, 240, 140, 0.22));
-  for (int dy = -(int)ceil(ry) - 1; dy <= (int)ceil(ry) + 1; dy++) for (int dx = -(int)ceil(rx) - 1; dx <= (int)ceil(rx) + 1; dx++) {
-    real ax = (dx + 0.5) / (rx + 1), ay = (dy + 0.5) / (ry + 1), e1 = ax * ax + ay * ay;
-    if (e1 > 1) continue;
-    real bx = (dx + 0.5) / (rx - 1.6), by = (dy + 0.5) / std::max(0.6, ry - 1.1);
-    if (bx * bx + by * by <= 1) continue;
-    rectc(ctx, x + dx, y + dy, 1, 1, e1 > 0.72 ? C(0xb88a10) : dy < 0 ? C(0xfff6b0) : C(0xffe14a));
-  }
-}
 // ---------- 蝶・ハエ（2079〜2089行） ----------
 void drawButterfly(Canvas& ctx, real x, real y, real t) {
   x = R(x); y = R(y); int f = (int)floor(t * 10) & 1;
@@ -117,8 +63,14 @@ void drawFly(Canvas& ctx, real x, real y, real t) {
 // ---------- ガラスのひび（2052行） ----------
 void drawCrack(Canvas& ctx, real x, real y, real size) {
   if (!size) size = 1; x = R(x); y = R(y);
-  static std::vector<std::pair<int, int>> pts; static real made = 0;   // 形は大きさだけで決まるので、同じ大きさの間は使い回す（毎コマ計算し直すと重い）
-  if (made != size) { pts.clear(); made = size;
+  // 形は大きさだけで決まるので、作った点を取っておく（大きさのちがうひびが同時に出ても作り直さないよう 4 つまで）
+  typedef std::vector<std::pair<int, int>> Pts;
+  struct Crack { real size = 0; Pts shadow, white; }; static Crack memo[4]; static int nextSlot = 0;
+  Crack* k = nullptr;
+  for (auto& m : memo) if (m.size == size) k = &m;
+  if (!k) {
+  k = &memo[nextSlot]; nextSlot = (nextSlot + 1) % 4; k->size = size;
+  Pts pts;
   auto ray = [&](real a, real L, int seed) {
     for (int d = 1; d <= L; d++) {
       real jit = (hash(seed * 13 + (d >> 2), 5) - 0.5) * 1.6;
@@ -132,9 +84,14 @@ void drawCrack(Canvas& ctx, real x, real y, real size) {
     for (int d = 1; d <= L * 0.4; d++) pts.push_back({(int)R(bx + cos(a2) * d), (int)R(by + sin(a2) * d)});
   }
   for (int i = 0; i < 48; i++) { if (hash(i, 9) < 0.3) continue; real an = i / 48.0 * JS_PI * 2, rr = 4.5 * size * (1 + 0.15 * hash(i, 2)); pts.push_back({(int)R(cos(an) * rr), (int)R(sin(an) * rr)}); }
+  // 同じ所の白は 1 回だけ。白で上から隠れる影は描かない（見た目は同じで、描く数が減る）
+  k->white = pts; std::sort(k->white.begin(), k->white.end(), [](auto& a, auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; });
+  k->white.erase(std::unique(k->white.begin(), k->white.end()), k->white.end());
+  k->shadow.clear();
+  for (auto& q : pts) { std::pair<int, int> s(q.first + 1, q.second + 1); if (!std::binary_search(k->white.begin(), k->white.end(), s, [](auto& a, auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; })) k->shadow.push_back(s); }
   }
-  for (auto& q : pts) rectp(ctx, x + q.first + 1, y + q.second + 1, 1, 1, RGBA(20, 60, 70, 0.35));
-  for (auto& q : pts) rectc(ctx, x + q.first, y + q.second, 1, 1, C(0xffffff));
+  ctx.setFill(RGBA(20, 60, 70, 0.35)); for (auto& q : k->shadow) ctx.fillRect(x + q.first, y + q.second, 1, 1);
+  ctx.setFill(paintOf(C(0xffffff))); for (auto& q : k->white) ctx.fillRect(x + q.first, y + q.second, 1, 1);
   rectc(ctx, x - 1, y - 1, 3, 3, C(0xdff8ff)); rectc(ctx, x, y, 1, 1, C(0xffffff));
 }
 // ---------- ガラスに刺さった：頭から前を消す（1893行） ----------

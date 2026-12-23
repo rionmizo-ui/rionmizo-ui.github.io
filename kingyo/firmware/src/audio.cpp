@@ -13,9 +13,9 @@ static inline double midi(double n) { return 440 * pow(2, (n - 69) / 12); }
 static double rnd(double a, double b) { return a + (rand() / (RAND_MAX + 1.0)) * (b - a); }
 
 void Audio::push(const AudioCmd& c) {
-  uint16_t nh = (rh_ + 1) & 511;
-  if (nh == rt_) return;   // いっぱい：捨てる
-  ring_[rh_] = c; rh_ = nh;
+  const uint16_t h = rh_.load(std::memory_order_relaxed), nh = (h + 1) & 511;
+  if (nh == rt_.load(std::memory_order_acquire)) return;   // いっぱい：捨てる
+  ring_[h] = c; rh_.store(nh, std::memory_order_release);
 }
 void Audio::tone(double f, double dur, Wave type, double vol, double when, double slide, Bus bus) {
   if (!on) return;
@@ -48,7 +48,6 @@ void Audio::play(const char* name) {
   else if (is("drop")) { for (double w : {0.0, 0.1, 0.2}) tone(1200, 0.05, W_SINE, 0.15, w, 0.7); }
   else if (is("eat")) tone(300, 0.06, W_SQUARE, 0.12, 0, 1.6);
   else if (is("munch")) { for (double w : {0.0, .12, .24, .36}) tone(180, 0.06, W_SQUARE, 0.1, w, 1.4); }
-  else if (is("buzz")) tone(110, 0.2, W_SQUARE, 0.12);
   else if (is("nope")) { tone(400, 0.08, W_TRIANGLE, 0.15); tone(300, 0.1, W_TRIANGLE, 0.15, 0.1); }
   else if (is("brush")) noiseBurst(0.15, 2500, 0.15);
   else if (is("suck")) { tone(80, 1.0, W_SAW, 0.12, 0, 4); noiseBurst(1.0, 800, 0.2); duck(2); }
@@ -68,10 +67,8 @@ void Audio::play(const char* name) {
   else if (is("fanfare")) { seq({72, 72, 72, 76, 0, 79, 0, 84}, 0.11); duck(2); }
   else if (is("pu")) tone(260, 0.1, W_SQUARE, 0.15, 0, 0.8);
   else if (is("koton")) { tone(150, 0.15, W_TRIANGLE, 0.35, 0, 0.5); tone(120, 0.1, W_TRIANGLE, 0.2, 0.15, 0.5); }
-  else if (is("quack")) { tone(500, 0.12, W_SAW, 0.12, 0, 0.6); tone(500, 0.12, W_SAW, 0.12, 0.18, 0.6); }
   else if (is("card")) seq({76, 79, 84}, 0.09, W_TRIANGLE, 0.18);
   else if (is("grow")) { tone(100, 1.5, W_SQUARE, 0.1, 0, 3); duck(2); }
-  else if (is("hint")) { tone(880, 0.1, W_SINE, 0.08, 0); tone(1320, 0.14, W_SINE, 0.07, 0.1); tone(1760, 0.2, W_TRIANGLE, 0.05, 0.22); }
   else if (is("blink")) tone(1500, 0.03, W_SINE, 0.05);
   else if (is("chapon")) { tone(900, 0.12, W_SINE, 0.18, 0, 0.35); tone(1400, 0.06, W_SINE, 0.08, 0.06, 0.5); }
   else if (is("mogu")) { tone(220, 0.07, W_TRIANGLE, 0.16, 0, 0.7); tone(200, 0.07, W_TRIANGLE, 0.14, 0.18, 0.7); }
@@ -127,6 +124,9 @@ void Audio::setSong(const char* name) {
 void Audio::schedule() {
   if (!on) return;
   double cur = now();
+  // 時計（clock_）は約 54 時間で 0 にもどる。前の時刻が遠い先に残ると BGM が止まったままになるので、合わせ直す
+  if (nextT_ > cur + 60) nextT_ = cur + 0.02;
+  if (duckUntil_ > cur + 60) duckUntil_ = 0;
   bool ducked = cur < duckUntil_;
   bool son = song_ && bgmOn;
   AudioCmd g{}; g.op = 2; g.vol = son ? (ducked ? 0.12 : 0.42) : 0; push(g);
@@ -182,7 +182,7 @@ void Audio::startVoice(const AudioCmd& c) {
 
 void Audio::render(int16_t* out, int n, int volume) {
   for (; n > 512; out += 512, n -= 512) render(out, 512, volume);   // 512 個ずつに分ける（前は残りを捨てていて、web 版の音がとぎれた）
-  while (rt_ != rh_) { startVoice(ring_[rt_]); rt_ = (rt_ + 1) & 511; }
+  for (uint16_t t = rt_.load(std::memory_order_relaxed); t != rh_.load(std::memory_order_acquire);) { startVoice(ring_[t]); t = (t + 1) & 511; rt_.store(t, std::memory_order_release); }
   static float sfxBuf[512], bgmBuf[512];
   memset(sfxBuf, 0, n * 4); memset(bgmBuf, 0, n * 4);
   uint32_t t0 = clock_;
@@ -222,8 +222,8 @@ void Audio::render(int16_t* out, int n, int volume) {
     }
   }
   static const float kb = 1 - expf(-1.0f / (SR * 0.1f));
-  static double amb[5]; static bool ambInit = false;
-  if (!ambInit) { biquad(F_LOWPASS, 350, amb); ambInit = true; }
+  static float amb[5]; static bool ambInit = false;   // float で計算する（本体は double が遅く、1 サンプルに 9 回かかっていた）
+  if (!ambInit) { double b[5]; biquad(F_LOWPASS, 350, b); for (int i = 0; i < 5; i++) amb[i] = (float)b[i]; ambInit = true; }
   // 水の音：ボタンを押して音が始まってから、1.5秒かけて小さく入れる（電源を入れた直後のサーッを消す）
   static const float AMB = 0.025f, ka = 1 - expf(-1.0f / (SR * 1.5f));
   const float ambT = on ? AMB : 0;

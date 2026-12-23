@@ -92,8 +92,6 @@ class Canvas {
   // 画面のドットで 1 行（y, x0..x1-1）を塗る。fillRect(x0, y, x1-x0, 1) を整数の平行移動で呼んだのと同じ
   void hspan(int y, int x0, int x1, uint32_t rgb, real a) { fillSpan(y, x0, x1, rgb, a); }
 
-  // 1点を塗る（文字の描画などから使う）。座標は画面のドット
-  void plotDevice(int x, int y, Paint p, real alpha);
   // 変換（ローカル→画面）
   real m[6] = {1, 0, 0, 1, 0, 0};
 

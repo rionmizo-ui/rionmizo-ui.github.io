@@ -27,7 +27,6 @@ static void callFn(Canvas& ctx, char* s) {
   else if (nm == "drawSmoke") drawSmoke(ctx, a[0], a[1], a[2]);
   else if (nm == "drawFumes") drawFumes(ctx, a[0], a[1], a[2]);
   else if (nm == "drawStars") drawStars(ctx, a[0], a[1], a[2]);
-  else if (nm == "drawLightning") drawLightning(ctx, a[0], a[1], a[2]);
   else if (nm == "drawSparkles") drawSparkles(ctx, a[0], a[1], a[2], a[3]);
   else if (nm == "drawDrop") drawDrop(ctx, a[0], a[1]);
   else if (nm == "drawFlame") drawFlame(ctx, a[0], a[1], (int)a[2], a[3]);

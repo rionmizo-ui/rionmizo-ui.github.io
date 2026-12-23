@@ -1,5 +1,6 @@
 // game_act.cpp — main.js の演出（世話・しぐさ・死・札）。まだ移していない演出は、ふつうの形で代わりに流す
 #include "game.h"
+#include "game_util.h"
 #include "net_fit.h"
 #include "audio.h"
 #include "sprites.h"
@@ -8,13 +9,8 @@
 
 namespace kingyo {
 
-const Opts& EX(const char* spec);
-static const real W = 160, WATER = 22, FLOOR = 212, EAT_Y = 30, CHASE_Y = 145, SAND_Y = 220;
-static Fx mkFx(FxK k, real x, real y, real t, real d) { Fx f; f.k = k; f.x = x; f.y = y; f.t = t; f.d = d; return f; }
+static const real CHASE_Y = 145;
 static const real NAP_LEN = 6;   // うたた寝の長さ（この間にボタンで起こせる）
-static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
-static inline real ease(real p) { return p * p * (3 - 2 * p); }
-static void sfx(const char* n) { audio.play(n); }
 
 Co Game::tween(real dur, std::function<void(real)> f) {
   real t0 = T;
@@ -463,7 +459,7 @@ Co Game::suddenDeath(CauseId id, bool already) {
           // 2026-12-22: 前の版と組み合わせる。泡の玉の中で、体がぷくぷく泡になってほどけていく（泡がだんだんふえる）→ はじけて目だけ
           if (m >= 8 && m <= 15) {
             if (m % 2) sfx("bubble");
-            co_yield tween(0.26, [this, m, y0](real) {
+            co_yield tween(0.26, [this, m](real) {
               real q = (m - 7) / 8.0; if (frand() < 0.25 + q * 0.6) bubbles.push_back({fish.x + rnd(-14, 14), fish.y + rnd(-10, 6), (real)(1 + (int)(frand() * 3)), rnd(-40, -16)});
               fish.oy = jround(sin(T * 7) * 1.5); fish.ox = jround(sin(T * (10 + 20 * q)) * (0.6 + q));
             });
@@ -609,7 +605,7 @@ Co Game::deathSettle(CauseId id, bool stay) {
   if (fish.vis && stay) {
     co_yield 0.8;
   } else if (fish.vis) {
-    if (id != C_DIZZY && id != C_OVERPOLISHED && !fish.opts.b(F_frozen) && !fish.opts.b(F_burnt) && !fish.opts.b(F_zen)) fish.eyes = "x";
+    if (id != C_DIZZY && id != C_OVERPOLISHED && !fish.opts.b(F_frozen) && !fish.opts.b(F_burnt)) fish.eyes = "x";
     bubbles.push_back({fish.x, fish.y - 6, 2, -10});
     bool sink = c.fl == SINK; real ty = sink ? SAND_Y - 10 : WATER + 10;
     { int as = fish.opts.b(F_variant) ? artIndex(fish.opts.str(F_variant)) : -1;   // ユーザーの絵：姿の上が水面に、下が砂につく高さ
@@ -838,7 +834,7 @@ Co Game::endingArt(CauseId id) {
       sfx("grow"); fish.rot = 0; co_yield 0.7;
       for (int i = 0; i < 3; i++) setTimeoutT([] { sfx("twinkle"); }, 0.6 + i * 1.1);
       real x1 = fish.x, y1 = fish.y;
-      co_yield tween(4.0, [this, x1, y1, follow, s](real p) {
+      co_yield tween(4.0, [this, x1, y1, follow](real p) {
         fish.y = y1 + (42 - y1) * p; fish.x = x1 + (80 - x1) * p + sin(p * JS_PI * 5) * 40 * (1 - p); follow();
         fish.artF = 7 + (int)jmin(5.0, floor(p * p * 6.2)); if (frand() < 0.35) fx.push_back(mkFx(FX_STAR, fish.x + rnd(-8, 8), fish.y + 8, T, 0.5));
       });
@@ -910,7 +906,7 @@ Co Game::endingTask(CauseId id) {
     }
     if (id == C_OLDAGE) {   // 2026-12-22：年月が流れる（花びらが散りつづけ、数字がすぎる）
       for (int i = 0; i < 26; i++) { Fx f = mkFx(FX_PETAL, rnd(10, 150), rnd(34, 90), T + i * 0.16, 3.0); f.vx = rnd(-16, 4); fx.push_back(f); }
-      for (int i = 0; i < 8; i++) setTimeoutT([this, i] { sfx("blink"); }, 0.1 + i * 0.42);
+      for (int i = 0; i < 8; i++) setTimeoutT([] { sfx("blink"); }, 0.1 + i * 0.42);
     }
     co_yield playSeq(CAUSES[id].id, id == C_STONE ? 3.2 : 3.4);
     co_yield endingAnim(id);

@@ -242,23 +242,6 @@ void drawStars(Canvas& ctx, real x, real y, real t) {
     else blit(ctx, it.g, it.x, it.y);
   }
 }
-void drawLightning(Canvas& ctx, real x, real y, real t) {
-  x = R(x); y = R(y);
-  int f = (int)floor(t * 12);
-  if (f % 4 == 3) return;
-  real px[7], py[7];
-  px[0] = 0; py[0] = -14;
-  for (int k = 1; k <= 6; k++) { px[k] = (k & 1) ? 3 + R(hash(f, k) * 2) : -3 - R(hash(k, f) * 2); py[k] = -14 + k * 4; }
-  px[6] = 0;
-  auto seg = [&](Col col, int w) {
-    for (int i = 0; i < 6; i++) {
-      real ax = px[i], ay = py[i], bx = px[i + 1], by = py[i + 1], n = jmax(fabs(bx - ax), fabs(by - ay));
-      for (int s = 0; s <= n; s++) rectc(ctx, x + R(ax + (bx - ax) * s / n) - (w >> 1), y + R(ay + (by - ay) * s / n), w, 1, col);
-    }
-  };
-  seg(C(0xc88a00), 4); seg(C(0xffe23a), 2); seg(C(0xffffff), 1);
-  if (f & 1) { rectc(ctx, x - 6, y - 10, 1, 1, C(0xfff27a)); rectc(ctx, x + 6, y + 4, 1, 1, C(0xfff27a)); rectc(ctx, x + 5, y - 6, 1, 1, C(0xffffff)); }
-}
 static Grid* BOLT() { static Grid* g = artL({"...oooo", "..oYYo.", "..oYo..", ".oYYooo", ".oYYYYo", "ooooYo.", "...oYo.", "...oo..", "..oo..."}, Legend()('o', C(0x6a4a00))('Y', C(0xffe23a))); return g; }
 static Grid* BOLT2() { static Grid* g = artL({"....ooooo", "...oYYYo.", "...oYWo..", "..oYYo...", "..oYWoooo", ".oYYYYYYo", ".ooooYYo.", "....oYo..", "...oYo...", "...oo....", "..oo....."}, Legend()('o', C(0x6a4a00))('Y', C(0xffe23a))('W', C(0xffffff))); return g; }
 void drawBolt(Canvas& ctx, real x, real y, real sc, int ph, bool) {
@@ -400,8 +383,6 @@ void drawBubble(Canvas& ctx, real x, real y, real r) {
   }
 }
 
-
-// ---- 隕石と砂のくぼみ ----
 
 // ---------- UI ----------
 void drawGauge(Canvas& ctx, real value, real max) {

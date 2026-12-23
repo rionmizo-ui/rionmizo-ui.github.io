@@ -1,18 +1,14 @@
 // game_trick.cpp — ふれあいの芸 13 種（main.js actTouch から移した。遊んでいる間は文字を出さないので、文字は記号に置きかえ）
 // 事故のときはここへ来ない（actTouch が suddenDeath を呼ぶ）。どの芸も、最後は元の姿にもどって終わる
 #include "game.h"
+#include "game_util.h"
 #include "audio.h"
 #include "sprites.h"
 #include "jsmath.h"
 
 namespace kingyo {
 
-const Opts& EX(const char* spec);
-static const real W = 160, WATER = 22, FLOOR = 212;
-static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
-static inline real ease(real p) { return p * p * (3 - 2 * p); }
 static inline real RN(real v) { return jround(v); }
-static void sfx(const char* n) { audio.play(n); }
 
 void Game::spark(real x, real y, real d) { Fx f; f.k = FX_STAR; f.x = x; f.y = y; f.t = T; f.d = d; fx.push_back(f); }
 void Game::noteFx() { Fx f; f.k = FX_NOTE; f.x = fish.x + rnd(-6, 6); f.y = fish.y - 18; f.t = T; f.d = 1.1; f.vx = rnd(-12, 12); fx.push_back(f); }

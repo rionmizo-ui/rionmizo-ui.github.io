@@ -91,7 +91,7 @@ struct Watch {
     if (g->mode == M_PLAY && g->hasVis && g->vis.kind != VK(6) && !(g->vis.kind == 0 && T - g->vis.t0 < 4) && !g->vis.going && (g->vis.y < 20 || g->vis.y > 232)) add(w + "：お客さんの高さがおかしい", g->vis.y);
     if (g->visTouchable()) {
       static const double UP[7] = {16, 28, 15, 18, 16, 24, 46}; double cx = clampd(g->vis.x, 14, 146), cy = clampd(g->vis.y - UP[g->vis.kind], 46, 212); Rect c = {cx - 9, cy - 20, cx + 9, cy};
-      Rect fr = {nx - 12, ny - 9, nx + 12, ny + 9}; if (cross(c, fr) > 120) cueCover += std::min(0.1, T - tw); else cueCover = 0; if (cueCover > 2) add(w + "：合図が金魚と重なったまま", cueCover);
+      Rect fr = {nx - 12, ny - 9, nx + 12, ny + 9}; if (cross(c, fr) > 120) cueCover += std::min((real)0.1, (real)(T - tw)); else cueCover = 0; if (cueCover > 2) add(w + "：合図が金魚と重なったまま", cueCover);
     } else cueCover = 0;
     if (has && vis && !f.vis && shownWas && g->mode == M_PLAY && !g->busy) add(w + "：金魚が急に消えた", 1);
     shownWas = shown; x = nx; y = ny; tw = T; vis = f.vis; has = true;

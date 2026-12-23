@@ -3,6 +3,7 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
+#include <atomic>
 
 namespace kingyo {
 
@@ -11,7 +12,7 @@ enum Bus : uint8_t { BUS_SFX, BUS_BGM };
 enum Filt : uint8_t { F_NONE, F_BANDPASS, F_HIGHPASS, F_LOWPASS };
 
 struct AudioCmd {
-  uint8_t op;          // 0=音 1=ダック
+  uint8_t op;          // 0=音 2=BGM の音量
   Wave wave; Bus bus; Filt filt;
   uint32_t start;      // 始まる時刻（サンプル）
   float dur, f, slide, vol, ffreq;
@@ -37,8 +38,8 @@ class Audio {
   void render(int16_t* out, int n, int volume);   // モノラル 16bit
  private:
   void push(const AudioCmd& c);
-  volatile uint32_t clock_ = 0;
-  AudioCmd ring_[512]; volatile uint16_t rh_ = 0, rt_ = 0;
+  volatile uint32_t clock_ = 0;   // 鳴らしたサンプルの数。約 54 時間で 0 にもどる
+  AudioCmd ring_[512]; std::atomic<uint16_t> rh_{0}, rt_{0};   // ゲーム（コア 1）→ 音（コア 0）。中身を書いてから rh_ を進める
   // BGM の進み
   const char* song_ = nullptr; int step_ = 0, melIdx_ = 0, melLeft_ = 0; double nextT_ = 0; double duckUntil_ = 0;
   // 鳴っている音（render 側だけが触る）
@@ -47,8 +48,8 @@ class Audio {
     float b0, b1, b2, a1, a2, x1, x2, y1, y2; uint32_t rnd;
   };
   Voice v_[96];
-  float bgmGain_ = 0, bgmTarget_ = 0; uint32_t duckEnd_ = 0;
-  float ambLp_ = 0, ambB_[5] = {0}, ambS_[4] = {0}; uint32_t ambRnd_ = 12345; float ambG_ = 0;
+  float bgmGain_ = 0, bgmTarget_ = 0;
+  float ambS_[4] = {0}; uint32_t ambRnd_ = 12345; float ambG_ = 0;
   void startVoice(const AudioCmd& c);
 };
 

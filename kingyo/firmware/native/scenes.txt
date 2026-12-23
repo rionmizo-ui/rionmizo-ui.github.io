@@ -63,7 +63,7 @@ fish 80 120 mark=heart
 fish 80 120 mark=zzz t=0.5
 fish 80 120 mark=! dir=-1
 fish 80 120 palette=xray
-fish 80 120 wrinkles=true palette=old
+fish 80 120 palette=old
 # 水槽・小物
 call drawTank 0 0
 call drawTank 1.37 0
@@ -85,7 +85,6 @@ call drawPoop 60 70
 call drawSmoke 80 120 0.3
 call drawFumes 80 120 0.6
 call drawStars 80 80 0.4
-call drawLightning 80 80 0.2
 call drawSparkles 80 80 0.3 16
 call drawDrop 50 50
 call drawSuctionLines 80 80 0.33

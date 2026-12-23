@@ -29,13 +29,13 @@ static volatile int volLv = 2;
 // ゲームの絵は 160×240 を 2 倍にして出すので、8 ドットの字は漢字がつぶれて読めない。
 // そこで文字だけは Canvas に描かず「どこに何を書くか」をためておき、画面へ送るときに
 // 320×480 の本当の細かさ（2 倍の大きさのフォント）で上に重ねる。
-struct TextGlyph { std::string key; int w, h; uint8_t* px; uint32_t used; };   // px: w*h、1=塗る
-struct TextItem { TextGlyph* g; int x, y, h; uint16_t col; uint8_t a; };          // x, y は画面（320×480）のドット
+struct TextGlyph { std::string key; int w, h; uint8_t* px; uint32_t used, id; };   // px: w*h、1=塗る。id は作った順の番号（同じ番号は 2 度使わない）
+struct TextItem { TextGlyph* g; uint32_t id; int x, y, h; uint16_t col; uint8_t a; };          // x, y は画面（320×480）のドット
 struct LgfxText : TextEngine {
   LGFX_Sprite spr;
   std::vector<TextGlyph*> cache;    // 同じ文字列は作り直さない
   std::vector<TextItem> items, prevItems;
-  uint32_t frame = 0;
+  uint32_t frame = 0, nextId = 0;
   void beginFrame() { items.clear(); frame++; }
   LgfxText() : spr(&lcd) {}
   void begin() { spr.setColorDepth(1); spr.setPsram(true); spr.createSprite(320, 44); }
@@ -71,7 +71,8 @@ struct LgfxText : TextEngine {
       size_t k = 0; for (size_t i = 1; i < cache.size(); i++) if (cache[i]->used < cache[k]->used) k = i;
       if (cache[k]->used < frame) { free(cache[k]->px); delete cache[k]; cache.erase(cache.begin() + k); }
     }
-    TextGlyph* g = new TextGlyph{key, w, h, (uint8_t*)ps_malloc(w * h), frame};
+    TextGlyph* g = new TextGlyph{key, w, h, (uint8_t*)ps_malloc(w * h), frame, ++nextId};
+    if (!g->px) { delete g; return nullptr; }   // メモリが足りないとき：この字だけ出さない（落ちないように）
     if (zh) zhRender(s, f, g->px, w, h);
     else for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->px[j * w + i] = spr.readPixel(i, j) ? 1 : 0;
     cache.push_back(g);
@@ -89,14 +90,14 @@ struct LgfxText : TextEngine {
     int X = (int)floorf(gx * 2 + 0.5f), Y = (int)floorf(gy * 2 + (2 * px * sc - g->h) * 0.5f + 0.5f);
     uint32_t rgb = c.fill.rgb;
     uint16_t col = (uint16_t)(((rgb >> 8) & 0xf800) | ((rgb >> 5) & 0x07e0) | ((rgb >> 3) & 0x001f));
-    items.push_back(TextItem{g, X, Y, g->h, col, (uint8_t)(a >= 1 ? 255 : a * 255)});
+    items.push_back(TextItem{g, g->id, X, Y, g->h, col, (uint8_t)(a >= 1 ? 255 : a * 255)});
   }
   // 画面の行 [sy0, sy1) に重なる文字の目印（前のコマと違えば、その帯を送り直す）
   static uint32_t sig(const std::vector<TextItem>& v, int sy0, int sy1) {
     uint32_t h = 2166136261u;
     for (auto& t : v) {
-      if (t.y >= sy1 || t.y + t.h <= sy0) continue;   // g は捨てられているかもしれないので h は自分で持つ
-      uint32_t k[5] = {(uint32_t)(uintptr_t)t.g, (uint32_t)t.x, (uint32_t)t.y, t.col, t.a};
+      if (t.y >= sy1 || t.y + t.h <= sy0) continue;   // g は捨てられて別の字に使い回されているかもしれないので、番号と h は自分で持つ
+      uint32_t k[5] = {t.id, (uint32_t)t.x, (uint32_t)t.y, t.col, t.a};
       for (uint32_t q : k) { h ^= q; h *= 16777619u; }
     }
     return h;

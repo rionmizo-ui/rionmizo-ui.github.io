@@ -1,5 +1,10 @@
 // game_core.cpp — main.js の 状態・入力・進行・更新（演出の中身は game_act.cpp、描画は game_draw.cpp）
+#ifdef ARDUINO
+#include <Arduino.h>
+#endif
+#include <new>
 #include "game.h"
+#include "game_util.h"
 #include "audio.h"
 #include "sprites.h"
 #include "jsmath.h"
@@ -8,10 +13,8 @@
 
 namespace kingyo {
 
-static const real W = 160, H = 240, WATER = 22, FLOOR = 212, EAT_Y = 30, SAND_Y = 220, AIR_X = 98, BOOT_T = 2.6, COMBO_WIN = 0.12;
-static const real REST_LEN = 5, REST_MIN = 3; static const int REST_EVERY = 3;
-static inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
-static void sfx(const char* n) { audio.play(n); }
+static const real COMBO_WIN = 0.12;
+static const real REST_MIN = 3; static const int REST_EVERY = 3;
 
 // 乱数（Math.random）
 static uint32_t rs = 0x9e3779b9u;
@@ -23,7 +26,13 @@ static double logicRng(void*) { return frand(); }
 const Opts& EX(const char* spec) {
   static std::unordered_map<const char*, Opts*> cache;
   auto it = cache.find(spec); if (it != cache.end()) return *it->second;
-  Opts* o = new Opts(); o->parse(spec); cache[spec] = o; return *o;
+  Opts* o;
+#ifdef ARDUINO   // 1 つ約 1.3KB が 150 種ほどたまる。内蔵 RAM に置くと空きが減り、金魚の絵のキャッシュが毎回捨てられて遅くなる → PSRAM に置く
+  void* m = ps_malloc(sizeof(Opts)); o = m ? new (m) Opts() : new Opts();
+#else
+  o = new Opts();
+#endif
+  o->parse(spec); cache[spec] = o; return *o;
 }
 
 static const char* const FISH_COLORS[6] = {"orange", "lime", "pink", "yellow", "sky", "purple"};
@@ -180,7 +189,6 @@ Co Game::bootTask() {
   co_yield BOOT_T;
   Fish& s = g->s;
   if (s.phase == ENDING_PHASE && s.cause >= 0) { co_yield endingTask(s.cause); co_return 0; }
-  if (s.phase == ALIVE && s.gauge > 0) { resumeFish(); co_return 0; }
   if (s.phase == DEAD && s.cause >= 0) g->record(s.cause);
   nextFish();
   co_return 0;
@@ -242,11 +250,6 @@ Co Game::nextFishTask(bool instant) {
   audio.setSong("main");
   busy = false; afterAction();
   co_return 0;
-}
-void Game::resumeFish() {
-  resetScene(); mode = M_PLAY; fish.vis = true; fish.x = 80; fish.y = 110; fish.tx = 80; fish.ty = 110;
-  fish.color = g->s.color >= 0 && g->s.color < 6 ? FISH_COLORS[g->s.color] : "orange";
-  audio.setSong("main");
 }
 void Game::runAction(Button b) {
   if (gest.live) endGesture();

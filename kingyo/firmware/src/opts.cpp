@@ -4,7 +4,7 @@
 
 namespace kingyo {
 
-const char* const F_NAMES[F_COUNT] = { "_bob", "_cheeks", "_dk", "_eye", "_mouth", "_roll", "_rollA", "_rsy", "_squint", "alpha", "angry", "ax", "ay", "balloon", "bald", "belly", "bird", "blink", "blinkF", "blush", "boiled", "bolt", "bones", "brows", "bubble", "bubblegone", "bubbly", "bug", "bulge", "bulgeCol", "burnt", "butterfly", "c", "cat", "catfish", "cheeks", "chew", "chewF", "color", "dig", "dir", "dizzy", "dragon", "drip", "drown", "duck", "eatF", "eyes", "fish", "fishman", "flash", "flat", "flee", "flip", "floataway", "flower", "flowerStage", "fly", "frame", "front", "frozen", "fumes", "fx", "ghost", "giant", "glitch", "gone", "haircut", "halo", "handle", "happy", "hermit", "hiccupfly", "hide", "icon", "instant", "jump", "jumpout", "knife", "knot", "knotted", "legLen", "legs", "len", "lightning", "loach", "look", "mark", "meteor", "mirror", "mom", "moss", "mouth", "netted", "nowake", "offx", "offy", "open", "overeat", "overhere", "overpolished", "palette", "phase", "photo", "photoEyes", "photoMouth", "pigeon", "pinch", "poison", "possessed", "props", "puff", "rec", "rollF", "rot", "round", "sag", "scale", "shine", "shock", "skeleton", "smoke", "soul", "spark", "sparkle", "spiky", "split", "splitBody", "squashed", "stage", "star", "stars", "steam", "still", "stone", "stuck", "suck", "sucked", "surpF", "surprised", "sushi", "sweat", "swimF", "swimF8", "sx", "sy", "t", "tilt", "top", "trim", "turn", "turnF", "variant", "wag", "wand", "wet", "white", "wings", "worm", "wrinkles", "zen", "_fp", "_pal", "_gm", "_shrink", "die", "wave", "tint" };
+const char* const F_NAMES[F_COUNT] = { "_bob", "_cheeks", "_dk", "_eye", "_mouth", "_roll", "_rollA", "_rsy", "_squint", "balloon", "bald", "belly", "blinkF", "blush", "boiled", "bolt", "bones", "brows", "bubble", "bubbly", "burnt", "butterfly", "cheeks", "chew", "chewF", "color", "dir", "drown", "eatF", "eyes", "flat", "flip", "flower", "flowerStage", "fly", "front", "frozen", "fumes", "fx", "ghost", "glitch", "gone", "icon", "knot", "legs", "look", "mark", "mom", "moss", "mouth", "palette", "photo", "photoEyes", "photoMouth", "puff", "rollF", "rot", "round", "scale", "shine", "skeleton", "smoke", "soul", "spark", "sparkle", "spiky", "split", "splitBody", "stage", "stars", "steam", "still", "stone", "stuck", "surpF", "sushi", "sweat", "swimF", "swimF8", "sx", "sy", "t", "trim", "turn", "turnF", "variant", "wag", "white", "_fp", "_pal", "_gm", "_shrink", "die" };
 
 F fieldByName(const char* name) {
   for (int i = 0; i < F_COUNT; i++) if (!strcmp(F_NAMES[i], name)) return (F)i;
@@ -49,8 +49,6 @@ Opts& Opts::over(const Opts& b) {
   if (b.v[F__gm].t != V_UNDEF) gm = b.gm;
   if (b.v[F__shrink].t != V_UNDEF) { shrink[0] = b.shrink[0]; shrink[1] = b.shrink[1]; }
   if (b.v[F_die].t != V_UNDEF) { dieK = b.dieK; dieF = b.dieF; }
-  if (b.v[F_wave].t != V_UNDEF) { waveAmp = b.waveAmp; waveLen = b.waveLen; waveT = b.waveT; waveSpeed = b.waveSpeed; }
-  if (b.v[F_tint].t != V_UNDEF) { tintCol = b.tintCol; tintK = b.tintK; }
   return *this;
 }
 

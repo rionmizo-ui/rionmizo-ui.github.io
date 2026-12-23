@@ -30,9 +30,8 @@ int main(int, char** argv) {
     save(out + "/fish_" + e.name + "_" + COLS[k] + "_s" + std::to_string(st) + ".ppm", 40, 80, 80, 80);
   }
   struct St { const char* name; const char* opts; } STS[] = {
-    {"knot", "knot=true eyes=x"}, {"flat", "flat=true eyes=x"}, {"skeleton", "skeleton=true"}, {"bones", "bones=true"},
-    {"trim", "trim=true eyes=teary"}, {"split", "split=true"}, {"sushi", "sushi=true eyes=x"}, {"ghost", "ghost=true"},
-    {"bald", "bald=true"}, {"round", "round=true"}};
+    {"skeleton", "skeleton=true"}, {"bones", "bones=true"},
+    {"trim", "trim=true eyes=teary"}, {"split", "split=true"}, {"ghost", "ghost=true"}};
   useSpriteFish = false;
   for (auto& e : STS) {
     c.setFill(0xff00ff); c.fillRect(0, 0, 160, 240);

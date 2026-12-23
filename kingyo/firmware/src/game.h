@@ -41,7 +41,7 @@ struct NetObj { real x, y, tilt = 0, sag = 0, scale = 1; bool wet = false, drip 
 struct FishSt {
   real x = 80, y = -30; int dir = 1; const char* eyes = "normal"; const char* mouthS = nullptr; int mouth = 0;
   bool vis = false; Opts opts; real rot = 0, speed = 25, tx = 80, ty = 120, ox = 0, oy = 0; bool free = true, glitch = false, splat = false;
-  real split = 0, smugUntil = 0, vx = 0, vy = 0, turn = 3, legLen = 0;
+  real split = 0, smugUntil = 0, vx = 0, vy = 0, turn = 3;
   const char* color = "orange"; bool cruise = false; const char* look = nullptr; std::vector<std::pair<real, real>> wps;
   real shakeUntil = 0, splitHead = 0; int face = 1; real turnP = 0, sq = 0, sx = 1, sy = 1, chewUntil = 0, blinkAt = 2, blinkUntil = 0;
   Opts ex; real exSx = 1, exSy = 1; real swimPh = 0, eatT = -9, surpT = -9; int rollF = INT_MIN;
@@ -152,7 +152,6 @@ class Game {
   void bubbleWipe();
   void resetScene();
   void nextFish();
-  void resumeFish();
   void runAction(Button b);
   void startRest();
   void afterAction();

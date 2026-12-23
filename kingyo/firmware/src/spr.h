@@ -88,7 +88,6 @@ template <class IB> Col fishBodyColor(IB inBody, real x, real y, const Pal* p, b
 const char* mouthOf(const Opts& o);
 real cheekBob(const Opts& o);
 void putMouth(Grid* g, const char* key, real mcx, real mcy, bool front, const Pal* p, Col K, bool fishFace);
-void thicken(Grid* g, Col K);
 void puffCheek(Grid* g, real cx0, real cy0, real r, const Pal* p, Col K);
 void drawBrows(Grid* g, const char* type, const Eyes& E, Col K, bool front);
 Grid* markArt(const char* name);

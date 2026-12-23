@@ -133,7 +133,7 @@ Grid* buildFish(const Opts& o, int frame, Stage S, const real* splitExt, int tfr
     g->stamp([&](int x, int y) -> Col { return inNeck(x, y) ? neckCol(x, y) : 0; }, K, box);
   } else {
     real tb = puff ? S.cx - 13 : S.tb;
-    real L = puff ? (o.b(F_round) ? 7 : 10) : S.tl, H = L * (puff ? 1.02 : S.th), bend, ty;
+    real L = puff ? 10 : S.tl, H = L * (puff ? 1.02 : S.th), bend, ty;
     if (hasFp) { L *= (fp.hasTl && fp.tl ? fp.tl : 1) * jmin(1.15, fp.tr ? fp.tr : 1); H *= jmax(0.5, jmin(1.2, fp.ts)); bend = fp.bend * 0.55; ty = fp.ty; }
     else { L *= 0.7 + 0.3 * fabs(cos(pht)); bend = sin(pht) * 1.6; ty = 0; }
     if (puff) H = jmin(H, 12);
@@ -164,7 +164,7 @@ Grid* buildFish(const Opts& o, int frame, Stage S, const real* splitExt, int tfr
   int nfeet = skel ? 1 : 2;
   if (rA > 0.12) {
     for (int i = 0; i < nfeet; i++) { Foot& f = feetL[i]; f.x -= R(rS * 4); f.y = R(f.y * rC + S.ry * 0.42 * rS); f.len = rS > 0.85 ? 2.4 : jmax(2.6, f.len * (0.5 + 0.5 * rC)); f.off *= rC; }
-  } else if (!o.b(F_legs)) stampFeetV15(g, feetL, nfeet, p, K);
+  } else stampFeetV15(g, feetL, nfeet, p, K);
   if (skel) {
     Col BNs = C(0xf4ecd8), BSs = C(0xd8ccb0); real sx0 = S.tb - 1, sx1 = R(cut) + 2;
     real box[4] = {sx0 - 1, -3, sx1 + 1, 3};
@@ -674,7 +674,7 @@ void drawEyesOnGrid(Grid* g, const Opts& o, const Pal* p, const Eyes& E, bool is
     real c = ceil(E.r);
     g->set(E.ex1 - 2, E.ey - c - 1, p->K); g->set(E.ex1 - 1, E.ey - c - 2, p->K); g->set(E.ex1, E.ey - c - 2, p->K); g->set(E.ex1 + 1, E.ey - c - 2, p->K);
   }
-  if (brows && !o.b(F_wrinkles)) drawBrows(g, brows, E, p->K, isFront);
+  if (brows) drawBrows(g, brows, E, p->K, isFront);
 }
 
 }  // namespace kingyo

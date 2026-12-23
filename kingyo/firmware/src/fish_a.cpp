@@ -198,8 +198,8 @@ const char* mouthOf(const Opts& o) {
   const char* m = o.str(F_mouth);
   if (m && mouthArt(m) && strcmp(m, "c0") && strcmp(m, "c1") && strcmp(m, "c2")) return m;
   if (o.b(F_mouth) && !(m && !strcmp(m, "0"))) return "1";
-  if (o.is(F_eyes, "happy") && !o.b(F_wrinkles)) return "grin";
-  if (o.is(F_eyes, "annoyed") && !o.b(F_wrinkles)) return "frown";
+  if (o.is(F_eyes, "happy")) return "grin";
+  if (o.is(F_eyes, "annoyed")) return "frown";
   return "0";
 }
 real cheekBob(const Opts& o) {
@@ -218,15 +218,6 @@ void putMouth(Grid* g, const char* key, real mcx, real mcy, bool front, const Pa
   stampArt(g, M->a, h, (int)x0, (int)y0, lg);
 }
 
-void thicken(Grid* g, Col K) {
-  int W = g->w, N = g->w * g->h;
-  std::vector<Col> c0(g->c, g->c + N);
-  for (int i = 0; i < N; i++) {
-    if (c0[i]) continue;
-    int x = i % W;
-    if ((x > 0 && c0[i - 1] == K) || (x < W - 1 && c0[i + 1] == K) || (i >= W && c0[i - W] == K) || (i + W < N && c0[i + W] == K)) g->c[i] = K;
-  }
-}
 
 void puffCheek(Grid* g, real cx0, real cy0, real r, const Pal* p, Col K) {
   real box[4] = {cx0 - r - 2, cy0 - r - 2, cx0 + r + 2, cy0 + r + 2};
@@ -519,7 +510,7 @@ void decorate(Grid* g, const Opts& o, const Pal* p, const Anchor& A, int frame, 
     g->set(gx0 - 3, -12, C(0xfff4e0));
   }
   // 河豚のトゲ
-  if ((o.b(F_puff) || o.b(F_balloon)) && !o.b(F_balloon) && !o.b(F_round)) {
+  if ((o.b(F_puff) || o.b(F_balloon)) && !o.b(F_balloon)) {
     for (int a2 = 0; a2 < 16; a2++) {
       real ang = a2 / 16.0 * JS_PI * 2 + 0.2;
       if (!A.isFront && cos(ang) < -0.8) continue;
