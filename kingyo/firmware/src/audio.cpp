@@ -188,6 +188,7 @@ void Audio::startVoice(const AudioCmd& c) {
   if (c.filt != F_NONE) { double b[5]; biquad(c.filt, c.ffreq, b); v.b0 = b[0]; v.b1 = b[1]; v.b2 = b[2]; v.a1 = b[3]; v.a2 = b[4]; }
 }
 
+static const uint32_t ATTACK = Audio::SR * 3 / 1000;
 void Audio::render(int16_t* out, int n, int volume) {
   for (; n > 512; out += 512, n -= 512) render(out, 512, volume);   // 512 個ずつに分ける（前は残りを捨てていて、web 版の音がとぎれた）
   for (uint16_t t = rt_.load(std::memory_order_relaxed); t != rh_.load(std::memory_order_acquire);) { startVoice(ring_[t]); t = (t + 1) & 511; rt_.store(t, std::memory_order_release); }
@@ -226,7 +227,8 @@ void Audio::render(int16_t* out, int n, int volume) {
           default: s = ph < 0.5f ? ph * 2 : ph * 2 - 2; break;
         }
       }
-      buf[i] += s * g;
+      const uint32_t age = t - v.start;   // 音の頭の 3ms はだんだん大きく（いきなり最大で始めると、小さいスピーカーでプツッと鳴る）
+      buf[i] += age < ATTACK ? s * g * (age * (1.0f / ATTACK)) : s * g;
     }
   }
   static const float kb = 1 - expf(-1.0f / (SR * 0.1f));

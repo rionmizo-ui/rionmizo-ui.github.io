@@ -549,7 +549,7 @@ void Game::updateVisitor(real dt, bool idle) {
           break;
         default: vis.x = from < 0 ? -12 : W + 12; vis.y = rnd(70, 170); vis.vx = -from * 26; break;
       }
-      vis.wild = forceVisitor < 0 && kind != VK_SNAIL && frand() < WILD;   // たまに、自然に事故が起きる（ユーザーの希望 2026-12-22）
+      vis.wild = forceVisitor < 0 && kind != VK_SNAIL && frand() < WILD && kind != VK_FROG;   // たまに、自然に事故が起きる（ユーザーの希望 2026-12-22）。カエルは自分からはおそわない（2026-12-23「何もしないと襲ってくる」）
       hasVis = true; visitAt = INFINITY;   // お客さんは一生に 1 回まで（ユーザーの決定 2026-12-23）。次の金魚になると resetScene でまた予約する
       sfx(kind == VK_CRAB ? "hic" : "bubble");
       if (!busy) {
@@ -613,7 +613,7 @@ void Game::updateVisitor(real dt, bool idle) {
       if (v.eat) break;   // 舌の場面の間は動かない
       // 泳ぎ：脚をちぢめて、ける瞬間だけ加速し、のびたままスーッと進む（ユーザーの希望 2026-12-22：泳ぎを作り直す）
       auto swimTo = [&](real x, real y) { if (!v.swim) v.kick = 0; v.swim = true; v.jump = true; v.sx = clampd(x, 36, W - 36); v.sy = y; };
-      const bool stay = v.pauseUntil > T, home = T - v.t0 > 24 && !stay && !hold;
+      const bool stay = v.pauseUntil > T, home = T - v.t0 > 11 && !stay && !hold;   // 前は 24 秒。ほかのお客さんの倍以上いて、怒りマークの間に押してしまう機会が多かった
       if (home && v.sy > 0) swimTo(v.x + sgn(v.vx) * 24, -30);   // 帰る：上へ泳いで、水面から出ていく
       if (v.swim) {
         if (stay && v.sy < floorY) { v.sx = v.x; v.sy = floorY; }   // 仲よしの間は、近くの砂におりる

@@ -179,11 +179,14 @@ static void pushScreen(bool all) {
 }
 
 // ---------- 音（コア 0 で回す） ----------
+static volatile uint32_t auMax = 0, auLate = 0;   // 音の計算の最大（µs）と、次を渡すのがおくれた回数（DMA にたまる分は約 32ms。おくれるとプツッと鳴る）
 static void audioTask(void*) {
   static int16_t buf[256], out[256 * 4]; int16_t prev = 0;
   for (;;) {
+    const uint32_t a0 = micros(); static uint32_t prevA = 0; if (prevA && a0 - prevA > 28000) auLate = auLate + 1; prevA = a0;
     audio.render(buf, 256, VOL_LV[volLv]);
     Audio::toOut(buf, 256, out, prev);
+    const uint32_t a1 = micros() - a0; if (a1 > auMax) auMax = a1;
     i2s.write((uint8_t*)out, sizeof(out));   // DMA が空くまで待つので、これが時計になる
   }
 }
@@ -204,6 +207,7 @@ static const uint32_t COMBO_MS = 150;
 static int heldBtn = -1; static uint32_t heldAt = 0;
 static uint32_t volShownAt = 0;   // 音量の表示を出した時刻（0 = 出していない）
 static void onPress(Button b, uint32_t now) {
+  Serial.printf("press %d t=%u\n", (int)b, (unsigned)now);   // 0餌 1掃除 2ふれあい 3網。押していないのに出たら、ボタンの線のノイズ
   if (b == B_CLEAN && game->netWaiting()) { game->press(b); return; }   // 網→掃除の同時押し：メニュー（待たせると間に合わない）
   if (b != B_CLEAN && b != B_TOUCH) {   // 餌・網：待たせている分を先に渡す（掃除→網ならメニューになる）
     if (heldBtn >= 0) { Button h = (Button)heldBtn; heldBtn = -1; game->press(h); }
@@ -365,9 +369,9 @@ void loop() {
     pace.end(u3, workAcc + (u3 - u1)); workAcc = 0;
   } else delay(1);
   if (now - statAt >= 5000) {
-    if (nFrames) Serial.printf("fps=%.1f goal=%d upd=%ums draw=%ums push=%ums sent=%u%% heap=%u min=%u psram=%u\n", nFrames / ((now - statAt) / 1000.0), pace.fps(),
-      (unsigned)(tUpd / nFrames / 1000), (unsigned)(tDraw / nFrames / 1000), (unsigned)(tPush / nFrames / 1000), (unsigned)(pxSent * 100 / nFrames / (GAME_W * GAME_H)), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getFreePsram());
-    statAt = now; nFrames = 0; tUpd = tDraw = tPush = 0; pxSent = 0;
+    if (nFrames) Serial.printf("fps=%.1f goal=%d upd=%ums draw=%ums push=%ums sent=%u%% heap=%u min=%u psram=%u audio=%uus late=%u\n", nFrames / ((now - statAt) / 1000.0), pace.fps(),
+      (unsigned)(tUpd / nFrames / 1000), (unsigned)(tDraw / nFrames / 1000), (unsigned)(tPush / nFrames / 1000), (unsigned)(pxSent * 100 / nFrames / (GAME_W * GAME_H)), (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(), (unsigned)ESP.getFreePsram(), (unsigned)auMax, (unsigned)auLate);
+    auMax = 0; statAt = now; nFrames = 0; tUpd = tDraw = tPush = 0; pxSent = 0;
   }
 }
 #endif
