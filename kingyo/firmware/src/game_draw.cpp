@@ -5,6 +5,7 @@
 #include "game.h"
 #include "audio.h"
 #include "sprites.h"
+#include "title_data.h"
 #include "recipe_icons.h"
 #include "logic.h"
 static_assert(sizeof(kingyo::RECIPE_ICONS) / sizeof(kingyo::RECIPE_ICONS[0]) == kingyo::C_COUNT, "RECIPE_ICONS の数");
@@ -660,18 +661,16 @@ void Game::renderTitle() {
   }
   if (titlePage == 2) { drawHelp(); return; }
   if (titlePage) { drawTitleMenu(); return; }
-  uiBox(14, 70, 132, 70, RGBA(255, 248, 232, 0.94));
-  c.setFill(UI_O); c.textAlign = TA_CENTER;
-  c.font(15, F_MARU); c.fillText("bye bye", 80, 96);
-  c.fillText(tr("金魚", "goldfish", "金魚"), 80, 116);
-  c.textAlign = TA_LEFT;
-  { static const char* const B[4] = {"@b0", "@b1", "@b2"};   // 網のほかはスタート：3 つの色が順にはねる
-    for (int i = 0; i < 3; i++) drawFormula(c, 62 + i * 18, 129 - (((int)(T * 5)) % 4 == i ? 2 : 0), B[i], UI_O); }
-  uiBox(32, 144, 96, 17, RGBA(255, 248, 232, 0.94));   // 網のボタン：メニュー（言語・あそびかた・初期化）
-  drawFormula(c, 44, 152, "@b3", UI_O); c.font(8); c.setFill(UI_O); c.fillText(tr("メニュー Menu", "メニュー Menu", "選單 Menu"), 56, 156);
-  c.textAlign = TA_LEFT;
+  // 並びはユーザーのスケッチどおり：題名 → 金魚 → スタートの 3 つのボタン → メニュー。どれも画面と長方形のまん中にそろえる
+  for (auto& r : TITLE_RUN) { c.setFill(TITLE_PAL[r[3]]); c.fillRect((W - TITLE_W) / 2 + r[0], 34 + r[1], r[2], 1); }   // 題名：ユーザーの絵（3 言語とも同じ）
   Opts o; o.set(F_dir, cos(T) > 0 ? 1 : -1).set(F_t, T).set(F_mouth, ((int)(T * 2)) % 2).set(F_eyes, "normal");
-  drawFish(c, 80 + RN(sin(T) * 30), 180, o);
+  drawFish(c, 80 + RN(sin(T) * 30), 160, o);
+  uiBox(45, 186, 71, 17, RGBA(255, 248, 232, 0.94));
+  static const char* const B[3] = {"@b0", "@b1", "@b2"};   // 網のほかはスタート
+  for (int i = 0; i < 3; i++) drawFormula(c, 60 + i * 20, 194, B[i], UI_O);
+  uiBox(32, 208, 96, 17, RGBA(255, 248, 232, 0.94));   // 網のボタン：メニュー（言語・あそびかた・初期化）。ボタンと文字を合わせてまん中に
+  const char* m = tr("メニュー Menu", "メニュー Menu", "選單 Menu"); c.font(8); const real mx = RN(80 - (11 + 5 + c.measureText(m)) / 2);
+  drawFormula(c, mx + 6, 216, "@b3", UI_O); c.setFill(UI_O); c.textAlign = TA_LEFT; c.fillText(m, mx + 16, 220);
 }
 
 }  // namespace kingyo
