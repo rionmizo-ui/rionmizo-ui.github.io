@@ -107,6 +107,7 @@ Co Game::trBubble() {   // 指先から出た泡を、追いかけてつつく
 
 // 死因「浮いたまま」と同じ絵で、同じようにふくらむ→ ぷしゅーっと飛びまわって、元の大きさに
 Co Game::trPuff() {
+  fish.free = false; fish.vx = fish.vy = 0;   // 先に止める（指を待つ間に泳ぐと、あとで元の所へ引き戻されて飛んで見えた。2026-12-23）
   int s = artIndex("floataway"); real bs = fish.y, bt = jmax(bs, 96.0), x0 = fish.x; int d = fish.face;
   co_yield fingerTo(x0, bs - 14, 0.6); sfx("pet"); fish.sq = 0.4; co_yield 0.3; co_yield fingerOut(0.3);
   fish.ex = Opts(); fish.rollF = INT_MIN; fish.ox = fish.oy = 0; fish.rot = 0; fish.turnP = 0; fish.dieK = -1;

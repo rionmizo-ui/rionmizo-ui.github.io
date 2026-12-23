@@ -129,7 +129,7 @@ static void sceneStep(double dt) {
     if (g->napping && el > 5) g->napWoke = true;   // うたた寝は、起こす
     if (!g->gest.live) { if (mark < 0) mark = el; if (el - mark > 1.2) scDone = true; }
   } else if (scKind == SC_VIS) {
-    if (scStep == 1 && g->hasVis && g->visTouchable() && el > 1.5 && (ok ? g->visReady() : !g->visReady(0.3) && (!g->vis.earlyT || g->T - g->vis.earlyT > 0.8))) { g->pressNow(B_TOUCH); if (g->vis.touched) { scStep = 2; mark = el; } }   // 失敗は 2 回押す
+    if (scStep == 1 && g->hasVis && g->visTouchable() && el > 1.5 && (ok ? g->visReady() : !g->visReady(0.3))) { g->pressNow(B_TOUCH); if (g->vis.touched) { scStep = 2; mark = el; } }   // 失敗は 2 回押す
     if (g->mode == M_PLAY && scStep == 2) { if (ok && !g->vis.friendDone && g->hasVis) mark = el; if (el - mark > (ok ? 7 : 5) && !g->busy) scDone = true; }
   } else if (scKind == SC_EVENT) {
     int k = scId / 2;

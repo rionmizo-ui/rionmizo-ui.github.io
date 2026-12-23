@@ -66,7 +66,7 @@ int main(int argc, char** argv) {
     std::vector<std::vector<pix_t>> fr; bool pressed = false;
     shoot(g, c, ok ? 18 : v == Game::VK_TURTLE ? 30 : 20, 0.5, fr, [&](double t) {
       // ふれあいボタン：ok はハートが出たときに、ng はハートが出ていないときに押す
-      if (!pressed && t > 1.0 && g->visTouchable() && g->visReady() == (bool)ok) { pressed = true; g->pressNow(B_TOUCH); printf("  vis %d pressed at %.2f\n", v, t); }
+      if (!pressed && t > 1.0 && g->visTouchable() && (ok ? g->visReady() : !g->visReady(0.3))) { pressed = true; g->pressNow(B_TOUCH); printf("  vis %d pressed at %.2f\n", v, t); }
     });
     snprintf(fn, sizeof fn, "%s/vis_%d_%s.ppm", out, v, ok ? "ok" : "ng"); writePPM(fn, fr, 10);
     printf("vis %d %s mode=%d cause=%d\n", v, ok ? "ok" : "ng", (int)g->mode, (int)g->causeId);

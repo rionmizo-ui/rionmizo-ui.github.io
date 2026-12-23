@@ -788,16 +788,17 @@ void drawGift(Canvas& ctx, int kind, real x, real yb) {
 }
 
 // ================= ふれあいの合図：ふつうは手のアイコン、押しどきはピンクにハート =================
-void drawTouchCue(Canvas& ctx, real x, real y, bool ready, bool angry, real t) {
+void drawTouchCue(Canvas& ctx, real x, real y, bool ready, real t) {
   x = R(x); y = R(y);
   if (ready) y += R(-fabs(sin(t * JS_PI * 3)) * 2);
+  else x += R(sin(t * 40));   // ぷるぷる怒る
   real w = 18, h = 16, x0 = x - 9, y0 = y - 4 - h;
-  Col fr = ready ? C(0xb87a10) : angry ? C(0x8a1a1a) : O, in = ready ? C(BTN_COL[2]) : angry ? C(0xffd8d0) : CREAM;   // ハートの時は、ふれあいボタンと同じ色
+  Col fr = ready ? C(0xb87a10) : C(0xc81e14), in = ready ? C(BTN_COL[2]) : C(0xfff0ea);   // ハートの時は、ふれあいボタンと同じ色
   rectc(ctx, x0 + 1, y0, w - 2, h, fr); rectc(ctx, x0, y0 + 1, w, h - 2, fr);
   rectc(ctx, x0 + 1, y0 + 1, w - 2, h - 2, in);
   for (int k = 0; k < 4; k++) rectc(ctx, x - 3 + k, y0 + h + k - 1, 7 - 2 * k > 0 ? 7 - 2 * k : 1, 1, fr);   // しっぽ
   rectc(ctx, x - 2, y0 + h - 1, 5, 1, in); rectc(ctx, x - 1, y0 + h, 3, 1, in);
-  if (ready) drawIcon(ctx, x, y0 + h / 2, "heart"); else drawFormula(ctx, x, y0 + h / 2, angry ? "@angry" : "@clock", 0x2a1408);   // 待っている間は時計（前は手の絵で、「押して」に見えて必ず失敗した）。早く押したら怒りマーク
+  if (ready) drawIcon(ctx, x, y0 + h / 2, "heart"); else drawFormula(ctx, x, y0 + h / 2, "@angry", 0xffffff);
   if (ready && ((int)floor(t * 6) & 1)) { rectc(ctx, x0 - 3, y0 + 3, 2, 1, C(0xffd23a)); rectc(ctx, x0 + w + 1, y0 + 3, 2, 1, C(0xffd23a)); rectc(ctx, x0 - 2, y0 + 9, 1, 1, C(0xffd23a)); rectc(ctx, x0 + w + 1, y0 + 9, 1, 1, C(0xffd23a)); }
 }
 

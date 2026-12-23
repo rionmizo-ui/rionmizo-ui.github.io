@@ -315,7 +315,22 @@ def _dragon():
     return (pack('dragon', Z + G, 7))
 
 def _golden():
-    return (pack('golden', pick('golden', [5, 6, 7, 8, 9, 12, 10, 11, 13, 14, 15, 16, 17]), 12))
+    # 金色になった所の影（だいだい・赤）は、体の色として塗りかわらないように金色の濃淡にする（ユーザー 2026-12-23：水色や赤がまだらに残っていた）
+    it = pick('golden', [5, 6, 7, 8, 9, 12, 10, 11, 13, 14, 15, 16, 17])
+    for i in range(6, 13):
+        q, cx, cy = it[i]; q = q.copy(); c = q[..., :3].astype(int); op = q[..., 3] > 0; r, g, b = c[..., 0], c[..., 1], c[..., 2]
+        red = op & (r > 120) & (g < 90) & (b < 70); lab, n = ndimage.label(red, structure=np.ones((3, 3))); xs = np.where(op)[1]; x0 = xs.min()
+        lip = np.zeros_like(red)
+        for k in range(1, n + 1):
+            if np.where(lab == k)[1].mean() < x0 + 17: lip |= lab == k   # くちびるは赤のまま
+        done = np.ones_like(op)
+        if i == 6: done[:, x0 + 28:] = False   # このコマは、しっぽだけまだ元の色
+        same = lambda t: op & done & (np.abs(c - t).sum(-1) < 6)
+        q[same(BODY)] = (236, 172, 20, 255); q[same(BELLY)] = (255, 246, 150, 255); q[red & ~lip & done] = (204, 134, 12, 255)
+        if i == 12: q[int(round(cy)) + foot + 1:] = 0; q[int(round(cy)) + foot - 3:, int(round(cx)) + 11:] = 0   # 足より下にくっついた、絵のキラキラを切る
+        foot = int(np.where(q[..., 3] > 0)[0].max()) - int(round(cy)); op = q[..., 3] > 0
+        lab, n = ndimage.label(op); q[lab != int(np.argmax(np.bincount(lab[op]))) ] = 0; it[i] = (q, cx, cy)   # はなれた欠けら（絵のキラキラ）は消す。キラキラはゲームが出す
+    return (pack('golden', it, 12))
 
 def warp(f, sx, sy, deg):   # 元の大きい絵を、のばして回す（ドットにする前なので、線の太さはそろう）
     im = Image.fromarray(f); im = im.resize((max(1, round(im.width * sx)), max(1, round(im.height * sy))), Image.NEAREST).rotate(deg, Image.NEAREST, expand=True)

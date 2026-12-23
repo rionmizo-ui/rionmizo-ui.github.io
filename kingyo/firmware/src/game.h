@@ -118,8 +118,8 @@ class Game {
     int kind = 0, id = 0; real x = 0, y = 0, vx = 0, vy = 0, t0 = 0;
     real hideUntil = 0, pauseUntil = 0, digUntil = 0, yawnUntil = 0, neck = 0, dig = 0, open = 0, hop = 0;
     bool jump = false, pinch = false, angry = false, happy = false, ride = false, falling = false, look = false, blink = false, eat = false, belly = false, friendDone = false;
-    real cueT0 = 0, earlyT = 0, seen = 0; bool touched = false, wild = false;   // wild＝ハートを見送ると、自分から金魚をおそう
-      // earlyT＝ハートの前に押した時刻（1 回目は注意だけ）
+    real cueT0 = 0, seen = 0, shown = 0; bool touched = false, wild = false;   // wild＝ハートを見送ると、自分から金魚をおそう
+      // shown＝吹き出しが見えていた秒数
     int snip = -1; real snipX = 0, snipY = 0; int snipD = 1;   // カニの大きいはさみ：コマ（-1 はなし）・刃先・向き
     real puff = 0, tgx = 0, tgy = 0, tg = 0; int full = 0; bool swim = false; real kick = 0, sx = 0, sy = 0;   // カエル：泳いでいるか・ひとかきの進み（0〜1）・泳ぐ先／のどのふくろ・舌の先・舌ののび・おなかの具合   // ふれあいの合図（画面に入ってから数える）・もう押したか
   };
@@ -208,12 +208,12 @@ class Game {
   Co waitResp();
   void evWin(int n, const char* icon = nullptr);
   void evOk();
-  Co evCat(); Co evBlackout(); Co evMystery(); Co evUfo(); Co evChef();
+  Co catHide(), evCat(); Co evBlackout(); Co evMystery(); Co evUfo(); Co evChef();
   Co evGhost(); Co evHook(); Co evHeat(); Co evCamera();
   Co gVisitor(int vid);
   Co gVisitorLook(int vid);
   bool visTouchable() const;   // 今ふれあいを押すと、お客さんへの合図になるか
-  bool visReady(real late = 0) const;       // 合図（ハート）が出ているか
+  bool visReady(real late = 0) const;       // 合図がハートか（ちがえば怒りマーク）
   void touchVisitor(bool wild = false);   // wild＝押していないのに、お客さんのほうからおそう
   void giveGift(int kind);
   void drawGifts();

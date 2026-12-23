@@ -610,10 +610,10 @@ void Game::drawHelp() {   // あそびかた（2 枚：ボタンと画面の見�
   };
   if (helpPage) {   // 2 枚目：お客さん。ゲームと同じ吹き出しの絵で
     c.font(9); c.setFill(0xc0301a); c.fillText(tr("お客さんが来たら", "When a visitor comes", "有訪客來的時候"), 80, 42); c.textAlign = TA_LEFT;
-    const char* A[3] = {tr("時計：まだ待つ", "Clock: wait", "時鐘：再等一下"), tr("ハート：ふれあいを押す", "Heart: press Play", "愛心：按互動"), tr("怒り：早すぎた。待つ", "Angry: too early, wait", "生氣：太早了，先等等")};
-    const char* B2[3] = {tr("すぐハートになる", "A heart comes soon", "很快就會變成愛心"), tr("仲よしになれる", "You become friends", "可以變成好朋友"), tr("続けて押すと死ぬかも", "Press again: may die", "再按下去可能會死")};
-    for (int i = 0; i < 3; i++) {
-      int y = 50 + i * 36; uiBox(12, y, 136, 33, P_(0xfffdf6)); drawTouchCue(c, 28, y + 27, i == 1, i == 2, T);
+    const char* A[2] = {tr("ハート：ふれあいを押す", "Heart: press Play", "愛心：按互動"), tr("怒り：触ると死ぬ", "Angry: do not touch!", "生氣：摸了會死")};
+    const char* B2[2] = {tr("仲よしになれる", "You become friends", "可以變成好朋友"), tr("ハートにもどるまで待つ", "Wait for the heart", "等變回愛心")};
+    for (int i = 0; i < 2; i++) {
+      int y = 54 + i * 46; uiBox(12, y, 136, 33, P_(0xfffdf6)); drawTouchCue(c, 28, y + 27, i == 0, T);
       c.font(9); c.setFill(UI_O); c.fillText(A[i], 43, y + 14); c.font(8); c.setFill(0x7a6248); c.fillText(B2[i], 43, y + 26);
     }
     drawFormula(c, 26, 172, "@b2", UI_O); c.font(8); c.setFill(UI_O);

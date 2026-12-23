@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
     if (scoop && g->netReady && ++nw == 36) g->pressNow(B_NET);
     if (!pressed && ev == 0 && g->evT0 > 0) pressed = true;   // 猫は何も押さないとつかまる
     if (!pressed && ev >= 0 && g->evT0 > 0 && g->T - g->evT0 > 0.6) { pressed = true; g->pressNow((Button)((NEED[ev] + 1) % 4)); }
-    if (!pressed && vis >= 0 && el > 1 && g->visTouchable() && !g->visReady()) { pressed = true; g->pressNow(B_TOUCH); }
+    if (!pressed && vis >= 0 && el > 1 && g->visTouchable() && !g->visReady(0.3)) { pressed = true; g->pressNow(B_TOUCH); }
     if (g->mode == M_DEAD && !netd) after++;
     if (netd && !g->busy && g->mode == M_PLAY) { while (true) { Logic q = *g->g; uint32_t sd = 1 + (uint32_t)(rnd(0, 1) * 1e6); seedRandom(sd); if (q.net().caught) { seedRandom(sd); break; } }   // すくえる乱数のたねを選ぶ
       g->g->s.gauge = GAUGE_MAX * 0.8; g->pressNow(B_NET); el = 0; next = 0; }
