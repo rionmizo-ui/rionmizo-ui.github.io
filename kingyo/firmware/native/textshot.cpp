@@ -50,7 +50,7 @@ struct TE : TextEngine {
     int X = (int)floor((c.m[0] * x + c.m[4]) * 2 + 0.5), Y = (int)floor((c.m[3] * y + c.m[5]) * 2 + (2 * px * sc - h) * 0.5 + 0.5);
     seen[s]++; if (badUtf8(s)) { miss++; tell(std::string("こわれた文字列「") + s + "」"); return; }
     for (const char* p = s; *p;) { uint16_t cp = zhNext(p); if (!hasGlyph(cp, f)) { miss++; char m[40]; snprintf(m, 40, "無い字 U+%04X 大きさ%d", cp, f); tell(std::string(m) + "「" + s + "」"); } else if (gLang == 2 && zhFind(cp, f).set->size != f) scaled++; }
-    if (sc == 1 && (X < 2 || X + w > 318)) { over++; tell(std::string("はみ出し「") + s + "」"); }
+    if (sc == 1 && (X < 2 || X + w + 1 > 318)) { over++; tell(std::string("はみ出し「") + s + "」"); }
     its.push_back({s, X, Y, f, c.fill.rgb});
   }
 };
@@ -58,7 +58,7 @@ static void shot(Game* g, Canvas& c, FILE* o) {
   its.clear(); g->render(c);
   for (int y = 0; y < 480; y++) for (int x = 0; x < 320; x++) for (int k = 0; k < 3; k++) out[(y * 320 + x) * 3 + k] = fb[y / 2 * 160 + x / 2] >> (16 - 8 * k);
   for (auto& t : its) {
-    int w = tW(t.s.c_str(), t.f), h = tH(t.f); std::vector<uint8_t> px(w * h + 1); tR(t.s.c_str(), t.f, px.data(), w, h);
+    int w = tW(t.s.c_str(), t.f) + 1, h = tH(t.f); std::vector<uint8_t> px(w * h + 1); tR(t.s.c_str(), t.f, px.data(), w, h); if (!getenv("THIN")) thickenText(px.data(), w, h);   // THIN=1：太くする前
     for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int x = t.x + i, y = t.y + j; if (px[j * w + i] && x >= 0 && x < 320 && y >= 0 && y < 480) for (int k = 0; k < 3; k++) out[(y * 320 + x) * 3 + k] = t.c >> (16 - 8 * k); }
   }
   fwrite(out, 1, sizeof out, o); shots++;

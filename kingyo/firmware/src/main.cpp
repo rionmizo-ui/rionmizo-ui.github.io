@@ -71,10 +71,11 @@ struct LgfxText : TextEngine {
       size_t k = 0; for (size_t i = 1; i < cache.size(); i++) if (cache[i]->used < cache[k]->used) k = i;
       if (cache[k]->used < frame) { free(cache[k]->px); delete cache[k]; cache.erase(cache.begin() + k); }
     }
-    TextGlyph* g = new TextGlyph{key, w, h, (uint8_t*)ps_malloc(w * h), frame, ++nextId};
+    TextGlyph* g = new TextGlyph{key, w + 1, h, (uint8_t*)ps_calloc((w + 1) * h, 1), frame, ++nextId};   // 幅の +1 は太くするぶん
     if (!g->px) { delete g; return nullptr; }   // メモリが足りないとき：この字だけ出さない（落ちないように）
-    if (zh) zhRender(s, f, g->px, w, h);
-    else for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->px[j * w + i] = spr.readPixel(i, j) ? 1 : 0;
+    if (zh) zhRender(s, f, g->px, w + 1, h);
+    else for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) g->px[j * (w + 1) + i] = spr.readPixel(i, j) ? 1 : 0;
+    thickenText(g->px, w + 1, h);
     cache.push_back(g);
     return g;
   }

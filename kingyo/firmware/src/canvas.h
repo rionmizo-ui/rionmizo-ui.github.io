@@ -33,6 +33,12 @@ enum FontFace : uint8_t { F_GOTH, F_MARU };
 
 class Canvas;
 // 文字の描き方（ESP32 では LovyanGFX のフォント、パソコンのテストでは描かない）
+// 文字を少しだけ太く（2026-12-23 のユーザーの希望）。px：w*h、1=塗る。縦の線を右へ 1 ドット足す。
+// 線と線のすき間が 1 ドットしかない所は足さないので、こみ入った漢字もつぶれない。右の余白用に、w は字の幅＋1 で作っておく
+inline void thickenText(uint8_t* px, int w, int h) {
+  for (int j = 0; j < h; j++) { uint8_t* r = px + j * w;
+    for (int i = w - 1; i > 0; i--) if (!r[i] && r[i - 1] && !(i + 1 < w && r[i + 1])) r[i] = 1; }   // 右から見るので、足した点からは広がらない
+}
 struct TextEngine {
   virtual ~TextEngine() {}
   // 文字の形を mask(w×h, 1=塗る) に描いて返す。基準点は左上 (0,0)＝文字列の左端・ベースライン-ascent

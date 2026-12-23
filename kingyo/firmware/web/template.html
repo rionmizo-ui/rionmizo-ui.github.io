@@ -100,7 +100,7 @@ function draw() {
   for (const t of texts) {
     const f = t.px + "px " + FONT; if (f !== font) { ctx.font = font = f; }
     const st = styleOf(t.rgb, t.a); if (st !== style) { ctx.fillStyle = style = st; }
-    ctx.fillText(t.s, t.x, t.y);
+    ctx.fillText(t.s, t.x, t.y); ctx.fillText(t.s, t.x + 0.6, t.y);   // 本体と同じく、少しだけ太く
   }
 }
 

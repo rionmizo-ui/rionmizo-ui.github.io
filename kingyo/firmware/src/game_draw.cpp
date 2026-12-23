@@ -608,16 +608,17 @@ void Game::drawHelp() {   // あそびかた（2 枚：ボタンと画面の見�
     c.textAlign = TA_LEFT;
   };
   if (helpPage) {   // 2 枚目：お客さん。ゲームと同じ吹き出しの絵で
-    c.font(9); c.setFill(0xc0301a); c.fillText(tr("お客さんが来たら", "When a visitor comes", "有訪客來的時候"), 80, 42); c.textAlign = TA_LEFT;
-    const char* A[2] = {tr("ハート：ふれあいを押す", "Heart: press Play", "愛心：按互動"), tr("怒り：触ると死ぬ", "Angry: do not touch!", "生氣：摸了會死")};
-    const char* B2[2] = {tr("仲よしになれる", "You become friends", "可以變成好朋友"), tr("ハートにもどるまで待つ", "Wait for the heart", "等變回愛心")};
+    c.font(9); c.setFill(0xc0301a); c.fillText(tr("生き物の合図は 2 つだけ", "Visitors show only 2 signs", "訪客的信號只有 2 種"), 80, 44); c.textAlign = TA_LEFT;
+    const char* A[2] = {tr("ハート：ふれあいを押す", "Heart: press Play", "愛心：按互動"), tr("怒り：押さない", "Angry: do not press!", "生氣：不要按")};
+    const char* B2[2] = {tr("仲よしになれる", "You become friends", "可以變成好朋友"), tr("押すと死ぬ。ハートを待つ", "It kills! Wait for heart", "按了會死，等愛心")};
     for (int i = 0; i < 2; i++) {
-      int y = 54 + i * 46; uiBox(12, y, 136, 33, P_(0xfffdf6)); drawTouchCue(c, 28, y + 27, i == 0, T);
+      int y = 56 + i * 42; uiBox(12, y, 136, 34, P_(0xfffdf6)); drawTouchCue(c, 28, y + 27, i == 0, T);
       c.font(9); c.setFill(UI_O); c.fillText(A[i], 43, y + 14); c.font(8); c.setFill(0x7a6248); c.fillText(B2[i], 43, y + 26);
     }
-    drawFormula(c, 26, 172, "@b2", UI_O); c.font(8); c.setFill(UI_O);
-    c.fillText(tr("ふれあいは黄色のボタン", "Play is the yellow button", "互動是黃色按鈕"), 40, 175);
-    c.setFill(0xc0301a); c.fillText(tr("ハートを見送ると、おそわれる", "Ignore the heart and it may", "錯過愛心的話，"), 16, 190); c.fillText(tr("こともあります", "attack your goldfish", "金魚可能會被攻擊"), 16, 201);
+    c.setFill(0xd8c8a0); c.fillRect(14, 142, 132, 1);
+    drawFormula(c, 26, 156, "@b2", UI_O); c.font(8); c.setFill(UI_O);
+    c.fillText(tr("ふれあいは黄色のボタン", "Play is the yellow button", "互動是黃色按鈕"), 40, 159);
+    c.setFill(0xc0301a); c.fillText(tr("ハートを見送ると、おそわれる", "Ignore the heart and it may", "錯過愛心的話，"), 16, 179); c.fillText(tr("こともあります", "attack your goldfish", "金魚可能會被攻擊"), 16, 191);
     foot(helpStart ? tr("どれか押してスタート", "Press to start", "按任意按鈕開始") : tr("もどる", "Back", "返回"), helpStart); return;
   }
   c.font(8); c.setFill(0xc0301a); c.fillText(tr("金魚の死に方 40 種を集めよう", "Collect all 40 goldfish deaths", "收集 40 種金魚死法吧"), 80, 40); c.textAlign = TA_LEFT;
