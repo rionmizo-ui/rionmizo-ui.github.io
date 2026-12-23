@@ -148,7 +148,7 @@ void drawZukan(Canvas& ctx, uint64_t found, int cursor) {
     real iy = y + (compact ? R((ch - 7) / 2.0) : 12);
     if (has) drawExBaked(ctx, EX_CELL[k], x + 2, y + 2, 18);
     ctx.setFill(has ? 0x3a7a74 : 0xa89c84); ctx.font(7);
-    ctx.fillText(std::to_string(pos + 1).c_str(), x + cw / 2.0 - 1, y + ch - (compact ? 4 : 5));
+    ctx.fillText(std::to_string(pos + 1).c_str(), x + cw / 2.0 - 1, y + ch - (compact ? 5 : 6));
     if (!has) { ctx.setFill(0x8a7e68); ctx.font(compact ? 10 : 11, F_MARU); ctx.fillText("？", x + cw / 2.0 - 1, iy); }
   }
   ctx.textAlign = TA_LEFT; ctx.textBaseline = TB_ALPHABETIC;
@@ -172,7 +172,8 @@ void drawZukanUI(Canvas& ctx, uint64_t found, int cur) {
     if (has) {
       drawExBaked(ctx, EX_SMALL[cur], SMALL_X, SMALL_Y, SMALL_W);
       ctx.font(7); ctx.setFill(c.kind == ENDING ? 0x3a8fd0 : 0xe0503a);
-      ctx.fillText(((c.kind == ENDING ? tr("けつまつ", "Ending", "結局") : tr("しいん", "Death", "死因")) + std::string(" No.") + num).c_str(), 50, Y0 + 9);
+      { const char* kd = c.kind == ENDING ? tr("けつまつ", "Ending", "結局") : tr("しいん", "Death", "死因");   // 番号は分けて書く（英数字だけの文は読みやすい字体になる）
+        ctx.fillText(kd, 50, Y0 + 9); ctx.fillText(("No." + num).c_str(), 50 + ceil(ctx.measureText(kd)) + 3, Y0 + 9); }
       ctx.font(9); ctx.setFill(UI_O); ctx.fillText(causeName(cur), 50, Y0 + 20);
       ctx.font(7); ctx.setFill(0x6a5a3a); ctx.fillText(causeLine(cur), 50, Y0 + 29);
     } else {

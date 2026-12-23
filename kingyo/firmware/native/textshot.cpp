@@ -35,10 +35,10 @@ static int jaDraw(uint16_t cp, int f, uint8_t* px, int x0, int W, int H) {   // 
   while (n < w * h) { int a = d.u(F[2]), b = d.u(F[3]); do { n += a; for (int i = 0; i < b; i++, n++) { int x = x0 + xo + n % w, y = top + n / w; if (x >= 0 && x < W && y >= 0 && y < H) px[y * W + x] = 1; } } while (d.u(1)); }
   return adv;
 }
-static bool hasGlyph(uint16_t cp, int f) { return gLang == 2 ? zhFind(cp, f).set != nullptr : jaGlyph(jaFont(f), cp) != nullptr; }
-static int tW(const char* s, int f) { if (gLang == 2) return zhWidth(s, f); int w = 0; while (*s) w += jaDraw(zhNext(s), f, nullptr, 0, 0, 0); return w; }
-static int tH(int f) { return gLang == 2 ? zhHeight(f) : jaHeight(f); }
-static void tR(const char* s, int f, uint8_t* px, int w, int h) { if (gLang == 2) { zhRender(s, f, px, w, h); return; } int x = 0; while (*s) x += jaDraw(zhNext(s), f, px, x, w, h); }
+static bool hasGlyph(uint16_t cp, int f, bool z) { return z ? zhFind(cp, f).set != nullptr : jaGlyph(jaFont(f), cp) != nullptr; }
+static int tW(const char* s, int f) { if (zhUse(s, f, gLang == 2)) return zhWidth(s, f); int w = 0; while (*s) w += jaDraw(zhNext(s), f, nullptr, 0, 0, 0); return w; }
+static int tH(const char* s, int f) { return zhUse(s, f, gLang == 2) ? zhHeight(f) : jaHeight(f); }
+static void tR(const char* s, int f, uint8_t* px, int w, int h) { if (zhUse(s, f, gLang == 2)) { zhRender(s, f, px, w, h); return; } int x = 0; while (*s) x += jaDraw(zhNext(s), f, px, x, w, h); }
 static bool badUtf8(const char* s) { const uint8_t* p = (const uint8_t*)s; while (*p) { int k = *p < 0x80 ? 1 : (*p >> 5) == 6 ? 2 : (*p >> 4) == 14 ? 3 : 0; if (!k) return true; for (int i = 1; i < k; i++) if ((p[i] & 0xc0) != 0x80) return true; p += k; } return false; }
 static std::map<std::string, int> seen;
 struct It { std::string s; int x, y, f; uint32_t c; }; static std::vector<It> its;
@@ -46,10 +46,10 @@ struct TE : TextEngine {
   static int size(real v) { int f = (int)(v / 4) * 4; return f < 12 ? 12 : f > 32 ? 32 : f; }
   real measure(const char* s, int px, FontFace, bool) override { return tW(s, size(2 * px)) * 0.5; }
   void draw(Canvas& c, const char* s, real x, real y, int px, FontFace, bool) override {
-    real sc = fabs(c.m[0]) > 0.01 ? fabs(c.m[0]) : 1; int f = size(2 * px * sc), w = tW(s, f), h = tH(f);
+    real sc = fabs(c.m[0]) > 0.01 ? fabs(c.m[0]) : 1; int f = size(2 * px * sc), w = tW(s, f), h = tH(s, f);
     int X = (int)floor((c.m[0] * x + c.m[4]) * 2 + 0.5), Y = (int)floor((c.m[3] * y + c.m[5]) * 2 + (2 * px * sc - h) * 0.5 + 0.5);
     seen[s]++; if (badUtf8(s)) { miss++; tell(std::string("こわれた文字列「") + s + "」"); return; }
-    for (const char* p = s; *p;) { uint16_t cp = zhNext(p); if (!hasGlyph(cp, f)) { miss++; char m[40]; snprintf(m, 40, "無い字 U+%04X 大きさ%d", cp, f); tell(std::string(m) + "「" + s + "」"); } else if (gLang == 2 && zhFind(cp, f).set->size != f) scaled++; }
+    for (const char* p = s; *p;) { uint16_t cp = zhNext(p); if (!hasGlyph(cp, f, zhUse(s, f, gLang == 2))) { miss++; char m[40]; snprintf(m, 40, "無い字 U+%04X 大きさ%d", cp, f); tell(std::string(m) + "「" + s + "」"); } else if (gLang == 2 && zhFind(cp, f).set->size != f) scaled++; }
     if (sc == 1 && (X < 2 || X + w + 1 > 318)) { over++; tell(std::string("はみ出し「") + s + "」"); }
     its.push_back({s, X, Y, f, c.fill.rgb});
   }
@@ -58,7 +58,7 @@ static void shot(Game* g, Canvas& c, FILE* o) {
   its.clear(); g->render(c);
   for (int y = 0; y < 480; y++) for (int x = 0; x < 320; x++) for (int k = 0; k < 3; k++) out[(y * 320 + x) * 3 + k] = fb[y / 2 * 160 + x / 2] >> (16 - 8 * k);
   for (auto& t : its) {
-    int w = tW(t.s.c_str(), t.f) + 1, h = tH(t.f); std::vector<uint8_t> px(w * h + 1); tR(t.s.c_str(), t.f, px.data(), w, h); if (!getenv("THIN")) thickenText(px.data(), w, h);   // THIN=1：太くする前
+    int w = tW(t.s.c_str(), t.f) + 1, h = tH(t.s.c_str(), t.f); std::vector<uint8_t> px(w * h + 1); tR(t.s.c_str(), t.f, px.data(), w, h); if (!getenv("THIN")) thickenText(px.data(), w, h);   // THIN=1：太くする前
     for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) { int x = t.x + i, y = t.y + j; if (px[j * w + i] && x >= 0 && x < 320 && y >= 0 && y < 480) for (int k = 0; k < 3; k++) out[(y * 320 + x) * 3 + k] = t.c >> (16 - 8 * k); }
   }
   fwrite(out, 1, sizeof out, o); shots++;
@@ -75,7 +75,7 @@ int main(int n, char** v) {
   for (int i = 0; i < 90; i++) g->frame(1 / 30.0);
   for (int n = 0; n < 40; n++) { shot(g, c, o); g->pressNow(B_TOUCH); for (int i = 0; i < 12; i++) g->frame(1 / 30.0); }
   // 使う文は、どの大きさで描かれても出るか（カードは開く時に大きさが変わる）
-  for (int id = 0; id < C_COUNT; id++) if (!causeRetired(id)) for (const char* s : {causeName(id), causeLine(id)}) for (int f = 12; f <= 32; f += 4) for (const char* p = s; *p;) { uint16_t cp = zhNext(p); if (!hasGlyph(cp, f)) { miss++; tell(std::string("無い字（別の大きさ）「") + s + "」"); } }
+  for (int id = 0; id < C_COUNT; id++) if (!causeRetired(id)) for (const char* s : {causeName(id), causeLine(id)}) for (int f = 12; f <= 32; f += 4) for (const char* p = s; *p;) { uint16_t cp = zhNext(p); if (!hasGlyph(cp, f, zhUse(s, f, gLang == 2))) { miss++; tell(std::string("無い字（別の大きさ）「") + s + "」"); } }
   // 途中のメニュー・そこから見るあそびかた（全部で 3 枚。いちばん最後）
   { delete g; seedRandom(3); g = new Game(); g->g->fishNo = 10; g->press(B_FEED); for (int i = 0; i < 400; i++) g->frame(1 / 30.0); g->mode = M_PLAY; g->press(B_CLEAN); g->press(B_NET);
     if (g->mode != M_MENU) { over++; tell("途中のメニューが開かない"); } shot(g, c, o); g->press(B_CLEAN); shot(g, c, o); g->press(B_CLEAN); shot(g, c, o); }

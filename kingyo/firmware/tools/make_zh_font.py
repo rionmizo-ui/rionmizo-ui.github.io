@@ -13,7 +13,7 @@ tab = {n: re.findall(r'^  "(.*?)",', b, re.M) for n, b in re.findall(r'(CAUSE_\w
 names, says = ''.join(tab['CAUSE_NAME_ZH']), ''.join(tab['CAUSE_LINE_ZH'])
 num = '0123456789/.%? No'
 SETS = {   # 大きさ：入れる字（無い大きさは、近い大きさから縮めて描く）
-    12: says + '死因結局NEW？' + num,
+    12: says + '死因結局NEW？' + num + ''.join(map(chr, range(0x21, 0x7f))),   # 英数字は 3 言語とも、小さい字はこれで描く（zhUse）
     16: ''.join(ui) + names + says + '日本語English中文Menu？' + num,
     20: '圖鑑？' + num,
     24: names + '選單玩法要全部清除嗎？已經？' + num,

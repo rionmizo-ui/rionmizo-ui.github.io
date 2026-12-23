@@ -11,6 +11,8 @@ inline uint16_t zhNext(const char*& s) {
   if (a < 0xe0) { uint16_t r = (a & 31) << 6; if (*s) r |= *s++ & 63; return r; }
   uint16_t r = (uint16_t)(a << 12); if (*s) r |= (*s++ & 63) << 6; if (*s) r |= *s++ & 63; return r;
 }
+// この字体で描くか：繁体字と、いちばん小さい大きさの英数字だけの文（もとの字体は m が n に、M が W に見える。2026-12-23）
+inline bool zhUse(const char* s, int f, bool zh) { if (zh) return true; if (f != 12) return false; for (; *s; s++) if ((uint8_t)*s >= 0x80) return false; return true; }
 struct ZhHit { const ZhSet* set; int i; };
 inline int zhIn(const ZhSet& z, uint16_t cp) { int a = 0, b = z.n - 1; while (a <= b) { int m = (a + b) / 2; if (z.cp[m] == cp) return m; if (z.cp[m] < cp) a = m + 1; else b = m - 1; } return -1; }
 // ちょうどの大きさ → 無ければ大きい方の近い大きさ → それも無ければ小さい方（ZH_SETS は小さい順）。描く時に縮める・のばす

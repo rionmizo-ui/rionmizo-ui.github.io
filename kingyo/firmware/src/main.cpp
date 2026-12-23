@@ -52,14 +52,15 @@ struct LgfxText : TextEngine {
   }
   // 戻り値はゲームのドット（画面の半分）
   real measure(const char* s, int px, FontFace, bool) override {
-    if (gLang == 2) return zhWidth(s, screenPx(px, 1)) * 0.5f;   // 繁体字は、使う字だけの小さな字体（zhfont.h）
+    if (zhUse(s, screenPx(px, 1), gLang == 2)) return zhWidth(s, screenPx(px, 1)) * 0.5f;   // 繁体字は、使う字だけの小さな字体（zhfont.h）
     spr.setFont(font(screenPx(px, 1)));
     return spr.textWidth(s) * 0.5f;
   }
   TextGlyph* glyph(const char* s, int f) {
-    std::string key = (gLang == 2 ? "z" : "") + std::to_string(f) + ":" + s;
+    const bool zh = zhUse(s, f, gLang == 2);
+    std::string key = (zh ? "z" : "") + std::to_string(f) + ":" + s;
     for (auto* g : cache) if (g->key == key) { g->used = frame; return g; }
-    const bool zh = gLang == 2; int w, h;
+    int w, h;
     if (zh) { w = zhWidth(s, f); h = zhHeight(f); } else { spr.setFont(font(f)); w = spr.textWidth(s); h = spr.fontHeight(); }
     if (w <= 0 || h <= 0) return nullptr;
     if (!zh) {
