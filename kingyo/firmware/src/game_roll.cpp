@@ -71,11 +71,11 @@ void Game::renderRoll() {
         {tr("手伝い", "Helpers", "協助"), "Claude  Codex"},
         {tr("主演", "Starring", "主演"), cast.c_str()},
         {tr("スタント", "Stunts", "特技"), tr("同じ金魚（代役なし）", "Same goldfish, no doubles", "同一隻金魚（沒有替身）")},
-        {tr("客演", "Guest stars", "客串"), tr("カエル、ドジョウ、", "Frog, Loach, Catfish,", "青蛙、泥鰍、鯰魚、")},
+        {tr("客演", "Guest stars", "客串"), tr("カエル、ドジョウ、ナマズ、", "Frog, Loach, Catfish, Snail,", "青蛙、泥鰍、鯰魚、田螺、")},
         {tr("お世話係", "Caretaker", "照顧"), tr("あなた", "You", "你")}};
       real ys = y + R_TAIL - 24; if (on(ys)) center(tr("スタッフ", "Staff", "工作人員"), ys + 14, 11, 0xffe9a8);
       for (int i = 0; i < STAFF_N; i++) { real q = ys + 34 + i * STAFF_H + (i > 5 ? GUEST_H : 0); if (!on(q)) continue; center(ST[i][0], q + 8, 8, 0xffe9a8); center(ST[i][1], q + 20, 9, 0xffffff);
-        if (i == 5) center(tr("ナマズ、タニシ、カメ", "Snail, Turtle", "田螺、烏龜"), q + 32, 9, 0xffffff); }   // 客演だけ 2 行
+        if (i == 5) center(tr("タニシ、カメ、カニ、エビ", "Turtle, Crab, Shrimp", "烏龜、螃蟹、蝦子"), q + 32, 9, 0xffffff); }   // 客演だけ 2 行
     }
   } else if (t < t1 + R_VIS) {   // もらった飾りの前を、お客さん 7 種が 1 列で横切る
     const real u = t - t1; drawTankNow(); drawAllGifts();
