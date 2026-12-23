@@ -247,7 +247,9 @@ void Audio::render(int16_t* out, int n, int volume) {
     ambS_[1] = ambS_[0]; ambS_[0] = x; ambS_[3] = ambS_[2]; ambS_[2] = y;
     float m = 0.5f * (sfxBuf[i] * 0.8f + bgmBuf[i] * bgmGain_ + y * ambG_);
     float o = m * volume;
-    out[i] = (int16_t)(o > 32767 ? 32767 : o < -32767 ? -32767 : o);
+    const float a = fabsf(o);   // 上限の手前（79%）から上はなめらかにおさえ、94% より上には行かない：音がたくさん重なっても、バリッと割れない
+    if (a > 26000) o = copysignf(26000 + 4800 * tanhf((a - 26000) * (1.0f / 4800)), o);
+    out[i] = (int16_t)o;
   }
   clock_ = t0 + n;
 }

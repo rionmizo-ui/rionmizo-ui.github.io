@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <string>
 using namespace kingyo;
-static const double DT = 1 / 48.0; static const int VOL = 26000;
+static const double DT = 1 / 48.0; static const int VOL = 160000;
 struct R { int peak = 0, clip = 0, voices = 0; std::string who; double at = 0; };
 static double au = 0, tm_ = 0;
 static void step(Game* g, R& r) {

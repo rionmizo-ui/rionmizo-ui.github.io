@@ -1,6 +1,6 @@
 // audiocheck.cpp — 本体の最大音量で遊び続け、音の大きさ・割れ・重なり・同じ音の連打・取りこぼしを測る（パソコン用）
 // 使い方: ./audiocheck [種] [回数] [1 回の秒数]
-//   前の loadcheck は音量 100 で測っていたので、割れても見つからなかった。ここでは本体と同じ 9000／17000／26000 で測る
+//   前の loadcheck は音量 100 で測っていたので、割れても見つからなかった。ここでは本体の「大」（160000）で測る
 #define private public
 #include "../src/audio.h"
 #include "../src/game.h"
@@ -14,7 +14,7 @@
 using namespace kingyo;
 int main(int n, char** v) {
   int seed = n > 1 ? atoi(v[1]) : 1, runs = n > 2 ? atoi(v[2]) : 20; double sec = n > 3 ? atof(v[3]) : 200;
-  const int VOL = 26000; int16_t b[256]; long total = 0, hard = 0, loud = 0, flat = 0; int peak = 0, voicesMax = 0, sfxMax = 0; double jump = 0; int prev = 0; long hist[12] = {0}; std::map<std::string, int> at;
+  const int VOL = 160000; int16_t b[256]; long total = 0, hard = 0, loud = 0, flat = 0; int peak = 0, voicesMax = 0, sfxMax = 0; double jump = 0; int prev = 0; long hist[12] = {0}; std::map<std::string, int> at;
   for (int r = 0; r < runs; r++) {
     seedRandom(seed + r); uint32_t x = (seed + r) * 2654435761u | 1; auto rr = [&] { x ^= x << 13; x ^= x >> 17; x ^= x << 5; return (x >> 8) / 16777216.0; };
     Game* g = new Game(); g->g->fishNo = 10; double next = 0.5, au = 0; const bool mash = r % 3 == 2;
