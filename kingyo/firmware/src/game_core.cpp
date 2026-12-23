@@ -266,6 +266,7 @@ Co Game::actionTask(Button b) {
   co_return 0;
 }
 void Game::startRest() {
+  if (hasVis) return;   // お客さんがいる間は休まない（合図と札が重なるため）
   restStart = T; restUntil = T + REST_LEN; queued = -1;
   pushSym("@zzz", 80, 46, 1.4);
   if (!gest.live && mode == M_PLAY) gestAt = T + 0.6;

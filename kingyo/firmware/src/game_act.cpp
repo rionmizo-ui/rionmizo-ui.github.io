@@ -189,7 +189,7 @@ Co Game::suckedDeath() {   // 掃除機（掃除の事故）
 Co Game::polishedDeath() {   // 磨きすぎ：ふかれて白くなり、もうひとふきで、上から消えていく（ユーザーの希望 2026-12-22）
   mode = M_DEAD; audio.setSong(nullptr); queued = -1; fish.free = false; fish.vx = fish.vy = 0;
   fish.dir = fish.face = -1; fish.turnP = 0; fish.ex = Opts(); fish.rot = 0; fish.ox = fish.oy = 0;
-  real x0 = fish.x, y0 = fish.y, x1 = clampd(x0, 40, 120), y1 = clampd(y0, 60, 180), bx = hasBrush ? brush.x : 175, by = hasBrush ? brush.y : 30;
+  real x0 = fish.x, y0 = fish.y, x1 = clampd(x0, 40, 120), y1 = clampd(y0, 60, 180), bx = hasBrush ? brush.x : 198, by = hasBrush ? brush.y : 30;
   hasBrush = true; hasWipes = false; fish.opts = Opts(); fish.opts.parse("eyes=normal mouth=o");
   co_yield tween(0.5, [this, x0, y0, x1, y1, bx, by](real p) { real e = ease(p); fish.x = x0 + (x1 - x0) * e; fish.y = y0 + (y1 - y0) * e; brush = {bx + (x1 + 26 - bx) * e, by + (y1 - 8 - by) * e, 0}; });
   auto shine = [this](int n) { for (int i = 0; i < n; i++) fx.push_back(mkFx(FX_STAR, fish.x + rnd(-20, 20), fish.y + rnd(-12, 12), T + i * 0.06, 0.45)); };
@@ -197,10 +197,11 @@ Co Game::polishedDeath() {   // 磨きすぎ：ふかれて白くなり、もう
     sfx("brush"); fish.opts = Opts(); fish.opts.parse(k < 2 ? "eyes=happy mouth=smile" : k == 2 ? "eyes=surprised mouth=o white=true" : "eyes=wide mouth=o white=true"); if (k >= 1) shine(3);
     int s = k % 2 ? 1 : -1; co_yield tween(0.36, [this, x1, y1, s, k](real p) { brush.x = x1 - s * 26 * -cos(p * JS_PI) * -1; brush.y = y1 - 10 + k * 6; if (frand() < 0.4) bubbles.push_back({brush.x + rnd(-8, 8), brush.y + 6, (real)(1 + (int)(frand() * 2)), -14}); fish.ox = jround(sin(p * JS_PI * 2) * 1.5); });
   }
-  fish.ox = 0; audio.tone(2200, 0.5, W_SINE, 0.15, 0, 1.2); shine(8); co_yield 0.7;
+  fish.ox = 0; audio.tone(2200, 0.5, W_SINE, 0.15, 0, 1.2); shine(8); co_yield 0.35;
+  { real by1 = brush.y; co_yield tween(0.35, [this, by1, y1](real p) { brush.y = by1 + (y1 - 24 - by1) * ease(p); }); }   // ブラシを上へ構えなおす
   fish.opts = Opts(); fish.opts.parse("eyes=teary mouth=wavy white=true"); fish.clipD = 2; fish.clipX = y1 - 30;
   for (int k = 0; k < 5; k++) {   // 左右にふくたびに、ふいた所まで消える
-    int s = k % 2 ? 1 : -1; sfx("brush");
+    int s = k % 2 ? -1 : 1; sfx("brush");   // 前のひとふきが終わった側（右）から続ける
     co_yield tween(0.3, [this, x1, y1, s, k](real p) {
       real q = (k + p) / 5; brush.x = x1 + s * 28 * cos(p * JS_PI); brush.y = y1 - 24 + 44 * q; fish.clipX = y1 - 22 + 42 * q;
       if (frand() < 0.6) fx.push_back(mkFx(FX_STAR, x1 + rnd(-20, 20), fish.clipX + rnd(-3, 3), T, 0.35));
@@ -208,7 +209,7 @@ Co Game::polishedDeath() {   // 磨きすぎ：ふかれて白くなり、もう
     });
   }
   fish.vis = false; fish.clipD = 0; sfx("pop"); shine(10);
-  { real bx1 = brush.x, by1 = brush.y; co_yield tween(0.5, [this, bx1, by1](real p) { brush.x = bx1 + (190 - bx1) * p; brush.y = by1 - 40 * p; }); }
+  { real bx1 = brush.x, by1 = brush.y; co_yield tween(0.5, [this, bx1, by1](real p) { brush.x = bx1 + (204 - bx1) * p; brush.y = by1 - 40 * p; }); }
   hasBrush = false; sfx("death"); co_yield 0.5;
   int r = co_yield deathSettle(C_OVERPOLISHED); co_return r;
 }
@@ -218,7 +219,7 @@ Co Game::actClean() {
   int dirt0 = (int)g->s.dirt;
   if (r.accident == C_SUCKED) { int rr = co_yield suckedDeath(); co_return rr; }
   real spots[3][2] = {{rnd(35, 70), rnd(50, 90)}, {rnd(90, 130), rnd(90, 140)}, {rnd(40, 80), rnd(150, 190)}};
-  hasBrush = true; brush = {175, 30, 0};
+  hasBrush = true; brush = {198, 30, 0};
   wipeDirt = jmax(0, dirt0 - 1); hasWipes = r.effective; wipes.clear();
   sparkle = !r.effective && dirt0 == 0;
   for (int i = 0; i < 3; i++) {
@@ -238,7 +239,7 @@ Co Game::actClean() {
     brush.a = 0;
   }
   real bx0 = brush.x, by0 = brush.y;
-  co_yield tween(0.4, [this, bx0, by0](real p) { brush.x = bx0 + (180 - bx0) * p; brush.y = by0 + (20 - by0) * p; });
+  co_yield tween(0.4, [this, bx0, by0](real p) { brush.x = bx0 + (204 - bx0) * p; brush.y = by0 + (20 - by0) * p; });
   hasBrush = false;
   reward(g->finishClean());
   hasWipes = false; wipes.clear(); sparkle = false;
@@ -1127,6 +1128,7 @@ real Game::mouthY() const {
   return fish.y + (turnFrame(fish) == 2 ? FY[stageNow()] : mouthDY());
 }
 Co Game::gShowOff() {
+  if (fish.y < 58) { co_yield swimTo(fish.x, 60, 50); }   // 水面の近くでは、少しもぐってから宙返り（上の表示にかぶらないように）
   fish.tx = fish.x; fish.ty = fish.y; fish.free = false; fish.ex = EX("eyes=smug brows=up mouth=smile"); co_yield 0.3;
   sfx("jump"); real y0 = fish.y, x0 = fish.x;
   co_yield tween(0.9, [this, x0, y0](real p) { real a = p * JS_PI * 2; fish.rot = -fish.face * a; fish.x = x0 + fish.face * sin(a) * 10; fish.y = y0 - (1 - cos(a)) * 10; });

@@ -81,11 +81,11 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   int r = co_yield waitResp();
   if (r == 1) {
     evOk();
-    hasBrush = true; brush = {175, 20, 0};
-    co_yield tween(0.3, [this](real p) { brush.x = 175 + (catX + 14 - 175) * p; brush.y = 20 + (catY - 10 - 20) * p; });
+    hasBrush = true; brush = {198, 20, 0};
+    co_yield tween(0.3, [this](real p) { brush.x = 198 + (catX + 14 - 198) * p; brush.y = 20 + (catY - 10 - 20) * p; });
     for (int k = 0; k < 3; k++) { sfx("brush"); co_yield tween(0.12, [this](real p) { brush.a = sin(p * JS_PI * 2) * 8; }); }
     sfx("meow");
-    { real bx = brush.x, by = brush.y; co_yield tween(0.6, [this, bx, by](real p) { catStep(1 - p); brush.x = bx + (190 - bx) * ease(p); brush.y = by - 50 * p; }); }
+    { real bx = brush.x, by = brush.y; co_yield tween(0.6, [this, bx, by](real p) { catStep(1 - p); brush.x = bx + (204 - bx) * ease(p); brush.y = by - 50 * p; }); }
     hasBrush = false; co_yield catHide(); 
     fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(1); co_yield 1.0;
     co_return 0;
@@ -104,7 +104,7 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
   co_yield tween(0.12, [this, fy](real p) { pawY = fy + 15 + sin(p * JS_PI) * 3; }); shakeAmp = 0;
   co_yield tween(0.7, [this, fx1](real p) { pawX = fx1 + jround(sin(p * 34) * 2 * (1 - p)); });
   pawX = fx1; bool wet = false;
-  co_yield tween(1.0, [this, fy, &wet](real p) { pawY = fy + 15 - p * p * (fy + 25); catStep(1 - p); if (!wet && pawY < WATER + 14) { wet = true; splashAt(pawX, 40); sfx("splash"); } });
+  co_yield tween(1.0, [this, fy, &wet](real p) { pawY = fy + 15 - p * p * (fy + 75); catStep(1 - p); if (!wet && pawY < WATER + 14) { wet = true; splashAt(pawX, 40); sfx("splash"); } });
   hasPaw = false; co_yield catHide();
   int d = co_yield deathSettle(C_CAT); co_return d;
 }
@@ -249,10 +249,10 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   if (!evResult) evResult = 3;
   if (evResult == 1) {
     evOk();
-    hasBrush = true; brush = {175, 30, 0};
-    co_yield tween(0.25, [this](real p) { brush.x = 175 + (chefX + 6 - 175) * p; brush.y = 30 + (chefY - 30) * p; });
+    hasBrush = true; brush = {198, 30, 0};
+    co_yield tween(0.25, [this](real p) { brush.x = 198 + (chefX + 6 - 198) * p; brush.y = 30 + (chefY - 30) * p; });
     sfx("bonk"); fx.push_back(mk(FX_STAR, chefX, chefY, T, 0.6)); pushSym("@angry", chefX, chefY - 10, 1);
-    { real cy = chefY, bx = brush.x, by = brush.y; co_yield tween(0.6, [this, cy, bx, by](real p) { chefY = cy - (cy + 80) * p * p; brush.x = bx + (190 - bx) * ease(p); brush.y = by - 50 * p; }); }
+    { real cy = chefY, bx = brush.x, by = brush.y; co_yield tween(0.6, [this, cy, bx, by](real p) { chefY = cy - (cy + 80) * p * p; brush.x = bx + (204 - bx) * ease(p); brush.y = by - 50 * p; }); }
     hasChef = false; hasBrush = false;
     fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(1); co_yield 0.8;
     co_return 0;
@@ -260,6 +260,7 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
   fish.ex = Opts(); sfx("meow");
   real fy = fish.y;
   co_yield tween(0.25, [this, fy](real p) { chefY = fy - 26 + 10 * p; });
+  { real cy = chefY; co_yield tween(0.55, [this, cy](real p) { chefY = cy - (cy + 80) * p * p; }); }   // いったん手を引いてから、絵の手が出てくる
   hasChef = false; fish.dir = fish.face = 1; fish.turnP = 0; fish.opts = Opts(); fish.rot = 0;
   for (int k = 0; k < 3; k++) setTimeoutT([this] { audio.tone(200, 0.08, W_SQUARE, 0.2); fx.push_back(mk(FX_STAR, fish.x, fish.y + 10, T, 0.3)); }, 0.8 + k * 0.45);
   {   // ユーザーの絵：板前の手がなでて、にぎって、シャリにのせる
@@ -293,9 +294,9 @@ Co Game::evGhost() {   // おばけ：餌で気をそらす
     evOk();
     sfx("drop");
     for (int i = 0; i < 3; i++) ghostPellets.push_back({ghostX + rnd(-10, 10), WATER - i * 6});
-    co_yield tween(1.0, [this](real) { for (auto& q : ghostPellets) q.y += 1.4; ghostX += (ghostPellets[0].x - ghostX) * 0.06; ghostY += (ghostPellets[0].y - ghostY) * 0.06; });
+    co_yield tween(1.0, [this, lp = (real)0](real p) mutable { real d = p - lp, k = 1 - exp(-1.8 * d); lp = p; for (auto& q : ghostPellets) q.y += 40 * d; ghostX += (ghostPellets[0].x - ghostX) * k; ghostY += (ghostPellets[0].y - ghostY) * k; });   // コマ数にたよらない
     ghostPellets.clear(); sfx("eat"); pushSym("@heart", ghostX, ghostY - 16, 1.2);
-    co_yield tween(0.8, [this](real p) { ghostA = 0.9 * (1 - p); ghostY -= 0.6; });
+    { real gy = ghostY; co_yield tween(0.8, [this, gy](real p) { ghostA = 0.9 * (1 - p); ghostY = gy - 14 * p; }); }
     hasGhost = false;
     fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(1); co_yield 0.8;
     co_return 0;
@@ -430,8 +431,9 @@ Co Game::evHeat() {   // 猛暑：そうじ（水かえ・氷）で冷やす
     evOk();
     ices.clear(); for (int i = 0; i < 3; i++) ices.push_back({(real)(44 + i * 36 + rnd(-6, 6)), (real)(-10 - i * 8), 5, false});
     real h0 = heat, th0 = thermo, sy0 = sunY;
-    co_yield tween(1.4, [this, h0, th0, sy0](real p) {
-      for (auto& c : ices) { if (c.y < WATER + 8) c.y += 3; else c.y = WATER + 8 + sin(T * 4 + c.x) * 1.5; if (!c.wet && c.y > WATER) { c.wet = true; splash(c.x, WATER); sfx("chapon"); } }
+    co_yield tween(1.4, [this, h0, th0, sy0, lp = (real)0](real p) mutable {
+      real d = (p - lp) * 1.4; lp = p;
+      for (auto& c : ices) { if (c.y < WATER + 8) c.y += 80 * d; else c.y = WATER + 8 + sin(T * 4 + c.x) * 1.5; if (!c.wet && c.y > WATER) { c.wet = true; splash(c.x, WATER); sfx("chapon"); } }
       heat = h0 * (1 - p); thermo = th0 + (0.3 - th0) * p; sunY = sy0 - 30 * p * p;
     });
     hasSun = false; heat = 0;
@@ -461,6 +463,7 @@ Co Game::evHeat() {   // 猛暑：そうじ（水かえ・氷）で冷やす
   fish.opts = Opts(); fish.opts.parse("variant=boiled boiled=true eyes=x mouth=smile blush=true");   // 2026-12-21: のぼせたら目は ×
   pushSym("@note", fish.x, fish.y - 30, 1.8); sfx("yawn");
   co_yield 0.8;
+  { real sy = sunY, h0 = heat; co_yield tween(0.7, [this, sy, h0](real p) { sunY = sy - 45 * p * p; heat = h0 * (1 - p); }); }   // 太陽は上へ帰る
   hasSun = false; heat = 0; thermo = NAN;
   int d = co_yield deathSettle(C_BOILED); co_return d;
 }
@@ -521,7 +524,15 @@ void Game::updateVisitor(real dt, bool idle) {
     d.vy = jmin(d.vy + 80 * dt, (real)50); d.y += d.vy * dt; d.x += (tx - d.x) * jmin((real)1, dt * 2.5);
     if (d.y >= ty) { d.on = false; sandPuff(tx, SAND_Y, 5); sfx("koton"); setTimeoutT([] { sfx("twinkle"); }, 0.3); }
   }
-  if (mode != M_PLAY) { if (hasVis && mode != M_DEAD) hasVis = false; return; }
+  if (mode != M_PLAY) {   // 結末が始まったら、お客さんは急ぎ足で画面の外へ帰る（ぱっと消えないように）。事故の死に際は visitDeath が動かす
+    if (hasVis && mode == M_ENDING) { vis.going = true; vis.ride = vis.falling = vis.pinch = false; vis.dig = 0; }
+    if (hasVis && vis.going) {
+      if (vis.kind == VK_FROG) { vis.swim = vis.jump = true; vis.kick = fmod(vis.kick + dt / 0.8, (real)1); vis.tgx = 0; vis.tgy = -80; vis.y -= 80 * dt; }
+      else { vis.vx = (vis.vx < 0 ? -1 : 1) * jmax((real)16, fabs(vis.vx)); vis.vy = 0; vis.x += (vis.vx < 0 ? -75 : 75) * dt; }
+      if (vis.x < -44 || vis.x > W + 44 || vis.y < -44) hasVis = false;
+    }
+    return;
+  }
   if (!hasVis) {
     if (idle && !ev && !gest.live && T > visitAt) {
       int kind = (int)(frand() * (int)VK_COUNT);
@@ -529,15 +540,13 @@ void Game::updateVisitor(real dt, bool idle) {
       int from = frand() < 0.5 ? -1 : 1;
       vis = Vis(); vis.kind = kind; vis.id = ++visSeq; vis.t0 = T;
       switch (kind) {
-        case VK_SNAIL: vis.x = rnd(30, 130); vis.y = WATER + 4; vis.vx = rnd(-3, 3); vis.vy = 7; break;
+        case VK_SNAIL: vis.x = rnd(46, 114); vis.y = -14; vis.vx = rnd(-3, 3); vis.vy = 7; break;   // ガラスの上のはしから入ってくる
         case VK_CRAB: vis.x = from < 0 ? -12 : W + 12; vis.y = SAND_Y - 5; vis.vx = -from * 16; break;
         case VK_TURTLE: vis.x = from < 0 ? -30 : W + 30; vis.y = 66; vis.vx = -from * 12; break;
         case VK_LOACH: vis.x = from < 0 ? -18 : W + 18; vis.y = SAND_Y - 7; vis.vx = -from * 22; break;
         case VK_CATFISH: vis.x = from < 0 ? -40 : W + 40; vis.y = FLOOR - 16; vis.vx = -from * 11; break;
         case VK_FROG:   // 水面から飛びこんでくる
-          vis.x = rnd(40, 120); vis.y = WATER - 8; vis.vx = -from * 16; vis.jump = vis.swim = true; vis.kick = 0.23; vis.sx = clampd(vis.x - from * 44, 40, W - 40); vis.sy = SAND_Y - 5;
-          sfx("splash");
-          for (int k = 0; k < 6; k++) fx.push_back(mkDrop(vis.x + rnd(-6, 6), WATER, rnd(-30, 30), rnd(-60, -20), T, 0.5));
+          vis.x = rnd(40, 120); vis.y = -34; vis.vx = -from * 16; vis.jump = vis.swim = true; vis.kick = 0.23; vis.sx = clampd(vis.x - from * 44, 40, W - 40); vis.sy = SAND_Y - 5;
           break;
         default: vis.x = from < 0 ? -12 : W + 12; vis.y = rnd(70, 170); vis.vx = -from * 26; break;
       }
@@ -558,13 +567,19 @@ void Game::updateVisitor(real dt, bool idle) {
   restUntil = 0;   // お客さんが来たら、ひとやすみは終わり（吹き出しが出ないままになるため）
   if (!v.touched && v.cueT0 == 0 && v.kind != VK_SNAIL && v.kind != VK_FROG) v.x += v.vx * dt * 1.4;   // 画面に入るまでは急ぎ足
   if (visTouchable()) v.shown += dt; else if (!v.touched) v.cueT0 = 0;   // かくれている間は止める。また見えたらハートから
+  if (visTouchable() && fish.free && !napping) {   // 合図が金魚の顔にかぶらないように、金魚が横へよける
+    static const real UP[VK_COUNT] = {16, 28, 15, 18, 16, 24, 46}; real cx = clampd(v.x, 14, W - 14), cy = clampd(v.y - UP[v.kind], 46, FLOOR) - 10;
+    if (fabs(fish.x - cx) < 24 && fabs(fish.y - cy) < 20) { real to = cx + (fish.x < cx ? -44 : 44); if (to < 24 || to > 136) to = cx + (fish.x < cx ? 44 : -44); fish.cruise = false; fish.wps.clear(); fish.tx = clampd(to, 24, 136); fish.ty = fish.y; fish.speed = jmax(fish.speed, (real)34); }
+  }
   if (v.cueT0 == 0 && v.x > 36 && v.x < W - 36) v.cueT0 = T;   // 画面に入ったら合図を始める
   const bool hold = !v.touched && v.shown < CUE_CYCLE && T - v.t0 < 60;   // 合図をひとまわり見せるまでは、帰らずに待つ
   if (hold && v.kind != VK_FROG && (v.vx > 0 ? v.x > W - 48 : v.x < 48)) v.pauseUntil = jmax(v.pauseUntil, T + 0.1);
   switch (v.kind) {
     case VK_SNAIL:
-      if (!(v.hideUntil > T)) { v.x += v.vx * dt; v.y += v.vy * dt; }
-      if (v.y > FLOOR - 4) { v.y = FLOOR - 4; if (!hold) leave(); } else if (T - v.t0 > 24 && !hold) leave();
+      if (v.going) { v.x += v.vx * dt; if (v.x < -20 || v.x > W + 20) leave(); break; }   // 横へ這って、ガラスの外へ帰る
+      if (!(v.hideUntil > T)) { v.x += v.vx * dt; v.y += v.vy * (v.y < WATER + 4 ? 3 : 1) * dt; }
+      if (v.y > FLOOR - 4) v.y = FLOOR - 4;
+      if ((v.y >= FLOOR - 4 || T - v.t0 > 24) && !hold && !(v.touched && gest.live)) { v.going = true; v.vx = v.x < W / 2 ? -20 : 20; v.vy = 0; }
       break;
     case VK_CRAB:
       if (!(v.pauseUntil > T)) v.x += v.vx * dt;
@@ -593,6 +608,8 @@ void Game::updateVisitor(real dt, bool idle) {
       break;
     case VK_FROG: {
       const real floorY = SAND_Y - 7;
+      auto plop = [&] { sfx("splash"); for (int k = 0; k < 6; k++) fx.push_back(mkDrop(v.x + rnd(-6, 6), WATER, rnd(-30, 30), rnd(-60, -20), T, 0.5)); };
+      if (v.y < WATER + 6 && T - v.t0 < 1.5) { bool out = v.y < WATER - 4; v.y += 130 * dt; if (out && v.y >= WATER - 4) plop(); break; }   // 画面の上から、水面へ飛びこむ
       v.puff = jmax(0.0, v.puff - dt * 1.4);
       if (v.eat) break;   // 舌の場面の間は動かない
       // 泳ぎ：脚をちぢめて、ける瞬間だけ加速し、のびたままスーッと進む（ユーザーの希望 2026-12-22：泳ぎを作り直す）
@@ -610,7 +627,7 @@ void Game::updateVisitor(real dt, bool idle) {
         }
         real dec = exp(-dt * 1.9); v.tgx *= dec; v.tgy *= dec;   // 水のていこうで、だんだんおそく
         v.x += v.tgx * dt; v.y += (v.tgy + (v.kick < 0.24 ? 5 : 0)) * dt;
-        if (home && v.y < WATER - 6) { sfx("splash"); for (int k = 0; k < 5; k++) fx.push_back(mkDrop(v.x + rnd(-6, 6), WATER, rnd(-30, 30), rnd(-60, -20), T, 0.5)); leave(); break; }
+        if (home && v.y < WATER - 6) { if (!v.going) { v.going = true; plop(); } v.y -= 70 * dt; if (v.y < -34) leave(); break; }   // 水面から出て、画面の上まで行ってから消える
         if (v.y >= floorY && v.sy >= floorY) { v.y = floorY; v.swim = v.jump = false; v.vy = v.tgx = v.tgy = 0; v.hop = 0; sandPuff(v.x, SAND_Y, 4); }
         else if (!home && v.sy < floorY && d < 12) swimTo(v.x + sgn(v.vx) * rnd(16, 40), floorY + 2);   // 上まで来たら、ななめに砂へ
       } else if (v.y < floorY || v.vy < 0) {   // 仲よしの、その場のジャンプ
@@ -641,7 +658,7 @@ void Game::friendV() {   // お客さんと仲よくできたら なかよし +1
 // ---- ふれあいの合図：お客さんが画面にいる間、上に吹き出し。ハートの時に押せば仲よし、赤い怒りマークの時に押すと事故 ----
 bool Game::visTouchable() const {
   return mode == M_PLAY && hasVis && !vis.touched && vis.cueT0 > 0 && !busy && !ev && !(T < restUntil) && fish.vis && g->s.phase == ALIVE
-      && vis.x > 34 && vis.x < W - 34;   // 画面の内側にいる間だけ（gVisitor が近づける所）
+      && !vis.going && vis.y > WATER + 4 && vis.x > 34 && vis.x < W - 34;   // 画面の内側にいる間だけ（gVisitor が近づける所）
 }
 bool Game::visReady(real late) const { return visTouchable() && fmod(T - vis.cueT0, CUE_CYCLE) < CUE_ON + late; }
 void Game::touchVisitor(bool wild) {
@@ -1089,7 +1106,6 @@ void Game::drawEventLayer() {
       for (int i = 4; i >= 1; i--) ellipseP(c, jround(finger.x), jround(finger.y + 2), r * 2 * i / 4, r * 2 * i / 4, RGBA(255, 240, 170, 0.14));
     }
   }
-  drawVisCue();
   if (ev && !evResult && evT0 > 0) {   // 押すボタンのアイコンを大きく＋残り時間
     real left = jmax(0.0, 1 - (T - evT0) / evLimit);
     c.save(); c.translate(80, 58); c.scale(2, 2); drawAlert(c, 0, 0, T, EV_ICON[evNeed], BTN_COL[evNeed]); c.restore();

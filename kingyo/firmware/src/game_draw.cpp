@@ -153,6 +153,7 @@ void Game::render(Canvas& c) {
     real tx = clampd(fish.x + side * (room ? 24 : 38), 22, 138), ty = room ? fish.y - 40 : clampd(fish.y - 12, 34, 200);
     drawThought(c, RN(tx + (thought.urgent ? sin(T * 30) : 0)), RN(ty), thought.icon, side < 0);
   }
+  drawVisCue();   // 合図は、札や吹き出しより手前（隠れて押せなくならないように）
   c.resetTransform();
   drawGauge(c, g->s.gauge, GAUGE_MAX);
   drawStatus(); drawLamps(); drawQuests();
