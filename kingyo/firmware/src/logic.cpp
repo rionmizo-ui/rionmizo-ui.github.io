@@ -10,7 +10,7 @@ namespace kingyo {
 const Cause CAUSES[C_COUNT] = {
   {"instant", "即死", SUDDEN, FLOAT_UP}, {"poison", "毒入り", SUDDEN, FLOAT_UP}, {"frozen", "冷凍魚", SUDDEN, SINK},
   {"flower", "頭に開花", SUDDEN, FLOAT_UP}, {"burnt", "自分もこんがり", SUDDEN, SINK}, {"shock", "感電", SUDDEN, FLOAT_UP},
-  {"sucked", "吸い込まれた", SUDDEN, GONE}, {"overpolished", "磨きすぎ", SUDDEN, FLOAT_UP}, {"cat", "猫の手だった", SUDDEN, GONE},
+  {"sucked", "吸い込まれた", SUDDEN, GONE}, {"overpolished", "磨きすぎ", ENDING, FLOAT_UP}, {"cat", "猫の手だった", SUDDEN, GONE},
   {"bird", "鳥のおやつ", SUDDEN, GONE}, {"dizzy", "回りすぎ", SUDDEN, FLOAT_UP}, {"bubblegone", "泡と消えた", SUDDEN, GONE},
   {"floataway", "浮いたまま", SUDDEN, GONE}, {"netted", "すくえちゃった", SUDDEN, GONE},
   {"stuck", "ガラスに刺さった", SUDDEN, FLOAT_UP},
@@ -48,7 +48,7 @@ uint64_t zukanFromLegacy(uint64_t old) {
 
 
 
-const Params P = {0.02, 0.003, 0.12, 0.012, 0.12, 0.06, 0.3, 0.35};
+const Params P = {0.02, 0.003, 0.12, 0.12, 0.06, 0.3, 0.35};
 
 namespace {
 struct TouchP { double cat, dizzy, bubblegone, floataway, nowake, jumpout; };
@@ -74,23 +74,22 @@ CauseId trickAcc(Reaction r) {
   switch (r) { case R_ROCKET: return C_JUMPOUT; default: return C_NONE; }
 }
 
-// 結末の条件と重み（JS の ENDING_RULES と同じ順番）
-struct Rule { CauseId id; double w; bool (*test)(const Fish&); };
+// 結末の条件（ユーザーの決定 2026-12-24）：一生は「15 回」。ごはん f・ふれあい t・掃除 c・放置 i の内わけで決まる。くじ引きはない
+// 合計が 15 の時、2 つに当てはまることはない（native/logic_test.cpp で全部の組み合わせを確かめている）。どれにも当てはまらなければ大往生
+struct Rule { CauseId id; bool (*test)(int f, int t, int c, int i, int dirt); };
+inline bool in(int v, int a, int b) { return v >= a && v <= b; }
 const Rule ENDING_RULES[] = {
-  {C_BUG, 0.109, [](const Fish&) { return true; }},
-  {C_DRAGON, 60.5, [](const Fish& s) { return s.feeds >= 3 && s.touches >= 3 && s.polishes >= 2 && s.wantsMet >= 3 && s.stress <= 25 && s.dirt == 0; }},
-  {C_BABIES, 0.395, [](const Fish& s) { return (s.combos >= 1 || s.polishes >= 2) && s.feeds >= 2 && s.touches >= 2; }},
-  {C_GOLDEN, 2.44, [](const Fish& s) { return s.goldEaten >= 1 && s.starveTime == 0; }},
-  {C_MOSS, 0.533, [](const Fish& s) { return s.polishes == 0 || s.dirt >= 2 || (s.dirt >= 1 && s.polishes <= 1); }},
-  {C_STONE, 64.4, [](const Fish& s) { return s.stress >= 28 || s.maxStress >= 35; }},
-  {C_SPLIT, 1.3, [](const Fish& s) { return s.touches <= 1 && s.feeds <= 4; }},
-  {C_SKELETON, 1.03, [](const Fish& s) { return s.feeds <= 2 || (s.swimTime > 0 && s.starveTime >= s.swimTime * 0.08); }},
-  {C_GIANT, 0.558, [](const Fish& s) { return s.feeds >= 4 && s.touches >= 4; }},
-  {C_OVEREAT, 1.07, [](const Fish& s) { return s.feeds >= 6 && s.satiety >= 10; }},
-  {C_FISHMAN, 1.58, [](const Fish& s) { return s.touches >= 6; }},
-  {C_OLDAGE, 0.139, [](const Fish&) { return true; }},
+  {C_OVEREAT, [](int f, int, int, int, int) { return f >= 9; }},
+  {C_FISHMAN, [](int, int t, int, int, int) { return t >= 9; }},
+  {C_OVERPOLISHED, [](int, int, int c, int, int) { return c >= 9; }},
+  {C_SKELETON, [](int f, int, int, int i, int) { return i >= 8 && f <= 1; }},
+  {C_MOSS, [](int f, int, int c, int i, int d) { return i >= 8 && f >= 2 && c == 0 && d >= 1; }},
+  {C_SPLIT, [](int f, int, int c, int i, int d) { return i >= 8 && f >= 2 && (c >= 1 || d == 0); }},
+  {C_STONE, [](int f, int t, int c, int i, int) { return in(c, 4, 8) && in(i, 4, 7) && f <= 3 && t <= 3; }},
+  {C_DRAGON, [](int f, int t, int c, int, int d) { return f == 5 && t == 5 && c == 5 && d == 0; }},
+  {C_GIANT, [](int f, int t, int c, int, int) { return in(f, 5, 8) && in(t, 5, 8) && c <= 1; }},
+  {C_BABIES, [](int f, int t, int c, int, int) { return in(f, 4, 8) && in(t, 4, 8) && in(c, 2, 3); }},
 };
-const int RULE_N = sizeof(ENDING_RULES) / sizeof(ENDING_RULES[0]);
 
 }  // namespace
 
@@ -108,7 +107,7 @@ void Logic::freshFish() {
 }
 
 bool Logic::addDirt(int n) { double b = s.dirt; s.dirt = clampd(s.dirt + n, 0, DIRT_MAX); return s.dirt > b; }
-bool Logic::gaugeUp() { double b = s.gauge; s.gauge = clampd(s.gauge + 1, 0, GAUGE_MAX); return s.gauge > b; }
+bool Logic::gaugeUp() { s.growAcc = 0; double b = s.gauge; s.gauge = clampd(s.gauge + 1, 0, GAUGE_MAX); return s.gauge > b; }   // 1 マス＝世話か放置の 1 回。ほかの理由では増やさない（増やすと、回数の合計が 15 にならない）
 
 void Logic::needScores(double sc[3]) const {
   const double one[3] = {1, 1, 1};
@@ -131,16 +130,16 @@ void Logic::pickWant() {
 }
 
 void Logic::careDone(Care kind, GaugeResult& out) {
-  if (s.want == kind) { out.wantMet = true; s.wantsMet++; gaugeUp(); s.wantCool[kind] = 8; s.want = CARE_NONE; pickWant(); }
+  if (s.want == kind) { out.wantMet = true; s.wantsMet++; s.wantCool[kind] = 8; s.want = CARE_NONE; pickWant(); }
   bool has = false;
   for (int i = 0; i < s.comboN; i++) if (s.combo[i] == kind) has = true;
   if (has) { s.combo[0] = kind; s.comboN = 1; } else s.combo[s.comboN++] = kind;
-  if (s.comboN == 3) { out.combo = true; s.combos++; s.comboN = 0; gaugeUp(); }
+  if (s.comboN == 3) { out.combo = true; s.combos++; s.comboN = 0; }
 }
 
 bool Logic::newFish() {
   freshFish();
-  fishNo++;
+  fishNo++; goldOut_ = false;
   pendFeed_ = pendClean_ = pendTouch_ = false;
   memset(pressN_, 0, sizeof(pressN_));
   bool instantDeath = rng() < P.instant;
@@ -155,7 +154,7 @@ bool Logic::newFish() {
   return instantDeath;
 }
 
-TickResult Logic::tick(double dt, bool swimming) {
+TickResult Logic::tick(double dt, bool swimming, bool waiting) {
   TickResult out = {false, false, false};
   if (!alive() || !(dt > 0)) return out;
   if (s.okawariLeft > 0) s.okawariLeft = maxd(0, s.okawariLeft - dt);
@@ -167,8 +166,8 @@ TickResult Logic::tick(double dt, bool swimming) {
   if (s.persona == NEAT && s.dirt >= 3) s.stress = clampd(s.stress + dt * 0.5, 0, STRESS_MAX);
   if (!swimming) return out;
   s.swimTime += dt;
-  s.growAcc = s.growAcc + dt;
-  while (s.growAcc >= GROW_SEC) { s.growAcc -= GROW_SEC; if (gaugeUp()) out.grew = true; }
+  if (waiting) s.growAcc = s.growAcc + dt;
+  if (s.growAcc >= IDLE_SEC && !isFull()) { gaugeUp(); s.idles++; out.grew = true; }   // 押さずに IDLE_SEC 秒＝「放置」1 回
   if (s.satiety >= SATIETY_MAX - 3) s.fullTime += dt;
   double drop = dt / HUNGER_SEC * (s.persona == GLUTTON ? 1.3 : s.persona == LAZY ? 0.7 : 1);
   if (s.satiety >= drop) s.satiety -= drop;
@@ -191,7 +190,8 @@ FeedResult Logic::startFeed(int pendingEdible) {
     if (r < P.feedEach * 5) accident = FEED_ACC[(int)floor(r / P.feedEach)];
   }
   pendFeed_ = true; pendFeedOk_ = s.okawariUsed;
-  bool gold = willEat && accident == C_NONE && aux() < 0.04;
+  bool gold = willEat && accident == C_NONE && s.wantsMet >= GOLD_WANTS && !goldOut_;   // 金の粒は運ではなく、ほしい物に GOLD_WANTS 回こたえたごほうび。1 匹に 1 粒だけ
+  if (gold) goldOut_ = true;
   FeedResult res = {willEat, accident, gold, 3, s.okawariUsed && willEat};
   return res;
 }
@@ -224,7 +224,7 @@ GaugeResult Logic::finishFeed(bool ateAll3, bool morePending) {
   pendFeed_ = false;
   if (!morePending) s.okawariUsed = false;
   if (!alive()) return out;
-  if (ateAll3) {
+  if (ateAll3 && !isFull()) {
     out.gaugeUp = gaugeUp();
     s.feeds++;
     careDone(FEED, out);
@@ -235,11 +235,9 @@ GaugeResult Logic::finishFeed(bool ateAll3, bool morePending) {
 
 CleanResult Logic::startClean() {
   s.netEscapes = 0; s.touchStreak = 0;
-  s.polishes++;
   bool effective = s.dirt >= 1;
   CauseId accident = C_NONE;
-  if (effective) { if (rng() < P.cleanEach) accident = C_SUCKED; }
-  else if (rng() < P.overpolish) accident = C_OVERPOLISHED;
+  if (effective && rng() < P.cleanEach) accident = C_SUCKED;   // 磨きすぎは、掃除 9 回以上の結末にした（2026-12-24）
   pendClean_ = true; pendCleanEff_ = effective;
   CleanResult res = {effective, accident};
   return res;
@@ -251,8 +249,9 @@ GaugeResult Logic::finishClean() {
   pendClean_ = false;
   if (!alive()) return out;
   if (eff) { addDirt(-1); s.cleaned++; s.stress = clampd(s.stress + (s.persona == TIMID ? 22 : 15), 0, STRESS_MAX); }
-  else { s.stress = clampd(s.stress + 5, 0, STRESS_MAX); return out; }
-  out.gaugeUp = gaugeUp();
+  else s.stress = clampd(s.stress + 5, 0, STRESS_MAX);
+  if (isFull()) return out;
+  out.gaugeUp = gaugeUp(); s.polishes++;   // きれいな時の掃除も 1 回
   careDone(CLEAN, out);
   return out;
 }
@@ -302,6 +301,7 @@ GaugeResult Logic::finishTouch() {
   if (refused) { s.stress = clampd(s.stress + 5, 0, STRESS_MAX); return out; }
   if (!alive() || hungry) return out;
   s.touchStreak++;
+  if (isFull()) return out;
   out.gaugeUp = gaugeUp();
   s.touches++;
   careDone(TOUCH, out);
@@ -347,52 +347,23 @@ CauseId Logic::visitorResult(Visitor v, bool ok) {
   return v < V_OTHER ? VA[v] : C_NONE;
 }
 
-int Logic::ateGold() { s.goldEaten++; return bonus(2); }
+void Logic::ateGold() { s.goldEaten++; }
 void Logic::addStress(double n) { s.stress = clampd(s.stress + n, 0, STRESS_MAX); if (s.stress > s.maxStress) s.maxStress = s.stress; }
-int Logic::bonus(int n) { int up = 0; for (int i = 0; i < n; i++) if (gaugeUp()) up++; return up; }
 
-int Logic::candidates(const Fish& st, Candidate* out) const {
-  int n = 0;
-  for (int i = 0; i < RULE_N; i++) {
-    const Rule& r = ENDING_RULES[i];
-    if (!r.test(st)) continue;
-    double w = r.w;
-    if (r.id == C_BUG) w *= mind(400, fdpow(1 + st.bugPoints, 2));
-    if (!inZukan(r.id)) w *= st.questN == 3 && st.qDone == 7 ? 4 : 2;
-    if (r.id == lastEnding) w *= 0.5;
-    out[n].id = r.id; out[n].w = w; n++;
-  }
-  return n;
+// 今の回数で決まる結末（満タンの前なら「このまま終わったら」）。金の粒・連打は、回数より先
+CauseId Logic::endingOf(const Fish& st) const {
+  if (st.goldEaten >= 1) return C_GOLDEN;
+  if (st.bugPoints >= BUG_MIN) return C_BUG;
+  for (const Rule& r : ENDING_RULES) if (r.test(st.feeds, st.touches, st.polishes, st.idles, (int)st.dirt)) return r.id;
+  return C_OLDAGE;
 }
 
-CauseId Logic::leaning() const {
-  double k = GAUGE_MAX / maxd(1, s.gauge);
-  Fish p = s;
-  p.maxStress = maxd(s.maxStress, s.stress);
-  auto rnd = [](double v) { return (int)floor(v + 0.5); };
-  p.feeds = rnd(s.feeds * k); p.touches = rnd(s.touches * k); p.polishes = rnd(s.polishes * k);
-  p.combos = rnd(s.combos * k); p.wantsMet = rnd(s.wantsMet * k); p.netCount = rnd(s.netCount * k);
-  if (goalMet(p)) return goal();   // その28: 目標を満たしそうなら、その結末の姿に寄せる
-  Candidate c[RULE_N]; int n = candidates(p, c);
-  CauseId best = C_NONE; double bw = 0;
-  for (int i = 0; i < n; i++) {
-    if (c[i].id == C_BUG || c[i].id == C_OLDAGE) continue;
-    if (best == C_NONE || c[i].w > bw) { best = c[i].id; bw = c[i].w; }
-  }
-  return best == C_NONE ? C_OLDAGE : best;
-}
+int Logic::endingHits(const Fish& st) const { int n = 0; for (const Rule& r : ENDING_RULES) n += r.test(st.feeds, st.touches, st.polishes, st.idles, (int)st.dirt); return n; }
 
 CauseId Logic::decideEnding() {
   if (s.stress > s.maxStress) s.maxStress = s.stress;
   s.reachedFull = true; s.phase = ENDING_PHASE; checkQuests();
-  if (goalMet(s) && rng() < GOAL_P) { s.phase = ENDING_PHASE; s.cause = goal(); return s.cause; }   // その28: 目標の結末
-  Candidate c[RULE_N]; int n = candidates(s, c);
-  double sum = 0; for (int i = 0; i < n; i++) sum += c[i].w;
-  double x = rng() * sum; CauseId id = c[n - 1].id;
-  for (int i = 0; i < n; i++) { if (x < c[i].w) { id = c[i].id; break; } x -= c[i].w; }
-  s.phase = ENDING_PHASE;
-  s.cause = id;
-  return id;
+  return s.cause = endingOf(s);
 }
 
 void Logic::die(CauseId id) {
@@ -411,11 +382,7 @@ bool Logic::record(CauseId id) {
 
 
 void Logic::questEvent(bool isEvent) { if (!alive()) return; if (isEvent) s.evOk++; else s.friends++; }
-bool Logic::goalMet(const Fish& st) const {
-  if (st.questN != 1) return false;
-  for (int i = 0; i < RULE_N; i++) if (ENDING_RULES[i].id == st.quests[0]) return ENDING_RULES[i].test(st);
-  return false;
-}
+bool Logic::goalMet(const Fish& st) const { return st.questN == 1 && endingOf(st) == st.quests[0]; }
 
 uint8_t Logic::checkQuests() {
   uint8_t got = 0;

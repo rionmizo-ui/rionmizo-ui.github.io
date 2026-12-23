@@ -14,7 +14,6 @@
 namespace kingyo {
 
 static const real COMBO_WIN = 0.12;
-static const real REST_MIN = 3; static const int REST_EVERY = 3;
 
 // 乱数（Math.random）
 static uint32_t rs = 0x9e3779b9u;
@@ -147,7 +146,6 @@ void Game::pressNow(Button btn) {
   if (btn == B_TOUCH && visTouchable()) { touchVisitor(); return; }   // お客さんがいる間のふれあいは、お客さんへ
   if (btn == B_NET) { if (!busy) runAction(B_NET); return; }
   if (btn == B_FEED && feeding) { int n = 0; for (auto& p : pellets) (void)p, n++; if (g->canFeed(n)) dropBatch(); else sfx("nope"); return; }
-  if (T < restUntil) { restUntil = 0; pushSym("!", 80, 46, 0.8, true); }
   if (busy) { queued = btn; return; }
   runAction(btn);
 }
@@ -224,7 +222,7 @@ void Game::resetScene() {
   hasFinger = hasBrush = hasNet = false;
   hasCrack = hasSoul = hasNozzle = hasHole = false;
   babyRing = decoyGold = false; babies.clear(); cracks.clear(); drainY = 0; lastStage = 0;
-  ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(28, 46); restUntil = 0;
+  ev = false; dark = 0; shakeAmp = 0; evAt = T + rnd(28, 46);
   evKind = -1; evResult = 0; glow = false;
   balloon = false; hasCat = hasPaw = hasMpel = hasUfo = hasChef = hasGhost = false; ghostPellets.clear();
   hasHook = false; decoy.clear(); hasSun = false; heat = 0; thermo = NAN; ices.clear();
@@ -276,15 +274,8 @@ Co Game::actionTask(Button b) {
   else res = co_yield actNet();
   if (res == 1) co_return 1;   // 死んだ
   busy = false;
-  if (b != B_NET && mode == M_PLAY && !g->isFull()) { g->s.careN++; if (g->s.careN % REST_EVERY == 0) startRest(); }
   afterAction();
   co_return 0;
-}
-void Game::startRest() {
-  if (hasVis) return;   // お客さんがいる間は休まない（合図と札が重なるため）
-  restStart = T; restUntil = T + REST_LEN; queued = -1;
-  pushSym("@zzz", 80, 46, 1.4);
-  if (!gest.live && mode == M_PLAY) gestAt = T + 0.6;
 }
 void Game::afterAction() {
   if (g->isFull()) { startEnding(); return; }
@@ -299,12 +290,14 @@ void Game::afterAction() {
 void Game::reward(const GaugeResult& out) {
   if (out.wantMet) {
     sfx("card"); fish.sq = 1;
-    pushSym("@want +1", fish.x, fish.y - 22, 1.2);
+    int n = g->s.wantsMet;   // ゲージは増えない。GOLD_WANTS 回で、つぎのごはんに金の粒
+    if (n == GOLD_WANTS) { pushSym("@want v @p_gold", 80, 150, 2.4, true); sfx("fanfare"); }
+    else if (n < GOLD_WANTS) pushSym("@want " + std::to_string(n) + "/" + std::to_string(GOLD_WANTS), clampd(fish.x, 40, 120), jmin(fish.y + 26, 200.0), 1.6);   // 上は吹き出しに隠れる
     hasThought = true; thought = {"heart", T + 1.2, false};
   }
   if (out.combo) {
     sfx("fanfare"); celebrate = true; hasThought = false;
-    pushSym("@food @clean @touch +1", 80, 60, 1.6, false, T + 0.2);
+    pushSym("@food @clean @touch v", 80, 60, 1.6, false, T + 0.2);
     Fx f; f.k = FX_RAINBOW; f.t = T; f.d = 1.0; fx.push_back(f);
     lampFlash = T + 1.2;
   }
@@ -438,11 +431,9 @@ void Game::update(real dt) {
   }
   if (idle && !gest.live && T > gestAt && fish.wps.empty()) {
     gestAt = T + rnd(6, 11);
-    if (T < restUntil || frand() < 0.65) startGesture();
+    if (frand() < 0.65) startGesture();
   }
   if (idle && gest.live) stepTask(gest, dt, false);
-  if (restUntil > T && T - restStart > REST_MIN && !gest.live) restUntil = 0;
-  if (mode != M_PLAY) restUntil = 0;
   if (idle && !gest.live) {
     bool near = hypot(fish.tx - fish.x, fish.ty - fish.y) < 10;
     if (near && fish.cruise && !fish.wps.empty()) { auto w = fish.wps.front(); fish.wps.erase(fish.wps.begin()); fish.tx = w.first; fish.ty = w.second; }
@@ -506,7 +497,7 @@ void Game::update(real dt) {
       if (icon && !(hasThought && thought.until > T)) { hasThought = true; thought = {icon, T + (urgent ? 2 : 2.5), urgent}; }
     }
   }
-  g->tick(dt, idle);
+  { bool wait = idle && !hasVis && pendingBtn < 0; if (g->tick(dt, idle, wait).grew) { sfx("blink"); pushSym("@clock", fish.x, fish.y - 24, 1.0); } }   // 放置で 1 マス。お客さんがいる間（ハート待ち）は数えない
   // 時間で育ってゲージが満タンになったときも、ボタンを待たずに結末を始める（前はおせわの後にしか見ていなかった）
   if (mode == M_PLAY && !busy && !ev && !hasVis && g->isFull()) { if (gest.live) endGesture(); startEnding(); }
   if (mode == M_PLAY) {

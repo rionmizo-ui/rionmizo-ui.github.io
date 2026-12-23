@@ -133,12 +133,12 @@ static void testRetired() {
     TouchResult t = g.startTouch(); CHECK(!causeRetired(t.accident), "ふれあいで %d", t.accident);
     if (g.s.phase == ALIVE) for (int q = 0; q < G_OTHER; q++) { CauseId c = g.gestureAccident((Gesture)q); CHECK(!causeRetired(c), "しぐさで %d", c); }
     g.s.polishes = (int)(rnd(&a) * 5); g.s.touches = (int)(rnd(&a) * 7); g.s.feeds = (int)(rnd(&a) * 8); g.s.netCount = (int)(rnd(&a) * 4); g.s.stress = rnd(&a) * 60;
-    CHECK(!causeRetired(g.leaning()), "よりそう姿 %d", g.leaning());
+    g.s.idles = (int)(rnd(&a) * 12); CHECK(!causeRetired(g.endingOf(g.s)), "今の結末 %d", g.endingOf(g.s));
     CauseId e = g.decideEnding(); CHECK(!causeRetired(e), "結末で %d", e);
   }
 }
 
-// 5. でたらめに遊んでも、値が範囲から出ない・満タンで結末が決まる・目標の結末がだいたい GOAL_P の割合で出る
+// 5. でたらめに遊んでも、値が範囲から出ない・満タンで結末が決まる・回数の合計がゲージと同じ・目標の条件を満たせば必ずその結末になる
 static void testRandomPlay() {
   Rng a{2024}, b{4202};
   int goalTries = 0, goalHits = 0, endings = 0, deaths = 0;
@@ -152,12 +152,13 @@ static void testRandomPlay() {
         else if (r < 0.80) {
           FeedResult f = g.startFeed(0);
           if (g.s.phase == ALIVE && f.willEat) { for (int p = 0; p < f.pellets && g.s.phase == ALIVE; p++) g.eatPellet(); if (g.s.phase == ALIVE) g.finishFeed(true, false); }
-        } else if (r < 0.87) { CleanResult c = g.startClean(); if (g.s.phase == ALIVE && c.effective) g.finishClean(); }
+        } else if (r < 0.87) { CleanResult c = g.startClean(); (void)c; if (g.s.phase == ALIVE) g.finishClean(); }
         else if (r < 0.95) { TouchResult t = g.startTouch(); if (g.s.phase == ALIVE && !t.refused && !t.hungry) g.finishTouch(); }
         else if (r < 0.97) g.net();
         else if (r < 0.98) g.questEvent(rnd(&a) < 0.5);
         else g.addStress(rnd(&a) * 30 - 10);
         checkRanges(g, "play");
+        { const Fish& q = g.s; CHECK((int)q.gauge == q.feeds + q.touches + q.polishes + q.idles, "ゲージ %g と回数 %d+%d+%d+%d", (double)q.gauge, q.feeds, q.touches, q.polishes, q.idles); }
         if (g.s.phase == ALIVE && g.isFull()) {
           bool met = g.goalMet(g.s); CauseId want = g.goal();
           CauseId id = g.decideEnding(); endings++;
@@ -175,11 +176,35 @@ static void testRandomPlay() {
   printf("  でたらめ遊び：結末 %d 回、死亡 %d 回、目標の条件を満たして満タン %d 回のうち目標の結末 %d 回（%.0f%%）\n",
          endings, deaths, goalTries, goalHits, goalTries ? 100.0 * goalHits / goalTries : 0.0);
   CHECK(endings > 0 && deaths > 0, "結末か死亡が1回も出ない");
-  if (goalTries >= 30) CHECK(goalHits >= goalTries * (GOAL_P - 0.12), "目標の結末が少なすぎる %d/%d", goalHits, goalTries);
+  CHECK(goalHits == goalTries, "目標の条件を満たしたのに別の結末 %d/%d", goalHits, goalTries);
+}
+
+// 6. 回数表（2026-12-24）：15 回の全部の組み合わせ（816 通り）× よごれ 5 段で、2 つに当てはまらない。おしかた（recipe_icons.h）のとおりにすれば、その結末になる
+static void testCountTable() {
+  Rng a{3}, b{4}; Logic g(rnd, &a, rnd, &b); g.newFish(); Fish s = g.s; int hit[C_COUNT] = {0}, all = 0;
+  for (int f = 0; f <= 15; f++) for (int t = 0; t + f <= 15; t++) for (int c = 0; c + t + f <= 15; c++) for (int d = 0; d <= DIRT_MAX; d++) {
+    s.feeds = f; s.touches = t; s.polishes = c; s.idles = 15 - f - t - c; s.dirt = d; all++;
+    CHECK(g.endingHits(s) <= 1, "2 つに当てはまる %d-%d-%d-%d よごれ %d", f, t, c, s.idles, d); CauseId id = g.endingOf(s); hit[id]++;
+    // おしかたの札に書いた条件
+    int i = s.idles;
+    if (f >= 9) CHECK(id == C_OVEREAT, "食べすぎの札"); if (t >= 9) CHECK(id == C_FISHMAN, "魚人の札"); if (c >= 9) CHECK(id == C_OVERPOLISHED, "磨きすぎの札");
+    if (i >= 8 && f <= 1) CHECK(id == C_SKELETON, "スケルトンの札"); if (i >= 8 && f >= 2 && c == 0 && d) CHECK(id == C_MOSS, "コケの札"); if (i >= 8 && f >= 2 && c >= 1) CHECK(id == C_SPLIT, "分裂の札");
+    if (f == 3 && c == 6 && i == 6) CHECK(id == C_STONE, "石化の札"); if (f == 7 && t == 7 && c == 1) CHECK(id == C_GIANT, "巨大化の札"); if (f == 6 && t == 6 && c == 3) CHECK(id == C_BABIES, "子だくさんの札");
+    if (f == 5 && t == 5 && c == 5) CHECK((id == C_DRAGON) == (d == 0), "竜の札");
+  }
+  for (int i = 0; i < GOAL_N; i++) CHECK(hit[GOAL_ENDINGS[i]] > 0, "%s が出ない", CAUSES[GOAL_ENDINGS[i]].name);
+  CHECK(hit[C_OLDAGE] > 0, "大往生が出ない"); printf("  回数表：%d 通り。大往生 %.0f%%\n", all, 100.0 * hit[C_OLDAGE] / all);
+  // 特別な 2 つは回数より先。金の粒は、ほしい物に GOLD_WANTS 回こたえた時だけ、1 匹に 1 粒
+  s.feeds = 15; s.touches = s.polishes = s.idles = 0; s.bugPoints = BUG_MIN; CHECK(g.endingOf(s) == C_BUG, "バグ"); s.goldEaten = 1; CHECK(g.endingOf(s) == C_GOLDEN, "純金");
+  int gold = 0; g.s.phase = ALIVE; for (int k = 0; k < 3000; k++) { g.s.satiety = 5; gold += g.startFeed(0).gold; } CHECK(gold == 0, "運で金の粒が出る %d", gold);
+  g.s.wantsMet = GOLD_WANTS; for (int k = 0; k < 50; k++) { g.s.satiety = 5; gold += g.startFeed(0).gold; } CHECK(gold == 1, "金の粒 %d", gold);
+  // 放置：IDLE_SEC ごとに 1 マス。waiting でない間（お客さん）は数えない
+  do g.newFish(); while (g.s.phase != ALIVE); for (int k = 0; k < 400; k++) g.tick(0.05, true, false); CHECK(g.s.idles == 0, "待ち中に数えた");
+  for (int k = 0; k < 484; k++) g.tick(0.05, true); CHECK(g.s.idles == 3 && g.s.gauge == 3, "放置 %d", g.s.idles);
 }
 
 int main() {
-  testZukanBits(); testNewFishGoal(); testRecord(); testSaveLoad(); testRetired(); testRandomPlay();
+  testZukanBits(); testNewFishGoal(); testRecord(); testSaveLoad(); testRetired(); testRandomPlay(); testCountTable();
   printf("%d checks, %d NG\n", checks, fails);
   if (fails) { printf("FAILED\n"); return 1; }
   printf("ALL OK\n"); return 0;

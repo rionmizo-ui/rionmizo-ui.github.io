@@ -51,11 +51,12 @@ enum Gesture : uint8_t { G_BONK, G_HICCUP, G_TAIL, G_SNEEZE, G_NAP, G_OTHER };
 enum Visitor : uint8_t { V_CRAB, V_TURTLE, V_LOACH, V_CATFISH, V_SHRIMP, V_FROG, V_OTHER };
 enum Button : uint8_t { B_FEED, B_CLEAN, B_TOUCH, B_NET, BUTTON_COUNT };
 
-// 数字の決まり（logic.js と同じ値）
-struct Params { double instant, feedEach, cleanEach, overpolish, touch, net, gesture, visit; };
+// 数字の決まり（2026-12-24 から logic.js とはちがう。正しいのはこちら）
+struct Params { double instant, feedEach, cleanEach, touch, net, gesture, visit; };
 extern const Params P;
-constexpr double GROW_SEC = 4.5, HUNGER_SEC = 5, DIRT_SWIM = 38;   // v24: 寿命を約半分に。GROW_SEC は 3 → 4.5（「成長が少し早すぎ」2026-12-22。1 匹 約 50 秒 → 約 64 秒）
+constexpr double IDLE_SEC = 8, HUNGER_SEC = 5, DIRT_SWIM = 38;   // IDLE_SEC：押さずにこの秒数たつと「放置」1 回（2026-12-24。前は 4.5 秒ごとに、押していても育った）
 constexpr int GAUGE_MAX = 15, SATIETY_MAX = 18, FIELD_MAX = 15, EAT_MARGIN = 3, DIRT_MAX = 4;
+constexpr int GOLD_WANTS = 5, BUG_MIN = 3;   // 金の粒が出る「ほしい物にこたえた回数」・バグになる連打（1 秒に 4 回）の数
 constexpr double STRESS_MAX = 100, INIT_SATIETY = 10, INIT_STRESS = 20;
 
 // 1匹ぶんの状態（JS の freshFish と同じ項目）
@@ -66,7 +67,8 @@ struct Fish {
   Care want; double wantScore, wantLeft; double wantCool[3]; int8_t combo[3]; uint8_t comboN; int wantsMet, combos;
   int totalEaten, poopCount, pelletCount;
   double okawariLeft; bool okawariUsed; int okawariFed, goldEaten;
-  int bugPoints; Phase phase; CauseId cause; Persona persona; int8_t color; double growAcc; int careN;
+  int bugPoints; Phase phase; CauseId cause; Persona persona; int8_t color; double growAcc; int idles;   // growAcc＝最後の 1 マスから何もしていない秒数、idles＝放置の回数
+ 
   int8_t quests[3]; uint8_t questN, qDone; int tricks, cleaned, friends, evOk, okawaris; bool reachedFull;   // v24: お題。その25 から quests[i] は餌・掃除・ふれあいの目標回数（1〜3）
 };
 
@@ -74,9 +76,8 @@ struct Fish {
 constexpr int QUEST_MAX[3] = {3, 2, 3};   // 目標の最大（餌はやりすぎると死ぬので 3 まで、掃除はよごれないとできないので 2 まで）
 // その28: 金魚が来たときの目標は「まだ見ていない結末 1 つのおしかた」。questN == 1 のとき quests[0] がその結末の番号
 //   （おせわの回数で決まる結末だけ。全部見たら、その25 の回数の目標 questN == 3 にもどる）
-constexpr CauseId GOAL_ENDINGS[] = {C_MOSS, C_STONE, C_SPLIT, C_SKELETON, C_OVEREAT, C_FISHMAN, C_DRAGON, C_GIANT, C_BABIES};
+constexpr CauseId GOAL_ENDINGS[] = {C_MOSS, C_STONE, C_SPLIT, C_SKELETON, C_OVEREAT, C_FISHMAN, C_DRAGON, C_GIANT, C_BABIES, C_OVERPOLISHED};
 constexpr int GOAL_N = sizeof(GOAL_ENDINGS) / sizeof(GOAL_ENDINGS[0]);
-constexpr double GOAL_P = 0.8;   // 満タンのとき目標の結末の条件を満たしていれば、この割合でその結末にする（残りはふつうのくじ。重みの倍率では、重い結末に負けて 3〜5 割にしかならなかった）
 
 // 結果の受け渡し
 struct FeedResult { bool willEat; CauseId accident; bool gold; int pellets; bool okawari; };
@@ -86,7 +87,6 @@ struct CleanResult { bool effective; CauseId accident; };
 struct TouchResult { bool hungry, refused; Reaction reaction; CauseId accident; };
 struct NetResult { bool caught, smug, ignored; };
 struct TickResult { bool dirtUp, grew, wantChanged; };
-struct Candidate { CauseId id; double w; };
 
 typedef double (*RandFn)(void* ctx);
 
@@ -101,7 +101,7 @@ class Logic {
 
   Logic(RandFn rng, void* rngCtx, RandFn aux, void* auxCtx);
   bool newFish();          // 戻り値：登場即死か
-  TickResult tick(double dt, bool swimming);
+  TickResult tick(double dt, bool swimming, bool waiting = true);   // waiting：放置の秒数を数えるか（お客さんがいる間は数えない）
   bool canFeed(int pelletsOnField) const;
   FeedResult startFeed(int pendingEdible);
   EatResult eatPellet();
@@ -117,12 +117,11 @@ class Logic {
   CauseId gestureAccident(Gesture g);
   CauseId napAccident();
   CauseId visitorResult(Visitor v, bool ok);   // お客さんとのふれあい：ok なら なかよし、だめなら事故の死因（タニシは C_NONE）
-  int ateGold();
+  void ateGold();
   void addStress(double n);
-  int bonus(int n);
   bool isFull() const { return s.gauge >= GAUGE_MAX; }
-  int candidates(const Fish& st, Candidate* out) const;   // out は 14 以上の長さ
-  CauseId leaning() const;
+  CauseId endingOf(const Fish& st) const;   // 今の回数で決まる結末
+  int endingHits(const Fish& st) const;     // 当てはまる条件の数（試験用。15 回なら必ず 0 か 1）
   CauseId decideEnding();
   void die(CauseId id);
   bool record(CauseId id);  // 戻り値：図鑑に新しく載ったか
@@ -147,6 +146,7 @@ class Logic {
   RandFn rng_; void* rngCtx_; RandFn aux_; void* auxCtx_;
   bool pendFeed_ = false, pendFeedOk_ = false;
   bool pendClean_ = false, pendCleanEff_ = false;
+  bool goldOut_ = false;   // この金魚に、もう金の粒を出した
   bool pendTouch_ = false, pendTouchHungry_ = false, pendTouchRefused_ = false;
   double pressLog_[BUTTON_COUNT][8]; uint8_t pressN_[BUTTON_COUNT];
   double rng() { return rng_(rngCtx_); }

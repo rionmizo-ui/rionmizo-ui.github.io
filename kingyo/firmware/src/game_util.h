@@ -9,7 +9,6 @@ const Opts& EX(const char* spec);   // game_core.cpp：表情などの指定（�
 
 inline constexpr real W = 160, H = 240, WATER = 22, FLOOR = 212, SAND_Y = 220, EAT_Y = 30, AIR_X = 98;   // 画面・水面・底・砂・えさを食べる高さ・エアストーン
 inline constexpr real BOOT_T = 2.6;     // 起動の動きの長さ（秒）
-inline constexpr real REST_LEN = 5;     // 休けいの長さ（秒）
 
 inline real clampd(real v, real a, real b) { return v < a ? a : v > b ? b : v; }
 inline real ease(real p) { return p * p * (3 - 2 * p); }

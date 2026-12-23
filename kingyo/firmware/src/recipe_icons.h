@@ -15,7 +15,7 @@ static const RecipeIcons RECIPE_ICONS[] = {
   {"@p_hot 1/250", "@p_hot"},                      // 4  熱い粒
   {"@p_spark 1/250", "@p_spark"},                  // 5  ビリビリの粒
   {"@dirty @clean 1/8", "@dirty"},                 // 6  よごれた時のそうじ
-  {"@shine @clean 1/83", "@shine"},                // 7  きれいな時のそうじ
+  {"@clean 9^", "@shine"},                         // 7  そうじ 9 回以上（2026-12-24 から結末）
   {"@t_pet 1/29", "@t_pet"},                       // 8  ふれあい「撫でる」
   {"", ""},                                        // 9 消した死に方（番号だけ残す）
   {"@t_spin 1/13", "@t_spin"},                     // 10 ふれあい「回転」
@@ -40,20 +40,20 @@ static const RecipeIcons RECIPE_ICONS[] = {
   {"@v_loach @touch", "@v_loach"},                    // 29 お客さん ドジョウ
   {"@v_catfish @touch", "@v_catfish"},                // 30 お客さん ナマズ
   {"@v_shrimp @touch", "@v_shrimp"},                  // 31 お客さん エビ
-  {"@btn 4/1s", "@btn"},                           // 32 同じボタンを 1 秒に 4 回
+  {"@btn 4/1s x3", "@btn"},                        // 32 同じボタンを 1 秒に 4 回、を 3 度
   {"", ""},                                        // 33 消した死に方（番号だけ残す）
-  {"@clean 0", "@clean!"},                         // 34 そうじ 0 回
-  {"@angry 28^", "@angry"},                        // 35 ストレス 28 以上
-  {"@touch 1_ @food 4_", "@touch!"},               // 36 ふれあい 1 回以下・ごはん 4 回以下
-  {"@food 2_", "@hungry"},                         // 37 ごはん 2 回以下
-  {"@food 6^", "@food"},                           // 38 ごはん 6 回以上
-  {"@touch 6^", "@touch"},                         // 39 ふれあい 6 回以上
+  {"@clock 8^ @food 2^ @clean 0", "@clock @dirty"},   // 34 放置 8 以上・ごはん 2 以上・そうじ 0
+  {"@clean 6 @clock 6 @food 3", "@clean @clock"},  // 35 そうじと放置が半々（お手本の回数）
+  {"@clock 8^ @food 2^ @clean 1^", "@clock @clean"},   // 36 放置 8 以上・ごはん 2 以上・そうじ 1 以上
+  {"@clock 8^ @food 1_", "@hungry"},               // 37 放置 8 以上・ごはん 1 以下
+  {"@food 9^", "@food"},                           // 38 ごはん 9 回以上
+  {"@touch 9^", "@touch"},                         // 39 ふれあい 9 回以上
   {"@full", "@full"},                              // 40 ふつうに育てる（いつでも出る）
-  {"@food 3^ @touch 3^ @clean 2^ @want 3^", "@want"},   // 41 バランス（よごれ 0 も要る）
-  {"@p_gold @hungry!", "@p_gold"},                 // 42 金の粒・腹ぺこにしない
+  {"@food 5 @touch 5 @clean 5", "@shine @food @touch @clean"},   // 41 ぴったり 5 回ずつ（よごれ 0 も要る）
+  {"@want 5^ @p_gold", "@want"},                   // 42 ほしい物に 5 回こたえる → 金の粒を食べる
   {"", ""},                                        // 43 消した死に方（番号だけ残す）
-  {"@food 4^ @touch 4^", "@food @touch"},          // 44 ごはん 4・ふれあい 4 回以上
-  {"@food 2^ @touch 2^ @clean 2^", "@food @touch @clean"},   // 45 3 つの世話
+  {"@food 7 @touch 7 @clean 1", "@food @touch"},   // 44 ごはんとふれあいだけ（お手本の回数）
+  {"@food 6 @touch 6 @clean 3", "@food @touch @clean"},   // 45 そうじ 2〜3 回（お手本の回数）
   {"@v_frog @touch", "@v_frog"},                   // 46 お客さん カエル（合図の外でふれあい）
 };
 }  // namespace kingyo

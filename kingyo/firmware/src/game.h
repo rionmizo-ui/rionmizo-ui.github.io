@@ -66,6 +66,7 @@ class Game {
   void debugDeath(CauseId id) { busy = true; queued = -1; startTask(suddenDeath(id)); }   // パソコンのシミュレータ用
   Logic* g;
   void (*onSave)(const Logic& g) = nullptr;   // 図鑑・匹数が変わったら呼ぶ（本体は NVS に書く）
+  bool quietGest = false;   // 音の確認（native/web_sound.cpp）：しぐさの事故を起こさない
   bool sceneOnly = false;   // カードの絵を撮るとき（native/cardshot.cpp）：ゲージ・札・吹き出しを描かない
   real T = 0; double Tacc = 0;   // T は Tacc（double でためる）を写したもの。長く動かしても時間がずれないように
   Mode mode = M_TITLE;
@@ -89,7 +90,7 @@ class Game {
   bool hasFinger = false; Finger finger{}; bool hasBrush = false; Brush brush{}; bool hasNet = false; NetObj net{};
   real songCheckAt = 0; int lastWant = -2;
   real wanderAt = 0, leftAt = 0, hintAt = 4, puText = 0, bootT = -1; bool feeding = false; real gestAt = 12; int lastGest = -1;
-  real restUntil = 0, restStart = 0, questT0 = -99, questFlash = -99, questAllT = -99, lampFlash = 0; bool celebrate = false;
+  real questT0 = -99, questFlash = -99, questAllT = -99, lampFlash = 0; bool celebrate = false;
   uint8_t questGot = 0;   // さっき達成したお題（光らせる）
   real evAt = 55, dark = 0, shakeAmp = 0, omenAt = 30, mgAt = 80; bool ev = false;
   // 特殊イベント（main.js updateEvent / EVENTS）。evResult: 0=まだ 1=ok 2=fail 3=timeout
@@ -153,7 +154,6 @@ class Game {
   void resetScene();
   void nextFish();
   void runAction(Button b);
-  void startRest();
   void afterAction();
   void dropBatch();
   void openZukan(int from);
@@ -205,7 +205,7 @@ class Game {
   void startEvent(int kind);
   Co eventTask(int kind);
   Co waitResp();
-  void evWin(int n, const char* icon = nullptr);
+  void evWin(const char* icon = nullptr);
   void evOk();
   Co catHide(), evCat(); Co evBlackout(); Co evMystery(); Co evUfo(); Co evChef();
   Co evGhost(); Co evHook(); Co evHeat(); Co evCamera();

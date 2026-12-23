@@ -52,9 +52,8 @@ Co Game::waitResp() {
   if (!evResult) evResult = 3;
   co_return evResult;
 }
-void Game::evWin(int n, const char* icon) {   // 成功：押したボタンのアイコン・✓・もらえた数
-  pushSym(std::string("@") + (icon ? icon : EV_ICON[evNeed]) + " v +" + std::to_string(n), 80, 70, 1.6);
-  if (n) g->bonus(n); sfx("fanfare"); }
+void Game::evWin(const char* icon) {   // 成功：押したボタンのアイコンと ✓（ゲージは増えない）
+  pushSym(std::string("@") + (icon ? icon : EV_ICON[evNeed]) + " v", 80, 70, 1.6); sfx("fanfare"); }
 void Game::evOk() { if (!evQOk) { evQOk = true; g->questEvent(true); } }
 
 // ---------------- 9 つのイベント ----------------
@@ -82,7 +81,7 @@ Co Game::evCat() {   // ねこ：掃除のブラシで追いはらう
     sfx("meow");
     { real bx = brush.x, by = brush.y; co_yield tween(0.6, [this, bx, by](real p) { catStep(1 - p); brush.x = bx + (204 - bx) * ease(p); brush.y = by - 50 * p; }); }
     hasBrush = false; co_yield catHide(); 
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(1); co_yield 1.0;
+    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(); co_yield 1.0;
     co_return 0;
   }
   sfx("meow"); fish.free = false;
@@ -124,7 +123,7 @@ Co Game::evBlackout() {   // 停電：ふれあいで落ちつかせる
     g->addStress(-25);
     co_yield tween(0.6, [this](real p) { dark = 0.86 * (1 - p); });
     glow = false; co_yield fingerOut(0.4);
-    evWin(1); co_yield 0.8;
+    evWin(); co_yield 0.8;
     co_return 0;
   }
   for (int k = 0; k < 2; k++) {   // パニックでガラスにごつんごつん
@@ -179,7 +178,7 @@ Co Game::evMystery() {   // なぞの粒：網で取る？ 食べさせる？（
   fish.mouthS = "o"; sfx("eat"); hasMpel = false; fish.chewUntil = T + 0.6; co_yield 0.7; fish.mouthS = nullptr;
   if (frand() < 0.5) {
     Fx f; f.k = FX_RAINBOW; f.t = T; f.d = 1.0; fx.push_back(f);
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(3, "food"); co_yield 1.0;
+    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin("food"); co_yield 1.0;
     co_return 0;
   }
   int d = co_yield suddenDeath(C_POISON); co_return d;
@@ -213,7 +212,7 @@ Co Game::evUfo() {   // UFO：網で押さえる
     { real y1 = fish.y, dn = jmax(0.0, jmin(50.0, 170 - y1)); co_yield tween(0.8, [this, y1, dn](real p) { fish.y = y1 + dn * ease(p); net.y = fish.y - 8; }); }
     fish.inNet = false; net.sag = 0.3;
     { real ny = net.y; co_yield tween(0.6, [this, ny](real p) { net.y = ny - (ny + 70) * p * p; }); } hasNet = false;
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(1); co_yield 0.8;
+    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(); co_yield 0.8;
     co_return 0;
   }
   real fy = fish.y;
@@ -249,7 +248,7 @@ Co Game::evChef() {   // 板前の手：掃除のブラシで払う
     sfx("bonk"); fx.push_back(mkFx(FX_STAR, chefX, chefY, T, 0.6)); pushSym("@angry", chefX, chefY - 10, 1);
     { real cy = chefY, bx = brush.x, by = brush.y; co_yield tween(0.6, [this, cy, bx, by](real p) { chefY = cy - (cy + 80) * p * p; brush.x = bx + (204 - bx) * ease(p); brush.y = by - 50 * p; }); }
     hasChef = false; hasBrush = false;
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(1); co_yield 0.8;
+    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(); co_yield 0.8;
     co_return 0;
   }
   fish.ex = Opts(); sfx("meow");
@@ -293,7 +292,7 @@ Co Game::evGhost() {   // おばけ：餌で気をそらす
     ghostPellets.clear(); sfx("eat"); pushSym("@heart", ghostX, ghostY - 16, 1.2);
     { real gy = ghostY; co_yield tween(0.8, [this, gy](real p) { ghostA = 0.9 * (1 - p); ghostY = gy - 14 * p; }); }
     hasGhost = false;
-    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(1); co_yield 0.8;
+    fish.ex = EX("eyes=sparkle mouth=grin mark=heart"); evWin(); co_yield 0.8;
     co_return 0;
   }
   ghostAngry = true; sfx("meow");
@@ -370,7 +369,7 @@ Co Game::evHook() {   // 釣り針：餌で気をそらす
     real hy0 = hookY;
     co_yield tween(0.6, [this, hy0](real p) { hookY = hy0 - (hy0 + 60) * p * p; });
     pushSym("@angry", hx, 14, 1.2);
-    hasHook = false; fish.ex = EX("eyes=happy mouth=grin mark=note"); evWin(1); co_yield 0.9;
+    hasHook = false; fish.ex = EX("eyes=happy mouth=grin mark=note"); evWin(); co_yield 0.9;
     co_return 0;
   }
   // パクッ → チクッ → つりあげられる
@@ -433,7 +432,7 @@ Co Game::evHeat() {   // 猛暑：そうじ（水かえ・氷）で冷やす
     });
     hasSun = false; heat = 0;
     fish.ex = EX("eyes=closed mouth=smile blush=true mark=heart");
-    evWin(1);
+    evWin();
     co_yield tween(1.0, [this](real p) { for (auto& c : ices) c.s = jmax(1.0, 5 - p * 4); });
     ices.clear(); thermo = NAN;
     co_return 0;
@@ -489,7 +488,7 @@ Co Game::evCamera() {   // カメラ：ふれあいでポーズ（間に合わ�
     co_yield fingerOut(0.3);
     hasPhoto = true; photoX = 80; photoY = 190;
     co_yield tween(0.6, [this](real p) { photoY = 190 - 40 * ease(p); });
-    evWin(1); fish.ex = EX("eyes=happy mouth=grin mark=heart");
+    evWin(); fish.ex = EX("eyes=happy mouth=grin mark=heart");
     co_yield 1.0;
     real cy = camY, py = photoY;
     co_yield tween(0.5, [this, cy, py](real p) { camY = cy + 90 * p; photoY = py + 110 * p; });
@@ -565,7 +564,6 @@ void Game::updateVisitor(real dt, bool idle) {
   if (v.wild && visReady()) v.seen += dt;   // ハートが画面に見えていた秒数
   if (v.wild && v.seen > CUE_ON * 0.8 && visTouchable() && !visReady(CUE_LATE)) { touchVisitor(true); return; }   // ハートを 1 回見送ったら
   auto leave = [&] { hasVis = false; };
-  restUntil = 0;   // お客さんが来たら、ひとやすみは終わり（吹き出しが出ないままになるため）
   if (!v.touched && v.cueT0 == 0 && v.kind != VK_SNAIL && v.kind != VK_FROG) v.x += v.vx * dt * 1.4;   // 画面に入るまでは急ぎ足
   if (visTouchable()) v.shown += dt; else if (!v.touched) v.cueT0 = 0;   // かくれている間は止める。また見えたらハートから
   if (visTouchable() && fish.free && !napping) {   // 合図が金魚の顔にかぶらないように、金魚が横へよける
@@ -651,14 +649,14 @@ void Game::updateVisitor(real dt, bool idle) {
 }
 void Game::friendV() {   // お客さんと仲よくできたら なかよし +1、まだもらっていなければ飾りをくれる
   if (vis.friendDone || mode != M_PLAY) return;
-  vis.friendDone = true; g->bonus(1); sfx("card");
-  pushSym("@heart +1", clampd(fish.x, 40, 120), fish.y - 24, 1.3);
+  vis.friendDone = true; sfx("card");
+  pushSym("@heart v", clampd(fish.x, 40, 120), fish.y - 24, 1.3);
   fx.push_back(mkFx(FX_HEART, fish.x, fish.y - 14, T, 1.0));
   if (!((g->gifts >> vis.kind) & 1)) giveGift(vis.kind);
 }
 // ---- ふれあいの合図：お客さんが画面にいる間、上に吹き出し。ハートの時に押せば仲よし、赤い怒りマークの時に押すと事故 ----
 bool Game::visTouchable() const {
-  return mode == M_PLAY && hasVis && !vis.touched && vis.cueT0 > 0 && !busy && !ev && !(T < restUntil) && fish.vis && g->s.phase == ALIVE
+  return mode == M_PLAY && hasVis && !vis.touched && vis.cueT0 > 0 && !busy && !ev && fish.vis && g->s.phase == ALIVE
       && !vis.going && vis.y > WATER + 4 && vis.x > 34 && vis.x < W - 34;   // 画面の内側にいる間だけ（gVisitor が近づける所）
 }
 bool Game::visReady(real late) const { return visTouchable() && fmod(T - vis.cueT0, CUE_CYCLE) < CUE_ON + late; }

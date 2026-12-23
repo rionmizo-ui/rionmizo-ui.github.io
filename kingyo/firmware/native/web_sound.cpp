@@ -111,7 +111,7 @@ static void sceneStep(double dt) {
     scStep = 1;
     if (scKind == SC_GEST) {
       if (g->gest.live) g->endGesture();
-      g->restUntil = g->T + 30;   // ひとやすみ中は、しぐさの事故が起きない
+      g->quietGest = true;   // しぐさの事故を起こさない
       g->fish.cruise = false; g->fish.wps.clear();
       g->gest.it = g->gesture(scId); g->gest.wait = 0; g->gest.cond = nullptr; g->gest.live = true; g->gest.gen++;
     } else if (scKind == SC_VIS) { g->forceVisitor = scId / 2; g->visitAt = g->T; }

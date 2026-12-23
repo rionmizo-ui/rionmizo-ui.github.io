@@ -128,7 +128,7 @@ Co Game::actFeed() {
     if (p.bad) { feeding = false; co_yield 0.4; int r = co_yield suddenDeath(p.batch->r.accident); co_return r; }
     if (p.gold) {
       g->ateGold(); sfx("fanfare"); fish.sq = 1.2;
-      pushSym("@p_gold +2", fish.x, fish.y - 20, 1.6);
+      pushSym("@p_gold v", fish.x, fish.y - 20, 1.6);
       for (int i = 0; i < 10; i++) { Fx f; f.k = FX_STAR; f.x = fish.x + rnd(-18, 18); f.y = fish.y + rnd(-10, 10); f.t = T + i * 0.05; f.d = 0.6; fx.push_back(f); }
     }
     if (p.batch->eaten == 3) {
@@ -224,9 +224,6 @@ Co Game::actClean() {
     fish.free = true; fish.speed = 35;
     fish.tx = clampd(sx < 80 ? sx + 60 : sx - 60, 25, 135); fish.ty = clampd(sy + rnd(-30, 30), 40, 200);
     co_yield tween(0.35, [this, bx0, by0, sx, sy](real p) { brush.x = bx0 + (sx - bx0) * ease(p); brush.y = by0 + (sy - by0) * ease(p); });
-    if (r.accident == C_OVERPOLISHED && i == 2) {
-      int rr = co_yield polishedDeath(); co_return rr;
-    }
     size_t wi = wipes.size(); if (hasWipes) wipes.push_back({sx, sy, 0});
     for (int k = 0; k < 3; k++) {
       sfx("brush");
@@ -893,6 +890,7 @@ Co Game::endingTask(CauseId id) {
   sfx("fanfare");
   co_yield swimTo(80, 115, 45); fish.free = false; fish.dir = 1;
   co_yield 0.6;
+  if (id == C_OVERPOLISHED) { int r = co_yield polishedDeath(); co_return r; }   // 掃除 9 回以上：いつものブラシが来て、消えるまで磨く（自分で網待ちまで進む）
   if (hasEndingArt(id)) {
     co_yield endingArt(id);
   } else {   // 石化・大往生：前の版のコマ表（assets）で変身する
@@ -986,7 +984,7 @@ void Game::startGesture() {
   std::vector<int> pool;
   auto add = [&](int k, int w) { for (int i = 0; i < w; i++) pool.push_back(k); };
   add(GK_LOOK, 3); add(GK_YAWN, 2); add(GK_HICCUP, 2); add(GK_BUBBLES, 3); add(GK_BONK, 2); add(GK_NIBBLE, 2);
-  if (!(T < restUntil)) add(GK_NAP, 2);   // 2026-12-22：うたた寝（ひとやすみ中はしない）
+  add(GK_NAP, 2);   // 2026-12-22：うたた寝
   add(GK_DANCE, s.stress <= 30 ? 3 : 1); add(GK_SHOWOFF, 2); add(GK_SNEEZE, 2); if (s.dirt >= 1) add(GK_SNEEZE, 4);
   Persona pe = s.persona;
   if (pe == SHOWOFF) { add(GK_SHOWOFF, 3); add(GK_DANCE, 3); add(GK_LOOK, 2); }
@@ -1016,7 +1014,7 @@ Co Game::gesture(int k) {
       fish.ex = EX("eyes=teary mouth=smile"); co_yield 0.5;
       break;
     case GK_HICCUP: {
-      hold(); CauseId acc = T < restUntil ? C_NONE : g->gestureAccident(G_HICCUP);
+      hold(); CauseId acc = quietGest ? C_NONE : g->gestureAccident(G_HICCUP);
       for (int i = 0; i < 3; i++) {
         co_yield rnd(0.4, 0.8);
         if (acc >= 0 && i == 2) { busy = true; startTask(suddenDeath(acc)); co_return 0; }
@@ -1032,7 +1030,7 @@ Co Game::gesture(int k) {
       fish.ex = EX("eyes=closed mouth=o sx=0.85 sy=1.15"); co_yield 0.35;
       sfx("sneeze"); fish.sq = 1.2; fish.ex = EX("eyes=closed mouth=yawn sx=1.2 sy=0.85");
       for (int i = 0; i < 6; i++) bubbles.push_back({fish.x + fish.face * 22, fish.y + rnd(-3, 3), 1.0 + (i % 2), rnd(-20, -10)});
-      { CauseId acc = T < restUntil ? C_NONE : g->gestureAccident(G_SNEEZE); if (acc >= 0) { busy = true; startTask(suddenDeath(acc)); co_return 0; } }
+      { CauseId acc = quietGest ? C_NONE : g->gestureAccident(G_SNEEZE); if (acc >= 0) { busy = true; startTask(suddenDeath(acc)); co_return 0; } }
       real x0 = fish.x; co_yield tween(0.3, [this, x0](real p) { fish.x = x0 - fish.face * 10 * ease(p); });
       fish.ex = EX("eyes=side brows=down mouth=wavy"); co_yield 0.8;
       break; }
@@ -1072,7 +1070,7 @@ Co Game::gesture(int k) {
       int side = fish.x < 80 ? -1 : 1;
       fish.ex = EX("eyes=closed mouth=grin");
       co_yield go(side < 0 ? 24 : 136, fish.y, 95);
-      { CauseId acc = T < restUntil ? C_NONE : g->gestureAccident(G_BONK); if (acc >= 0) { busy = true; startTask(suddenDeath(acc)); co_return 0; } }
+      { CauseId acc = quietGest ? C_NONE : g->gestureAccident(G_BONK); if (acc >= 0) { busy = true; startTask(suddenDeath(acc)); co_return 0; } }
       sfx("bonk"); fish.ex = EX("eyes=x mouth=o sx=0.75 sy=1.15 mark=anger");
       { Fx f; f.k = FX_STAR; f.x = fish.x + side * 22; f.y = fish.y - 4; f.t = T; f.d = 0.6; fx.push_back(f); }
       co_yield 0.35;

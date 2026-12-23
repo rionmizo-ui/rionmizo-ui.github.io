@@ -178,6 +178,11 @@ void Game::render(Canvas& c) {
       drawCard(c, causeId, cardNew, zukanNo(causeId), ZUKAN_N, fish.color);
       { std::string sub = "@baby " + std::to_string(g->fishNo) + " " + personaIcon(g->s.persona); int w = formulaWidth(sub.c_str()) + 10;
         uiBox(80 - w / 2, 22, w, 16, P_(0xfff8e0)); drawFormula(c, 80, 30, sub.c_str(), 0xc0501a); }   // 何匹目か・性格
+      if (causeId != C_INSTANT) {   // この金魚の内わけ：ごはん・ふれあい・そうじ・放置（あと何回だったかが、次の手がかりになる）
+        const Fish& q = g->s; auto n = [](int v) { return std::to_string(v); };
+        std::string sub = "@food " + n(q.feeds) + " @touch " + n(q.touches) + " @clean " + n(q.polishes) + " @clock " + n(q.idles); int sc = formulaScale(sub.c_str(), 140), w = formulaWidth(sub.c_str(), sc) + 10;
+        uiBox(80 - w / 2, 4, w, 16, P_(0xfff8e0)); drawFormula(c, 80, 12, sub.c_str(), UI_O, sc);
+      }
       if (cardHintT != cardT) {   // まだ見ていない結末への手がかりを1つ
         int rest[C_COUNT], nr = 0;
         for (int i = 0; i < C_COUNT; i++) if (CAUSES[i].kind == ENDING && i != C_BUG && !causeRetired(i) && !g->inZukan((CauseId)i)) rest[nr++] = i;
@@ -504,12 +509,6 @@ void Game::drawStatus() {
 void Game::drawLamps() {
   Canvas& c = *ctx; Fish& s = g->s;
   static const char* icons[3] = {"food", "clean", "touch"};
-  if (restUntil > T && mode == M_PLAY) {
-    real k = jmax(0.0, (restUntil - T) / REST_LEN), x = 15, y = 19;
-    uiBox(x - 1, y - 1, 46, 6, P_(0xfff3c4));
-    c.setFill(0x8ac8ff); c.fillRect(x, y, RN(44 * k), 4);
-    c.setFill(UI_O); for (int i = 0; i < 3; i++) if ((((int)(T * 2)) + i) % 3) c.fillRect(x + 48 + i * 3, y + 3 - i * 2, 2, 1);
-  }
   for (int i = 0; i < 3; i++) {
     real x = 16 + i * 15, y = 3;
     bool lit = T < lampFlash; for (int j = 0; j < s.comboN; j++) if (s.combo[j] == i) lit = true;
@@ -629,7 +628,7 @@ void Game::drawHelp() {   // あそびかた（2 枚：ボタンと画面の見�
   c.setFill(0xd8c8a0); c.fillRect(14, 120, 132, 1);
   // 画面の見方：本物と同じ絵のとなりに、ひとこと
   auto say = [&](int y, const char* s) { c.font(8); c.setFill(UI_O); c.fillText(s, 46, y); };
-  uiBox(24, 123, 6, 22, P_(0xe6dcc4)); c.setFill(0xf2c830); c.fillRect(25, 130, 4, 14); say(132, tr("左の棒が満タンで", "Left bar full:", "左邊的條滿了，")); say(142, tr("一生が終わる", "its life ends", "一生就結束"));
+  uiBox(24, 123, 6, 22, P_(0xe6dcc4)); c.setFill(0xf2c830); c.fillRect(25, 130, 4, 14); say(132, tr("お世話 15 回で", "After 15 cares,", "照顧滿 15 次，")); say(142, tr("一生が終わる", "its life ends", "一生就結束"));
   int y = 149; c.setFill(UI_O); c.fillRect(13, y, 6, 6); c.setFill(0xc98a3a); c.fillRect(14, y + 1, 4, 4);
   uiBox(22, y - 1, 8, 8, P_(0x5bbf5a)); c.setFill(UI_O); c.fillRect(24, y + 2, 1, 1); c.fillRect(27, y + 2, 1, 1); c.fillRect(24, y + 4, 4, 1);
   c.fillRect(33, y, 6, 6); c.setFill(0x7a9a3a); c.fillRect(34, y + 1, 4, 4); say(156, tr("おなか・ストレス・よごれ", "Hunger, stress, dirt", "肚子、壓力、髒污"));
