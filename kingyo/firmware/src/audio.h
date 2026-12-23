@@ -28,9 +28,10 @@ class Audio {
     for (int i = 0; i < n; i++) { int16_t m = (int16_t)(((int)prev + in[i]) / 2); out[0] = out[1] = m; out[2] = out[3] = in[i]; out += 4; prev = in[i]; }
   }
   bool on = false;           // init 済み
+  bool water = false;        // 水の音（サーッ）。最初にボタンを押すまでは入れない（電源を入れた直後のスタート画面は曲だけ）
   bool bgmOn = true;
   // ---- ゲーム側から ----
-  void init() { on = true; }
+  void init(bool w = true) { on = true; if (w) water = true; }
   double now() const { return clock_ / (double)SR; }
   void tone(double f, double dur, Wave type = W_SQUARE, double vol = 0.15, double when = 0, double slide = 0, Bus bus = BUS_SFX);
   void noiseBurst(double dur, double freq, double vol);                 // sfx・バンドパス

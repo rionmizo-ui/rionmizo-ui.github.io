@@ -73,7 +73,7 @@ const WASM_B64 = "%%WASM_BASE64%%";
 const $ = (i) => document.getElementById(i), D = JSON.parse($("scan").textContent), L = D.list;
 const FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif', VOL = [0, 9000, 17000, 26000], KEY = "kingyo-soundcheck-1";
 const NAME = { boot: "スタート", plop: "水に入る", drop: "ごはんを入れる", chapon: "ちゃぽん", eat: "食べる", mogu: "もぐもぐ", munch: "ほおばる", gulp: "のみこむ", brush: "ブラシ", net: "網", pet: "よろこぶ", nope: "だめ・失敗", blink: "小さい合図", card: "いいこと・カード", fanfare: "ファンファーレ", grow: "大きくなる", bubble: "泡", pop: "ぽん", puff: "ふくらむ", jump: "ジャンプ", splash: "水しぶき", boing: "びよーん", dance: "ダンス", smug: "どや顔", yawn: "あくび", hic: "しゃっくり", sneeze: "くしゃみ", pu: "ぷるぷる", bonk: "ぶつかる", koton: "コトン", death: "死んだ", zap: "ビリビリ", suck: "吸い込む", meow: "猫", ribbit: "カエル", spin: "ぐるぐる", twinkle: "キラキラ", snore: "いびき", tweet: "赤ちゃんの声",
-  "bgm:main": "曲：水槽", "bgm:happy": "曲：ごきげん", "bgm:tense": "曲：ピンチ", "bgm:card": "曲：カード", "bgm:": "曲が止まる" };
+  "bgm:title": "曲：スタート画面", "bgm:main": "曲：水槽", "bgm:happy": "曲：ごきげん", "bgm:tense": "曲：ピンチ", "bgm:card": "曲：カード", "bgm:": "曲が止まる" };
 const TONE = { 2200: "キーン（ぴかぴか）", 2400: "ピカッ・シャッター", 1600: "シャッターの後半", 70: "おなかがグー", 300: "UFO の光", 900: "吸い上げ", 200: "にぎる", 130: "ナマズのげっぷ" };
 const nm = (s) => s[0] === "~" ? TONE[Math.round(parseFloat(s.slice(1)))] || "その場の音" : NAME[s] || s;
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

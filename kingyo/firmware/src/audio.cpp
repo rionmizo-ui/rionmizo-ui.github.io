@@ -106,8 +106,16 @@ static const Note M_TENSE[] = {{69, 1}, {0, 1}, {69, 1}, {72, 1}, {71, 2}, {68, 
   {72, 1}, {0, 1}, {71, 1}, {69, 1}, {68, 2}, {64, 2}, {65, 2}, {68, 2}, {69, 4}};
 static const int8_t K_TENSE[4][3] = {CH(Am), CH(E_), CH(Am), CH(E_)};
 static const int8_t B_TENSE[4] = {45, 40, 45, 40};
+// スタート画面：「バイ・バイ」と手をふるような、2 つずつ下がる音で始まる。20 秒でひとまわり
+static const Note M_TITLE_[] = {{79, 2}, {76, 2}, {79, 2}, {76, 2}, {81, 1}, {79, 1}, {76, 1}, {74, 1}, {72, 4},
+  {77, 2}, {72, 2}, {77, 2}, {72, 2}, {79, 1}, {77, 1}, {74, 1}, {72, 1}, {71, 4},
+  {79, 2}, {76, 2}, {84, 3}, {83, 1}, {81, 2}, {84, 1}, {81, 1}, {77, 4},
+  {77, 1}, {76, 1}, {74, 2}, {71, 2}, {74, 2}, {72, 4}, {0, 4}};
+static const int8_t K_TITLE[8][3] = {CH(C_), CH(Am), CH(F_), CH(G_), CH(C_), CH(F_), CH(G_), CH(C_)};
+static const int8_t B_TITLE[8] = {48, 45, 41, 43, 48, 41, 43, 48};
 #define N(a) (int)(sizeof(a) / sizeof(a[0]))
 static const Song SONGS[] = {
+  {"title", 96, W_TRIANGLE, M_TITLE_, N(M_TITLE_), K_TITLE, B_TITLE, 8, "k---h---k---h-h-"},
   {"main", 104, W_TRIANGLE, M_MAIN, N(M_MAIN), K_MAIN, B_MAIN, 8, "k-h-s-h-k-hkh-s-h"},
   {"card", 84, W_SQUARE, M_CARD, N(M_CARD), K_CARD, B_CARD, 4, "k---h---k---h---"},
   {"happy", 128, W_SQUARE, M_HAPPY, N(M_HAPPY), K_HAPPY, B_HAPPY, 4, "k-h-shh-k-hks-hh"},
@@ -226,7 +234,7 @@ void Audio::render(int16_t* out, int n, int volume) {
   if (!ambInit) { double b[5]; biquad(F_LOWPASS, 350, b); for (int i = 0; i < 5; i++) amb[i] = (float)b[i]; ambInit = true; }
   // 水の音：ボタンを押して音が始まってから、1.5秒かけて小さく入れる（電源を入れた直後のサーッを消す）
   static const float AMB = 0.025f, ka = 1 - expf(-1.0f / (SR * 1.5f));
-  const float ambT = on ? AMB : 0;
+  const float ambT = water ? AMB : 0;
   for (int i = 0; i < n; i++) {
     bgmGain_ += (bgmTarget_ - bgmGain_) * kb;
     ambG_ += (ambT - ambG_) * ka;

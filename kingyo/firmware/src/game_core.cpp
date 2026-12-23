@@ -182,7 +182,7 @@ void Game::resetSave() {   // 図鑑・匹数・おみやげを消す（言語�
 
 // ---------------- 進行 ----------------
 void Game::boot() {
-  mode = M_BOOT; bootT = T; sfx("boot");
+  mode = M_BOOT; bootT = T; audio.setSong(nullptr); sfx("boot");
   for (int i = 0; i < 6; i++) setTimeoutT([] { sfx("bubble"); }, 0.15 + i * 0.22);
   startTask(bootTask());
 }
@@ -378,6 +378,7 @@ void Game::frame(real dt) {
   dt = jmin(0.1, dt);
   int n = (int)jmax(1.0, ceil(dt / 0.05));
   for (int i = 0; i < n; i++) update(dt / n);
+  if (mode == M_TITLE) audio.setSong("title");   // スタート画面（あそびかた・メニューも）の曲。はじめると止まる
   audio.schedule();
 }
 bool Game::needRender() {
