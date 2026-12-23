@@ -101,6 +101,18 @@ static int gLv = 0;
 void setDecor(int lv) { gLv = lv < 0 ? 0 : lv > DECOR_MAX ? DECOR_MAX : lv; }
 int decorLv() { return gLv; }
 
+// 奥の砂の丘：図鑑の飾りはこの上、お客さんにもらった飾りは手前の砂に置いて、重ならないようにする（ユーザーの希望 2026-12-23）
+// 左のヒトデ・水草・岩（x < 28）は、ユーザーが「これでいい」と言ったので、丘にかからないようにしてある
+static const int HILL = 21;   // もらった飾りの高さ（ふちどりこみで 12）＋奥の列の上げ幅（game_event.cpp の GIFT_UP の最大 8）より高く
+static int hillY(int x) { int up = x < 28 ? 0 : x > 41 ? HILL : R(HILL * sin((x - 28) / 14.0 * JS_PI / 2)); return (int)sandY(x) - up; }
+static void drawHill(Canvas& ctx) {
+  for (int x = 28; x < 160; x++) {
+    const int y = hillY(x), b = (int)sandY(x); if (y >= b) continue;
+    rectc(ctx, x, y, 1, 1, C(0x77937a)); rectc(ctx, x, y + 1, 1, b - y, C(0xc3bd8e));   // 砂の色を水の色へ寄せたもの（遠くに見えるように）
+    if ((x * 7) % 11 < 2) rectc(ctx, x, y + 3 + (x * 5) % 8, 1, 1, C(0xa9ab84));
+  }
+}
+
 // 1 貝　2 ヒトデ　3 小石　4 イソギンチャク　5 鳥居　6 お城　7 差しこむ光　8 きらきら　9 灯台　10 虹・金色の旗
 // layer：0 光　1 虹　2 ほか全部。背景は 3 回に分けて描くので、重さが 1 コマにかたよらないように 1 つずつ入れる
 void drawDecor(Canvas& ctx, real t, int layer) {
@@ -118,31 +130,31 @@ void drawDecor(Canvas& ctx, real t, int layer) {
     }
     ctx.globalAlpha = al; return;
   }
-  if (layer == 1) { if (lv < 10) return;   // 低い虹。手前のお城と灯台が根もとをかくす
+  if (layer == 1) { if (lv < 10) { drawHill(ctx); return; }   // 低い虹。手前のお城と灯台が根もとをかくす
     static const uint32_t RB[6] = {0xff727a, 0xffad50, 0xffe76a, 0x87d978, 0x66c9ff, 0xba9bff};
     ctx.globalAlpha = al * 0.32;
     static uint8_t top[6][117]; static bool made = false;
     if (!made) { made = true; for (int c = 0; c < 6; c++) for (int w = 58 - c * 2, x = -w; x <= w; x++) { real u = (real)x / w; top[c][x + 58] = (uint8_t)(SY - R((66 - c * 2) * sqrt(1 - u * u))); } }
-    for (int c = 0; c < 6; c++) { ctx.setFill(paintOf(C(RB[c]))); for (int w = 58 - c * 2, x = -w; x <= w; x++) ctx.fillRect(CX + x, top[c][x + 58], 1, 2); }
-    ctx.globalAlpha = al; return;
+    for (int c = 0; c < 6; c++) { ctx.setFill(paintOf(C(RB[c]))); for (int w = 58 - c * 2, x = -w; x <= w; x++) ctx.fillRect(CX + x, top[c][x + 58] - HILL, 1, 2); }
+    ctx.globalAlpha = al; drawHill(ctx); return;
   }
   if (lv >= 8) {
     static const int GL[6][2] = {{58, 178}, {83, 160}, {104, 186}, {116, 172}, {142, 178}, {128, 190}};
     for (int i = 0; i < 6; i++) if (sin(t * 2 + i * 1.7) > 0.2) { rectc(ctx, GL[i][0] - 1, GL[i][1], 3, 1, C(0xfff1a0)); rectc(ctx, GL[i][0], GL[i][1] - 1, 1, 3, C(0xfff8e8)); }
   }
-  if (lv >= 5) { static Grid* g = far(torii()); blit(ctx, g, 46, sandY(46)); }
-  if (lv >= 6) { static Grid* g[2]; Grid*& q = g[lv >= 10]; if (!q) q = far(castle(lv >= 10)); blit(ctx, q, CX, sandY(CX) + 2); }
+  if (lv >= 5) { static Grid* g = far(torii()); blit(ctx, g, 46, hillY(46)); }
+  if (lv >= 6) { static Grid* g[2]; Grid*& q = g[lv >= 10]; if (!q) q = far(castle(lv >= 10)); blit(ctx, q, CX, hillY(CX)); }
   if (lv >= 9) {
-    if (f2) { ctx.globalAlpha = al * 0.25; for (int q = 0; q < 14; q++) rectc(ctx, 142 - q * 2, SY - 25 - R(q * 0.4), 2, 2 + R(q * 0.3), C(0xfff6a0)); ctx.globalAlpha = al; }
-    static Grid* g[2]; if (!g[f2]) g[f2] = far(lighthouse(f2)); blit(ctx, g[f2], 145, sandY(145));
+    if (f2) { ctx.globalAlpha = al * 0.25; for (int q = 0; q < 14; q++) rectc(ctx, 142 - q * 2, SY - HILL - 25 - R(q * 0.4), 2, 2 + R(q * 0.3), C(0xfff6a0)); ctx.globalAlpha = al; }
+    static Grid* g[2]; if (!g[f2]) g[f2] = far(lighthouse(f2)); blit(ctx, g[f2], 145, hillY(145));
   }
-  if (lv >= 4) { static Grid* g[8]; int f = (int)floor(t * 3) & 7; if (!g[f]) g[f] = far(anemone(f)); blit(ctx, g[f], 114, sandY(114)); }
+  if (lv >= 4) { static Grid* g[8]; int f = (int)floor(t * 3) & 7; if (!g[f]) g[f] = far(anemone(f)); blit(ctx, g[f], 114, hillY(114)); }
   if (lv >= 3) {
     static const struct { int x; uint32_t c, d; } P[3] = {{31, 0xffb67a, 0xdb824b}, {61, 0xff919e, 0xd95c72}, {90, 0xffe06a, 0xdeaa3c}};   // 7 個だと砂の上が混むので 3 個
-    static Grid* g[3]; for (int i = 0; i < 3; i++) { if (!g[i]) g[i] = far(pebble(P[i].c, P[i].d)); blit(ctx, g[i], P[i].x, sandY(P[i].x) - 3); }
+    static Grid* g[3]; for (int i = 0; i < 3; i++) { if (!g[i]) g[i] = far(pebble(P[i].c, P[i].d)); blit(ctx, g[i], P[i].x, (i ? hillY(P[i].x) : (int)sandY(P[i].x)) - 3); }
   }
   if (lv >= 2) { static Grid* g = far(star()); blit(ctx, g, 17, sandY(17) - 6); }
-  if (lv >= 1) { static Grid* g = far(shell()); blit(ctx, g, 132, sandY(132)); }
+  if (lv >= 1) { static Grid* g = far(shell()); blit(ctx, g, 132, hillY(132)); }
 }
 
 }  // namespace kingyo

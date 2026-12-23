@@ -509,15 +509,17 @@ Co Game::evCamera() {   // カメラ：ふれあいでポーズ（間に合わ�
 }
 // ---------------- お客さん ----------------
 static const int NVK = 7;   // お客さんの種類（Game::VK_COUNT と同じ。updateVisitor で確かめる）
-static const real GIFT_X[NVK] = {58, 68, 78, 88, 98, 107, 117};   // 飾りの置き場（砂の真ん中。岩と水草の間）
+// もらった飾りの置き場。手前と奥の丘に散らして、まばらに置く（ユーザー「もう少しまばらに」2026-12-23）。図鑑の飾りはさらに上（decor.cpp の HILL）なので重ならない
+static const real GIFT_X[NVK] = {52, 76, 101, 64, 122, 89, 112}, GIFT_UP[NVK] = {0, 1, 0, 8, 1, 7, 8};
+static real giftY(int k) { return sandY(GIFT_X[k]) + 1 - (decorLv() > 0 ? GIFT_UP[k] : 0); }   // 丘は図鑑の飾りが 1 段目になると出る。それまでは砂の上
 // 合図：ハート 1.5 秒 ⇔ 怒りマーク 1.3 秒 の繰り返し（ユーザーの決定 2026-12-23：「ハートと怒るを交互に繰り返す」「怒るの時に触ると死ぬ」）
 static const real CUE_ON = 1.5, CUE_BAD = 1.3, CUE_CYCLE = CUE_ON + CUE_BAD, WILD = 0.12, CUE_LATE = 0.25;   // CUE_LATE＝ハートが消えた直後も成功にする長さ（本体はふれあいの受け取りが 0.15 秒おくれるため）
 void Game::updateVisitor(real dt, bool idle) {
   static_assert(NVK == VK_COUNT, "NVK");
   if (giftDrop.on) {   // もらった飾りが、ゆらゆら置き場まで落ちる
-    GiftDrop& d = giftDrop; real tx = GIFT_X[d.kind], ty = sandY(tx) + 1;
+    GiftDrop& d = giftDrop; real tx = GIFT_X[d.kind], ty = giftY(d.kind);
     d.vy = jmin(d.vy + 80 * dt, (real)50); d.y += d.vy * dt; d.x += (tx - d.x) * jmin((real)1, dt * 2.5);
-    if (d.y >= ty) { d.on = false; sandPuff(tx, SAND_Y, 5); sfx("koton"); setTimeoutT([] { sfx("twinkle"); }, 0.3); }
+    if (d.y >= ty) { d.on = false; sandPuff(tx, ty, 5); sfx("koton"); setTimeoutT([] { sfx("twinkle"); }, 0.3); }
   }
   if (mode != M_PLAY) {   // 結末が始まったら、お客さんは急ぎ足で画面の外へ帰る（ぱっと消えないように）。事故の死に際は visitDeath が動かす
     if (hasVis && mode == M_ENDING) { vis.going = true; vis.ride = vis.falling = vis.pinch = false; vis.dig = 0; }
@@ -1028,7 +1030,7 @@ Co Game::visitDeath(CauseId id) {
 // ---------------- 描画 ----------------
 void Game::drawGifts() {   // もらった飾り（魚より奥）
   Canvas& c = *ctx;
-  for (int k = 0; k < VK_COUNT; k++) if (((g->gifts >> k) & 1) && !(giftDrop.on && giftDrop.kind == k)) drawGift(c, k, GIFT_X[k], sandY(GIFT_X[k]) + 1);
+  for (int k = 0; k < VK_COUNT; k++) if (((g->gifts >> k) & 1) && !(giftDrop.on && giftDrop.kind == k)) drawGift(c, k, GIFT_X[k], giftY(k));
   if (giftDrop.on) drawGift(c, giftDrop.kind, giftDrop.x + sin(T * 5) * 1.5, giftDrop.y);
 }
 void Game::drawVisCue() {   // ふれあいの合図（お客さんの上）
