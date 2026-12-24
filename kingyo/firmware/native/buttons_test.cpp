@@ -1,6 +1,7 @@
 // buttons_test.cpp — ボタンの読み取りと音量の同時押しの試験（buttons.h）
 //   g++ -std=gnu++20 -O1 -Isrc native/buttons_test.cpp -o /tmp/buttons_test && /tmp/buttons_test
 #include "buttons.h"
+#include "../include/pins.h"
 #include <stdio.h>
 #include <string>
 #include <utility>
@@ -43,6 +44,13 @@ int main() {
   }
   ck("餌→掃除はすぐ別々", {{100, 0, true}, {150, 1, true}, {180, 0, false}, {230, 1, false}}, "FC"); ck("ふれあい→掃除は別々", {{100, 2, true}, {150, 1, true}, {180, 2, false}, {230, 1, false}}, "TC");
   { n++; auto t = play({{100, 3, true}, {150, 2, true}, {250, 3, false}, {260, 2, false}}, 42, 0, nullptr, false); if (t != "V") { ng++; printf("NG スタート画面でも音量：%s\n", t.c_str()); } }
+  {   // GPIO の番号から、役目と同時押しが合うか（2026-12-24 ユーザー：餌18・掃除17・ふれあい16・網15）。main.cpp の BTN_PIN と同じ順
+    const int pin[4] = {PIN_BTN_FEED, PIN_BTN_CLEAN, PIN_BTN_TOUCH, PIN_BTN_NET};
+    auto idx = [&](int g) { for (int i = 0; i < 4; i++) if (pin[i] == g) return i; return 0; };
+    for (auto w : {std::pair<int, const char*>{18, "F"}, {17, "C"}, {16, "T"}, {15, "N"}}) ck(("GPIO " + std::to_string(w.first)).c_str(), {{100, idx(w.first), true}, {190, idx(w.first), false}}, w.second);
+    struct { int a, b; const char* k; } W[] = {{16, 15, "V"}, {18, 15, "Z"}, {17, 15, "M"}};
+    for (auto& w : W) for (int s : {0, 1}) { const int a = idx(s ? w.b : w.a), b = idx(s ? w.a : w.b); ck(("GPIO " + std::to_string(w.a) + "＋" + std::to_string(w.b)).c_str(), {{100, a, true}, {150, b, true}, {250, a, false}, {260, b, false}}, w.k); }
+  }
   std::vector<int> at; play({{100, 1, true}, {190, 1, false}}, 2, false, &at); printf("掃除を 1 回押してから効くまで %dms（前は 150ms）\n", at[0] - 100); if (at[0] - 100 > 175) ng++;
   printf("%s %d 通り・NG %d\n", ng ? "NG" : "ALL OK", n, ng); return ng != 0;
 }

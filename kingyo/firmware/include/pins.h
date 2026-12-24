@@ -15,10 +15,10 @@
 #define PIN_I2S_DIN    6
 
 // ===== Buttons (INPUT_PULLUP, pressed = LOW) =====
-#define PIN_BTN_FEED  15   // 餌
-#define PIN_BTN_CLEAN 16   // 掃除
-#define PIN_BTN_TOUCH 17   // ふれあい
-#define PIN_BTN_NET   18   // 網
+#define PIN_BTN_FEED  18   // 餌
+#define PIN_BTN_CLEAN 17   // 掃除
+#define PIN_BTN_TOUCH 16   // ふれあい
+#define PIN_BTN_NET   15   // 網
 
 // ===== Reserved =====
 #define PIN_SPARE_7    7   // backlight PWM candidate

@@ -15,10 +15,10 @@ WIRES = [(1, (1, 17), (1, 16), '#222', 'ESP32 GND → GND の列'), (2, (22, 17)
 # 外の部品から来る線：部品, ピン, 穴
 OUT = [('画面', 'VCC', (4, 15)), ('画面', 'GND', (4, 16)), ('画面', 'CS', (7, 18)), ('画面', 'RESET', (8, 18)), ('画面', 'DC/RS', (11, 18)), ('画面', 'MOSI', (6, 18)),
        ('画面', 'SCK', (5, 18)), ('画面', 'LED', (5, 15)), ('画面', 'MISO', (4, 18)),
-       ('赤', 'OUT', (15, 18)), ('水色', 'OUT', (14, 18)), ('黄', 'OUT', (13, 18)), ('緑', 'OUT', (12, 18))]
-OUT += [(b, 'VCC', (12 + i, 15)) for i, b in enumerate(['緑', '黄', '水色', '赤'])] + [(b, 'GND', (12 + i, 16)) for i, b in enumerate(['緑', '黄', '水色', '赤'])]
+       ('赤', 'OUT', (12, 18)), ('水色', 'OUT', (13, 18)), ('黄', 'OUT', (14, 18)), ('緑', 'OUT', (15, 18))]
+OUT += [(b, 'VCC', (12 + i, 15)) for i, b in enumerate(['赤', '水色', '黄', '緑'])] + [(b, 'GND', (12 + i, 16)) for i, b in enumerate(['赤', '水色', '黄', '緑'])]
 WANT = {'画面 VCC': 'ESP 3V3', '画面 LED': 'ESP 3V3', '画面 GND': 'ESP GND', '画面 CS': 'ESP 10', '画面 RESET': 'ESP 9', '画面 DC/RS': 'ESP 8', '画面 MOSI': 'ESP 11', '画面 SCK': 'ESP 12', '画面 MISO': 'ESP 13',
-        '赤 OUT': 'ESP 15', '水色 OUT': 'ESP 16', '黄 OUT': 'ESP 17', '緑 OUT': 'ESP 18', 'AMP Vin': 'ESP 3V3', 'AMP SD': 'ESP 3V3', 'AMP GND': 'ESP GND', 'AMP DIN': 'ESP 6', 'AMP BCLK': 'ESP 4', 'AMP LRC': 'ESP 5',
+        '赤 OUT': 'ESP 18', '水色 OUT': 'ESP 17', '黄 OUT': 'ESP 16', '緑 OUT': 'ESP 15', 'AMP Vin': 'ESP 3V3', 'AMP SD': 'ESP 3V3', 'AMP GND': 'ESP GND', 'AMP DIN': 'ESP 6', 'AMP BCLK': 'ESP 4', 'AMP LRC': 'ESP 5',
         '端子 ＋': 'ESP 5Vin', '端子 −': 'ESP GND'} | {f'{b} {p}': n for b in ['赤', '水色', '黄', '緑'] for p, n in (('VCC', 'ESP 3V3'), ('GND', 'ESP GND'))}
 
 def check(low=29):   # low：ESP32 の下の列の段

@@ -71,11 +71,12 @@
 
 | ボタン | OUT | VCC | GND |
 |---|---|---|---|
-| 餌 | GPIO 15 | 3V3 | GND |
-| 掃除 | GPIO 16 | 3V3 | GND |
-| ふれあい | GPIO 17 | 3V3 | GND |
-| 網 | GPIO 18 | 3V3 | GND |
+| 餌 | GPIO 18 | 3V3 | GND |
+| 掃除 | GPIO 17 | 3V3 | GND |
+| ふれあい | GPIO 16 | 3V3 | GND |
+| 網 | GPIO 15 | 3V3 | GND |
 
+- 色と役目：赤＝餌・水色＝掃除・黄＝ふれあい・緑＝網。GPIO の番号は 2026-12-24 にユーザーの希望で並べかえた（前は 餌15・掃除16・ふれあい17・網18。c836868 までの版は前の番号）
 - **VCC を 5V につながない**（OUT から 5V が出て、ESP32 を壊すおそれ）。
 - ピンの並びは部品ごとに違う。印刷の文字を見てつなぐ。
 - 押して HIGH の部品でも LOW の部品でも動く（起動した時の電圧を「押していない」と覚える）。**ボタンに触らずに電源を入れる。**
@@ -108,10 +109,10 @@
    AMP LRC  ────────┤ GPIO 5                   │
    AMP DIN  ────────┤ GPIO 6                   │
                     │ GPIO 7     (空き)         │
-   BTN 餌 ──────────┤ GPIO 15                  │
-   BTN 掃除 ────────┤ GPIO 16                  │
-   BTN ふれあい ────┤ GPIO 17                  │
-   BTN 網 ──────────┤ GPIO 18                  │
+   BTN 餌 ──────────┤ GPIO 18                  │
+   BTN 掃除 ────────┤ GPIO 17                  │
+   BTN ふれあい ────┤ GPIO 16                  │
+   BTN 網 ──────────┤ GPIO 15                  │
    TFT DC/RS ───────┤ GPIO 8                   │
                     │ GPIO 3     (使わない)     │
                     │ GPIO 46    (使わない)     │
@@ -144,7 +145,7 @@
 
 ```
  3V3 ────── VCC ┐
- GPIO 15 ── OUT ├─ ボタンの部品
+ GPIO ※ ── OUT ├─ ボタンの部品（※ 餌 18・掃除 17・ふれあい 16・網 15）
  GND ────── GND ┘
 ```
 
@@ -235,7 +236,7 @@
 
 ### 5.2 入力
 
-- `HANDOFF.md` 2章の操作をそのまま実装する：餌＝GPIO15、掃除＝GPIO16、ふれあい＝GPIO17、網＝GPIO18。
+- `HANDOFF.md` 2章の操作をそのまま実装する：餌＝GPIO18、掃除＝GPIO17、ふれあい＝GPIO16、網＝GPIO15。
 - チャタリング除去：約 20ms。
 - **餌＋網の同時押し（0.12 秒以内）で図鑑**。図鑑の中は 餌＝←、ふれあい＝→、掃除＝↓、網＝もどる。
 
@@ -307,10 +308,10 @@ lib_deps =
 #define PIN_I2S_DIN    6
 
 // ===== Buttons (INPUT_PULLUP, pressed = LOW) =====
-#define PIN_BTN_FEED  15   // 餌
-#define PIN_BTN_CLEAN 16   // 掃除
-#define PIN_BTN_TOUCH 17   // ふれあい
-#define PIN_BTN_NET   18   // 網
+#define PIN_BTN_FEED  18   // 餌
+#define PIN_BTN_CLEAN 17   // 掃除
+#define PIN_BTN_TOUCH 16   // ふれあい
+#define PIN_BTN_NET   15   // 網
 
 // ===== Reserved =====
 #define PIN_SPARE_7    7   // backlight PWM candidate
