@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bye Bye 金魚 iPad</title>
+<meta name="claude:search" content="iPad で遊ぶドット絵の電子ペット。画面の赤・青・黄・緑の大きなボタンで金魚を世話し、40 種の最期を図鑑に集める。たまごっち風の展示用ゲームで、中国語・日本語・英語に対応。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bye Bye 金魚">
+<style>
+  :root { color-scheme: light; --ink: #2a1408; --water: #2f9d93; --shell: #f4793b; --cream: #fff3d6; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+  body { background: var(--shell); color: var(--ink); font: 700 17px/1.2 "KingyoTC", "KingyoJA", "PingFang TC", "Hiragino Maru Gothic ProN", sans-serif; }
+  main { position: fixed; inset: 0; display: grid; place-content: center; place-items: center; gap: 0 clamp(14px, 4vw, 56px); }
+  /* 画面：2:3。まわりは本体のふちのつもり */
+  #screen { display: block; width: var(--w); height: calc(var(--w) * 1.5); background: #000; border: 6px solid var(--ink); border-radius: 18px; box-shadow: 0 0 0 10px var(--cream), 0 0 0 16px var(--ink); }
+  .key { display: grid; justify-items: center; gap: 10px; font: inherit; color: inherit; background: none; border: 0; padding: 0; touch-action: none; }
+  .key i { display: block; width: var(--k); height: var(--k); border-radius: 50%; background: var(--c); border: 6px solid var(--ink); box-shadow: inset 0 calc(var(--k) * -.09) 0 rgba(42, 20, 8, .22), 0 9px 0 var(--ink); }
+  .key.on i { transform: translateY(7px); box-shadow: inset 0 calc(var(--k) * .06) 0 rgba(42, 20, 8, .22), 0 2px 0 var(--ink); }
+  .key b { background: var(--cream); border: 3px solid var(--ink); border-radius: 999px; padding: 5px 14px; margin-top: 6px; white-space: nowrap; }
+  .key[data-b="0"] { --c: #f0483a; } .key[data-b="1"] { --c: #2ea3e6; } .key[data-b="2"] { --c: #ffd23a; } .key[data-b="3"] { --c: #4ac85a; }
+  #hint { display: flex; gap: 8px 22px; justify-content: center; font-size: 15px; }
+  #hint span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  #hint u { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--ink); background: var(--c); }
+  #screen { grid-area: s; } #hint { grid-area: h; }
+  .key[data-b="0"] { grid-area: a; } .key[data-b="1"] { grid-area: b; } .key[data-b="2"] { grid-area: c; } .key[data-b="3"] { grid-area: d; }
+  /* 横向き：画面の左に赤・青、右に黄・緑 */
+  @media (orientation: landscape) {
+    main { --w: min(calc((100dvh - 112px) / 1.5), calc(100vw - 380px)); --k: min(15vw, 24dvh, 168px); grid-template: "a s c" auto "b s d" auto "h h h" auto / auto auto auto; row-gap: 0; }
+    #hint { padding-top: 30px; }
+  }
+  /* たて向き：下に 4 つ並べる */
+  @media (orientation: portrait) {
+    main { --k: min(19vw, 13dvh, 138px); --w: min(calc(100vw - 56px), calc((100dvh - var(--k) - 176px) / 1.5)); grid-template: "s s s s" auto "a b c d" auto "h h h h" auto / auto auto auto auto; column-gap: 3vw; }
+    #screen { margin-bottom: 36px; } #hint { padding-top: 14px; flex-wrap: wrap; }
+  }
+  #start { position: fixed; inset: 0; width: 100%; border: 0; font: inherit; color: var(--ink); background: rgba(42, 20, 8, .38); display: grid; place-items: center; }
+  #start b { font-size: clamp(24px, 4vw, 38px); background: var(--cream); border: 6px solid var(--ink); border-radius: 999px; padding: 18px 44px; box-shadow: 0 9px 0 var(--ink); }
+  @media (max-width: 600px) { .key b { font-size: 13px; padding: 4px 8px; } #hint { font-size: 13px; gap: 6px 12px; } }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="screen" width="640" height="960"></canvas>
+  <button class="key" data-b="0"><i></i><b>餵食</b></button>
+  <button class="key" data-b="1"><i></i><b>清潔</b></button>
+  <button class="key" data-b="2"><i></i><b>互動</b></button>
+  <button class="key" data-b="3"><i></i><b>撈網</b></button>
+  <div id="hint"></div>
+</main>
+<button id="start"><b>…</b></button>
+<script>
+"use strict";
+const WASM_B64 = "%%WASM_BASE64%%";
+const FONTS_B64 = { KingyoJA: "%%FONT_JA%%", KingyoTC: "%%FONT_TC%%" };
+const FONT_TC = '"KingyoTC", "KingyoJA", "PingFang TC", "Noto Sans TC", sans-serif', FONT_JA = '"KingyoJA", "KingyoTC", "Hiragino Maru Gothic ProN", sans-serif';
+const VOL_LV = [0, 9000, 17000, 26000];   // 本体の main.cpp と同じ
+const SAVE_KEY = "kingyo-ipad-save";
+const $ = (id) => document.getElementById(id), now32 = () => Math.floor(performance.now());
+let FONT = FONT_TC, ex = null, texts = [], started = false, volShownAt = -1e9;
+
+// 言葉：餌・掃除・ふれあい・網、図鑑・メニュー・音量、はじめ
+const WORDS = [["餌", "掃除", "ふれあい", "網", "図鑑", "メニュー", "音量", "タップしてはじめる"],
+  ["Feed", "Clean", "Play", "Net", "Card book", "Menu", "Volume", "Tap to start"],
+  ["餵食", "清潔", "互動", "撈網", "圖鑑", "選單", "音量", "點一下開始"]];
+const COL = ["#f0483a", "#2ea3e6", "#ffd23a", "#4ac85a"];
+function setLang(l) {
+  const W = WORDS[l] || WORDS[2]; document.documentElement.lang = ["ja", "en", "zh-Hant-TW"][l] || "zh-Hant-TW"; FONT = l === 2 ? FONT_TC : FONT_JA;
+  document.querySelectorAll(".key b").forEach((e, i) => { e.textContent = W[i]; });
+  $("hint").innerHTML = [0, 1, 2].map((i) => `<span><u style="--c:${COL[i]}"></u>＋<u style="--c:${COL[3]}"></u>${W[4 + i]}</span>`).join("");
+  $("start") && ($("start").firstChild.textContent = W[7]);
+}
+function load() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+let save = load(), vol = save.vol === undefined ? 3 : save.vol & 3;
+function store(o) { Object.assign(save, o); try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+
+const mem = () => ex.memory.buffer, dec = new TextDecoder(), str = (p, n) => dec.decode(new Uint8Array(mem(), p, n));
+const mctx = document.createElement("canvas").getContext("2d");
+const imports = {
+  env: {
+    js_measure(p, n, px) { mctx.font = px + "px " + FONT; return mctx.measureText(str(p, n)).width; },
+    js_text(p, n, x, y, px, rgb, a) { texts.push([str(p, n), x, y, px, rgb, a]); },
+    js_save(lo, hi, fishNo, gifts, lang) { setLang(lang); store({ zv: 2, lo: lo >>> 0, hi: hi >>> 0, fishNo, gifts, lang }); },
+  },
+  wasi_snapshot_preview1: {
+    fd_write(fd, iovs, n, out) { const v = new DataView(mem()); let t = 0; for (let i = 0; i < n; i++) t += v.getUint32(iovs + i * 8 + 4, true); v.setUint32(out, t, true); return 0; },
+    fd_seek() { return 70; }, fd_close() { return 0; },
+  },
+};
+
+// 絵：160x240 をドットのまま 4 倍、文字は 2 倍の細かさで重ねる
+const ctx = $("screen").getContext("2d"), small = document.createElement("canvas"); small.width = 160; small.height = 240;
+const sctx = small.getContext("2d"), img = sctx.createImageData(160, 240), img32 = new Uint32Array(img.data.buffer);
+function draw() {
+  texts = [];
+  const p = ex.kg_render(), src = new Uint32Array(mem(), p, 160 * 240);
+  for (let i = 0; i < src.length; i++) { const c = src[i]; img32[i] = 0xff000000 | (c & 255) << 16 | (c & 0xff00) | (c >> 16 & 255); }
+  sctx.putImageData(img, 0, 0);
+  ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(small, 0, 0, 320, 480); ctx.textBaseline = "top";
+  for (const [s, x, y, px, rgb, a] of texts) {
+    ctx.font = px + "px " + FONT; ctx.fillStyle = `rgba(${rgb >> 16 & 255},${rgb >> 8 & 255},${rgb & 255},${a / 255})`;
+    ctx.fillText(s, x, y); if (FONT === FONT_TC) ctx.fillText(s, x + 0.6, y);
+  }
+  if (performance.now() - volShownAt < 1500) drawVolume();
+}
+function drawVolume() {   // 本体の drawVolume と同じ絵
+  const X = 54, Y = 6, box = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x * 2, y * 2, w * 2, h * 2); };
+  box(X, Y, 52, 18, "#202020"); box(X + 5, Y + 6, 4, 6, "#fff");
+  for (let k = 0; k < 6; k++) box(X + 9 + k, Y + 5 - (k >> 1), 1, 8 + (k >> 1) * 2, "#fff");
+  if (!vol) for (let k = 0; k < 8; k++) { box(X + 20 + k, Y + 5 + k, 2, 1, "#f00"); box(X + 27 - k, Y + 5 + k, 2, 1, "#f00"); }
+  for (let k = 0; k < 3; k++) { const h = 4 + k * 3; box(X + 32 + k * 6, Y + 14 - h, 4, h, k < vol ? "#fff" : "#555"); }
+}
+
+let last = 0, lastDraw = -1e9, want = false;
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (last && t - last < 1000 / 60 - 1) return;
+  const dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
+  ex.kg_tick(now32()); ex.kg_frame(dt);
+  if (ex.kg_need_render() || t - volShownAt < 1600) want = true;
+  if (want && t - lastDraw >= 30) { want = false; lastDraw = t; draw(); }
+}
+
+// 音：iPad は、最初に指でさわるまで音を出せない。ほかのアプリから戻った時も、つなぎ直す
+let actx = null;
+function wakeAudio() {
+  if (!started || document.hidden) return;
+  if (!actx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}   // 消音モードでも鳴らす（対応している iPadOS だけ）
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { actx = new AC({ sampleRate: 22050 }); } catch (e) { actx = new AC(); }
+    const ratio = ex.kg_sample_rate() / actx.sampleRate, node = actx.createScriptProcessor(1024, 0, 1); let pos = 0, tail = 0;
+    node.onaudioprocess = (e) => {
+      const out = e.outputBuffer.getChannelData(0), n = out.length, need = Math.floor(pos + n * ratio);
+      const s = new Int16Array(mem(), need ? ex.kg_audio(need, VOL_LV[vol]) : 0, need);
+      for (let i = 0; i < n; i++) { const k = pos + i * ratio, j = Math.floor(k), f = k - j, a = j ? s[j - 1] : tail, b = j < need ? s[j] : a; out[i] = (a + (b - a) * f) / 32768; }
+      if (need) tail = s[need - 1]; pos += n * ratio - need;
+    };
+    node.connect(actx.destination); wakeAudio.node = node;
+  }
+  if (actx.state !== "running") actx.resume().catch(() => {});
+}
+let lock = null;
+async function keepAwake() { try { if (started && !document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+
+// ボタン：同時に何本の指でも。決め方は本体と同じ（buttons.h）
+const keys = [...document.querySelectorAll(".key")], held = [null, null, null, null];
+function button(b, down) {
+  keys[b].classList.toggle("on", down);
+  if (!ex || !started) return;
+  if (ex.kg_button(b, down ? 1 : 0, now32())) { vol = (vol + 1) % 4; store({ vol }); volShownAt = performance.now(); if (vol) ex.kg_vol_beep(); }
+}
+function release(id) { held.forEach((h, b) => { if (h !== null && (id === undefined || h === id)) { held[b] = null; button(b, false); } }); }
+keys.forEach((el, b) => el.addEventListener("pointerdown", (e) => { e.preventDefault(); wakeAudio(); if (held[b] === null) { held[b] = e.pointerId; button(b, true); } }));
+["pointerup", "pointercancel"].forEach((n) => addEventListener(n, (e) => release(e.pointerId)));
+addEventListener("blur", () => release());
+const KEYS = { a: 0, arrowleft: 0, s: 1, arrowdown: 1, d: 2, arrowright: 2, f: 3, arrowup: 3, " ": 3 };
+["keydown", "keyup"].forEach((n) => addEventListener(n, (e) => {
+  const b = KEYS[e.key.toLowerCase()]; if (b === undefined || !started) return; e.preventDefault(); if (e.repeat) return;
+  if (n === "keydown") { wakeAudio(); if (held[b] === null) { held[b] = "k" + b; button(b, true); } } else release("k" + b);
+}));
+document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); if (actx) actx.suspend().catch(() => {}); } else { last = 0; wakeAudio(); keepAwake(); } });
+// 拡大・長押しのメニュー・引っぱりを止める
+["gesturestart", "contextmenu", "dblclick"].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
+document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+
+(async () => {
+  const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+  for (const k in FONTS_B64) try { document.fonts.add(await new FontFace(k, bytes(FONTS_B64[k])).load()); } catch (e) {}
+  ex = (await WebAssembly.instantiate(bytes(WASM_B64), imports)).instance.exports;
+  ex._initialize();
+  const lang = save.lang === undefined ? 2 : save.lang;   // はじめは中国語（展示用）。ゲームのメニューで変えられる
+  ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, save.lo || 0, save.hi || 0, save.fishNo || 0, save.gifts || 0, save.lo === undefined ? 2 : save.zv, lang);
+  setLang(lang); draw();
+  $("start").addEventListener("click", () => { started = true; $("start").remove(); wakeAudio(); keepAwake(); requestAnimationFrame(loop); }, { once: true });
+})().catch(() => { $("start").firstChild.textContent = "請重新整理頁面"; });
+</script>
+</body>
+</html>

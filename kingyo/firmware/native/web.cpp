@@ -5,6 +5,7 @@
 #include "../src/game.h"
 #include "../src/sprites.h"
 #include "../src/audio.h"
+#include "../src/buttons.h"
 using namespace kingyo;
 
 #define IMPORT(n) __attribute__((import_module("env"), import_name(#n)))
@@ -68,6 +69,18 @@ EXPORT(kg_debug) int kg_debug(int id) {
 EXPORT(kg_need_render) int kg_need_render() { return game->needRender() ? 1 : 0; }
 EXPORT(kg_render) pix_t* kg_render() { game->render(canvas); return fb; }
 EXPORT(kg_press) void kg_press(int b) { if (b >= 0 && b < BUTTON_COUNT) game->press((Button)b); }
+// 同時押し（iPad 版 web/ipad.html が使う）。決め方は本体と同じ buttons.h。音量の組なら 1 を返す（音量はページの側で変える）
+static BtnCombo combo;
+static void giveGame(int b, bool waited) { game->press((Button)b, waited); }
+EXPORT(kg_button) int kg_button(int b, int down, uint32_t t) {
+  if (b < 0 || b >= BUTTON_COUNT) return 0;
+  int vol = 0; combo.tick(t, giveGame);
+  combo.event(BtnEvent{t, (int8_t)b, down != 0}, game->comboMode(), giveGame, [&](ComboKind k) { if (k == CB_VOL) vol = 1; else game->openCombo(k == CB_MENU); });
+  return vol;
+}
+EXPORT(kg_tick) void kg_tick(uint32_t t) { combo.tick(t, giveGame); }
+EXPORT(kg_vol_beep) void kg_vol_beep() { audio.init(); audio.tone(880, 0.08, W_SQUARE, 0.15); }
+EXPORT(kg_mode) int kg_mode() { return (int)game->mode; }   // 確認用
 EXPORT(kg_audio) int16_t* kg_audio(int n, int vol) { if (n > 8192) n = 8192; audio.render(abuf, n, vol); return abuf; }
 EXPORT(kg_sample_rate) int kg_sample_rate() { return Audio::SR; }
 EXPORT(kg_pix_bytes) int kg_pix_bytes() { return (int)sizeof(pix_t); }
