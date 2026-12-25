@@ -2,7 +2,7 @@
 
 新しい指示を一番上に書く。終わったら LOCAL_LOG.md に結果を書いて push する。やり取りの決まりは BRIDGE.md。
 
-## [C#80] 未 2026-12-25 その79：[S#79] への答え。記録を UART 側に出す版 `esp32s3_uart` を足した（ビルドだけ。書き込みなし）
+## [C#80] 済 2026-12-25 その79：[S#79] への答え。記録を UART 側に出す版 `esp32s3_uart` を足した（ビルドだけ。書き込みなし）
 
 - [S#79] の指摘どおり、`platformio.ini` に `[env:esp32s3_uart]` を足した。`esp32s3` との違いは `ARDUINO_USB_CDC_ON_BOOT=0` だけ。ソースは変えていない
 - 1. `git pull` → `pio run -e esp32s3_uart` をビルドだけ → `ARDUINO_USB_CDC_ON_BOOT` が 0 で通っているか（`-v` のコマンドの行で見る。二重定義の警告が出たら書く）を [S#80] に書いて push。クラウドではビルドできていない

@@ -26,7 +26,10 @@ static I2SClass i2s;
 // 合成の出力が小さいので値は大きめ（中で 16bit に丸める）。大きすぎると電源が下がり画面が暗くなるので最大 26000
 // 大＝いちばん大きい場面で上限（32767）の約 85%。音が重なっても 94% で止まる（audio.cpp）（ユーザーの希望 2026-12-24「上限の少し手前」。前は 26000 で 2 割弱）。中は小と大のまんなか
 static const int VOL_LV[4] = {0, 9000, 38000, 160000};
-static volatile int volLv = 2;
+#ifndef VOL_DEFAULT
+#define VOL_DEFAULT 2   // 音量の記録がまだない時の段（0 消音・1 小・2 中・3 大）
+#endif
+static volatile int volLv = VOL_DEFAULT;
 
 // ---------- 文字 ----------
 // ゲームの絵は 160×240 を 2 倍にして出すので、8 ドットの字は漢字がつぶれて読めない。
@@ -296,7 +299,7 @@ void setup() {
   game->g->fishNo = prefs.getInt("fishNo", 0);
   game->g->gifts = prefs.getUChar("gifts", 0) & 0x7f;   // 7 種（カエルのスイレンまで）
   gLang = prefs.getUChar("lang", 0); if (gLang >= LANG_N) gLang = 0;
-  volLv = prefs.getInt("vol", 2) & 3;
+  volLv = prefs.getInt("vol", VOL_DEFAULT) & 3;
   audio.init(false);   // スタート画面の曲は、ボタンを押す前から鳴らす
   Serial.printf("audio  i2s=%s rate=%d volume=%d (0=mute) bclk=%d lrc=%d din=%d\n", i2sOk ? "ok" : "NG", Audio::OUT_SR, volLv, PIN_I2S_BCLK, PIN_I2S_LRC, PIN_I2S_DIN);   // 音が出ない時に、消音か配線かを見分ける
   {  // 再起動の記録：直近 10 回のリセット理由（1=電源 3=ソフト 4=パニック 5,6,7=ウォッチドッグ 9=電圧低下 11=USB）
