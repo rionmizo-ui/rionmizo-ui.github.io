@@ -36,6 +36,8 @@
     main { --k: min(19vw, 13dvh, 138px); --w: min(calc(100vw - 56px), calc((100dvh - var(--k) - 176px) / 1.5)); grid-template: "s s s s" auto "a b c d" auto "h h h h" auto / auto auto auto auto; column-gap: 3vw; }
     #screen { margin-bottom: 36px; } #hint { padding-top: 14px; flex-wrap: wrap; }
   }
+  #full { position: fixed; top: 10px; right: 10px; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; color: var(--ink); background: var(--cream); border: 3px solid var(--ink); border-radius: 14px; }
+  #full[hidden] { display: none; }
   #start { position: fixed; inset: 0; width: 100%; border: 0; font: inherit; color: var(--ink); background: rgba(42, 20, 8, .38); display: grid; place-items: center; }
   #start b { font-size: clamp(24px, 4vw, 38px); background: var(--cream); border: 6px solid var(--ink); border-radius: 999px; padding: 18px 44px; box-shadow: 0 9px 0 var(--ink); }
   @media (max-width: 600px) { .key b { font-size: 13px; padding: 4px 8px; } #hint { font-size: 13px; gap: 6px 12px; } }
@@ -50,6 +52,7 @@
   <button class="key" data-b="3"><i></i><b>撈網</b></button>
   <div id="hint"></div>
 </main>
+<button id="full" hidden aria-label="全螢幕"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
 <button id="start"><b>…</b></button>
 <script>
 "use strict";
@@ -124,24 +127,49 @@ function loop(t) {
 }
 
 // 音：iPad は、最初に指でさわるまで音を出せない。ほかのアプリから戻った時も、つなぎ直す
-let actx = null;
-function wakeAudio() {
+// ・消音モードだと Web Audio の音は消えるので、無音の <audio> をくり返し流して「動画や音楽と同じ音」にしてもらう
+// ・ScriptProcessor は使わず、短い音を少し先まで並べて流す（切れ目が出ないよう、鳴らす側の速さで作る）
+let actx = null, silent = null, nextAt = 0, pos = 0, tail = 0;
+function silentWav() {
+  const n = 44100, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, n, true); v.setUint32(28, n * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" }));
+}
+function wakeAudio() {   // かならず、指でさわった時の処理の中から呼ぶ
   if (!started || document.hidden) return;
   if (!actx) {
-    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}   // 消音モードでも鳴らす（対応している iPadOS だけ）
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    try { actx = new AC({ sampleRate: 22050 }); } catch (e) { actx = new AC(); }
-    const ratio = ex.kg_sample_rate() / actx.sampleRate, node = actx.createScriptProcessor(1024, 0, 1); let pos = 0, tail = 0;
-    node.onaudioprocess = (e) => {
-      const out = e.outputBuffer.getChannelData(0), n = out.length, need = Math.floor(pos + n * ratio);
-      const s = new Int16Array(mem(), need ? ex.kg_audio(need, VOL_LV[vol]) : 0, need);
-      for (let i = 0; i < n; i++) { const k = pos + i * ratio, j = Math.floor(k), f = k - j, a = j ? s[j - 1] : tail, b = j < need ? s[j] : a; out[i] = (a + (b - a) * f) / 32768; }
-      if (need) tail = s[need - 1]; pos += n * ratio - need;
-    };
-    node.connect(actx.destination); wakeAudio.node = node;
+    actx = new AC();
+    silent = new Audio(silentWav()); silent.loop = true; silent.setAttribute("playsinline", "");
+    setInterval(pump, 25);
   }
-  if (actx.state !== "running") actx.resume().catch(() => {});
+  if (silent.paused) silent.play().catch(() => {});
+  if (actx.state !== "running") { const q = actx.resume(); if (q) q.catch(() => {}); }
 }
+function pump() {
+  if (actx.state !== "running") return;
+  const sr = actx.sampleRate, ratio = ex.kg_sample_rate() / sr, n = 1024;
+  if (nextAt < actx.currentTime + 0.01) nextAt = Math.ceil((actx.currentTime + 0.04) * sr) / sr;   // 遅れたら、今から並べ直す
+  while (nextAt < actx.currentTime + 0.12) {
+    const buf = actx.createBuffer(1, n, sr), out = buf.getChannelData(0), need = Math.floor(pos + n * ratio);
+    const s = new Int16Array(mem(), need ? ex.kg_audio(need, VOL_LV[vol]) : 0, need);
+    for (let i = 0; i < n; i++) { const k = pos + i * ratio, j = Math.floor(k), f = k - j, a = j ? s[j - 1] : tail, b = j < need ? s[j] : a; out[i] = (a + (b - a) * f) / 32768; }
+    if (need) tail = s[need - 1]; pos += n * ratio - need;
+    const src = actx.createBufferSource(); src.buffer = buf; src.connect(actx.destination); src.start(nextAt); nextAt += n / sr;
+  }
+}
+["pointerup", "touchend", "click"].forEach((t) => addEventListener(t, wakeAudio));   // iPad は「はなした時」でないと、音を許さないことがある
+
+// 全画面：ブラウザの枠を消す。使えないブラウザと、ホーム画面から開いた時は、ボタンを出さない
+const fsOn = () => document.fullscreenElement || document.webkitFullscreenElement;
+const root = document.documentElement, fsGo = root.requestFullscreen || root.webkitRequestFullscreen;
+const fsCan = !!fsGo && (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !navigator.standalone;
+function goFull() { if (fsCan && !fsOn()) try { const q = fsGo.call(root); if (q && q.catch) q.catch(() => {}); } catch (e) {} }
+function fsShow() { $("full").hidden = !fsCan || !started || !!fsOn(); }
+["fullscreenchange", "webkitfullscreenchange"].forEach((t) => document.addEventListener(t, () => { release(); fsShow(); }));
+$("full").addEventListener("click", goFull);
 let lock = null;
 async function keepAwake() { try { if (started && !document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
 
@@ -161,7 +189,7 @@ const KEYS = { a: 0, arrowleft: 0, s: 1, arrowdown: 1, d: 2, arrowright: 2, f: 3
   const b = KEYS[e.key.toLowerCase()]; if (b === undefined || !started) return; e.preventDefault(); if (e.repeat) return;
   if (n === "keydown") { wakeAudio(); if (held[b] === null) { held[b] = "k" + b; button(b, true); } } else release("k" + b);
 }));
-document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); if (actx) actx.suspend().catch(() => {}); } else { last = 0; wakeAudio(); keepAwake(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); if (actx) { silent.pause(); actx.suspend().catch(() => {}); } } else { last = 0; wakeAudio(); keepAwake(); } });
 // 拡大・長押しのメニュー・引っぱりを止める
 ["gesturestart", "contextmenu", "dblclick"].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));
 document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
@@ -174,7 +202,7 @@ document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: fal
   const lang = save.lang === undefined ? 2 : save.lang;   // はじめは中国語（展示用）。ゲームのメニューで変えられる
   ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, save.lo || 0, save.hi || 0, save.fishNo || 0, save.gifts || 0, save.lo === undefined ? 2 : save.zv, lang);
   setLang(lang); draw();
-  $("start").addEventListener("click", () => { started = true; $("start").remove(); wakeAudio(); keepAwake(); requestAnimationFrame(loop); }, { once: true });
+  $("start").addEventListener("click", () => { started = true; goFull(); $("start").remove(); wakeAudio(); keepAwake(); fsShow(); requestAnimationFrame(loop); }, { once: true });
 })().catch(() => { $("start").firstChild.textContent = "請重新整理頁面"; });
 </script>
 </body>
