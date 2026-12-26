@@ -1,0 +1,2882 @@
+[
+{
+"key": "adult44_swim",
+"name": "泳ぐ（大人）",
+"group": "2. 金魚の基本",
+"frames": 4,
+"w": 44,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/adult44_swim.png"
+},
+{
+"key": "adult44_turn",
+"name": "向きかえ（大人）",
+"group": "2. 金魚の基本",
+"frames": 5,
+"w": 44,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/adult44_turn.png"
+},
+{
+"key": "adult44_eat",
+"name": "食べる（大人）",
+"group": "2. 金魚の基本",
+"frames": 5,
+"w": 44,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/adult44_eat.png"
+},
+{
+"key": "young38_swim",
+"name": "泳ぐ（若魚）",
+"group": "2. 金魚の基本",
+"frames": 4,
+"w": 38,
+"h": 35,
+"opaque": false,
+"out": "art/incoming/codex/young38_swim.png"
+},
+{
+"key": "young38_turn",
+"name": "向きかえ（若魚）",
+"group": "2. 金魚の基本",
+"frames": 5,
+"w": 38,
+"h": 35,
+"opaque": false,
+"out": "art/incoming/codex/young38_turn.png"
+},
+{
+"key": "young38_eat",
+"name": "食べる（若魚）",
+"group": "2. 金魚の基本",
+"frames": 5,
+"w": 38,
+"h": 35,
+"opaque": false,
+"out": "art/incoming/codex/young38_eat.png"
+},
+{
+"key": "child32_swim",
+"name": "泳ぐ（子ども）",
+"group": "2. 金魚の基本",
+"frames": 4,
+"w": 32,
+"h": 29,
+"opaque": false,
+"out": "art/incoming/codex/child32_swim.png"
+},
+{
+"key": "child32_turn",
+"name": "向きかえ（子ども）",
+"group": "2. 金魚の基本",
+"frames": 5,
+"w": 32,
+"h": 29,
+"opaque": false,
+"out": "art/incoming/codex/child32_turn.png"
+},
+{
+"key": "child32_eat",
+"name": "食べる（子ども）",
+"group": "2. 金魚の基本",
+"frames": 5,
+"w": 32,
+"h": 29,
+"opaque": false,
+"out": "art/incoming/codex/child32_eat.png"
+},
+{
+"key": "adult44_faces",
+"name": "表情の部品（大人）",
+"group": "2. 金魚の基本",
+"frames": 11,
+"w": 44,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/adult44_faces.png"
+},
+{
+"key": "adult44_mouths",
+"name": "口の部品（大人）",
+"group": "2. 金魚の基本",
+"frames": 6,
+"w": 44,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/adult44_mouths.png"
+},
+{
+"key": "g_yawn",
+"name": "しぐさ：あくび",
+"group": "2. 金魚の基本",
+"frames": 4,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/g_yawn.png"
+},
+{
+"key": "g_show",
+"name": "しぐさ：見せびらかし",
+"group": "2. 金魚の基本",
+"frames": 2,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/g_show.png"
+},
+{
+"key": "g_bonk",
+"name": "しぐさ：ごつん",
+"group": "2. 金魚の基本",
+"frames": 3,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/g_bonk.png"
+},
+{
+"key": "g_hiccup",
+"name": "しぐさ：しゃっくり",
+"group": "2. 金魚の基本",
+"frames": 2,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/g_hiccup.png"
+},
+{
+"key": "g_tail",
+"name": "しぐさ：しっぽ追い",
+"group": "2. 金魚の基本",
+"frames": 4,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/g_tail.png"
+},
+{
+"key": "g_sneeze",
+"name": "しぐさ：くしゃみ",
+"group": "2. 金魚の基本",
+"frames": 3,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/g_sneeze.png"
+},
+{
+"key": "g_nap",
+"name": "しぐさ：うたた寝",
+"group": "2. 金魚の基本",
+"frames": 2,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/g_nap.png"
+},
+{
+"key": "t_pet",
+"name": "芸：撫でる",
+"group": "2. 金魚の基本",
+"frames": 2,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/t_pet.png"
+},
+{
+"key": "t_jump",
+"name": "芸：ジャンプ",
+"group": "2. 金魚の基本",
+"frames": 2,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/t_jump.png"
+},
+{
+"key": "t_spin",
+"name": "芸：回転",
+"group": "2. 金魚の基本",
+"frames": 4,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/t_spin.png"
+},
+{
+"key": "t_bubble",
+"name": "芸：泡",
+"group": "2. 金魚の基本",
+"frames": 3,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/t_bubble.png"
+},
+{
+"key": "t_puff",
+"name": "芸：ふくらむ",
+"group": "2. 金魚の基本",
+"frames": 3,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/t_puff.png"
+},
+{
+"key": "t_rocket",
+"name": "芸：ロケット",
+"group": "2. 金魚の基本",
+"frames": 2,
+"w": 44,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/t_rocket.png"
+},
+{
+"key": "instant_seq",
+"name": "No.1 即死：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/instant_seq.png"
+},
+{
+"key": "instant_card",
+"name": "No.1 即死：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/instant_card.png"
+},
+{
+"key": "poison_seq",
+"name": "No.2 毒入り：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 7,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/poison_seq.png"
+},
+{
+"key": "poison_card",
+"name": "No.2 毒入り：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/poison_card.png"
+},
+{
+"key": "frozen_seq",
+"name": "No.3 冷凍魚：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 52,
+"h": 48,
+"opaque": false,
+"out": "art/incoming/codex/frozen_seq.png"
+},
+{
+"key": "frozen_card",
+"name": "No.3 冷凍魚：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/frozen_card.png"
+},
+{
+"key": "flower_seq",
+"name": "No.4 頭に開花：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 50,
+"h": 56,
+"opaque": false,
+"out": "art/incoming/codex/flower_seq.png"
+},
+{
+"key": "flower_card",
+"name": "No.4 頭に開花：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/flower_card.png"
+},
+{
+"key": "burnt_seq",
+"name": "No.5 自分もこんがり：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 56,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/burnt_seq.png"
+},
+{
+"key": "burnt_card",
+"name": "No.5 自分もこんがり：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/burnt_card.png"
+},
+{
+"key": "shock_seq",
+"name": "No.6 感電：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 52,
+"h": 48,
+"opaque": false,
+"out": "art/incoming/codex/shock_seq.png"
+},
+{
+"key": "shock_card",
+"name": "No.6 感電：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/shock_card.png"
+},
+{
+"key": "sucked_seq",
+"name": "No.7 吸い込まれた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 60,
+"h": 48,
+"opaque": false,
+"out": "art/incoming/codex/sucked_seq.png"
+},
+{
+"key": "sucked_card",
+"name": "No.7 吸い込まれた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/sucked_card.png"
+},
+{
+"key": "overpolished_seq",
+"name": "No.8 磨きすぎ：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 52,
+"h": 48,
+"opaque": false,
+"out": "art/incoming/codex/overpolished_seq.png"
+},
+{
+"key": "overpolished_card",
+"name": "No.8 磨きすぎ：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/overpolished_card.png"
+},
+{
+"key": "cat_seq",
+"name": "No.9 猫の手だった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 60,
+"h": 64,
+"opaque": false,
+"out": "art/incoming/codex/cat_seq.png"
+},
+{
+"key": "cat_card",
+"name": "No.9 猫の手だった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/cat_card.png"
+},
+{
+"key": "bird_seq",
+"name": "No.10 鳥のおやつ：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 64,
+"h": 56,
+"opaque": false,
+"out": "art/incoming/codex/bird_seq.png"
+},
+{
+"key": "bird_card",
+"name": "No.10 鳥のおやつ：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/bird_card.png"
+},
+{
+"key": "dizzy_seq",
+"name": "No.11 回りすぎ：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 50,
+"h": 48,
+"opaque": false,
+"out": "art/incoming/codex/dizzy_seq.png"
+},
+{
+"key": "dizzy_card",
+"name": "No.11 回りすぎ：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/dizzy_card.png"
+},
+{
+"key": "bubblegone_seq",
+"name": "No.12 泡と消えた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 5,
+"w": 50,
+"h": 56,
+"opaque": false,
+"out": "art/incoming/codex/bubblegone_seq.png"
+},
+{
+"key": "bubblegone_card",
+"name": "No.12 泡と消えた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/bubblegone_card.png"
+},
+{
+"key": "floataway_seq",
+"name": "No.13 浮いたまま：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 50,
+"h": 60,
+"opaque": false,
+"out": "art/incoming/codex/floataway_seq.png"
+},
+{
+"key": "floataway_card",
+"name": "No.13 浮いたまま：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/floataway_card.png"
+},
+{
+"key": "netted_seq",
+"name": "No.14 すくえちゃった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/netted_seq.png"
+},
+{
+"key": "netted_card",
+"name": "No.14 すくえちゃった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/netted_card.png"
+},
+{
+"key": "stuck_seq",
+"name": "No.15 ガラスに刺さった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 48,
+"opaque": false,
+"out": "art/incoming/codex/stuck_seq.png"
+},
+{
+"key": "stuck_card",
+"name": "No.15 ガラスに刺さった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/stuck_card.png"
+},
+{
+"key": "knotted_seq",
+"name": "No.16 結んじゃった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 48,
+"h": 48,
+"opaque": false,
+"out": "art/incoming/codex/knotted_seq.png"
+},
+{
+"key": "knotted_card",
+"name": "No.16 結んじゃった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/knotted_card.png"
+},
+{
+"key": "flat_seq",
+"name": "No.17 ぺらぺら：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 56,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/flat_seq.png"
+},
+{
+"key": "flat_card",
+"name": "No.17 ぺらぺら：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/flat_card.png"
+},
+{
+"key": "nowake_seq",
+"name": "No.18 起きなかった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 60,
+"opaque": false,
+"out": "art/incoming/codex/nowake_seq.png"
+},
+{
+"key": "nowake_card",
+"name": "No.18 起きなかった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/nowake_card.png"
+},
+{
+"key": "jumpout_seq",
+"name": "No.19 飛び出した：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 52,
+"h": 52,
+"opaque": false,
+"out": "art/incoming/codex/jumpout_seq.png"
+},
+{
+"key": "jumpout_card",
+"name": "No.19 飛び出した：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/jumpout_card.png"
+},
+{
+"key": "abducted_seq",
+"name": "No.20 宇宙人にさらわれた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/abducted_seq.png"
+},
+{
+"key": "abducted_card",
+"name": "No.20 宇宙人にさらわれた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/abducted_card.png"
+},
+{
+"key": "sushi_seq",
+"name": "No.21 寿司にされた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 7,
+"w": 58,
+"h": 68,
+"opaque": false,
+"out": "art/incoming/codex/sushi_seq.png"
+},
+{
+"key": "sushi_card",
+"name": "No.21 寿司にされた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/sushi_card.png"
+},
+{
+"key": "meteor_seq",
+"name": "No.22 隕石直撃：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 52,
+"h": 52,
+"opaque": false,
+"out": "art/incoming/codex/meteor_seq.png"
+},
+{
+"key": "meteor_card",
+"name": "No.22 隕石直撃：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/meteor_card.png"
+},
+{
+"key": "possessed_seq",
+"name": "No.23 おばけになった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 56,
+"h": 52,
+"opaque": false,
+"out": "art/incoming/codex/possessed_seq.png"
+},
+{
+"key": "possessed_card",
+"name": "No.23 おばけになった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/possessed_card.png"
+},
+{
+"key": "fished_seq",
+"name": "No.24 釣られた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 60,
+"opaque": false,
+"out": "art/incoming/codex/fished_seq.png"
+},
+{
+"key": "fished_card",
+"name": "No.24 釣られた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/fished_card.png"
+},
+{
+"key": "boiled_seq",
+"name": "No.25 のぼせた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 50,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/boiled_seq.png"
+},
+{
+"key": "boiled_card",
+"name": "No.25 のぼせた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/boiled_card.png"
+},
+{
+"key": "photo_seq",
+"name": "No.26 写真になった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/photo_seq.png"
+},
+{
+"key": "photo_card",
+"name": "No.26 写真になった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/photo_card.png"
+},
+{
+"key": "pigeon_seq",
+"name": "No.27 ハトにされた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 10,
+"w": 60,
+"h": 66,
+"opaque": false,
+"out": "art/incoming/codex/pigeon_seq.png"
+},
+{
+"key": "pigeon_card",
+"name": "No.27 ハトにされた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/pigeon_card.png"
+},
+{
+"key": "haircut_seq",
+"name": "No.28 散髪されすぎ：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 4,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/haircut_seq.png"
+},
+{
+"key": "haircut_card",
+"name": "No.28 散髪されすぎ：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/haircut_card.png"
+},
+{
+"key": "squashed_seq",
+"name": "No.29 カメにつぶされた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 56,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/squashed_seq.png"
+},
+{
+"key": "squashed_card",
+"name": "No.29 カメにつぶされた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/squashed_card.png"
+},
+{
+"key": "loach_seq",
+"name": "No.30 まねして抜けなくなった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/loach_seq.png"
+},
+{
+"key": "loach_card",
+"name": "No.30 まねして抜けなくなった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/loach_card.png"
+},
+{
+"key": "catfish_seq",
+"name": "No.31 ナマズにのまれた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/catfish_seq.png"
+},
+{
+"key": "catfish_card",
+"name": "No.31 ナマズにのまれた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/catfish_card.png"
+},
+{
+"key": "kicked_seq",
+"name": "No.32 エビにけられた：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 60,
+"h": 60,
+"opaque": false,
+"out": "art/incoming/codex/kicked_seq.png"
+},
+{
+"key": "kicked_card",
+"name": "No.32 エビにけられた：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/kicked_card.png"
+},
+{
+"key": "bug_seq",
+"name": "No.33 バグった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/bug_seq.png"
+},
+{
+"key": "bug_card",
+"name": "No.33 バグった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/bug_card.png"
+},
+{
+"key": "duck_seq",
+"name": "No.34 アヒルに交代：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 3,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/duck_seq.png"
+},
+{
+"key": "duck_card",
+"name": "No.34 アヒルに交代：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/duck_card.png"
+},
+{
+"key": "moss_seq",
+"name": "No.35 コケまみれ：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 5,
+"w": 52,
+"h": 52,
+"opaque": false,
+"out": "art/incoming/codex/moss_seq.png"
+},
+{
+"key": "moss_card",
+"name": "No.35 コケまみれ：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/moss_card.png"
+},
+{
+"key": "stone_seq",
+"name": "No.36 緊張で石化：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 54,
+"h": 44,
+"opaque": false,
+"out": "art/incoming/codex/stone_seq.png"
+},
+{
+"key": "stone_card",
+"name": "No.36 緊張で石化：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/stone_card.png"
+},
+{
+"key": "split_seq",
+"name": "No.37 分裂失敗：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 60,
+"h": 52,
+"opaque": false,
+"out": "art/incoming/codex/split_seq.png"
+},
+{
+"key": "split_card",
+"name": "No.37 分裂失敗：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/split_card.png"
+},
+{
+"key": "skeleton_seq",
+"name": "No.38 空腹でスケルトン：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 5,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/skeleton_seq.png"
+},
+{
+"key": "skeleton_card",
+"name": "No.38 空腹でスケルトン：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/skeleton_card.png"
+},
+{
+"key": "overeat_seq",
+"name": "No.39 食べすぎ：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 60,
+"h": 52,
+"opaque": false,
+"out": "art/incoming/codex/overeat_seq.png"
+},
+{
+"key": "overeat_card",
+"name": "No.39 食べすぎ：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/overeat_card.png"
+},
+{
+"key": "fishman_seq",
+"name": "No.40 魚人なのに溺死：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 60,
+"h": 82,
+"opaque": false,
+"out": "art/incoming/codex/fishman_seq.png"
+},
+{
+"key": "fishman_card",
+"name": "No.40 魚人なのに溺死：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/fishman_card.png"
+},
+{
+"key": "oldage_seq",
+"name": "No.41 大往生：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 52,
+"h": 52,
+"opaque": false,
+"out": "art/incoming/codex/oldage_seq.png"
+},
+{
+"key": "oldage_card",
+"name": "No.41 大往生：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/oldage_card.png"
+},
+{
+"key": "dragon_seq",
+"name": "No.42 竜になった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 80,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/dragon_seq.png"
+},
+{
+"key": "dragon_card",
+"name": "No.42 竜になった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/dragon_card.png"
+},
+{
+"key": "golden_seq",
+"name": "No.43 純金になった：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 5,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/golden_seq.png"
+},
+{
+"key": "golden_card",
+"name": "No.43 純金になった：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/golden_card.png"
+},
+{
+"key": "hermit_seq",
+"name": "No.44 人間不信：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 8,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/hermit_seq.png"
+},
+{
+"key": "hermit_card",
+"name": "No.44 人間不信：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/hermit_card.png"
+},
+{
+"key": "giant_seq",
+"name": "No.45 巨大化：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 6,
+"w": 120,
+"h": 150,
+"opaque": false,
+"out": "art/incoming/codex/giant_seq.png"
+},
+{
+"key": "giant_card",
+"name": "No.45 巨大化：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/giant_card.png"
+},
+{
+"key": "babies_seq",
+"name": "No.46 子だくさん：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 5,
+"w": 56,
+"h": 56,
+"opaque": false,
+"out": "art/incoming/codex/babies_seq.png"
+},
+{
+"key": "babies_card",
+"name": "No.46 子だくさん：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/babies_card.png"
+},
+{
+"key": "frog_seq",
+"name": "No.47 カエルにぱくっ：変化のコマ",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 50,
+"h": 46,
+"opaque": false,
+"out": "art/incoming/codex/frog_seq.png"
+},
+{
+"key": "frog_card",
+"name": "No.47 カエルにぱくっ：カード",
+"group": "3. 死因 47 種",
+"frames": 1,
+"w": 126,
+"h": 83,
+"opaque": true,
+"out": "art/incoming/codex/frog_card.png"
+},
+{
+"key": "snail",
+"name": "お客さん：タニシ",
+"group": "4. お客さん",
+"frames": 3,
+"w": 16,
+"h": 14,
+"opaque": false,
+"out": "art/incoming/codex/snail.png"
+},
+{
+"key": "crab",
+"name": "お客さん：カニ",
+"group": "4. お客さん",
+"frames": 6,
+"w": 40,
+"h": 30,
+"opaque": false,
+"out": "art/incoming/codex/crab.png"
+},
+{
+"key": "shrimp",
+"name": "お客さん：エビ",
+"group": "4. お客さん",
+"frames": 4,
+"w": 36,
+"h": 26,
+"opaque": false,
+"out": "art/incoming/codex/shrimp.png"
+},
+{
+"key": "turtle",
+"name": "お客さん：カメ",
+"group": "4. お客さん",
+"frames": 6,
+"w": 50,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/turtle.png"
+},
+{
+"key": "loach",
+"name": "お客さん：ドジョウ",
+"group": "4. お客さん",
+"frames": 7,
+"w": 50,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/loach.png"
+},
+{
+"key": "catfish",
+"name": "お客さん：ナマズ",
+"group": "4. お客さん",
+"frames": 8,
+"w": 70,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/catfish.png"
+},
+{
+"key": "frog_sit",
+"name": "お客さん：カエル：座る",
+"group": "4. お客さん",
+"frames": 2,
+"w": 40,
+"h": 34,
+"opaque": false,
+"out": "art/incoming/codex/frog_sit.png"
+},
+{
+"key": "frog_swim",
+"name": "お客さん：カエル：泳ぐ",
+"group": "4. お客さん",
+"frames": 4,
+"w": 40,
+"h": 34,
+"opaque": false,
+"out": "art/incoming/codex/frog_swim.png"
+},
+{
+"key": "frog_hop",
+"name": "お客さん：カエル：ジャンプ",
+"group": "4. お客さん",
+"frames": 6,
+"w": 40,
+"h": 34,
+"opaque": false,
+"out": "art/incoming/codex/frog_hop.png"
+},
+{
+"key": "frog_croak",
+"name": "お客さん：カエル：ゲコ",
+"group": "4. お客さん",
+"frames": 4,
+"w": 40,
+"h": 34,
+"opaque": false,
+"out": "art/incoming/codex/frog_croak.png"
+},
+{
+"key": "frog_tongue",
+"name": "お客さん：カエル：舌",
+"group": "4. お客さん",
+"frames": 8,
+"w": 80,
+"h": 34,
+"opaque": false,
+"out": "art/incoming/codex/frog_tongue.png"
+},
+{
+"key": "frog_full",
+"name": "お客さん：カエル：おなかいっぱい",
+"group": "4. お客さん",
+"frames": 2,
+"w": 40,
+"h": 34,
+"opaque": false,
+"out": "art/incoming/codex/frog_full.png"
+},
+{
+"key": "frog_friend",
+"name": "お客さん：カエル：なかよし",
+"group": "4. お客さん",
+"frames": 1,
+"w": 40,
+"h": 34,
+"opaque": false,
+"out": "art/incoming/codex/frog_friend.png"
+},
+{
+"key": "house_cat",
+"name": "道具：ネコ：奥の飼い猫",
+"group": "5. イベントの道具",
+"frames": 3,
+"w": 60,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/house_cat.png"
+},
+{
+"key": "cat_paw",
+"name": "道具：ネコ：大きい手",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 40,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/cat_paw.png"
+},
+{
+"key": "vacuum",
+"name": "道具：掃除機のノズル",
+"group": "5. イベントの道具",
+"frames": 1,
+"w": 30,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/vacuum.png"
+},
+{
+"key": "bird",
+"name": "道具：鳥",
+"group": "5. イベントの道具",
+"frames": 5,
+"w": 40,
+"h": 30,
+"opaque": false,
+"out": "art/incoming/codex/bird.png"
+},
+{
+"key": "balloon_string",
+"name": "道具：風船のひも",
+"group": "5. イベントの道具",
+"frames": 1,
+"w": 4,
+"h": 24,
+"opaque": false,
+"out": "art/incoming/codex/balloon_string.png"
+},
+{
+"key": "bulb",
+"name": "道具：停電：電球",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 10,
+"h": 14,
+"opaque": false,
+"out": "art/incoming/codex/bulb.png"
+},
+{
+"key": "mystery",
+"name": "道具：なぞの粒",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 8,
+"h": 8,
+"opaque": false,
+"out": "art/incoming/codex/mystery.png"
+},
+{
+"key": "ufo",
+"name": "道具：UFO",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 48,
+"h": 20,
+"opaque": false,
+"out": "art/incoming/codex/ufo.png"
+},
+{
+"key": "chef_hand",
+"name": "道具：板前の腕と手",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 30,
+"h": 60,
+"opaque": false,
+"out": "art/incoming/codex/chef_hand.png"
+},
+{
+"key": "meteor",
+"name": "道具：隕石",
+"group": "5. イベントの道具",
+"frames": 4,
+"w": 20,
+"h": 20,
+"opaque": false,
+"out": "art/incoming/codex/meteor.png"
+},
+{
+"key": "ghost",
+"name": "道具：おばけ",
+"group": "5. イベントの道具",
+"frames": 3,
+"w": 30,
+"h": 30,
+"opaque": false,
+"out": "art/incoming/codex/ghost.png"
+},
+{
+"key": "hook",
+"name": "道具：釣り針とミミズ",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 10,
+"h": 16,
+"opaque": false,
+"out": "art/incoming/codex/hook.png"
+},
+{
+"key": "heat",
+"name": "道具：猛暑：太陽・温度計・氷",
+"group": "5. イベントの道具",
+"frames": 4,
+"w": 30,
+"h": 30,
+"opaque": false,
+"out": "art/incoming/codex/heat.png"
+},
+{
+"key": "camera",
+"name": "道具：カメラと写真",
+"group": "5. イベントの道具",
+"frames": 3,
+"w": 30,
+"h": 24,
+"opaque": false,
+"out": "art/incoming/codex/camera.png"
+},
+{
+"key": "magic",
+"name": "道具：手品師の道具",
+"group": "5. イベントの道具",
+"frames": 5,
+"w": 30,
+"h": 30,
+"opaque": false,
+"out": "art/incoming/codex/magic.png"
+},
+{
+"key": "pigeon_fly",
+"name": "道具：ハト（飛ぶ）",
+"group": "5. イベントの道具",
+"frames": 4,
+"w": 30,
+"h": 26,
+"opaque": false,
+"out": "art/incoming/codex/pigeon_fly.png"
+},
+{
+"key": "duck_toy",
+"name": "道具：アヒルのおもちゃ",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 16,
+"h": 13,
+"opaque": false,
+"out": "art/incoming/codex/duck_toy.png"
+},
+{
+"key": "finger",
+"name": "道具：指（はじく）",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 14,
+"h": 20,
+"opaque": false,
+"out": "art/incoming/codex/finger.png"
+},
+{
+"key": "net",
+"name": "道具：網",
+"group": "5. イベントの道具",
+"frames": 3,
+"w": 30,
+"h": 40,
+"opaque": false,
+"out": "art/incoming/codex/net.png"
+},
+{
+"key": "brush",
+"name": "道具：そうじのブラシ",
+"group": "5. イベントの道具",
+"frames": 2,
+"w": 20,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/brush.png"
+},
+{
+"key": "icon_hungry",
+"name": "アイコン：腹ぺこ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_hungry.png"
+},
+{
+"key": "icon_full",
+"name": "アイコン：満腹",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_full.png"
+},
+{
+"key": "icon_want",
+"name": "アイコン：したいこと",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_want.png"
+},
+{
+"key": "icon_baby",
+"name": "アイコン：赤ちゃん",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_baby.png"
+},
+{
+"key": "icon_clock",
+"name": "アイコン：時計",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_clock.png"
+},
+{
+"key": "icon_shine",
+"name": "アイコン：光",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_shine.png"
+},
+{
+"key": "icon_btn",
+"name": "アイコン：ボタン",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_btn.png"
+},
+{
+"key": "icon_ev_camera",
+"name": "アイコン：イベント：カメラ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_camera.png"
+},
+{
+"key": "icon_ev_chef",
+"name": "アイコン：イベント：板前",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_chef.png"
+},
+{
+"key": "icon_ev_ghost",
+"name": "アイコン：イベント：おばけ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_ghost.png"
+},
+{
+"key": "icon_ev_heat",
+"name": "アイコン：イベント：猛暑",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_heat.png"
+},
+{
+"key": "icon_ev_hook",
+"name": "アイコン：イベント：釣り針",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_hook.png"
+},
+{
+"key": "icon_ev_magic",
+"name": "アイコン：イベント：手品師",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_magic.png"
+},
+{
+"key": "icon_ev_meteor",
+"name": "アイコン：イベント：隕石",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_meteor.png"
+},
+{
+"key": "icon_ev_ufo",
+"name": "アイコン：イベント：UFO",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_ufo.png"
+},
+{
+"key": "icon_ev_cat",
+"name": "アイコン：イベント：ネコ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_cat.png"
+},
+{
+"key": "icon_ev_blackout",
+"name": "アイコン：イベント：停電",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_blackout.png"
+},
+{
+"key": "icon_ev_mystery",
+"name": "アイコン：イベント：なぞの粒",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_ev_mystery.png"
+},
+{
+"key": "icon_g_bonk",
+"name": "アイコン：しぐさ：ごつん",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_g_bonk.png"
+},
+{
+"key": "icon_g_hiccup",
+"name": "アイコン：しぐさ：しゃっくり",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_g_hiccup.png"
+},
+{
+"key": "icon_g_nap",
+"name": "アイコン：しぐさ：うたた寝",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_g_nap.png"
+},
+{
+"key": "icon_g_sneeze",
+"name": "アイコン：しぐさ：くしゃみ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_g_sneeze.png"
+},
+{
+"key": "icon_g_tail",
+"name": "アイコン：しぐさ：しっぽ追い",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_g_tail.png"
+},
+{
+"key": "icon_p_gold",
+"name": "アイコン：粒：金",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_p_gold.png"
+},
+{
+"key": "icon_p_hot",
+"name": "アイコン：粒：熱い",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_p_hot.png"
+},
+{
+"key": "icon_p_ice",
+"name": "アイコン：粒：冷たい",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_p_ice.png"
+},
+{
+"key": "icon_p_poison",
+"name": "アイコン：粒：毒",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_p_poison.png"
+},
+{
+"key": "icon_p_seed",
+"name": "アイコン：粒：種",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_p_seed.png"
+},
+{
+"key": "icon_p_spark",
+"name": "アイコン：粒：ビリビリ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_p_spark.png"
+},
+{
+"key": "icon_t_bubble",
+"name": "アイコン：芸：泡",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_t_bubble.png"
+},
+{
+"key": "icon_t_jump",
+"name": "アイコン：芸：ジャンプ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_t_jump.png"
+},
+{
+"key": "icon_t_pet",
+"name": "アイコン：芸：撫でる",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_t_pet.png"
+},
+{
+"key": "icon_t_puff",
+"name": "アイコン：芸：ふくらむ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_t_puff.png"
+},
+{
+"key": "icon_t_rocket",
+"name": "アイコン：芸：ロケット",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_t_rocket.png"
+},
+{
+"key": "icon_t_spin",
+"name": "アイコン：芸：回転",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_t_spin.png"
+},
+{
+"key": "icon_v_snail",
+"name": "アイコン：お客さん：タニシ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_v_snail.png"
+},
+{
+"key": "icon_v_crab",
+"name": "アイコン：お客さん：カニ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_v_crab.png"
+},
+{
+"key": "icon_v_shrimp",
+"name": "アイコン：お客さん：エビ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_v_shrimp.png"
+},
+{
+"key": "icon_v_turtle",
+"name": "アイコン：お客さん：カメ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_v_turtle.png"
+},
+{
+"key": "icon_v_loach",
+"name": "アイコン：お客さん：ドジョウ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_v_loach.png"
+},
+{
+"key": "icon_v_catfish",
+"name": "アイコン：お客さん：ナマズ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_v_catfish.png"
+},
+{
+"key": "icon_v_frog",
+"name": "アイコン：お客さん：カエル",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 12,
+"h": 12,
+"opaque": false,
+"out": "art/incoming/codex/icon_v_frog.png"
+},
+{
+"key": "instant_small",
+"name": "No.1 即死：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/instant_small.png"
+},
+{
+"key": "instant_cell",
+"name": "No.1 即死：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/instant_cell.png"
+},
+{
+"key": "poison_small",
+"name": "No.2 毒入り：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/poison_small.png"
+},
+{
+"key": "poison_cell",
+"name": "No.2 毒入り：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/poison_cell.png"
+},
+{
+"key": "frozen_small",
+"name": "No.3 冷凍魚：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/frozen_small.png"
+},
+{
+"key": "frozen_cell",
+"name": "No.3 冷凍魚：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/frozen_cell.png"
+},
+{
+"key": "flower_small",
+"name": "No.4 頭に開花：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/flower_small.png"
+},
+{
+"key": "flower_cell",
+"name": "No.4 頭に開花：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/flower_cell.png"
+},
+{
+"key": "burnt_small",
+"name": "No.5 自分もこんがり：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/burnt_small.png"
+},
+{
+"key": "burnt_cell",
+"name": "No.5 自分もこんがり：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/burnt_cell.png"
+},
+{
+"key": "shock_small",
+"name": "No.6 感電：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/shock_small.png"
+},
+{
+"key": "shock_cell",
+"name": "No.6 感電：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/shock_cell.png"
+},
+{
+"key": "sucked_small",
+"name": "No.7 吸い込まれた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/sucked_small.png"
+},
+{
+"key": "sucked_cell",
+"name": "No.7 吸い込まれた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/sucked_cell.png"
+},
+{
+"key": "overpolished_small",
+"name": "No.8 磨きすぎ：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/overpolished_small.png"
+},
+{
+"key": "overpolished_cell",
+"name": "No.8 磨きすぎ：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/overpolished_cell.png"
+},
+{
+"key": "cat_small",
+"name": "No.9 猫の手だった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/cat_small.png"
+},
+{
+"key": "cat_cell",
+"name": "No.9 猫の手だった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/cat_cell.png"
+},
+{
+"key": "bird_small",
+"name": "No.10 鳥のおやつ：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/bird_small.png"
+},
+{
+"key": "bird_cell",
+"name": "No.10 鳥のおやつ：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/bird_cell.png"
+},
+{
+"key": "dizzy_small",
+"name": "No.11 回りすぎ：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/dizzy_small.png"
+},
+{
+"key": "dizzy_cell",
+"name": "No.11 回りすぎ：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/dizzy_cell.png"
+},
+{
+"key": "bubblegone_small",
+"name": "No.12 泡と消えた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/bubblegone_small.png"
+},
+{
+"key": "bubblegone_cell",
+"name": "No.12 泡と消えた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/bubblegone_cell.png"
+},
+{
+"key": "floataway_small",
+"name": "No.13 浮いたまま：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/floataway_small.png"
+},
+{
+"key": "floataway_cell",
+"name": "No.13 浮いたまま：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/floataway_cell.png"
+},
+{
+"key": "netted_small",
+"name": "No.14 すくえちゃった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/netted_small.png"
+},
+{
+"key": "netted_cell",
+"name": "No.14 すくえちゃった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/netted_cell.png"
+},
+{
+"key": "stuck_small",
+"name": "No.15 ガラスに刺さった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/stuck_small.png"
+},
+{
+"key": "stuck_cell",
+"name": "No.15 ガラスに刺さった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/stuck_cell.png"
+},
+{
+"key": "knotted_small",
+"name": "No.16 結んじゃった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/knotted_small.png"
+},
+{
+"key": "knotted_cell",
+"name": "No.16 結んじゃった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/knotted_cell.png"
+},
+{
+"key": "flat_small",
+"name": "No.17 ぺらぺら：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/flat_small.png"
+},
+{
+"key": "flat_cell",
+"name": "No.17 ぺらぺら：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/flat_cell.png"
+},
+{
+"key": "nowake_small",
+"name": "No.18 起きなかった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/nowake_small.png"
+},
+{
+"key": "nowake_cell",
+"name": "No.18 起きなかった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/nowake_cell.png"
+},
+{
+"key": "jumpout_small",
+"name": "No.19 飛び出した：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/jumpout_small.png"
+},
+{
+"key": "jumpout_cell",
+"name": "No.19 飛び出した：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/jumpout_cell.png"
+},
+{
+"key": "abducted_small",
+"name": "No.20 宇宙人にさらわれた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/abducted_small.png"
+},
+{
+"key": "abducted_cell",
+"name": "No.20 宇宙人にさらわれた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/abducted_cell.png"
+},
+{
+"key": "sushi_small",
+"name": "No.21 寿司にされた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/sushi_small.png"
+},
+{
+"key": "sushi_cell",
+"name": "No.21 寿司にされた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/sushi_cell.png"
+},
+{
+"key": "meteor_small",
+"name": "No.22 隕石直撃：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/meteor_small.png"
+},
+{
+"key": "meteor_cell",
+"name": "No.22 隕石直撃：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/meteor_cell.png"
+},
+{
+"key": "possessed_small",
+"name": "No.23 おばけになった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/possessed_small.png"
+},
+{
+"key": "possessed_cell",
+"name": "No.23 おばけになった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/possessed_cell.png"
+},
+{
+"key": "fished_small",
+"name": "No.24 釣られた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/fished_small.png"
+},
+{
+"key": "fished_cell",
+"name": "No.24 釣られた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/fished_cell.png"
+},
+{
+"key": "boiled_small",
+"name": "No.25 のぼせた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/boiled_small.png"
+},
+{
+"key": "boiled_cell",
+"name": "No.25 のぼせた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/boiled_cell.png"
+},
+{
+"key": "photo_small",
+"name": "No.26 写真になった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/photo_small.png"
+},
+{
+"key": "photo_cell",
+"name": "No.26 写真になった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/photo_cell.png"
+},
+{
+"key": "pigeon_small",
+"name": "No.27 ハトにされた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/pigeon_small.png"
+},
+{
+"key": "pigeon_cell",
+"name": "No.27 ハトにされた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/pigeon_cell.png"
+},
+{
+"key": "haircut_small",
+"name": "No.28 散髪されすぎ：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/haircut_small.png"
+},
+{
+"key": "haircut_cell",
+"name": "No.28 散髪されすぎ：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/haircut_cell.png"
+},
+{
+"key": "squashed_small",
+"name": "No.29 カメにつぶされた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/squashed_small.png"
+},
+{
+"key": "squashed_cell",
+"name": "No.29 カメにつぶされた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/squashed_cell.png"
+},
+{
+"key": "loach_small",
+"name": "No.30 まねして抜けなくなった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/loach_small.png"
+},
+{
+"key": "loach_cell",
+"name": "No.30 まねして抜けなくなった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/loach_cell.png"
+},
+{
+"key": "catfish_small",
+"name": "No.31 ナマズにのまれた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/catfish_small.png"
+},
+{
+"key": "catfish_cell",
+"name": "No.31 ナマズにのまれた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/catfish_cell.png"
+},
+{
+"key": "kicked_small",
+"name": "No.32 エビにけられた：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/kicked_small.png"
+},
+{
+"key": "kicked_cell",
+"name": "No.32 エビにけられた：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/kicked_cell.png"
+},
+{
+"key": "bug_small",
+"name": "No.33 バグった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/bug_small.png"
+},
+{
+"key": "bug_cell",
+"name": "No.33 バグった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/bug_cell.png"
+},
+{
+"key": "duck_small",
+"name": "No.34 アヒルに交代：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/duck_small.png"
+},
+{
+"key": "duck_cell",
+"name": "No.34 アヒルに交代：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/duck_cell.png"
+},
+{
+"key": "moss_small",
+"name": "No.35 コケまみれ：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/moss_small.png"
+},
+{
+"key": "moss_cell",
+"name": "No.35 コケまみれ：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/moss_cell.png"
+},
+{
+"key": "stone_small",
+"name": "No.36 緊張で石化：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/stone_small.png"
+},
+{
+"key": "stone_cell",
+"name": "No.36 緊張で石化：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/stone_cell.png"
+},
+{
+"key": "split_small",
+"name": "No.37 分裂失敗：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/split_small.png"
+},
+{
+"key": "split_cell",
+"name": "No.37 分裂失敗：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/split_cell.png"
+},
+{
+"key": "skeleton_small",
+"name": "No.38 空腹でスケルトン：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/skeleton_small.png"
+},
+{
+"key": "skeleton_cell",
+"name": "No.38 空腹でスケルトン：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/skeleton_cell.png"
+},
+{
+"key": "overeat_small",
+"name": "No.39 食べすぎ：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/overeat_small.png"
+},
+{
+"key": "overeat_cell",
+"name": "No.39 食べすぎ：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/overeat_cell.png"
+},
+{
+"key": "fishman_small",
+"name": "No.40 魚人なのに溺死：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/fishman_small.png"
+},
+{
+"key": "fishman_cell",
+"name": "No.40 魚人なのに溺死：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/fishman_cell.png"
+},
+{
+"key": "oldage_small",
+"name": "No.41 大往生：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/oldage_small.png"
+},
+{
+"key": "oldage_cell",
+"name": "No.41 大往生：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/oldage_cell.png"
+},
+{
+"key": "dragon_small",
+"name": "No.42 竜になった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/dragon_small.png"
+},
+{
+"key": "dragon_cell",
+"name": "No.42 竜になった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/dragon_cell.png"
+},
+{
+"key": "golden_small",
+"name": "No.43 純金になった：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/golden_small.png"
+},
+{
+"key": "golden_cell",
+"name": "No.43 純金になった：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/golden_cell.png"
+},
+{
+"key": "hermit_small",
+"name": "No.44 人間不信：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/hermit_small.png"
+},
+{
+"key": "hermit_cell",
+"name": "No.44 人間不信：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/hermit_cell.png"
+},
+{
+"key": "giant_small",
+"name": "No.45 巨大化：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/giant_small.png"
+},
+{
+"key": "giant_cell",
+"name": "No.45 巨大化：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/giant_cell.png"
+},
+{
+"key": "babies_small",
+"name": "No.46 子だくさん：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/babies_small.png"
+},
+{
+"key": "babies_cell",
+"name": "No.46 子だくさん：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/babies_cell.png"
+},
+{
+"key": "frog_small",
+"name": "No.47 カエルにぱくっ：図鑑の小さいカード",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 34,
+"h": 28,
+"opaque": false,
+"out": "art/incoming/codex/frog_small.png"
+},
+{
+"key": "frog_cell",
+"name": "No.47 カエルにぱくっ：図鑑のマス",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 1,
+"w": 18,
+"h": 10,
+"opaque": false,
+"out": "art/incoming/codex/frog_cell.png"
+},
+{
+"key": "logo",
+"name": "タイトルロゴ",
+"group": "6. アイコン・図鑑・タイトル",
+"frames": 2,
+"w": 140,
+"h": 50,
+"opaque": false,
+"out": "art/incoming/codex/logo.png"
+}
+]

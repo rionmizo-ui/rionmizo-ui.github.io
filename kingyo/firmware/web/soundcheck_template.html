@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bye bye 金魚 音の確認</title>
+<meta name="claude:search" content="ドット絵の金魚育成ゲーム「bye bye 金魚」の音を確かめるページ。左の画面でゲームを遊ぶと、鳴った音と曲の名前がその場で出る。右の一覧から死因・お客さん・できごとなどの場面を選んで起こし、いい・直すを付けて結果をコピーする。水色とみどりの明るい画面。サウンドテスト、効果音チェック。">
+<style>
+:root { color-scheme: light; --bg: #5ecfb4; --ink: #2a1408; --deep: #17544c; --paper: #fff8e8; --line: #2a1408; --hot: #ff9a2e; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Hiragino Maru Gothic ProN", "M PLUS Rounded 1c", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif; overflow-x: clip; }
+main { max-width: 1160px; margin: 0 auto; padding: 16px; display: grid; gap: 20px; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; }
+h1 { font-size: 24px; line-height: 1.15; margin: 0 0 6px; } h2 { font-size: 18px; margin: 22px 0 6px; } p { margin: 0 0 8px; }
+button, select, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); cursor: pointer; padding: 0 12px; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#play { position: sticky; top: 12px; }
+.tank { position: relative; width: 100%; max-width: 320px; margin: 0 auto; }
+#screen { display: block; width: 100%; aspect-ratio: 2 / 3; image-rendering: pixelated; background: #17544c; border: 3px solid var(--line); border-radius: 8px; touch-action: manipulation; }
+#start { position: absolute; inset: 3px; border: 0; border-radius: 5px; background: rgba(18, 60, 55, .86); color: #fff; font-size: 20px; width: calc(100% - 6px); height: calc(100% - 6px); white-space: pre-line; }
+.pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 320px; margin: 8px auto 0; }
+.pad button { padding: 0; font-weight: 700; } .pad button:nth-child(1) { background: #f0483a; } .pad button:nth-child(2) { background: #2ec4e6; } .pad button:nth-child(3) { background: #ffd23a; } .pad button:nth-child(4) { background: #4ac85a; }
+.pad button:disabled { opacity: .35; cursor: default; }
+.vol { display: flex; align-items: center; gap: 10px; max-width: 320px; margin: 4px auto; } .vol input { flex: 1; height: 44px; accent-color: var(--deep); }
+.now { background: var(--deep); color: #fff; border-radius: 8px; padding: 10px 12px; max-width: 320px; margin: 0 auto; }
+.now b { display: block; font-size: 17px; } #song { font-size: 14px; }
+#log { list-style: none; margin: 6px 0 0; padding: 0; height: 150px; overflow: hidden; }
+#log li { display: grid; grid-template-columns: 1fr auto; gap: 8px; font-size: 14px; line-height: 25px; opacity: .72; white-space: nowrap; overflow: hidden; }
+#log li:first-child { opacity: 1; font-size: 17px; font-weight: 700; color: #ffe27a; } #log span:last-child { opacity: .85; font-weight: 400; font-size: 13px; }
+#judge { background: var(--paper); border: 2px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+.yn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .yn button { flex: 1 1 74px; }
+[aria-pressed=true] { background: var(--deep) !important; color: #fff; }
+textarea { width: 100%; margin-top: 8px; border: 2px solid var(--line); border-radius: 8px; padding: 8px; font-size: 16px; background: #fff; display: block; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .tabs button { padding: 0 10px; font-size: 14px; }
+.s { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; background: var(--paper); border-bottom: 2px solid var(--bg); padding: 8px; }
+.s:first-child { border-radius: 8px 8px 0 0; } .s:last-child { border-radius: 0 0 8px 8px; border: 0; }
+.s.on { background: #ffe9a8; } .s > button { padding: 0; background: var(--hot); } .s .r { font-size: 14px; font-weight: 700; }
+.c { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px; } .c button { min-height: 32px; font-size: 13px; padding: 1px 8px; border: 1px solid #b9a98a; background: #fff; border-radius: 6px; }
+.c .b { background: #dff5ee; border-color: #5aa595; }
+footer { background: var(--deep); color: #fff; padding: 12px 16px; position: sticky; bottom: 0; } footer div { max-width: 1128px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; } footer button { background: var(--hot); color: var(--ink); font-weight: 700; }
+#out { flex-basis: 100%; color: var(--ink); height: 8em; } [hidden] { display: none !important; }
+@media (max-width: 720px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 8px; } #side { display: contents; } #side h1 { order: -2; margin: 0; } #side > p { order: -1; font-size: 14px; }
+  #play { position: static; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 6px 8px; scroll-margin-top: 8px; } .now { grid-area: 1 / 2; width: 100%; padding: 8px; overflow: hidden; } .now b { font-size: 15px; } #log { height: 176px; } #log li:first-child { font-size: 15px; } #log li { font-size: 13px; }
+  .pad, .vol { grid-column: 1 / -1; max-width: none; width: 100%; margin: 0; } .yn button { padding: 0 4px; font-size: 14px; } #judge { margin: 0; } h2 { margin-top: 10px; }
+}
+</style>
+</head>
+<body>
+<main>
+<div id="play">
+  <div class="tank"><canvas id="screen" width="320" height="480" aria-label="ゲームの画面"></canvas><button id="start" type="button" disabled>読みこみ中…</button></div>
+  <div class="pad" id="pad"><button type="button">餌</button><button type="button">掃除</button><button type="button">ふれあい</button><button type="button">網</button></div>
+  <div class="vol"><label for="vol">音量</label><input id="vol" type="range" min="0" max="3" step="1" value="2"></div>
+  <div class="now"><b id="where">まだ始まっていません</b><span id="song">曲：なし</span><ul id="log" aria-label="鳴った音"></ul></div>
+</div>
+<div id="side">
+  <h1>bye bye 金魚 音の確認</h1>
+  <p>ゲームを遊ぶと、鳴った音の名前がその場で出ます。下の一覧の ▶ を押すと、その場面だけを起こせます（ボタンは自動で押します）。音の名前を押すと、その音だけ鳴ります。</p>
+  <div id="judge" hidden><b id="jn"></b><div class="yn"><button type="button" data-v="いい">いい</button><button type="button" data-v="直す">直す</button><button type="button" id="again">もう一度</button><button type="button" id="next">次の場面</button></div>
+    <label for="note" hidden>直してほしいこと</label><textarea id="note" rows="2" placeholder="直してほしいこと（例：もっと短く、別の音に）"></textarea></div>
+  <button type="button" id="free" hidden>自由に遊ぶにもどる</button>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+</div>
+</main>
+<footer><div><span id="cnt" aria-live="polite"></span><button type="button" id="copy">結果をコピー</button><label for="out" hidden>結果</label><textarea id="out" readonly hidden></textarea></div></footer>
+<script id="scan" type="application/json">%%SCAN%%</script>
+<script>
+{
+"use strict";
+const WASM_B64 = "%%WASM_BASE64%%";
+const $ = (i) => document.getElementById(i), D = JSON.parse($("scan").textContent), L = D.list;
+const FONT = '"Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif', VOL = [0, 9000, 17000, 26000], KEY = "kingyo-soundcheck-1";
+const NAME = { boot: "スタート", plop: "水に入る", drop: "ごはんを入れる", chapon: "ちゃぽん", eat: "食べる", mogu: "もぐもぐ", munch: "ほおばる", gulp: "のみこむ", brush: "ブラシ", net: "網", pet: "よろこぶ", nope: "だめ・失敗", blink: "小さい合図", card: "いいこと・カード", fanfare: "ファンファーレ", grow: "大きくなる", bubble: "泡", pop: "ぽん", puff: "ふくらむ", jump: "ジャンプ", splash: "水しぶき", boing: "びよーん", dance: "ダンス", smug: "どや顔", yawn: "あくび", hic: "しゃっくり", sneeze: "くしゃみ", pu: "ぷるぷる", bonk: "ぶつかる", koton: "コトン", death: "死んだ", zap: "ビリビリ", suck: "吸い込む", meow: "猫", ribbit: "カエル", spin: "ぐるぐる", twinkle: "キラキラ", snore: "いびき", tweet: "赤ちゃんの声",
+  "bgm:title": "曲：スタート画面", "bgm:main": "曲：水槽", "bgm:happy": "曲：ごきげん", "bgm:tense": "曲：ピンチ", "bgm:card": "曲：カード", "bgm:": "曲が止まる" };
+const TONE = { 2200: "キーン（ぴかぴか）", 2400: "ピカッ・シャッター", 1600: "シャッターの後半", 70: "おなかがグー", 300: "UFO の光", 900: "吸い上げ", 200: "にぎる", 130: "ナマズのげっぷ" };
+const nm = (s) => s[0] === "~" ? TONE[Math.round(parseFloat(s.slice(1)))] || "その場の音" : NAME[s] || s;
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+let st = {}; try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const id = (s) => s.k + "-" + s.i;
+let ex = null, cur = -1, running = false, done = false, clock = 0, lastBtn = 0, texts = [], tab = "すべて", waveName = "";
+
+const chips = (s) => { const o = []; for (const [, n] of s.s) { if (n === "bgm:" || (n === "bgm:main" && s.s[0][1] === n && !o.length && s.k)) continue; const p = o.find((q) => q.n === n); p ? p.c++ : o.push({ n, c: 1 }); }
+  return o.map((q) => `<button type="button" data-n="${esc(q.n)}"${q.n.startsWith("bgm") ? ' class="b"' : ""}>${esc(nm(q.n))}${q.c > 1 ? " ×" + q.c : ""}</button>`).join(""); };
+const groups = ["すべて", ...new Set(L.map((s) => s.g)), "直す", "まだ"];
+const shown = (s) => tab === "すべて" || s.g === tab || (tab === "まだ" ? !(st[id(s)] || {}).v : (st[id(s)] || {}).v === tab);
+function list() {
+  $("tabs").innerHTML = groups.map((g) => `<button type="button" aria-pressed="${g === tab}">${g}</button>`).join("");
+  let h = "", g = "";
+  L.forEach((s, i) => { if (!shown(s)) return; if (s.g !== g) { h += (g ? "</div>" : "") + `<h2>${s.g}</h2><div>`; g = s.g; }
+    h += `<div class="s" id="s${i}"><button type="button" data-i="${i}" aria-label="${esc(s.n)} を起こす">▶</button><b>${esc(s.n)}</b><span class="r"></span><div class="c">${chips(s)}</div></div>`; });
+  $("list").innerHTML = h ? h + "</div>" : "<p>この分類の場面はありません。</p>"; marks();
+}
+function marks() {
+  L.forEach((s, i) => { const e = $("s" + i); if (!e) return; e.classList.toggle("on", i === cur); e.querySelector(".r").textContent = (st[id(s)] || {}).v || ""; });
+  $("cnt").textContent = L.filter((s) => (st[id(s)] || {}).v).length + " / " + L.length + " 場面を確認ずみ";
+  $("judge").hidden = $("free").hidden = cur < 0; if (cur < 0) return;
+  const s = L[cur], v = st[id(s)] || {}; $("jn").textContent = s.n; document.querySelectorAll("#judge [data-v]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v.v)); if (document.activeElement !== $("note")) $("note").value = v.t || "";
+}
+
+const place = () => {   // いまの場面の名前
+  if (cur >= 0) return L[cur].n + (done ? "（おわり）" : "");
+  const w = ex.kg_where(), k = Math.floor(w / 100), i = w % 100;
+  return w === 0 ? "スタート画面" : w === 99 ? "図鑑" : w === 98 ? "泳いでいる" : w === 97 ? "死んだ" : w === 96 ? ["餌", "掃除", "ふれあい", "網"][lastBtn] + "のあと" : k === 5 ? D.dead[i] : k === 4 ? "できごと：" + D.ev[i] : k === 3 ? "お客さん：" + D.vis[i] : "しぐさ：" + D.gest[i];
+};
+function heard(n) {   // 鳴った音を上に足す
+  if (n.startsWith("bgm:")) { $("song").textContent = n === "bgm:" ? "曲：なし" : nm(n); if (n === "bgm:") return; }
+  const e = $("log"), f = e.firstElementChild, w = place();
+  if (f && f.dataset.k === n + w) { f.dataset.c = +f.dataset.c + 1; f.firstChild.textContent = nm(n) + " ×" + f.dataset.c; return; }
+  const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"); li.dataset.k = n + w; li.dataset.c = 1; a.textContent = nm(n); b.textContent = cur >= 0 ? clock.toFixed(1) + " 秒" : w; li.append(a, b); e.prepend(li); while (e.children.length > 12) e.lastChild.remove();
+}
+
+const scr = $("screen"), ctx = scr.getContext("2d"), small = document.createElement("canvas"); small.width = 160; small.height = 240;
+const sctx = small.getContext("2d"), img = sctx.createImageData(160, 240), img32 = new Uint32Array(img.data.buffer), mctx = document.createElement("canvas").getContext("2d"), dec = new TextDecoder();
+const mem = () => ex.memory.buffer, str = (p, n) => dec.decode(new Uint8Array(mem(), p, n));
+const imports = { env: {
+    js_measure(p, n, px) { mctx.font = px + "px " + FONT; return mctx.measureText(str(p, n)).width; },
+    js_text(p, n, x, y, px, rgb, a) { texts.push({ s: str(p, n), x, y, px, rgb, a }); },
+    js_save() {}, js_sound(p, n) { heard(str(p, n)); }, js_tone(...a) { heard("~" + a.map((v) => +v.toFixed(3)).join(",")); } },
+  wasi_snapshot_preview1: { fd_write: () => 0, fd_seek: () => 70, fd_close: () => 0 } };
+function draw() {
+  texts = []; const at = ex.kg_render(), src = new Uint32Array(mem(), at, 38400);   // 描いてから mem()（描く間にメモリが広がることがある）
+  for (let i = 0; i < 38400; i++) { const c = src[i]; img32[i] = 0xff000000 | (c & 255) << 16 | (c & 0xff00) | (c >> 16 & 255); }
+  sctx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(small, 0, 0, 320, 480); ctx.textBaseline = "top";
+  for (const t of texts) { ctx.font = t.px + "px " + FONT; ctx.fillStyle = `rgba(${t.rgb >> 16 & 255},${t.rgb >> 8 & 255},${t.rgb & 255},${t.a / 255})`; ctx.fillText(t.s, t.x, t.y); }
+}
+let last = 0, lastDraw = 0;
+function loop(now) {
+  requestAnimationFrame(loop); if (last && now - last < 15) return;
+  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+  if (cur >= 0) { clock += dt; if (ex.kg_scene_frame(dt) && !done) { done = true; } } else ex.kg_frame(dt);
+  const w = place(); if (w !== waveName) $("where").textContent = waveName = w;
+  if (now - lastDraw >= 30) { lastDraw = now; draw(); }
+}
+let ac = null;
+function sound() {   // 本体と同じ計算の 22050Hz の音を、ブラウザの速さに合わせて出す
+  if (ac) { ac.resume(); return; }
+  try { ac = new AudioContext({ sampleRate: 22050 }); } catch (e) { ac = new (window.AudioContext || window.webkitAudioContext)(); }
+  const sr = ex.kg_sample_rate(), node = ac.createScriptProcessor(1024, 0, 1); let pos = 0, a = 0, b = 0;
+  node.onaudioprocess = (e) => {
+    const o = e.outputBuffer.getChannelData(0), r = sr / ac.sampleRate, need = Math.floor(pos + o.length * r); let s = null, j = 0;
+    if (need) { const p = ex.kg_audio(need, VOL[+$("vol").value]); s = new Int16Array(mem(), p, need); }
+    for (let i = 0; i < o.length; i++) { pos += r; while (pos >= 1) { pos -= 1; a = b; b = s && j < need ? s[j++] : b; } o[i] = (a + (b - a) * pos) / 32768 * 2.5; }   // 確認しやすいよう、このページだけ 2.5 倍（音どうしの大きさの比は同じ）
+  };
+  node.connect(ac.destination); window.soundNode = node;   // 変数に持たないと、途中で片づけられて無音になるブラウザがある
+}
+function go() { if (!running) { running = true; $("start").hidden = true; requestAnimationFrame(loop); } sound(); }
+function scene(i) { if (!ex) return; cur = i; done = false; clock = 0; $("log").textContent = ""; $("song").textContent = "曲：なし"; const s = i < 0 ? { k: 0, i: 0 } : L[i]; ex.kg_scene(s.k, s.i); go(); document.querySelectorAll("#pad button").forEach((b) => b.disabled = i >= 0); marks();
+  if (innerWidth <= 720) $("play").scrollIntoView({ block: "start" }); }
+function one(n) { if (!ex) return; go(); if (n[0] === "~") ex.kg_tone(...n.slice(1).split(",").map(Number)); else { const b = new TextEncoder().encode(n); new Uint8Array(mem()).set([...b, 0], ex.kg_name_buf()); ex.kg_play(); if (n.startsWith("bgm:")) $("song").textContent = nm(n); } }
+
+$("start").onclick = go;
+document.querySelectorAll("#pad button").forEach((b, i) => b.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!ex || cur >= 0) return; go(); lastBtn = i; ex.kg_press(i); }));
+const KEYS = { a: 0, arrowleft: 0, s: 1, arrowdown: 1, d: 2, arrowright: 2, f: 3, arrowup: 3 };
+addEventListener("keydown", (e) => { const b = KEYS[e.key.toLowerCase()]; if (b === undefined || e.repeat || e.ctrlKey || e.metaKey || /TEXTAREA|INPUT/.test(e.target.tagName) || !ex || cur >= 0) return; e.preventDefault(); go(); lastBtn = b; ex.kg_press(b); });
+$("list").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; b.dataset.n ? one(b.dataset.n) : scene(+b.dataset.i); };
+$("tabs").onclick = (e) => { if (e.target.tagName === "BUTTON") { tab = e.target.textContent; list(); } };
+$("judge").onclick = (e) => { const v = e.target.dataset.v; if (!v) return; const k = id(L[cur]), o = st[k] = st[k] || {}; o.v === v ? delete o.v : o.v = v; save(); marks(); };
+$("note").oninput = () => { const k = id(L[cur]), o = st[k] = st[k] || {}; o.t = $("note").value; if (o.t) o.v = "直す"; save(); marks(); };
+$("again").onclick = () => scene(cur);
+$("next").onclick = () => { $("note").blur(); let n = cur; do n = (n + 1) % L.length; while (n !== cur && !shown(L[n])); scene(n); const r = $("s" + n); if (r && innerWidth > 720) r.scrollIntoView({ block: "nearest" }); };
+$("free").onclick = () => scene(-1);
+$("copy").onclick = async () => {
+  const get = (v) => L.filter((s) => (st[id(s)] || {}).v === v), fix = get("直す");
+  const t = "音の確認 " + (get("いい").length + fix.length) + " / " + L.length + "\n" + (fix.length ? fix.map((s) => s.n + "：直す" + (st[id(s)].t ? "「" + st[id(s)].t.trim() + "」" : "")).join("\n") : "直す所はなし") + (get("いい").length + fix.length < L.length ? "\nまだ見ていない場面 " + (L.length - get("いい").length - fix.length) : "");
+  $("out").value = t; $("out").hidden = false; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { $("out").select(); try { ok = document.execCommand("copy"); } catch (f) {} }
+  $("copy").textContent = ok ? "コピーしました" : "上の文をコピーしてください"; setTimeout(() => $("copy").textContent = "結果をコピー", 2500); };
+list();
+setTimeout(async () => { try {
+  const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM_B64), (c) => c.charCodeAt(0)), imports); ex = instance.exports; ex._initialize();
+  ex.kg_init((Math.random() * 4294967295) >>> 0 || 1, 0, 0, 0, 0, 2, 0); draw(); $("start").disabled = false; $("start").textContent = "▶ 音を出して\nはじめる";
+} catch (e) { $("start").textContent = "このブラウザでは\n動きませんでした"; console.error(e); } }, 30);
+}
+</script>
+</body>
+</html>
