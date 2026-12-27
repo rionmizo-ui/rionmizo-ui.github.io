@@ -239,7 +239,7 @@ void Audio::render(int16_t* out, int n, int volume) {
   static const float AMB = 0.025f, ka = 1 - expf(-1.0f / (SR * 1.5f));
   // 低い音（200Hz より下）を弱める：小さいスピーカーではほとんど聞こえないのに、曲の電気の半分以上を使い、3.3V がゆれて画面がちらつき、アンプの音が消えたため（2026-12-27 ユーザーの希望）
   // LOW だけ元の音を残す。0（全部弱める）では音圧がなくなった（ユーザーの返事）。1 で元の音
-  static const float LOW = 0.6f;
+  static const float LOW = 0.8f;
   static float hpc[5], hps[4]; static bool hpInit = false;
   if (!hpInit) { double b[5]; biquad(F_HIGHPASS, 200, b, 0.7071); for (int i = 0; i < 5; i++) hpc[i] = (float)b[i]; hpInit = true; }
   const float ambT = water ? AMB : 0;
