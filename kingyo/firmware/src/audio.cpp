@@ -168,8 +168,8 @@ void Audio::schedule() {
 }
 
 // ---- 音の計算 ----
-static void biquad(Filt t, double f, double* b) {   // RBJ、Q=1（WebAudio の既定）
-  double w0 = 2 * M_PI * f / Audio::SR, cw = cos(w0), sw = sin(w0), al = sw / 2, a0 = 1 + al;
+static void biquad(Filt t, double f, double* b, double q = 1) {   // RBJ、Q=1（WebAudio の既定）
+  double w0 = 2 * M_PI * f / Audio::SR, cw = cos(w0), sw = sin(w0), al = sw / (2 * q), a0 = 1 + al;
   double b0, b1, b2, a1 = -2 * cw, a2 = 1 - al;
   if (t == F_BANDPASS) { b0 = al; b1 = 0; b2 = -al; }
   else if (t == F_HIGHPASS) { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2; }
@@ -237,6 +237,9 @@ void Audio::render(int16_t* out, int n, int volume) {
   if (!ambInit) { double b[5]; biquad(F_LOWPASS, 350, b); for (int i = 0; i < 5; i++) amb[i] = (float)b[i]; ambInit = true; }
   // 水の音：ボタンを押して音が始まってから、1.5秒かけて小さく入れる（電源を入れた直後のサーッを消す）
   static const float AMB = 0.025f, ka = 1 - expf(-1.0f / (SR * 1.5f));
+  // 低い音（200Hz より下）を弱める：小さいスピーカーではほとんど聞こえないのに、曲の電気の半分以上を使い、3.3V がゆれて画面がちらつき、アンプの音が消えたため（2026-12-27 ユーザーの希望）
+  static float hpc[5], hps[4]; static bool hpInit = false;
+  if (!hpInit) { double b[5]; biquad(F_HIGHPASS, 200, b, 0.7071); for (int i = 0; i < 5; i++) hpc[i] = (float)b[i]; hpInit = true; }
   const float ambT = water ? AMB : 0;
   for (int i = 0; i < n; i++) {
     bgmGain_ += (bgmTarget_ - bgmGain_) * kb;
@@ -246,7 +249,9 @@ void Audio::render(int16_t* out, int n, int volume) {
     float y = amb[0] * x + amb[1] * ambS_[0] + amb[2] * ambS_[1] - amb[3] * ambS_[2] - amb[4] * ambS_[3];
     ambS_[1] = ambS_[0]; ambS_[0] = x; ambS_[3] = ambS_[2]; ambS_[2] = y;
     float m = 0.5f * (sfxBuf[i] * 0.8f + bgmBuf[i] * bgmGain_ + y * ambG_);
-    float o = m * volume;
+    const float hy = hpc[0] * m + hpc[1] * hps[0] + hpc[2] * hps[1] - hpc[3] * hps[2] - hpc[4] * hps[3];
+    hps[1] = hps[0]; hps[0] = m; hps[3] = hps[2]; hps[2] = hy;
+    float o = hy * volume;
     const float a = fabsf(o);   // 上限の手前（79%）から上はなめらかにおさえ、94% より上には行かない：音がたくさん重なっても、バリッと割れない
     if (a > 26000) o = copysignf(26000 + 4800 * tanhf((a - 26000) * (1.0f / 4800)), o);
     out[i] = (int16_t)o;
