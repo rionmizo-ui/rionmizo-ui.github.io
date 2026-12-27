@@ -22,12 +22,12 @@ SET_LOOP_TASK_STACK_SIZE(48 * 1024);   // 金魚の絵を作る処理が深い�
 
 static LGFX lcd;
 static I2SClass i2s;
-// 音量：網＋ふれあいの同時押しで（2026-12-24 ユーザーの決定。前は ふれあい＋掃除） 消音→小→中→大 と切り替える（覚えない。電源を入れるたびに「小」から。2026-12-27 ユーザーの希望）。
+// 音量：網＋ふれあいの同時押しで（2026-12-24 ユーザーの決定。前は ふれあい＋掃除） 消音→小→中 と切り替える（覚えない。電源を入れるたびに「小」から。2026-12-27 ユーザーの希望）。
 // 合成の出力が小さいので値は大きめ（中で 16bit に丸める）。大きすぎると電源が下がり画面が暗くなるので最大 26000
-// 大＝いちばん大きい場面で上限（32767）の約 43%（音が重なっても約 52%）。2026-12-27 に 160000 から下げた：大にすると音が消え、画面がちかちかし、起動し直すことがあったため（ユーザーの希望）
-static const int VOL_LV[4] = {0, 9000, 38000, 80000};
+// 2026-12-27 ユーザーの希望で「大」をなくし、小（9000→18000）と中（38000→50000）を大きくした。大は 80000 でも、19 秒以内にアンプの音が消えて画面がちかちかしたため
+static const int VOL_N = 3, VOL_LV[VOL_N] = {0, 18000, 50000};   // 消音・小・中
 #ifndef VOL_DEFAULT
-#define VOL_DEFAULT 1   // 電源を入れた時の段（0 消音・1 小・2 中・3 大）
+#define VOL_DEFAULT 1   // 電源を入れた時の段（0 消音・1 小・2 中）
 #endif
 static volatile int volLv = VOL_DEFAULT;
 
@@ -193,8 +193,8 @@ static Preferences prefs;
 
 static uint32_t volShownAt = 0;   // 音量の表示を出した時刻（0 = 出していない）
 static void giveGame(int b, bool waited) { game->press((Button)b, waited); }
-static void nextVolume() {   // 音量を 1 段上げる（大の次は消音）
-  volLv = (volLv + 1) % 4;
+static void nextVolume() {   // 音量を 1 段上げる（中の次は消音）
+  volLv = (volLv + 1) % VOL_N;
   uint32_t now = millis(); volShownAt = now ? now : 1;
   audio.init();
   if (volLv) audio.tone(880, 0.08, W_SQUARE, 0.15);
@@ -228,9 +228,9 @@ static void drawVolume(uint32_t now) {
   if (volLv == 0) {                                                 // 消音：赤い ×
     for (int k = 0; k < 8; k++) { px(X + 20 + k, Y + 5 + k, RED); px(X + 21 + k, Y + 5 + k, RED); px(X + 27 - k, Y + 5 + k, RED); px(X + 28 - k, Y + 5 + k, RED); }
   }
-  for (int k = 0; k < 3; k++) {                                     // 目盛り 3 本
-    int h = 4 + k * 3;
-    box(X + 32 + k * 6, Y + 14 - h, 4, h, k < volLv ? FG : DIM);
+  for (int k = 0; k < VOL_N - 1; k++) {                             // 目盛り 2 本（消音 0・小 1・中 2）
+    int h = 5 + k * 5;
+    box(X + 33 + k * 8, Y + 14 - h, 5, h, k < volLv ? FG : DIM);
   }
 }
 static void saveGame(const Logic& g) {
