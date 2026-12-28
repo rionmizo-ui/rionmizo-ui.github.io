@@ -42,11 +42,11 @@
 | GND | GND | 共通 GND |
 | CS | GPIO 10 | チップ選択 |
 | RESET | GPIO 9 | リセット |
-| DC/RS | GPIO 8 | 命令／データの切り替え |
+| DC/RS | GPIO 13（2026-12-28 に 8 から変更） | 命令／データの切り替え |
 | SDI(MOSI) | GPIO 11 | データ（ESP32→画面） |
 | SCK | GPIO 12 | クロック |
 | LED | 3V3 | バックライト常時点灯（明るさ調整するなら空き GPIO 7 に） |
-| SDO(MISO) | GPIO 13 | 任意（画面の読み出し時だけ） |
+| SDO(MISO) | つながない | 画面からは読まない（13 は DC が使う） |
 
 つながない：T_CLK / T_CS / T_DIN / T_DO / T_IRQ（タッチ）、SD_SCK / SD_MOSI / SD_MISO / SD_CS（SDカード）。
 
@@ -113,14 +113,13 @@
    BTN 掃除 ────────┤ GPIO 17                  │
    BTN ふれあい ────┤ GPIO 16                  │
    BTN 網 ──────────┤ GPIO 15                  │
-   TFT DC/RS ───────┤ GPIO 8                   │
+   TFT DC/RS ───────┤ GPIO 13                  │
                     │ GPIO 3     (使わない)     │
                     │ GPIO 46    (使わない)     │
    TFT RESET ───────┤ GPIO 9                   │
    TFT CS ──────────┤ GPIO 10                  │
    TFT MOSI ────────┤ GPIO 11                  │
    TFT SCK ─────────┤ GPIO 12                  │
-   TFT MISO ┄┄┄┄┄┄┄┄┤ GPIO 13    (任意)         │
                     │ GPIO 14    (空き/将来SD)  │
    AMP VIN・SD ─────┤ 3V3                      │
    共通GND ─────────┤ GND                      │
@@ -258,7 +257,7 @@
 ### 5.5 SD カード
 
 - 使わない（素材が 16MB に収まる限り）。素材を減色した合計サイズを測ってから決める。
-- 使う場合：SD_SCK→12、SD_MOSI→11、SD_MISO→13（画面と共有）、SD_CS→14。表の上辺 J4 にピンヘッダのはんだ付けが必要。
+- 使う場合：SD_SCK→12、SD_MOSI→11、SD_MISO→13 は 2026-12-28 から DC が使うので別の足（7 など）、SD_CS→14。表の上辺 J4 にピンヘッダのはんだ付けが必要。
 
 ---
 
@@ -302,10 +301,10 @@ lib_deps =
 // ===== TFT (ST7796S, SPI) =====
 #define PIN_TFT_CS    10
 #define PIN_TFT_RST    9
-#define PIN_TFT_DC     8
+#define PIN_TFT_DC    13
 #define PIN_TFT_MOSI  11
 #define PIN_TFT_SCLK  12
-#define PIN_TFT_MISO  13   // optional
+#define PIN_TFT_MISO  -1   // 使わない
 #define PIN_TFT_BL    -1   // LED is tied to 3V3. Use 7 for PWM dimming.
 
 // ===== I2S amp (MAX98357A) =====
