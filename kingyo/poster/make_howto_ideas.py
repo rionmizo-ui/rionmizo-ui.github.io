@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a b c d e f]）。出力：ideas/howto_a〜f.png（見本）と ideas/howto_a〜f.pdf（A5 ＋ 塗り足し 3mm）
-a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）。絵は全部ゲームから抜いた物（ideas/art）
+"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜h]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
+a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話を 3 つに減らした物。絵は全部ゲームから抜いた物（ideas/art）
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
 from PIL import Image
@@ -151,6 +151,20 @@ def c(mode=''):
         y = 182.5 + i * 8.6; p(dot(b_, 105, y, 3.2, hx(N), .5)); p(dot('net', 117, y, 3.2, hx(N), .5)); q(txt('＋', 108.4, y - 3, 4.8, 0, 'm', col=hx(N))); q(txt(n, 123, y - 3.9, 6, 0, 'z', col=hx(N)))
     return hx(W), 'Noto Sans TC', hx(N), svg(*o) + ''.join(t)
 
+def g(mode='cream'):   # c の構図のまま、話を 3 つに減らした案（ユーザーの声「情報量が多すぎてどこから見ればいいかわからない」）。① 押す ② 死に方 ③ お客さん
+    ink, W, HD = '#2a1408', '#fff8e8' if mode == 'cream' else '#5dcdb7', '#f26e12' if mode == 'cream' else '#fff8e8'; o = []; p = o.append; t = []; q = t.append
+    q(f'<div style="left:8.5mm;top:1.2mm;font-size:40mm;line-height:1;-webkit-text-stroke:1.5mm {ink};paint-order:stroke fill;color:#ff7d1e;white-space:nowrap;font-weight:900;letter-spacing:2.6mm;font-family:Noto Sans TC">玩法</div>')
+    p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width=".9"/>'); q(txt('死法共', 104.5, 10.4, 6, 35, 'z', 'center')); q(txt('40 種', 104.5, 18.6, 11, 35, 'm', 'center'))
+    dl = lambda y: p(f'<path d="M7 {y}H141" stroke="{HD}" stroke-width="1.1" stroke-dasharray=".01 2.3" stroke-linecap="round"/>')
+    for i, n in enumerate(('overeat_130', 'frozen_60', 'sushi_80', 'moss_140', 'fishman_130', 'poison_60', 'burnt_18', 'skeleton_66', 'flower_60', 'kicked_18')): q(pic(n, 8.5 + i % 5 * 27, 47 + i // 5 * 25.5, 23, 22.5))
+    dl(101.5); q(txt('牠想要什麼，就按什麼', 7, 105, 12.8, 134, 'm', 'center', HD))
+    for i, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
+        x = 23 + i * 34; p(dot(b_, x, 138, 13, ink, 1.1)); q(txt(n, x - 17, 153, 7.9, 34, 'z', 'center'))
+    dl(169.5); q(txt('有訪客的時候', 7, 172, 6.6, 134, 'z', 'center'))
+    q(pic('heart', 15, 184, h=18)); q(txt('按黃色', 37, 185.6, 9.6, 0, 'm')); q(pic('angry', 80, 184, h=18)); q(txt('不要按！', 102, 185.6, 9.6, 0, 'm', col='#c81e14' if mode == 'cream' else '#a81008'))
+    return W, 'Noto Sans TC', ink, svg(*o) + ''.join(t)
+def h(): return g('water')
+
 def d():
     B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
     ln = lambda *a: [p(shape(f'M{x0} {y0}Q{(x0 + x1) / 2 + R.uniform(-.3, .3)} {(y0 + y1) / 2 + R.uniform(-.3, .3)} {x1} {y1}', 'none', B, S)) for x0, y0, x1, y1 in a]
@@ -175,7 +189,7 @@ def d():
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
-names = [n for n in sys.argv[1:] if n in 'abcdef'] or list('abcdef')
+names = [n for n in sys.argv[1:] if n in 'abcdefgh'] or list('abcdefgh')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
     bg, font, ink, body = globals()[n]()
