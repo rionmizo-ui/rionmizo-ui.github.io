@@ -34,7 +34,7 @@ box(113, 35, 69, 119); box(6, 101, 104, 53); box(6, 242, 176, 26)
 PART = [(0, (8, 11, 152, 43), 22, 2, 0), (0, (12, 45, 148, 109), 6, 35, 104), (0, (15, 164, 81, 177), 115, 57, 0), (0, (15, 177, 81, 190), 115, 88, 0), (0, (15, 190, 81, 203), 115, 119, 0),
         (0, (13, 113, 114, 163), 8, 102, 0),
         (1, (8, 34, 152, 48), 22, 155, 0), (1, (12, 56, 148, 90), 6, 168, 176), (1, (12, 98, 148, 132), 6, 205, 176),
-        (1, (14, 148, 110, 165), 8, 246, 0), (1, (14, 169, 84, 194), 110, 242, 0)]
+        (1, (14, 148, 110, 165), 8, 246, 0), (1, (14, 169, 84, 194), 110, 243, 0)]
 body = ''
 for p, (x0, y0, x1, y1), X, Y, w in PART:
     a = page[p].crop((x0, y0, x1, y1)); a.putdata([WHITE if q == CREAM and Y not in (2, 35, 155, 168, 205) else q for q in a.getdata()]); w = w or a.width; e = 3; cutw = min(w, a.width) - e
@@ -45,14 +45,14 @@ for p, (x0, y0, x1, y1), X, Y, w in PART:
         if pg == p and x0 <= x < x1 and y0 - 1 <= y < y1 - 5:
             t.append(1); body += f'<div class="a x" style="left:{ox + (X + x - x0) * D:.2f}mm;top:{oy + (Y + y - y0) * D:.2f}mm;font-size:{f * D:.2f}mm;color:#{t[5]}{";transform:translateX(-50%)" if mid else ""}">{H_.escape(t[6])}</div>'
 print('使わない文', [t[6] for t in text if len(t) == 7], '二重', [t[6] for t in text if len(t) > 8])
-for i in range(4): box(6, 35 + 16 * i, 104, 15, False)   # ゲームの札は角が 1 ドット欠けているので、つなぐ
-for y in (168, 205): box(6, y, 176, 34, False)
+BOX = [(6, 35 + 16 * i, 104, 15) for i in range(4)] + [(6, y, 176, 34) for y in (168, 205)] + [(113, 35, 69, 119), (6, 101, 104, 53), (6, 242, 176, 26)]
+for b in BOX: box(*b, False)   # 絵を置いた後で、枠をもう一度引く（ゲームの札は角が 1 ドット欠けているので、つなぐ）
 body = f'<img class="a" style="left:{ox}mm;top:{oy}mm;width:{PW * D}mm" src="{uri(card, 10)}">' + body
 font = base64.b64encode(open(os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf'), 'rb').read()).decode()
 open('/tmp/kingyo_howto.html', 'w', encoding='utf-8').write(f'''<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><style>
 @font-face {{ font-family: H; src: url(data:font/ttf;base64,{font}); }}
-@page {{ size: {W}mm {H}mm; margin: 0; }} * {{ box-sizing: border-box; margin: 0; }} html {{ background: #e9a566; }}
-body {{ width: {W + 1}mm; height: {H + 1}mm; position: relative; overflow: hidden; font-family: H; print-color-adjust: exact; }}
+@page {{ size: {W}mm {H}mm; margin: 0; }} * {{ box-sizing: border-box; margin: 0; }} html {{ background: #e9a566; overflow: hidden; }}
+body {{ width: {W}mm; height: {H}mm; position: relative; overflow: hidden; font-family: H; print-color-adjust: exact; }}
 img {{ display: block; image-rendering: pixelated; }} .a {{ position: absolute; }} .x {{ line-height: 1; white-space: nowrap; text-shadow: .03em 0 0 currentColor; }}
 </style><body><img class="a" style="left:-1.4mm;top:-.6mm;width:{212 * D}mm" src="{uri(bg, 10)}">{body}''')
 subprocess.run(['node', '-e', f'''const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage();await p.goto('file:///tmp/kingyo_howto.html');await p.evaluate(()=>document.fonts.ready);
