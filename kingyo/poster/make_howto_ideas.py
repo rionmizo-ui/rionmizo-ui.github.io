@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜h]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
-a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）。絵は全部ゲームから抜いた物（ideas/art）
+"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜j]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
+a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）、i と j＝h をみがいた物（j＝金魚を色のますに入れる）。絵は全部ゲームから抜いた物（ideas/art）
 決定版（2026-12-28 ユーザー「ボタン4つで決まり」）は h。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
@@ -174,6 +174,26 @@ def g(n8=True):   # c の構図のまま、話をしぼった案：死に方 20 
     return W, 'Noto Sans TC', ink, svg(*o) + ''.join(t)
 def h(): return g(False)
 
+def i(tile=False):   # h（決定版）をみがいた案：話は増やさず、下を水にして 2 つに分け、ボタンに絵を入れ、金魚の大きさをそろえる
+    ink, W, HD, SEA = '#2a1408', '#fff8e8', '#f26e12', '#5dcdb7'; o = []; p = o.append; t = []; q = t.append
+    q(f'<div style="left:8.5mm;top:1.2mm;font-size:40mm;line-height:1;-webkit-text-stroke:1.5mm {ink};paint-order:stroke fill;color:#ff7d1e;white-space:nowrap;font-weight:900;letter-spacing:2.6mm;font-family:Noto Sans TC">玩法</div>')
+    p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>'); q(txt('死法共', 104.5, 10.4, 6, 35, 'z', 'center')); q(txt('40 種', 104.5, 18.6, 11, 35, 'm', 'center'))
+    cw, ch, y0 = 26.8, 21.4, 46
+    for k, n in enumerate(DIE20):
+        x, y = 7 + k % 5 * cw, y0 + k // 5 * ch; a = load(n); a = a.crop(a.getbbox())
+        if tile: p(f'<rect x="{x + .6}" y="{y + .5}" width="{cw - 1.2}" height="{ch - 1}" rx="2.6" fill="{("#ffe08a", "#bfeadf")[(k + k // 5) % 2]}"/>')
+        z = min((21 if tile else 23) / a.width, (17.4 if tile else 19.6) / a.height, math.sqrt((285 if tile else 340) / (a.width * a.height)))   # 広さをそろえる
+        w, h_ = a.width * z, a.height * z; q(pic(a, x + (cw - w) / 2, y + (ch - h_) / 2, w=w))
+    y1 = 137; d = f'M-22.25 {y1}' + ''.join(f'q4.8125 -3.4 9.625 0t9.625 0' for _ in range(10)) + 'V220H-22.25Z'
+    p(f'<path d="{d}" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
+    q(txt('怎麼死，看你怎麼照顧', 7, 141.4, 12.8, 134, 'm', 'center', ink))
+    for k, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
+        x, y, r = 23 + k * 34, 173.4, 12.4
+        p(f'<circle cx="{x}" cy="{y + 2.4}" r="{r}" fill="{ink}" stroke="{ink}" stroke-width="1"/><circle cx="{x}" cy="{y}" r="{r}" fill="{BTN[b_]}" stroke="{ink}" stroke-width="1"/><path d="M{x - r * .8} {y - r * .12}A{r * .81} {r * .81} 0 0 1 {x - r * .12} {y - r * .8}" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>')
+        a = load('i_' + b_); a = a.crop(a.getbbox()); z = min(14 / a.width, 14 / a.height); q(pic(a, x - a.width * z / 2, y - a.height * z / 2, w=a.width * z)); q(txt(n, x - 17, 190.4, 7.9, 34, 'z', 'center'))
+    return W, 'Noto Sans TC', ink, svg(*o) + ''.join(t)
+def j(): return i(True)
+
 def d():
     B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
     ln = lambda *a: [p(shape(f'M{x0} {y0}Q{(x0 + x1) / 2 + R.uniform(-.3, .3)} {(y0 + y1) / 2 + R.uniform(-.3, .3)} {x1} {y1}', 'none', B, S)) for x0, y0, x1, y1 in a]
@@ -198,7 +218,7 @@ def d():
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
-FINAL = 'final' in sys.argv; names = ['h'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefgh'] or list('abcdefgh')
+FINAL = 'final' in sys.argv; names = ['h'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghij'] or list('abcdefghij')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
     bg, font, ink, body = globals()[n]()
