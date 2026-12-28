@@ -80,6 +80,8 @@ EXPORT(kg_button) int kg_button(int b, int down, uint32_t t) {
 }
 EXPORT(kg_tick) void kg_tick(uint32_t t) { combo.tick(t, giveGame); }
 EXPORT(kg_vol_beep) void kg_vol_beep() { audio.init(); audio.tone(880, 0.08, W_SQUARE, 0.15); }
+// ランキング用：図鑑の 40 種を、ビット 0 = No.1 の順に詰めた数（消した死に方は入らない。2^40 未満なので double で正確に渡せる）
+EXPORT(kg_cards) double kg_cards() { double v = 0, w = 1; for (int p = 0; p < ZUKAN_N; p++, w *= 2) if (game->g->inZukan(zukanAt(p))) v += w; return v; }
 EXPORT(kg_mode) int kg_mode() { return (int)game->mode; }   // 確認用
 EXPORT(kg_audio) int16_t* kg_audio(int n, int vol) { if (n > 8192) n = 8192; audio.render(abuf, n, vol); return abuf; }
 EXPORT(kg_sample_rate) int kg_sample_rate() { return Audio::SR; }
