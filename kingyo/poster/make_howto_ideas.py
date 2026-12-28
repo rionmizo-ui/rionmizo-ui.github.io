@@ -225,6 +225,7 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
             for x in range(int(X - q_ - 1), int(X + q_ + 2)):
                 if (x + .5 - X) ** 2 + (y + .5 - Y) ** 2 <= q_ * q_: cv.putpixel((x, y), hx(c))
     return cv, word, disk, dr, hx
+SWAP = {'haircut_52': 'possessed_92', 'fishman_130': 'boiled_210', 'kicked_18': 'bug_82'}   # ユーザーの希望で外した死に方（カニ・人になる・エビ）→ 代わり
 def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝丸・波・ボタンも同じ細かさのドットにする（l）
     ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, shapes); o = []; p = o.append; t = []; q = t.append; f = lambda mm: round(mm / D)
     if shapes:
@@ -238,7 +239,7 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
     up = 4 if top else 0; word('死法共', 122, 14.2 + up, f(6.5), 'H', ink, gap=1, th=100); word('40種' if top else '40 種', 122, 25.6 + up, f(12 if top else 11.2), 700, ink, gap=1 if top else 0, th=145)
     word('怎麼死，看你怎麼照顧', 49.8 if top else 74, 48.6 if top else 149.6, f(8.4 if top else 12.8), 'H' if top else 700, ink, th=116 if top else 118)
     cw, ch, y0 = 26.8, 22.8 if top else 21.4, 56 if top else 46
-    for m, n in enumerate(DIE20[:-1] + ('possessed_92',) if top else DIE20):
+    for m, n in enumerate([SWAP.get(v, v) for v in DIE20] if top else DIE20):
         x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); a = a.transpose(Image.FLIP_TOP_BOTTOM) if top and n == 'oldage_130' else a; z = min(23.6 / a.width, (20.8 if top else 19.6) / a.height, math.sqrt((375 if top else 340) / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
     for m, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
         x, y, r = 23 + m * 34, 173.2 if top else 173.4, 12.4
