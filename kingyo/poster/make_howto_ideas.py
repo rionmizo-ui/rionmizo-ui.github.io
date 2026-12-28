@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜l]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
 a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）、i と j＝h をみがいた物（j＝金魚を色のますに入れる）、k と l＝i の字をドットにした物（l＝丸・波・ボタンも）。絵は全部ゲームから抜いた物（ideas/art）
-決定版（ユーザー「ますなしにする」）は i。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
+決定版（ユーザー「全部ドットにする」）は l。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
 from PIL import Image
@@ -174,7 +174,7 @@ def g(n8=True):   # c の構図のまま、話をしぼった案：死に方 20 
     return W, 'Noto Sans TC', ink, svg(*o) + ''.join(t)
 def h(): return g(False)
 
-def i(tile=False):   # 決定版。h をみがいた物：話は増やさず、下を水にして 2 つに分け、ボタンに絵を入れ、金魚の大きさをそろえる
+def i(tile=False):   # h をみがいた物：話は増やさず、下を水にして 2 つに分け、ボタンに絵を入れ、金魚の大きさをそろえる
     ink, W, HD, SEA = '#2a1408', '#fff8e8', '#f26e12', '#5dcdb7'; o = []; p = o.append; t = []; q = t.append
     q(f'<div style="left:8.5mm;top:1.2mm;font-size:40mm;line-height:1;-webkit-text-stroke:1.5mm {ink};paint-order:stroke fill;color:#ff7d1e;white-space:nowrap;font-weight:900;letter-spacing:2.6mm;font-family:Noto Sans TC">玩法</div>')
     p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>'); q(txt('死法共', 104.5, 10.4, 6, 35, 'z', 'center')); q(txt('40 種', 104.5, 18.6, 11, 35, 'm', 'center'))
@@ -275,7 +275,7 @@ def d():
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
-FINAL = 'final' in sys.argv; names = ['i'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijkl'] or list('abcdefghijkl')
+FINAL = 'final' in sys.argv; names = ['l'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijkl'] or list('abcdefghijkl')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
     bg, font, ink, body = globals()[n]()
@@ -293,7 +293,7 @@ await p.screenshot({{path:'ideas/howto_'+n+'.png',clip:{{x:11.34,y:11.34,width:5
 if FINAL:
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import RectangleObject
-    MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('ideas/howto_i.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
+    MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('ideas/howto_l.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
     p.bleedbox = RectangleObject((0, H - 216 * MM, 154 * MM, H)); p.trimbox = RectangleObject((3 * MM, H - 213 * MM, 151 * MM, H - 3 * MM))
     w.add_metadata({'/Title': 'Bye Bye Goldfish how to play A5'}); w.write('howto_A5.pdf')
     subprocess.run(['pdftoppm', '-r', '300', '-png', '-singlefile', 'howto_A5.pdf', '/tmp/kingyo_howto'], check=True)
