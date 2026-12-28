@@ -228,18 +228,18 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
 def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝丸・波・ボタンも同じ細かさのドットにする（l）
     ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, shapes); o = []; p = o.append; t = []; q = t.append; f = lambda mm: round(mm / D)
     if shapes:
-        disk(122, 22, 18, ink); disk(122, 22, 17, '#ffd23a')
+        cy = 26 if top else 22; disk(122, cy, 18, ink); disk(122, cy, 17, '#ffd23a')
         for x in range(cv.width):
             y = round(((151 if top else 137) + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
     else:
         p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>')
         p(f'<path d="M-22.25 137{"q4.8125 -3.4 9.625 0t9.625 0" * 10}V220H-22.25Z" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
     word('玩法', 49.5, 23, f(40), 900, '#ff7d1e', gap=f(2.5), out=max(1, f(.9)), oc=ink)
-    word('死法共', 122, 14.2, f(6.5), 'H', ink, gap=1, th=100); word('40 種', 122, 25.6, f(11.2), 700, ink, th=145)
-    word('怎麼死，看你怎麼照顧', 74, 52.2 if top else 149.6, f(12.8), 700, ink)
-    cw, ch, y0 = 26.8, 21.8 if top else 21.4, 60.5 if top else 46
+    up = 4 if top else 0; word('死法共', 122, 14.2 + up, f(6.5), 'H', ink, gap=1, th=100); word('40 種', 122, 25.6 + up, f(11.2), 700, ink, th=145)
+    word('怎麼死，看你怎麼照顧', 49.8 if top else 74, 48.6 if top else 149.6, f(8.4 if top else 12.8), 'H' if top else 700, ink, th=116 if top else 118)
+    cw, ch, y0 = 26.8, 22.8 if top else 21.4, 56 if top else 46
     for m, n in enumerate(DIE20[:-1] + ('possessed_92',) if top else DIE20):
-        x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); z = min(23 / a.width, 19.6 / a.height, math.sqrt(340 / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
+        x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); a = a.transpose(Image.FLIP_TOP_BOTTOM) if top and n == 'oldage_130' else a; z = min(23.6 / a.width, (20.8 if top else 19.6) / a.height, math.sqrt((375 if top else 340) / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
     for m, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
         x, y, r = 23 + m * 34, 173.2 if top else 173.4, 12.4
         if shapes:
