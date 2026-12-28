@@ -231,24 +231,25 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
     if shapes:
         cy = 26 if top else 22; disk(122, cy, 18, ink); disk(122, cy, 17, '#ffd23a')
         for x in range(cv.width):
-            y = round(((151 if top else 137) + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
+            y = round(((154 if top else 137) + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
     else:
         p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>')
         p(f'<path d="M-22.25 137{"q4.8125 -3.4 9.625 0t9.625 0" * 10}V220H-22.25Z" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
     word('玩法', 51.5 if top else 49.5, 23, f(40), 900, '#ff7d1e', gap=f(6.8 if top else 2.5), out=max(1, f(.9)), oc=ink)
     up = 4 if top else 0; word('死法共', 122, 14.2 + up, f(6.5), 'H', ink, gap=1, th=100); word('40種' if top else '40 種', 122, 25.6 + up, f(12 if top else 11.2), 700, ink, gap=1 if top else 0, th=145)
     word('怎麼死，看你怎麼照顧', 51.7 if top else 74, 49.4 if top else 149.6, f(8.4 if top else 12.8), 'H' if top else 700, ink, gap=1 if top else 0, th=116 if top else 118)
-    cw, ch, y0 = 26.8, 22.8 if top else 21.4, 56 if top else 46
+    cw, ch, y0 = 26.8, 23.3 if top else 21.4, 56.6 if top else 46
     for m, n in enumerate([SWAP.get(v, v) for v in DIE20] if top else DIE20):
         x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); a = a.transpose(Image.FLIP_TOP_BOTTOM) if top and n == 'oldage_130' else a; z = min(23.6 / a.width, (20.8 if top else 19.6) / a.height, math.sqrt((375 if top else 340) / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
     for m, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
-        x, y, r = 23 + m * 34, 173.2 if top else 173.4, 12.4
+        x, y, r = 23 + m * 34, 181.6 if top else 173.4, 14.6 if top else 12.4
         if shapes:
             disk(x, y + 2.5, r + .5, ink); disk(x, y, r + .5, ink); disk(x, y, r - .5, BTN[b_])
             for g_ in range(190, 256): dr.rectangle([int((v + 3) / D) + u for u in (0, 3) for v in (x + r * .84 * math.cos(math.radians(g_)), y + r * .84 * math.sin(math.radians(g_)))], hx('#ffffff'))
         else:
             p(f'<circle cx="{x}" cy="{y + 2.4}" r="{r}" fill="{ink}" stroke="{ink}" stroke-width="1"/><circle cx="{x}" cy="{y}" r="{r}" fill="{BTN[b_]}" stroke="{ink}" stroke-width="1"/><path d="M{x - r * .8} {y - r * .12}A{r * .81} {r * .81} 0 0 1 {x - r * .12} {y - r * .8}" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>')
-        a = load('i_' + b_); a = a.crop(a.getbbox()); z = min(14 / a.width, 14 / a.height); q(pic(a, x - a.width * z / 2, y - a.height * z / 2, w=a.width * z)); word(n, x, 195.4, f(8), 'H', ink, th=96)
+        a = load('i_' + b_); a = a.crop(a.getbbox()); z = (16.8 if top else 14) / max(a.width, a.height); q(pic(a, x - a.width * z / 2, y - a.height * z / 2, w=a.width * z))
+        if not top: word(n, x, 195.4, f(8), 'H', ink, th=96)   # 決定版は、ボタンの下の字なし（ユーザー「四つのボタンの下の文字いらない」）
     return W, 'Noto Sans TC', ink, svg(*o) + pic(cv, -3, -3, w=154) + ''.join(t)
 def l(): return k(True)
 def m(): return k(True, top=True)   # l の、スローガンを題の下に上げて、下をボタンだけにした物。カニの死に方は外した
