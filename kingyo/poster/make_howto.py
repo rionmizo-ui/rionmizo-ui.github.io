@@ -24,18 +24,20 @@ for x in range(212): k = (x - 26) % 320; k = k if k < 160 else 319 - k; c = tank
 PW, PH = 188, 272   # 札の大きさ（ドット）
 ox, oy = (W - PW * D) / 2, (H - PH * D) / 2
 INK, CREAM = page[0].getpixel((80, 8)), page[0].getpixel((10, 12))
-card = Image.new('RGBA', (PW, PH), CREAM)
-card.paste(INK, (1, 0, PW - 1, 1)); card.paste(INK, (1, PH - 1, PW - 1, PH)); card.paste(INK, (0, 1, 1, PH - 1)); card.paste(INK, (PW - 1, 1, PW, PH - 1))
-for x in (0, PW - 1):
-    for y in (0, PH - 1): card.putpixel((x, y), (0, 0, 0, 0))
+WHITE = (0xff, 0xfd, 0xf6)
+card = Image.new('RGBA', (PW, PH), INK); card.paste(CREAM, (2, 2, PW - 2, PH - 2))   # 外の枠は 2 ドット、角も欠かさない
+def box(x, y, w, h, fill=True):   # 黒い枠（角までつなぐ）
+    if fill: card.paste(WHITE, (x, y, x + w, y + h))
+    for r in ((x, y, x + w, y + 1), (x, y + h - 1, x + w, y + h), (x, y, x + 1, y + h), (x + w - 1, y, x + w, y + h)): card.paste(INK, r)
+box(113, 35, 69, 119); box(6, 101, 104, 53); box(6, 242, 176, 26)
 # ゲームの画面のどこを、札のどこへ置くか：ページ, 切り出す四角（x0, y0, x1, y1）, 置く所 x, y, 幅（四角い札だけ、のばすか縮める。0＝そのまま）
-PART = [(0, (8, 11, 152, 43), 22, 2, 0), (0, (12, 45, 148, 109), 6, 35, 104), (0, (15, 164, 81, 205), 117, 48, 0),
-        (0, (12, 113, 152, 163), 6, 103, 0),
+PART = [(0, (8, 11, 152, 43), 22, 2, 0), (0, (12, 45, 148, 109), 6, 35, 104), (0, (15, 164, 81, 177), 115, 57, 0), (0, (15, 177, 81, 190), 115, 88, 0), (0, (15, 190, 81, 203), 115, 119, 0),
+        (0, (13, 113, 114, 163), 8, 102, 0),
         (1, (8, 34, 152, 48), 22, 155, 0), (1, (12, 56, 148, 90), 6, 168, 176), (1, (12, 98, 148, 132), 6, 205, 176),
-        (1, (14, 148, 110, 165), 8, 246, 0), (1, (14, 168, 84, 196), 110, 241, 0)]
+        (1, (14, 148, 110, 165), 8, 246, 0), (1, (14, 169, 84, 194), 110, 242, 0)]
 body = ''
 for p, (x0, y0, x1, y1), X, Y, w in PART:
-    a = page[p].crop((x0, y0, x1, y1)); w = w or a.width; e = 3; cutw = min(w, a.width) - e
+    a = page[p].crop((x0, y0, x1, y1)); a.putdata([WHITE if q == CREAM and Y not in (2, 35, 155, 168, 205) else q for q in a.getdata()]); w = w or a.width; e = 3; cutw = min(w, a.width) - e
     for x in range(cutw, w - e): card.paste(a.crop((a.width - e - 1, 0, a.width - e, a.height)), (X + x, Y))
     card.paste(a.crop((0, 0, cutw, a.height)), (X, Y)); card.paste(a.crop((a.width - e, 0, a.width, a.height)), (X + w - e, Y))
     for t in text:
@@ -43,9 +45,9 @@ for p, (x0, y0, x1, y1), X, Y, w in PART:
         if pg == p and x0 <= x < x1 and y0 - 1 <= y < y1 - 5:
             t.append(1); body += f'<div class="a x" style="left:{ox + (X + x - x0) * D:.2f}mm;top:{oy + (Y + y - y0) * D:.2f}mm;font-size:{f * D:.2f}mm;color:#{t[5]}{";transform:translateX(-50%)" if mid else ""}">{H_.escape(t[6])}</div>'
 print('使わない文', [t[6] for t in text if len(t) == 7], '二重', [t[6] for t in text if len(t) > 8])
-for y in (101, 154): card.paste((0xd8, 0xc8, 0xa0), (8, y, PW - 8, y + 1))
-logo = Image.open('../firmware/art/new/title/title_user.png').convert('RGBA'); lw = 62 * D   # 右の空いた所に題名
-body = f'<img class="a" style="left:{ox}mm;top:{oy}mm;width:{PW * D}mm" src="{uri(card, 10)}"><img class="a" style="left:{ox + 119 * D}mm;top:{oy + 104 * D}mm;width:{lw}mm" src="{uri(logo, 8)}">' + body
+for i in range(4): box(6, 35 + 16 * i, 104, 15, False)   # ゲームの札は角が 1 ドット欠けているので、つなぐ
+for y in (168, 205): box(6, y, 176, 34, False)
+body = f'<img class="a" style="left:{ox}mm;top:{oy}mm;width:{PW * D}mm" src="{uri(card, 10)}">' + body
 font = base64.b64encode(open(os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf'), 'rb').read()).decode()
 open('/tmp/kingyo_howto.html', 'w', encoding='utf-8').write(f'''<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8"><style>
 @font-face {{ font-family: H; src: url(data:font/ttf;base64,{font}); }}
