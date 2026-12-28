@@ -40,7 +40,7 @@ public:
       cfg.offset_rotation = 0;
       cfg.dummy_read_pixel = 8;
       cfg.dummy_read_bits = 1;
-      cfg.readable = true;
+      cfg.readable = false;    // MISO をつながないので、読まない
       cfg.invert = false;      // 色が反転していたら true
       cfg.rgb_order = false;   // 赤と青が逆なら true
       cfg.dlen_16bit = false;
