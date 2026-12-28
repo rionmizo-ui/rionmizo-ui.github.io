@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜j]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
-a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）、i と j＝h をみがいた物（j＝金魚を色のますに入れる）。絵は全部ゲームから抜いた物（ideas/art）
+"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜l]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
+a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）、i と j＝h をみがいた物（j＝金魚を色のますに入れる）、k と l＝i の字をドットにした物（l＝丸・波・ボタンも）。絵は全部ゲームから抜いた物（ideas/art）
 決定版（ユーザー「ますなしにする」）は i。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
@@ -194,6 +194,63 @@ def i(tile=False):   # 決定版。h をみがいた物：話は増やさず、�
     return W, 'Noto Sans TC', ink, svg(*o) + ''.join(t)
 def j(): return i(True)
 
+def dots(D, shapes):   # 字を、今の字体の形のままドットにする（1 マス D mm。金魚の絵の細かさに近い）。字体そのものをドットの物に変えると「ひどい」と言われた
+    import re
+    from PIL import ImageChops, ImageDraw, ImageFilter, ImageFont
+    S = 8; N = lambda v: round((v + 3) / D); cv = Image.new('RGBA', (round(154 / D), round(216 / D))); dr = ImageDraw.Draw(cv); hx = lambda c: tuple(int(c[k:k + 2], 16) for k in (1, 3, 5)) + (255,)
+    base = get('noto-sans-tc'); css = {w: re.findall(r"url\(\./files/([^)]+?\.woff2)\).*?unicode-range: ([^;]+);", open(f'{base}/{w}.css').read(), re.S) for w in (700, 900)}
+    def face(ch, w, px):
+        if w == 'H': return ImageFont.truetype(os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf'), px)
+        for f, ur in css[w]:
+            for r_ in ur.replace('U+', '').split(','):
+                a, _, b = r_.strip().partition('-')
+                if int(a, 16) <= ord(ch) <= int(b or a, 16): return ImageFont.truetype(f'{base}/files/{f}', px)
+        raise SystemExit('字がない ' + ch)
+    def word(s, cx, cy, n, w, col, gap=0, th=118, out=0, oc=''):   # cx, cy＝字の並びのまん中（mm）、n＝1 字のマスの数
+        a = Image.new('L', ((n * len(s) * 2) * S, n * 2 * S)); d_ = ImageDraw.Draw(a); x = n * S // 2
+        for ch in s:
+            f = face(ch, w, n * S)
+            if ch != ' ': d_.text((x, int(n * 1.45 * S)), ch, font=f, fill=255, anchor='ls')
+            x += round((f.getlength(ch) / S) + gap) * S if ch != ' ' else n * S // 4
+        a = a.resize((a.width // S, a.height // S), Image.BOX).point(lambda v: 255 if v >= th else 0); bb = a.getbbox(); a = a.crop((bb[0] - out, bb[1] - out, bb[2] + out, bb[3] + out))
+        X, Y = N(cx) - a.width // 2, N(cy) - a.height // 2
+        if out:
+            b = a
+            for _ in range(out): b = ImageChops.lighter(ImageChops.lighter(b, ImageChops.offset(b, 1, 0)), ImageChops.lighter(ImageChops.offset(b, -1, 0), ImageChops.lighter(ImageChops.offset(b, 0, 1), ImageChops.offset(b, 0, -1))))
+            cv.paste(Image.new('RGBA', a.size, hx(oc)), (X, Y), b)
+        cv.paste(Image.new('RGBA', a.size, hx(col)), (X, Y), a)
+    def disk(cx, cy, r, c):
+        X, Y, q_ = (cx + 3) / D, (cy + 3) / D, r / D
+        for y in range(int(Y - q_ - 1), int(Y + q_ + 2)):
+            for x in range(int(X - q_ - 1), int(X + q_ + 2)):
+                if (x + .5 - X) ** 2 + (y + .5 - Y) ** 2 <= q_ * q_: cv.putpixel((x, y), hx(c))
+    return cv, word, disk, dr, hx
+def k(shapes=False, D=.35):   # i の字をドットに。shapes＝丸・波・ボタンも同じ細かさのドットにする（l）
+    ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, shapes); o = []; p = o.append; t = []; q = t.append; f = lambda mm: round(mm / D)
+    if shapes:
+        disk(122, 22, 18, ink); disk(122, 22, 17, '#ffd23a')
+        for x in range(cv.width):
+            y = round((137 + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
+    else:
+        p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>')
+        p(f'<path d="M-22.25 137{"q4.8125 -3.4 9.625 0t9.625 0" * 10}V220H-22.25Z" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
+    word('玩法', 49.5, 23, f(40), 900, '#ff7d1e', gap=f(2.5), out=max(1, f(.9)), oc=ink)
+    word('死法共', 122, 14.2, f(6.5), 'H', ink, gap=1, th=100); word('40 種', 122, 25.6, f(11.2), 700, ink, th=145)
+    word('怎麼死，看你怎麼照顧', 74, 149.6, f(12.8), 700, ink)
+    cw, ch, y0 = 26.8, 21.4, 46
+    for m, n in enumerate(DIE20):
+        x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); z = min(23 / a.width, 19.6 / a.height, math.sqrt(340 / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
+    for m, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
+        x, y, r = 23 + m * 34, 173.4, 12.4
+        if shapes:
+            disk(x, y + 2.5, r + .5, ink); disk(x, y, r + .5, ink); disk(x, y, r - .5, BTN[b_])
+            for g_ in range(190, 256): dr.rectangle([int((v + 3) / D) + u for u in (0, 3) for v in (x + r * .84 * math.cos(math.radians(g_)), y + r * .84 * math.sin(math.radians(g_)))], hx('#ffffff'))
+        else:
+            p(f'<circle cx="{x}" cy="{y + 2.4}" r="{r}" fill="{ink}" stroke="{ink}" stroke-width="1"/><circle cx="{x}" cy="{y}" r="{r}" fill="{BTN[b_]}" stroke="{ink}" stroke-width="1"/><path d="M{x - r * .8} {y - r * .12}A{r * .81} {r * .81} 0 0 1 {x - r * .12} {y - r * .8}" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>')
+        a = load('i_' + b_); a = a.crop(a.getbbox()); z = min(14 / a.width, 14 / a.height); q(pic(a, x - a.width * z / 2, y - a.height * z / 2, w=a.width * z)); word(n, x, 195.4, f(8), 'H', ink, th=96)
+    return W, 'Noto Sans TC', ink, svg(*o) + pic(cv, -3, -3, w=154) + ''.join(t)
+def l(): return k(True)
+
 def d():
     B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
     ln = lambda *a: [p(shape(f'M{x0} {y0}Q{(x0 + x1) / 2 + R.uniform(-.3, .3)} {(y0 + y1) / 2 + R.uniform(-.3, .3)} {x1} {y1}', 'none', B, S)) for x0, y0, x1, y1 in a]
@@ -218,7 +275,7 @@ def d():
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
-FINAL = 'final' in sys.argv; names = ['i'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghij'] or list('abcdefghij')
+FINAL = 'final' in sys.argv; names = ['i'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijkl'] or list('abcdefghijkl')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
     bg, font, ink, body = globals()[n]()
