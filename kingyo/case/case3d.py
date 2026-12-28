@@ -1,6 +1,6 @@
 # case3d.py — 箱（縦長の携帯機。前と背中の 2 つ）を寸法から作る。pip install cadquery vtk
 #   python3 case3d.py draft <出力先>   仮の寸法でも動く。確認の絵（PNG）だけを出す。STL は出さない
-#   python3 case3d.py fit   <出力先>   ためし片の STL（ボタン・スイッチ・画面・USB の穴だけ）。使う寸法がすべて実測の時だけ
+#   python3 case3d.py fit   <出力先>   ためし片の STL（ボタン・スイッチ・画面・ケーブルの穴だけ）。使う寸法がすべて実測の時だけ
 #   python3 case3d.py final <出力先>   本番の STL（前・背中）。すべて実測の時だけ
 # 直す所は下の DIM だけ。実物を測ったら値を書きかえ、True（実測）にする。単位 mm
 # 向き：x＝正面から見て右、y＝上、z＝正面の外側が 0 で、背中へ向かって増える
@@ -23,12 +23,13 @@ DIM = {  # 名前: (値, 実測か, 何の寸法か)
     'pcb_w':    (82.0, False, '配線の基板 横'),
     'pcb_h':    (84.0, False, '配線の基板 縦'),
     'pcb_t':    (1.6, False, '配線の基板の厚さ'),
-    'pcb_up':   (17.0, False, '基板の表から一番高い部品まで（ESP32 はソケット込み）'),
+    'pcb_up':   (17.0, False, '基板の表から一番高い部品まで（ESP32 はソケット込み。緑の端子台も）'),
     'pcb_down': (3.0, False, '基板の裏のはんだ・線の高さ'),
     'usb_y':    (63.6, False, '基板の上の端から、USB の口 2 つの真ん中まで'),
     'usb_z':    (11.7, False, '基板の表から、USB の口の真ん中の高さまで'),
     'usb_span': (26.0, False, 'USB の穴の長さ（口 2 つ分＋ケーブルの持ち手）'),
     'usb_h':    (9.0, False, 'USB の穴の高さ（ケーブルの持ち手の厚さ＋すき間）'),
+    'cable_d':  (4.0, False, '電源ケーブルの太さ'),
     'btn_d':    (12.0, False, 'ボタンのネジの太さ'),
     'btn_nut':  (17.0, False, 'ボタンの頭とナットの大きい方（角から角）'),
     'btn_deep': (28.0, False, 'ボタンの頭の裏から、足と線の曲がりまで'),
@@ -43,6 +44,7 @@ DIM = {  # 名前: (値, 実測か, 何の寸法か)
 globals().update({k: v[0] for k, v in DIM.items()})
 
 # 設計で決める値
+USB_HOLE = False   # ESP32 の USB の穴。ふだんの電気は「充電器 → 電源スイッチ → 緑の端子」。書き込みは箱を開けて行う（両方を同時につながない）
 WALL = 2.8; GAP = 0.5; R = 7.0; FIT = 0.2          # 壁、部品のまわりのすき間、角の丸み、はめ合いのすき間
 LIP = 2.4                                          # 前と背中の重なりの高さ
 BTN_HOLE = btn_d + 0.4; PITCH = btn_nut + 2.5
@@ -61,8 +63,9 @@ STAND = pcb_down + 1.0                             # 基板の裏と背中の板
 D = max(WALL + scr_back + 2 + pcb_up + pcb_t + STAND + WALL, WALL + plug_z + 2 + WALL, WALL + btn_deep + 2 + WALL)
 PCB_Z = D - WALL - STAND - pcb_t                   # 基板の表（部品の面。前を向く）
 USB_Z, USB_Y = PCB_Z - usb_z, PCB_Y1 - usb_y
-SPLIT = min(12.0, USB_Z - usb_h / 2 - 1.5)         # 前の箱の深さ（合わせ目が USB の穴にかからない所）
+SPLIT = min(12.0, USB_Z - usb_h / 2 - 1.5) if USB_HOLE else 12.0         # 前の箱の深さ（合わせ目が USB の穴にかからない所）
 SW_Y, SW_Z = 11 + sw_rim / 2 + 1, D - WALL - 10
+TIE_H = 5.0; CAB_Y, CAB_Z = 20.0, D - WALL - TIE_H - cable_d / 2   # 電源ケーブル（左の横の下。中の台に結束バンドでとめる）
 VIEW_CX = -scr_w / 2 + view_x + view_w / 2
 VIEW_Y0 = SCR_Y0 + (view_far if pin_top else scr_h - view_far - view_h)
 BOSS = [(sx * (IN_W / 2 - 4.2), y) for sx in (-1, 1) for y in (4.2, IN_H - 4.2)]
@@ -116,7 +119,10 @@ def back():
     for i in range(6):                                                                  # 熱をにがす穴
         y = PCB_Y0 + pcb_h / 2 + (i - 2.5) * 7
         b = b.cut(box(-22, 22, y - 1, y + 1, D - WALL - 1, D + 1))
-    return b.cut(usb_cut()).cut(sw_cut())
+    x0 = -IN_W / 2 + 7                                                                  # ケーブルをとめる台。下のトンネルに結束バンドを通す
+    b = b.union(box(x0, x0 + 9, CAB_Y - 5, CAB_Y + 5, D - WALL - TIE_H, D - WALL + .01)).cut(box(x0 + 2.2, x0 + 6.8, CAB_Y - 6, CAB_Y + 6, D - WALL - 3, D - WALL))
+    b = b.cut(cyl(0, 0, 0, WALL + 2, cable_d + .8).rotate((0, 0, 0), (0, 1, 0), 90).translate((-IN_W / 2 - WALL - 1, CAB_Y, CAB_Z)))
+    return (b.cut(usb_cut()) if USB_HOLE else b).cut(sw_cut())
 
 def parts():                                       # 部品の場所（ぶつかりの確認と絵に使う）
     pin_y = SCR_Y0 + scr_h - 3 if pin_top else SCR_Y0 + 3
@@ -130,6 +136,8 @@ def parts():                                       # 部品の場所（ぶつか
          'スピーカー': box(-spk_w / 2, spk_w / 2, SPK_Y - spk_h / 2, SPK_Y + spk_h / 2, WALL + .02, WALL + spk_t),
          'アンプ': box(-20, -20 + AMP[0], 1, 1 + AMP[1], D - WALL - AMP[2] - .5, D - WALL - .5),
          '電源スイッチ': box(IN_W / 2 - sw_deep + WALL, IN_W / 2, SW_Y - sw_l / 2, SW_Y + sw_l / 2, SW_Z - sw_s / 2, SW_Z + sw_s / 2)}
+    if not USB_HOLE: del p['USBの口']
+    p['電源ケーブル'] = cyl(0, 0, 0, 24, cable_d).rotate((0, 0, 0), (0, 1, 0), 90).translate((-IN_W / 2 - WALL - 4, CAB_Y, CAB_Z))
     for n, (x, y) in zip(('赤', '水色', '黄', '緑'), BTNS):
         p['ボタン ' + n] = cyl(x, y, -4, 0, btn_nut - 3).union(cyl(x, y, 0, btn_deep, btn_d)).union(cyl(x, y, WALL + .02, WALL + 3, btn_nut))
     return p
@@ -149,6 +157,12 @@ def check(f, b, p):
             if {n, m} == {'基板の部品', 'USBの口'}: continue
             v = vol(p[n].intersect(p[m]))
             if v > .5: ng.append(f'{n} と {m} が {v:.0f}mm3 重なる')
+    def solid(s, x, y, z0, z1, d, hole):                                                # 柱がちゃんとあるか（穴のまわりが全部うまっているか）
+        r = cyl(x, y, z0, z1, d).cut(cyl(x, y, z0 - 1, z1 + 1, hole)); return vol(r.intersect(s)) > .98 * vol(r)
+    for t, s, pos, a in (('箱をとめる柱（前）', f, BOSS, (4, SPLIT - 3, 8, 2.8)), ('箱をとめる柱（背中）', b, BOSS, (SPLIT + 1, SPLIT + 3.5, 8.2, 3.6)),
+                         ('画面の柱', f, SCR_HOLES, (3, WALL + scr_lcd - .2, 5.8, 2.8)), ('基板の柱', b, PCB_SCREW, (PCB_Z + pcb_t + .5, D - 3, 6.8, 2.8))):
+        for x, y in pos:
+            if not solid(s, x, y, *a): ng.append(f'{t} が欠けている x={x:.0f} y={y:.0f}')
     if SPLIT < 10: ng.append('前の箱が浅すぎて、とめるネジがきかない（USB の穴の位置を見直す）')
     if max(IN_W, IN_H) + 2 * WALL > 180: ng.append('長さが 180mm をこえる（小さいプリンタに入らない）')
     for n, s in shells.items():
@@ -176,11 +190,11 @@ def render(items, path, view, up=(0, 1, 0), size=(1100, 1300)):
     g = vtk.vtkWindowToImageFilter(); g.SetInput(w); g.Update()
     o = vtk.vtkPNGWriter(); o.SetFileName(str(path)); o.SetInputConnection(g.GetOutputPort()); o.Write()
 
-COL = {'画面': (40, 60, 80), '画面の線': (120, 120, 120), '配線の基板': (215, 170, 90), '基板の部品': (90, 160, 110), 'USBの口': (150, 150, 160), 'スピーカー': (70, 70, 70),
+COL = {'電源ケーブル': (20, 20, 20), '画面': (40, 60, 80), '画面の線': (120, 120, 120), '配線の基板': (215, 170, 90), '基板の部品': (90, 160, 110), 'USBの口': (150, 150, 160), 'スピーカー': (70, 70, 70),
        'アンプ': (120, 80, 170), '電源スイッチ': (30, 30, 30), 'ボタン 赤': (225, 50, 50), 'ボタン 水色': (60, 170, 225), 'ボタン 黄': (240, 200, 40), 'ボタン 緑': (50, 165, 80)}
 
-FIT_USES = {'btn_d', 'sw_l', 'sw_s', 'usb_span', 'usb_h', 'scr_w', 'scr_h', 'view_w', 'view_h', 'view_x', 'view_far', 'hole_x', 'hole_y', 'scr_lcd'}
-def fit_piece():                                   # 左：画面のわく（厚さ 1.2。柱つき）。右：ボタン 3 とおり・スイッチ・USB の穴（本番と同じ壁の厚さ）
+FIT_USES = {'btn_d', 'sw_l', 'sw_s', 'cable_d', 'usb_span', 'usb_h', 'scr_w', 'scr_h', 'view_w', 'view_h', 'view_x', 'view_far', 'hole_x', 'hole_y', 'scr_lcd'}
+def fit_piece():                                   # 左：画面のわく（厚さ 1.2。柱つき）。右：ボタン 3 とおり・スイッチ・電源ケーブルの穴（本番と同じ壁の厚さ）
     t = 1.2; w, h = scr_w + 4, scr_h + 4
     a = box(-w / 2, w / 2, -h / 2, h / 2, 0, t).cut(box(-hole_x / 2 + 5, hole_x / 2 - 5, -h / 2 + 11, h / 2 - 11, -1, 9))
     vy = -scr_h / 2 + (view_far if pin_top else scr_h - view_far - view_h)
@@ -190,12 +204,13 @@ def fit_piece():                                   # 左：画面のわく（厚
     L = 3 * (btn_d + 6) + 4
     c = box(0, L, 0, 48, 0, WALL)
     for i, e in enumerate((.2, .4, .7)): c = c.cut(cyl(11 + i * (btn_d + 6), 11, -1, 9, btn_d + e))
-    c = c.cut(box(4, 4 + sw_l + .3, 25, 25 + sw_s + .3, -1, 9)).cut(box(L - 4 - usb_span, L - 4, 37, 37 + usb_h - 2, -1, 9))
+    c = c.cut(box(4, 4 + sw_l + .3, 25, 25 + sw_s + .3, -1, 9))
+    c = c.cut(box(L - 4 - usb_span, L - 4, 37, 37 + usb_h, -1, 9) if USB_HOLE else cyl(L - 12, 38, -1, 9, cable_d + .8))
     return a, c.translate((w / 2 + 6, 0, 0))
 
 def main():
     mode, out = sys.argv[1], pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
-    guess = [k for k, v in DIM.items() if not v[1] and (mode != 'fit' or k in FIT_USES)]
+    guess = [k for k, v in DIM.items() if not v[1] and (mode != 'fit' or k in FIT_USES) and (USB_HOLE or not k.startswith('usb_'))]
     if mode in ('fit', 'final') and guess:
         sys.exit('STL は出しません。まだ仮の寸法：\n' + '\n'.join(f'  {k} = {DIM[k][0]}  {DIM[k][2]}' for k in guess))
     if mode == 'fit':
