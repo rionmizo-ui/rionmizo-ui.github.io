@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜h]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
 a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話を 3 つに減らした物。絵は全部ゲームから抜いた物（ideas/art）
-字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
+字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one・fusion-pixel-12px-proportional-tc（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -151,18 +151,22 @@ def c(mode=''):
         y = 182.5 + i * 8.6; p(dot(b_, 105, y, 3.2, hx(N), .5)); p(dot('net', 117, y, 3.2, hx(N), .5)); q(txt('＋', 108.4, y - 3, 4.8, 0, 'm', col=hx(N))); q(txt(n, 123, y - 3.9, 6, 0, 'z', col=hx(N)))
     return hx(W), 'Noto Sans TC', hx(N), svg(*o) + ''.join(t)
 
-def g(mode='cream'):   # c の構図のまま、話を 3 つに減らした案（ユーザーの声「情報量が多すぎてどこから見ればいいかわからない」）。① 押す ② 死に方 ③ お客さん
+def disc(r, fill, st):   # ドットの丸（半径 r ドット、ふち 1 ドット）
+    a = Image.new('RGBA', (2 * r + 1, 2 * r + 1)); hx = lambda c: tuple(int(c[k:k + 2], 16) for k in (1, 3, 5)) + (255,); ins = lambda x, y: (x - r) ** 2 + (y - r) ** 2 <= (r + .3) ** 2
+    for y in range(a.height):
+        for x in range(a.width):
+            if ins(x, y): a.putpixel((x, y), hx(fill) if all(ins(x + u, y + v) for u, v in ((1, 0), (-1, 0), (0, 1), (0, -1))) else hx(st))
+    return a
+def g(mode='cream'):   # c の構図のまま、話をしぼった案（お客さんの段は、ユーザーの希望で外した。ユーザーの声「情報量が多すぎてどこから見ればいいかわからない」）。字は全部ドット（「文字を全部ドットにして」）。大きさは 12 の倍数＝1 ドットの mm × 12
     ink, W, HD = '#2a1408', '#fff8e8' if mode == 'cream' else '#5dcdb7', '#f26e12' if mode == 'cream' else '#fff8e8'; o = []; p = o.append; t = []; q = t.append
-    q(f'<div style="left:8.5mm;top:1.2mm;font-size:40mm;line-height:1;-webkit-text-stroke:1.5mm {ink};paint-order:stroke fill;color:#ff7d1e;white-space:nowrap;font-weight:900;letter-spacing:2.6mm;font-family:Noto Sans TC">玩法</div>')
-    p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width=".9"/>'); q(txt('死法共', 104.5, 10.4, 6, 35, 'z', 'center')); q(txt('40 種', 104.5, 18.6, 11, 35, 'm', 'center'))
-    dl = lambda y: p(f'<path d="M7 {y}H141" stroke="{HD}" stroke-width="1.1" stroke-dasharray=".01 2.3" stroke-linecap="round"/>')
-    for i, n in enumerate(('overeat_130', 'frozen_60', 'sushi_80', 'moss_140', 'fishman_130', 'poison_60', 'burnt_18', 'skeleton_66', 'flower_60', 'kicked_18')): q(pic(n, 8.5 + i % 5 * 27, 47 + i // 5 * 25.5, 23, 22.5))
-    dl(101.5); q(txt('怎麼死，看你怎麼照顧', 7, 105, 12.8, 134, 'm', 'center', HD))
+    q(f'<div style="left:9mm;top:1.5mm;font-size:42mm;line-height:1;-webkit-text-stroke:1.8mm {ink};paint-order:stroke fill;color:#ff7d1e;white-space:nowrap">玩法</div>')
+    q(pic(disc(16, '#ffd23a', ink), 104.5, 4.5, w=36)); q(txt('死法共', 104.5, 11, 7.2, 36, '', 'center')); q(txt('40種', 104.5, 19.6, 12, 36, '', 'center'))
+    dl = lambda y: p(f'<path d="M7 {y}H141" stroke="{HD}" stroke-width="1.1" stroke-dasharray="1.1 2.2"/>')
+    for i, n in enumerate(('overeat_130', 'frozen_60', 'sushi_80', 'moss_140', 'fishman_130', 'poison_60', 'burnt_18', 'skeleton_66', 'flower_60', 'kicked_18')): q(pic(n, 8.5 + i % 5 * 27, 49 + i // 5 * 27.5, 23, 24))
+    dl(107); q(txt('怎麼死，', 13, 109, 19.2, 0, '', col=ink)); q(txt('看你怎麼照顧', 13, 129, 20.4, 0, '', col=HD))
     for i, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
-        x = 23 + i * 34; p(dot(b_, x, 138, 13, ink, 1.1)); q(txt(n, x - 17, 153, 7.9, 34, 'z', 'center'))
-    dl(169.5); q(txt('有訪客的時候', 7, 172, 6.6, 134, 'z', 'center'))
-    q(pic('heart', 15, 184, h=18)); q(txt('按黃色', 37, 185.6, 9.6, 0, 'm')); q(pic('angry', 80, 184, h=18)); q(txt('不要按！', 102, 185.6, 9.6, 0, 'm', col='#c81e14' if mode == 'cream' else '#a81008'))
-    return W, 'Noto Sans TC', ink, svg(*o) + ''.join(t)
+        x = 23 + i * 34; q(pic('b_' + b_, x - 13, 158.5, 26, 26)); q(txt(n, x - 17, 188, 8.4, 34, '', 'center'))
+    return W, 'Fusion Pixel 12px Proportional TC', ink, svg(*o) + ''.join(t)
 def h(): return g('water')
 
 def d():
@@ -188,7 +192,7 @@ def d():
 
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
-links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
+links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400'), ('fusion-pixel', '400')))
 names = [n for n in sys.argv[1:] if n in 'abcdefgh'] or list('abcdefgh')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
