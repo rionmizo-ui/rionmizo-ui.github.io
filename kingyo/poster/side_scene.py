@@ -3,7 +3,7 @@ deaths/*.png はゲームの死ぬ場面をそのまま動かして、背景を�
 from PIL import Image
 W, H, ADDW, ADDS = 306, 430, 162, 28   # ADDW：水を足す行、ADDS：砂を足す行
 PLACE = [   # 奥から手前の順。名前, x, y（左上）
-    ('abducted', 246, 128), ('sucked', 168, 0), ('cat', 7, 172), ('kicked', 128, 142),
+    ('abducted', 246, 128), ('sucked', 168, 0), ('netted', 212, -26), ('cat', 7, 172), ('kicked', 128, 142),
     ('burnt', 64, 122), ('sushi', 62, 180), ('floataway', 206, 116), ('poison', 118, 256), ('split', 236, 250),
     ('possessed', 176, 254), ('nowake', 128, 314), ('bug', 186, 304), ('shock', 246, 302),
     ('catfish', 180, 342), ('moss', 9, 374), ('frozen', 72, 376), ('squashed', 124, 394), ('skeleton', 249, 398)]

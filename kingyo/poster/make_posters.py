@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """台（60×60×100cm）の側面に貼る A2 のポスターを作る（kingyo/poster で python3 make_posters.py）
-出力：front_A2.pdf（正面・タイトルの絵）、side_A2.pdf（横・説明と QR）。どちらも 42.6×60cm ＝ A2 ＋ まわり 3mm の塗り足し。preview_*.png は切った後の見え方
+出力：front_A2.pdf（正面・タイトルの絵）、side_A2.pdf（横・死ぬ瞬間の絵。QR はなし＝ユーザーの希望 2026-12-28）。どちらも 42.6×60cm ＝ A2 ＋ まわり 3mm の塗り足し。preview_*.png は切った後の見え方
 要るもの：clang++、Pillow、node の playwright、poppler、pip の pypdf。字体は firmware/web/make_ui_font.py か tools/make_zh_font.py を先に 1 回動かすと ~/.cache/kingyo-fonts に入る"""
 import base64, glob, io, os, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -36,7 +36,6 @@ h2 {{ font-size: 15mm; font-weight: 400; line-height: 1; }}
 </style><body>'''
 from side_scene import scene
 side = CSS + f'''<img style="position:absolute;left:-1.2mm;top:-1mm;width:428.4mm" src="{uri(scene(tank, Image.open(logo).convert('RGBA')), 12)}">
-<div class="a box" style="left:309mm;top:22mm;width:97mm;padding:3mm 3mm 4mm;text-align:center"><img src="data:image/png;base64,{base64.b64encode(open('qr.png', 'rb').read()).decode()}" style="width:100%"><div style="font-size:13mm;line-height:1.15">用手機玩</div></div>
 '''
 for n, h in (('front', CSS + bg(title)), ('side', side)): open(f'/tmp/kingyo_{n}.html', 'w', encoding='utf-8').write(h)
 js = '''const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();await Promise.all(['front','side'].map(async n=>{const p=await b.newPage({viewport:{width:1610,height:2268}});await p.goto('file:///tmp/kingyo_'+n+'.html');await p.evaluate(()=>document.fonts.ready);
