@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a b c d e f]）。出力：ideas/howto_a〜f.png（見本）と ideas/howto_a〜f.pdf（A5 ＋ 塗り足し 3mm）
+a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）。絵は全部ゲームから抜いた物（ideas/art）
+字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
+import base64, glob, io, math, os, random, subprocess, sys
+from PIL import Image
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+from side_scene import peel
+R = random.Random(7)
+INK = '#2a1c14'
+BTN = {'food': '#f0483a', 'clean': '#2ec4e6', 'touch': '#ffd23a', 'net': '#4ac85a'}
+KEEP = ('frozen_60', 'abducted_46', 'sucked_34', 'screen', 'bubblegone_28', 'heart', 'angry')
+def load(n):   # 名前のうしろの :bust は、上半分だけ（証明写真）
+    n, _, sub = n.partition(':'); a = Image.open(f'ideas/art/{n}.png').convert('RGBA')
+    if n not in KEEP and n[:2] not in ('i_', 'b_'): a = peel(a)
+    if sub == 'bust': a = a.crop((0, 0, a.width, 46))
+    return a
+def uri(im, k=8):
+    b = io.BytesIO(); im.resize((im.width * k, im.height * k), 0).save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+def pic(n, x, y, w=0, h=0, rot=0, flip=False, f=None):   # x, y＝左上（mm）。w か h を決める
+    a = load(n) if isinstance(n, str) else n
+    if f: a = f(a)
+    if w and h: k = min(w / a.width, h / a.height); x += (w - a.width * k) / 2; y += h - a.height * k
+    else: k = w / a.width if w else h / a.height
+    return f'<img style="left:{x:.2f}mm;top:{y:.2f}mm;width:{a.width * k:.2f}mm;transform:rotate({rot}deg){" scaleX(-1)" if flip else ""}" src="{uri(a)}">'
+def txt(s, x, y, size, w=0, cls='', align='left', col='', rot=0, lh=1.3):
+    return f'<div class="{cls}" style="left:{x}mm;top:{y}mm;{f"width:{w}mm;" if w else "white-space:nowrap;"}font-size:{size}mm;line-height:{lh};text-align:{align};{f"color:{col};" if col else ""}{f"transform:rotate({rot}deg);" if rot else ""}">{s}</div>'
+def smooth(P, close=True):
+    m = lambda a, b: ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); n = len(P); s = m(P[-1], P[0]); d = f'M{s[0]:.2f} {s[1]:.2f}'
+    for i in range(n): e = m(P[i], P[(i + 1) % n]); d += f'Q{P[i][0]:.2f} {P[i][1]:.2f} {e[0]:.2f} {e[1]:.2f}'
+    return d + 'Z'
+def rr(x, y, w, h, r, j=.22, step=3):   # 手で描いたように少しゆれる角丸
+    P = []; r = min(r, w / 2, h / 2)
+    def line(a, b):
+        n = max(1, int(math.dist(a, b) / step)); P.extend((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n))
+    def arc(cx, cy, t): P.extend((cx + r * math.cos(math.radians(t + i * 22.5)), cy + r * math.sin(math.radians(t + i * 22.5))) for i in range(4))
+    line((x + r, y), (x + w - r, y)); arc(x + w - r, y + r, -90); line((x + w, y + r), (x + w, y + h - r)); arc(x + w - r, y + h - r, 0)
+    line((x + w - r, y + h), (x + r, y + h)); arc(x + r, y + h - r, 90); line((x, y + h - r), (x, y + r)); arc(x + r, y + r, 180)
+    return smooth([(a + R.uniform(-j, j), b + R.uniform(-j, j)) for a, b in P])
+def shape(d, fill='none', st=INK, sw=.5, extra=''): return f'<path d="{d}" fill="{fill}" stroke="{st}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
+def svg(*p): return f'<svg style="left:0;top:0;width:148mm;height:210mm;overflow:visible" viewBox="0 0 148 210">{"".join(p)}</svg>'
+def tail(x0, y0, x1, y1, tx, ty, fill, st=INK, sw=.5):   # ふきだしのしっぽ：根もと 2 点と先
+    return f'<path d="M{x0} {y0}L{tx} {ty}L{x1} {y1}" fill="{fill}" stroke="{st}" stroke-width="{sw}" stroke-linejoin="round"/>'
+def dot(c, x, y, r, st=INK, sw=.6): return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{BTN[c]}" stroke="{st}" stroke-width="{sw}"/><path d="M{x - r * .55} {y - r * .15}A{r * .6} {r * .6} 0 0 1 {x - r * .1} {y - r * .58}" stroke="#fff" stroke-width="{r * .2}" fill="none" stroke-linecap="round"/>'
+def ribbon(x, y, w, h, fill, rot=0, sw=.6):
+    c = f'transform="rotate({rot} {x + w / 2} {y + h / 2})"'; n = h * .32
+    d = f'M{x} {y}L{x + w} {y + .4}L{x + w - n} {y + h / 2}L{x + w + .3} {y + h}L{x - .2} {y + h - .3}L{x + n} {y + h / 2}Z'
+    return f'<g {c}><path d="{d}" transform="translate(.9 1.1)" fill="{INK}"/>{shape(d, fill, INK, sw)}</g>'
+
+def a():
+    C = '#fff6e0'; K = '#e2c898'; o = []; p = o.append; t = []; q = t.append
+    for yy, s in ((7, 1), (203.5, -1)):   # 上下の飾り：泡のひも
+        o.append(f'<path d="M4 {yy}Q37 {yy + 7 * s} 74 {yy}T144 {yy}" fill="none" stroke="{INK}" stroke-width=".7" stroke-dasharray=".01 1.9" stroke-linecap="round"/>')
+    p(ribbon(48, 12, 90, 20, C, -2)); q(txt('我來教你怎麼玩', 48, 14.6, 10.6, 90, 'b', 'center', rot=-2))
+    p(shape(rr(50, 36.5, 90, 23, 6), C)); p(tail(50.6, 45, 50.6, 51, 42, 45.5, C))
+    q(txt('大家好，我是金魚。<br>想要什麼，我會自己說。<br>你只要<u>按同一種按鈕</u>就好！', 55, 38, 5.3, 84))
+    q(pic('fishman_130', 9, 11, h=51, flip=True))
+    p(f'<ellipse cx="25" cy="62.5" rx="17" ry="1.5" fill="{INK}" opacity=".18"/>')
+    IT = [('food', '餵食', '肚子餓了～', 'overeat_130', 25), ('clean', '清潔', '水好髒喔…', 'moss_140', 22), ('touch', '互動', '來陪我玩！', 'fish', 21), ('net', '撈網', '我死了，撈我', 'instant_60', 21)]
+    for i, (c, n, say, im, w) in enumerate(IT):
+        x, y = 8 + i % 2 * 67, 67 + i // 2 * 35
+        p(shape(rr(x, y, 65, 32, 4), C, INK, .5)); p(dot(c, x + 9.5, y + 22, 6)); q(txt(n, x + 18, y + 17.6, 7, 0, 'b'))
+        p(shape(rr(x + 3.5, y + 3, 35, 9, 4, .15), K, INK, .4)); p(tail(x + 37.9, y + 6, x + 37.9, y + 9.4, x + 42.5, y + 10, K, INK, .4)); q(txt(say, x + 3.5, y + 4.3, 5, 35, '', 'center'))
+        q(pic(im, x + 39, y + 6, 24, 23))
+    p(ribbon(8, 139, 80, 13.5, INK, 1)); q(txt('照顧 15 次，我就會死', 8, 140.8, 7.2, 80, 'b', 'center', C, 1))
+    for i in range(15): p(f'<rect x="{92.5 + i * 3.2:.1f}" y="{143.5 - i * .05:.2f}" width="2.5" height="6" fill="{"#f2c830" if i < 11 else C}" stroke="{INK}" stroke-width=".4"/>')
+    for n, x, w in (('skeleton_66', 9, 15), ('frozen_60', 26, 14)): q(pic(n, x, 155, w, 17))
+    q(txt('照顧的方法不同，<br>死法也不同。', 43, 155, 5.4)); q(txt('全部 40 種！', 43, 168.2, 6.6, 0, 'b hl'))
+    p(shape(rr(96, 153.6, 44, 21.5, 3), 'none', INK, .45, 'stroke-dasharray="1.4 1.2"'))
+    for i, (c, n) in enumerate((('food', '圖鑑'), ('clean', '選單'), ('touch', '音量'))):
+        y = 158.6 + i * 6.2; p(dot(c, 102.5, y, 2.4, INK, .4)); p(dot('net', 112, y, 2.4, INK, .4)); q(txt('＋', 105, y - 2.6, 4)); q(txt(n, 118, y - 3.4, 5.2, 0, 'b'))
+    p(shape(rr(8, 178, 132, 21, 4), C)); q(pic('squashed_60', 9.8, 181, 17.5, 15.5))
+    q(txt('有訪客來了！', 28, 179.6, 5.4, 0, 'b')); q(txt('看牠頭上的記號', 28, 189, 4.2))
+    q(pic('heart', 62, 182, h=12)); q(txt('愛心', 74.4, 180.4, 6, 0, 'b')); q(txt('按黃，變朋友', 74.4, 189, 4.2))
+    q(pic('angry', 105, 182, h=12)); q(txt('生氣', 117.6, 180.4, 6, 0, 'b', col='#c81e14')); q(txt('按了我會死', 117.6, 189, 4.2))
+    return K, 'Iansui', INK, svg(*o) + ''.join(t)
+
+def b():
+    C, D = '#efe7d0', '#df1b22'; o = []; p = o.append; t = []; q = t.append
+    p(f'<path d="M20 -3V213M20 24H151" stroke="{D}" stroke-width=".35"/><path d="M4 92H15M4 122H15" stroke="{D}" stroke-width=".35"/>')
+    q(txt('BYE BYE GOLDFISH', 12.6, 6, 3.1, 0, 'k v', col=D)); q(txt('玩法', 6.2, 100.5, 5.4, 0, 'k v', col=D)); q(txt('HOW TO PLAY', 12.6, 176, 3.1, 0, 'k v', col=D))
+    q(txt('看畫面，按按鈕。只有這樣而已。', 27, 6.4, 5.2, 0, 'm', col=D)); q(txt('認識畫面上的每一個記號，金魚會死得更精彩。', 27, 14, 3.9, 0, '', col=D))
+    q(f'<div class="k v" style="left:20.8mm;top:28mm;font-size:18.4mm;line-height:1;color:{D};letter-spacing:-.6mm;white-space:nowrap">HOW TO DIE</div>')
+    X, Y, W = 48, 31, 60; K = W / 160
+    p(f'<rect x="{X - 1.4}" y="{Y - 1.4}" width="{W + 2.8}" height="{240 * K + 2.8}" rx="1.6" fill="#1c1a18"/>'); q(pic('screen', X, Y, w=W))
+    def num(n, x, y, r=2.9): p2(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{D}"/>'); q2(txt(str(n), x - 4, y - 2.35, 3.7, 8, 'k', 'center', '#fff'))
+    o2 = []; t2 = []; p2 = o2.append; q2 = t2.append
+    for n, sx, sy, tx, ty in ((1, 119, 72, 113.5, 38), (2, 119, 160, 113.5, 63), (3, 8, 110, 113.5, 96), (4, 26, 233, 56, 126.4), (5, 88, 233, 81, 126.4), (6, 142, 233, 101.5, 126.4)):
+        p2(f'<path d="M{X + sx * K} {Y + sy * K}L{tx} {ty}" stroke="{D}" stroke-width=".4"/><circle cx="{X + sx * K}" cy="{Y + sy * K}" r=".7" fill="{D}"/>'); num(n, tx, ty)
+    for n, x, y, h, s in ((1, 118, 35, '想要的事', '按同一種<br>按鈕就對了'), (2, 118, 60, '這次的做法', '一開始會出現。<br>照次數做，就會<br>死成那樣。<br>時鐘＝不理牠')): q(txt(h, x, y, 4.9, 0, 'm', col=D)); q(txt(s, x, y + 7, 3.8))
+    q(txt('壽命', 118, 93, 4.9, 0, 'm', col=D)); q(txt('照顧滿 15 次，<br>一生就結束', 118, 100, 3.8))
+    for x, h in ((59.6, '肚子'), (84.6, '壓力'), (105.1, '髒污')): q(txt(h, x, 123.2, 4.7, 0, 'm', col=D))
+    p(f'<path d="M50 135H142" stroke="#fff" stroke-width=".7"/>')
+    q(txt('四個按鈕', 50, 137.5, 5.4, 0, 'm', col=D))
+    for i, (c, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '撈起來'))):
+        x = 57 + i * 24; p(dot(c, x, 151, 5.2, '#1c1a18', .7)); q(pic('i_' + c, x + 3.4, 151.6, h=5.4)); q(txt(n, x - 11, 159, 4.8, 22, 'm', 'center'))
+    p(f'<path d="M58 172H142V206H26V172H33M35 170L31.8 174.6M59.6 170L56.4 174.6" stroke="{D}" stroke-width=".5" fill="none"/>'); q(txt('column', 34, 169, 4.6, 23, 'k', 'center', D))
+    q(txt('你做對了嗎？面對訪客的禮儀', 62, 174.4, 5, 0, 'm', col=D))
+    q(pic('squashed_60', 28.5, 177.5, 30, 22)); q(txt('（不守禮儀的下場）', 27.5, 200.4, 3, 32, '', 'center'))
+    q(pic('heart', 63, 184, h=12)); q(txt('愛心', 76, 183.6, 4.8, 0, 'm', col=D)); q(txt('按黃色按鈕，<br>變成好朋友', 76, 190.4, 3.7))
+    q(pic('angry', 102, 184, h=12)); q(txt('生氣', 115, 183.6, 4.8, 0, 'm', col=D)); q(txt('不要按！會死。<br>等牠變成愛心', 115, 190.4, 3.7))
+    q(pic('fishman_82', 25, 137, h=29))
+    return C, 'Noto Sans TC', '#1c1a18', svg(*o) + ''.join(t) + svg(*o2) + ''.join(t2)
+
+def e(): return c('cream')   # c を、元のゲームの色で（紙＝ゲームの札のクリーム色）
+def f(): return c('water')   # 同じく（紙＝ゲームの水の色）
+def c(mode=''):
+    P, T, N, L, W = (0xf5, 0x6f, 0xa8), (0x1f, 0xae, 0x9c), (0x2f, 0x56, 0x86), (0xc4, 0xdc, 0x3a), (0xf7, 0xf0, 0xe2)   # 主な色 2 つ、字、丸、紙
+    if mode == 'cream': P, T, N, L, W = (0xf2, 0x6e, 0x12), (0x22, 0x9c, 0x88), (0x2a, 0x14, 0x08), (0xff, 0xd2, 0x3a), (0xff, 0xf8, 0xe8)
+    if mode == 'water': P, T, N, L, W = (0xff, 0xf8, 0xe8), (0x2a, 0x14, 0x08), (0x2a, 0x14, 0x08), (0xff, 0xd2, 0x3a), (0x5d, 0xcd, 0xb7)
+    TI = (0xff, 0x7d, 0x1e) if mode else N; RED = (0xa8, 0x10, 0x08) if mode == 'water' else (0xc8, 0x1e, 0x14) if mode else P; LF = (0xf2, 0xc8, 0x30) if mode else P; LE = N if mode else P
+    OUT = f'-webkit-text-stroke:1.5mm {"#2a1408"};paint-order:stroke fill;' if mode else ''
+    hx = lambda c: '#%02x%02x%02x' % c; o = []; p = o.append; t = []; q = t.append
+    def ink(a, main):
+        if mode: return a   # ゲームの色のまま
+        # 絵を、少ない色のインクに置きかえる（オレンジ→その絵の色、暗い所→紺、明るい所→紙）
+        import colorsys
+        def f(z):
+            if z[3] < 90: return (0, 0, 0, 0)
+            h, s, v = colorsys.rgb_to_hsv(*(k / 255 for k in z[:3]))
+            if v < .42: k = N
+            elif s < .22 or (v > .93 and s < .38): k = W
+            elif h < .02 or h > .9: k = P if main != P else N
+            elif h < .13: k = main
+            elif h < .4: k = L
+            else: k = T
+            return k + (255,)
+        a = a.copy(); a.putdata([f(z) for z in a.getdata()]); return a
+    q(f'<div style="left:8.5mm;top:1.2mm;font-size:40mm;line-height:1;{OUT}color:{hx(TI)};white-space:nowrap;font-weight:900;letter-spacing:2.6mm;font-family:Noto Sans TC">玩法</div>')
+    p(f'<circle cx="122" cy="22" r="17.5" fill="{hx(L)}"{f' stroke="{hx(N)}" stroke-width=".9"' if mode else ''}/>'); q(txt('死法共', 104.5, 8.8, 5.6, 35, 'z', 'center', hx(N))); q(txt('40 種', 104.5, 16.2, 11.4, 35, 'm', 'center', hx(N), lh=1.1)); q(txt('來收集吧！', 104.5, 29.4, 4.6, 35, 'z', 'center', hx(N)))
+    p(f'<path d="M7 45H141M7 46.4H141" stroke="{hx(T)}" stroke-width=".5"/>')
+    s = '金魚一不小心就會死…'; q(txt(''.join(f'<span style="color:{hx((P, T)[i % 2])}">{z}</span>' for i, z in enumerate(s)), 7, 47.6, 12.6, 134, 'm', 'center', lh=1.2))
+    G = ['overeat_130', 'moss_140', 'sushi_80', 'bubblegone_28', 'frozen_60', 'golden_130', 'poison_60', 'flower_60', 'burnt_18', 'floataway_36', 'skeleton_66', 'split_86', 'stone_120', 'fishman_130', 'possessed_92', 'boiled_210', 'dizzy_28', 'nowake_46', 'oldage_130', 'shock_12', 'photo_100', 'haircut_52', 'overpolished_32', 'kicked_18']
+    cyc = (P, T, L, P, T, L)
+    for i, n in enumerate(G):
+        x, y = 7 + i % 8 * 16.9, 65 + i // 8 * 18.6; m = cyc[(i + i // 8 * 2) % 6]; q(pic(n, x, y, 15.4, 16.4, f=lambda a, m=m: ink(a, m)))
+    dl = lambda x0, y0, x1, y1, c: p(f'<path d="M{x0} {y0}L{x1} {y1}" stroke="{hx(c)}" stroke-width="1.1" stroke-dasharray=".01 2.3" stroke-linecap="round"/>')
+    dl(7, 123.5, 141, 123.5, P); dl(93, 127, 93, 163, T); dl(7, 166, 141, 166, T); dl(52, 169.5, 52, 205, P); dl(97, 169.5, 97, 205, P)
+    H = lambda s, x, y, c, z=7: q(txt(s, x, y, z, 0, 'm', col=hx(c)))
+    H('想要什麼，就按什麼！', 7, 125, P)
+    for i, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '撈起來'))):
+        x = 16.5 + i * 21; p(dot(b_, x, 143.5, 7, hx(N), .8)); q(txt(n, x - 11, 152.4, 5.8, 22, 'z', 'center', hx(N)))
+    H('訪客的記號', 97, 125, T)
+    q(pic('heart', 97, 136, h=11)); q(txt('按黃色<br>變朋友', 109.4, 135.2, 4.8, 0, 'z', col=hx(N), lh=1.25)); q(pic('angry', 97, 150, h=11)); q(txt('不要按！<br>金魚會死', 109.4, 149.2, 4.8, 0, 'z', col=hx(RED), lh=1.25))
+    q(pic('cat_58', 129.6, 137, 11.4, 25, f=lambda a: ink(a, P)))
+    H('只有 15 次', 7, 168, T); q(txt('照顧滿 15 次，<br>一生就結束。', 7, 177.6, 5, 0, 'z', col=hx(N)))
+    for i in range(15): p(f'<rect x="{7.4 + i % 8 * 5}" y="{192 + i // 8 * 6}" width="4" height="4.6" rx=".6" fill="{hx(LF) if i < 11 else "none"}" stroke="{hx(LE)}" stroke-width=".5"/>')
+    H('死了就撈', 56, 168, P); q(txt('按綠色，<br>換下一隻。', 56, 177.6, 5, 0, 'z', col=hx(N))); q(pic('instant_60', 66, 191, 20, 14, f=lambda a: ink(a, P)))
+    H('兩個一起按', 101, 168, T)
+    for i, (b_, n) in enumerate((('food', '圖鑑'), ('clean', '選單'), ('touch', '音量'))):
+        y = 182.5 + i * 8.6; p(dot(b_, 105, y, 3.2, hx(N), .5)); p(dot('net', 117, y, 3.2, hx(N), .5)); q(txt('＋', 108.4, y - 3, 4.8, 0, 'm', col=hx(N))); q(txt(n, 123, y - 3.9, 6, 0, 'z', col=hx(N)))
+    return hx(W), 'Noto Sans TC', hx(N), svg(*o) + ''.join(t)
+
+def d():
+    B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
+    ln = lambda *a: [p(shape(f'M{x0} {y0}Q{(x0 + x1) / 2 + R.uniform(-.3, .3)} {(y0 + y1) / 2 + R.uniform(-.3, .3)} {x1} {y1}', 'none', B, S)) for x0, y0, x1, y1 in a]
+    p(shape(rr(5, 5, 138, 200, 1, .15), 'none', B, .7)); q(txt('履歷表', 14, 9, 10.5, 0, 'h', col=B)); q(txt('（遊戲說明）', 48, 14, 5, 0, 'h', col=B))
+    lab = lambda s, x, y, z=4: q(txt(s, x, y, z, 0, 'h', col=B)); ent = lambda s, x, y, z=6.2, **k: q(txt(s, x, y, z, 0, 'w', **k))
+    p(shape(rr(14, 25, 84, 44, .4, .12), '#fff', B, S)); ln((14, 40, 98, 40), (14, 50, 98, 50), (14, 60, 98, 60), (56, 40, 56, 50))
+    lab('姓名', 17, 30); ent('金　魚', 36, 26.6, 10.5); lab('種類', 17, 42.4); ent('金魚', 31, 40.8); lab('壽命', 59, 42.4); ent('照顧 15 次', 69.5, 41.6, 5.4); lab('住址', 17, 52.4); ent('你面前的水槽', 31, 50.8); lab('專長', 17, 62.4); ent('死（共 40 種）', 31, 60.8, col='#c81e14')
+    p(f'<rect x="102" y="20" width="32" height="49" fill="#5dcdb7"/>'); q(pic('fishman_82:bust', 103, 20.3, 30, 48.4)); p(shape(rr(102, 20, 32, 49, .3, .1), 'none', B, .8))
+    y0 = 74; rows = [('肚子餓的時候', 'food', '請按紅色，餵我吃飯'), ('水髒的時候', 'clean', '請按藍色，幫我打掃'), ('想玩的時候', 'touch', '請按黃色，陪我玩'), ('死掉的時候', 'net', '請按綠色，撈我出來'), ('喜歡的訪客', 'heart', '有愛心的。請按黃色'), ('害怕的訪客', 'angry', '生氣的。按了我會死！')]
+    h = 12; p(shape(rr(14, y0, 120, h * 6 + 21, .4, .12), '#fff', B, S)); p(f'<rect x="14.2" y="{y0 + .2}" width="33.6" height="{h * 6}" fill="{L}"/>'); ln((48, y0, 48, y0 + h * 6))
+    for i, (l, c_, s) in enumerate(rows):
+        y = y0 + i * h; ln((14, y + h, 134, y + h)); q(txt(l, 16, y + 3.4, 4.5, 0, 'h', col=B))
+        if c_ in BTN: p(dot(c_, 56, y + 6, 4)); q(pic('i_' + c_, 123.4, y + 1.8, 9, 8.4))
+        else: q(pic(c_, 50.8, y + 1, 10.4, 10))
+        ent(s, 63.5, y + 1.8)
+    y = y0 + h * 6; ln((48, y, 48, y + 21)); p(f'<rect x="14.2" y="{y + .2}" width="33.6" height="20.6" fill="{L}"/>'); q(txt('兩個一起按', 16, y + 7.4, 4.5, 0, 'h', col=B)); ln((14, y + 21, 134, y + 21))
+    for i, (b_, n) in enumerate((('food', '圖鑑'), ('clean', '選單'), ('touch', '音量'))):
+        x = 53.5 + i * 28; p(dot(b_, x, y + 7, 3.1)); p(dot('net', x + 11.5, y + 7, 3.1)); q(txt('＋', x + 3.4, y + 4, 4.6, 0, 'w')); q(txt(n, x - 4, y + 11, 5.8, 20, 'w', 'center'))
+    p(shape(rr(14, 171, 120, 29, .4, .12), '#fff', B, S)); lab('本人希望', 17, 173); ent('請好好照顧我，', 20, 178.6, 8); ent('讓我死得精彩一點！', 20, 188.4, 8); q(pic('possessed_92', 105, 176, 26, 21))
+    return F, 'Iansui', INK, svg(*o) + ''.join(t)
+
+FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
+get = lambda n: next(f for f in FD if n in f)
+links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
+names = [n for n in sys.argv[1:] if n in 'abcdef'] or list('abcdef')
+hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
+for n in names:
+    bg, font, ink, body = globals()[n]()
+    open(f'/tmp/kingyo_idea_{n}.html', 'w', encoding='utf-8').write(f'''<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8">{links}<style>
+@font-face {{ font-family: H; src: url(file://{hu}); }} @page {{ size: 154mm 216mm; margin: 0; }} * {{ box-sizing: border-box; margin: 0; }} html {{ overflow: hidden; background: {bg}; }}
+body {{ width: 154mm; height: 216mm; position: relative; overflow: hidden; background: {bg}; color: {ink}; font-family: '{font}', H; print-color-adjust: exact; }}
+main {{ position: absolute; left: 3mm; top: 3mm; width: 148mm; height: 210mm; }} main > * {{ position: absolute; display: block; }} img {{ image-rendering: pixelated; }}
+.b {{ text-shadow: .035em 0 0 currentColor, -.02em 0 0 currentColor, 0 .03em 0 currentColor; }} .w {{ font-family: Iansui; color: #2b2622; text-shadow: .02em 0 0 currentColor; }} .h {{ font-family: H; }}
+.z {{ font-family: H; font-weight: 400; text-shadow: .018em 0 0 currentColor; }}   /* 小さい字：ゲームと同じ丸い字体。太字にしない（つぶれるので） */
+.k {{ font-weight: 900; }} .m {{ font-weight: 700; }} .v {{ writing-mode: vertical-rl; }} u {{ text-decoration-color: #f0483a; text-decoration-thickness: .6mm; text-underline-offset: 1mm; }} .hl {{ background: linear-gradient(transparent 62%, #ffd23a 62%); }}
+</style><body><main>{body}</main>''')
+subprocess.run(['node', '-e', f'''const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();await Promise.all({names}.map(async n=>{{const p=await b.newPage({{viewport:{{width:582,height:816}},deviceScaleFactor:2}});await p.goto('file:///tmp/kingyo_idea_'+n+'.html');await p.evaluate(()=>document.fonts.ready);
+console.log(n,'紙の外に出た字',await p.evaluate(()=>{{const k=96/25.4;return [...document.querySelectorAll('main>div')].filter(e=>{{const r=e.getBoundingClientRect();return r.left<5*k||r.right>149.5*k||r.top<3*k||r.bottom>213.5*k}}).map(e=>e.textContent)}}));
+await p.screenshot({{path:'ideas/howto_'+n+'.png',clip:{{x:11.34,y:11.34,width:559.4,height:793.7}}}});await p.pdf({{path:'ideas/howto_'+n+'.pdf',width:'154mm',height:'216mm',printBackground:true,pageRanges:'1'}})}}));await b.close()}})()'''], check=True)
