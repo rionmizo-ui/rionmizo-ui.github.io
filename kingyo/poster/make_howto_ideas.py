@@ -214,11 +214,10 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
             f = face(ch, w, n * S)
             if ch != ' ': d_.text((x, int(n * 1.45 * S)), ch, font=f, fill=255, anchor='ls')
             x += round((f.getlength(ch) / S) + gap) * S if ch != ' ' else n * S // 4
-        a = a.resize((a.width // S, a.height // S), Image.BOX).point(lambda v: 255 if v >= th else 0); bb = a.getbbox(); a = a.crop((bb[0] - out, bb[1] - out, bb[2] + out, bb[3] + out))
-        b = a
-        if out:
-            for _ in range(out): b = ImageChops.lighter(ImageChops.lighter(b, ImageChops.offset(b, 1, 0)), ImageChops.lighter(ImageChops.offset(b, -1, 0), ImageChops.lighter(ImageChops.offset(b, 0, 1), ImageChops.offset(b, 0, -1))))
-        a, b = (v.resize((v.width * big, v.height * big), 0) for v in (a, b)); X, Y = N(cx) - a.width // 2, N(cy) - a.height // 2
+        a = a.resize((a.width // S, a.height // S), Image.BOX).point(lambda v: 255 if v >= th else 0); a = a.crop(a.getbbox()); a = a.resize((a.width * big, a.height * big), 0)
+        c_ = Image.new('L', (a.width + out * 2, a.height + out * 2)); c_.paste(a, (out, out)); a = b = c_; X, Y = N(cx) - a.width // 2, N(cy) - a.height // 2
+        for m_ in range(out):   # ふち。十字と四角を交代に広げて、ななめの所もだいたい同じ太さにする（out＝細かいマスの数）
+            b = b.filter(ImageFilter.MaxFilter(3)) if m_ % 2 else ImageChops.lighter(ImageChops.lighter(b, ImageChops.offset(b, 1, 0)), ImageChops.lighter(ImageChops.offset(b, -1, 0), ImageChops.lighter(ImageChops.offset(b, 0, 1), ImageChops.offset(b, 0, -1))))
         if out: cv.paste(Image.new('RGBA', a.size, hx(oc)), (X, Y), b)
         cv.paste(Image.new('RGBA', a.size, hx(col)), (X, Y), a)
     def disk(cx, cy, r, c):
@@ -228,7 +227,7 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
                 if (x + .5 - X) ** 2 + (y + .5 - Y) ** 2 <= q_ * q_: cv.putpixel((x, y), hx(c))
     return cv, word, disk, dr, hx
 SWAP = {'haircut_52': 'possessed_92', 'fishman_130': 'boiled_210', 'kicked_18': 'bug_82'}   # ユーザーの希望で外した死に方（カニ・人になる・エビ）→ 代わり
-TB = (2, 1)   # 題「玩法」のマスの大きさ（ほかの字の何倍か）と、ふちのマスの数
+TB = (2, 3)   # 題「玩法」のマスの大きさ（ほかの字の何倍か）と、ふちの太さ（細かいマス 0.35mm の数）
 def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝丸・波・ボタンも同じ細かさのドットにする（l）
     ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, shapes); o = []; p = o.append; t = []; q = t.append; f = lambda mm: round(mm / D)
     if shapes:
