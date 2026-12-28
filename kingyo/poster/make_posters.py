@@ -6,8 +6,6 @@ import base64, glob, io, os, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-CARDS = [('abducted', '被外星人抓走', '伴手禮：金魚一隻。'), ('photo', '變成照片了', '永遠活在回憶裡。'), ('burnt', '連自己也烤熟', '外酥，裡也酥。'),
-         ('dragon', '變成龍了', '不是只有鯉魚才行。'), ('bug', '當機了', '金魚沒有回應。'), ('skeleton', '餓成骷髏', '飯，還沒好嗎？')]
 with tempfile.TemporaryDirectory() as d:
     src = ['front_dump.cpp'] + [f for f in glob.glob('../firmware/src/*.cpp') if not f.endswith('main.cpp')]
     objs = [f'{d}/{i}.o' for i in range(len(src))]
@@ -36,16 +34,10 @@ img {{ display: block; image-rendering: pixelated; }}
 .a {{ position: absolute; }} .box {{ background: #fff8e8; border: 2.6mm solid #2a1408; }}
 h2 {{ font-size: 15mm; font-weight: 400; line-height: 1; }}
 </style><body>'''
-steps = [('#f0483a', '餵食', '肚子餓了'), ('#2ea3e6', '清潔', '水髒了'), ('#ffd23a', '互動', '想玩的時候'), ('#4ac85a', '撈網', '死了就撈起來')]
-play = ''.join(f'<div style="text-align:center"><div style="display:flex;justify-content:center;align-items:center;gap:3mm"><i style="width:21mm;height:21mm;border-radius:50%;background:{c};border:2.6mm solid #2a1408"></i>'
-               f'<img src="{uri(icon.crop((i * 24, 0, i * 24 + 24, 16)), 16)}" style="width:33mm"></div><div style="font-size:14mm;line-height:1.35">{a}</div><div style="font-size:8.6mm;line-height:1.2">{b}</div></div>' for i, (c, a, b) in enumerate(steps))
-cards = ''.join(f'<div class="box" style="padding:3mm 3mm 3.5mm"><img src="{uri(Image.open(f"../firmware/art/new/card/{k}_card_orange.png").convert("RGB"), 12)}" style="width:100%"><div style="font-size:11.5mm;line-height:1.35;margin-top:2mm;white-space:nowrap">{n}</div><div style="font-size:8.4mm;line-height:1.2;white-space:nowrap">{l}</div></div>' for k, n, l in CARDS)
-side = CSS + bg(tank) + f'''
-<img class="a" src="{uri(Image.open(logo).convert('RGBA'), 16)}" style="left:30mm;top:25mm;width:216mm">
-<div class="a box" style="left:276mm;top:26mm;width:126mm;padding:5mm 5mm 4mm;text-align:center"><img src="data:image/png;base64,{base64.b64encode(open('qr.png', 'rb').read()).decode()}" style="width:100%"><div style="font-size:12.5mm;line-height:1.25">用手機玩</div><div style="font-size:8.4mm;line-height:1.3">掃描就能養一隻</div></div>
-<div class="a box" style="left:24mm;top:194mm;width:378mm;height:121mm;padding:7mm 8mm"><h2>收集 40 種金魚死法吧</h2><div style="font-size:9.6mm;line-height:1.35;margin-top:4mm">用四個按鈕照顧金魚。照顧滿 15 次，一生就結束。<br>怎麼照顧，決定牠怎麼說再見。</div><div style="display:grid;grid-template-columns:repeat(4,1fr);margin-top:5mm">{play}</div></div>
-<div class="a" style="left:24mm;top:323mm;width:378mm;display:grid;grid-template-columns:repeat(3,1fr);gap:6mm">{cards}</div>
-<div class="a box" style="left:24mm;top:558mm;width:378mm;height:22mm;display:grid;place-items:center;font-size:11mm;line-height:1">還有 34 種，請親手養養看。</div>'''
+from side_scene import scene
+side = CSS + f'''<img style="position:absolute;left:-1.2mm;top:-1mm;width:428.4mm" src="{uri(scene(tank, Image.open(logo).convert('RGBA')), 12)}">
+<div class="a box" style="left:309mm;top:22mm;width:97mm;padding:3mm 3mm 4mm;text-align:center"><img src="data:image/png;base64,{base64.b64encode(open('qr.png', 'rb').read()).decode()}" style="width:100%"><div style="font-size:13mm;line-height:1.15">用手機玩</div></div>
+'''
 for n, h in (('front', CSS + bg(title)), ('side', side)): open(f'/tmp/kingyo_{n}.html', 'w', encoding='utf-8').write(h)
 js = '''const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();await Promise.all(['front','side'].map(async n=>{const p=await b.newPage({viewport:{width:1610,height:2268}});await p.goto('file:///tmp/kingyo_'+n+'.html');await p.evaluate(()=>document.fonts.ready);
 const o=await p.evaluate(()=>[...document.querySelectorAll('.box')].filter(e=>e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1).length);console.log(n,'はみ出し',o);
