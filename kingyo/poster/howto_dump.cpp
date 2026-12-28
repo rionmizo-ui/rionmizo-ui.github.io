@@ -1,32 +1,27 @@
-// howto_dump.cpp — A5 の遊び方に使う場面を、ゲームをそのまま動かして撮る。引数：出力フォルダ。make_howto.py が動かして、背景を抜いて使う
-// want_food / want_clean / want_touch … 吹き出しでほしがっている所。net … 死んだ金魚を網ですくう所（どれも 160×240 の PPM）
+// howto_dump.cpp — ゲームの中の「遊び方」2 ページを、そのまま PPM（160×240）に出す。字は標準出力へ（ページ・そろえ・x・上の y・大きさ・色・文。単位は画面のドット。大きさの決め方は native/web.cpp と同じ）。引数：出力フォルダ。make_howto.py から呼ぶ
 #define private public
 #include "../firmware/src/game.h"
 #undef private
+#include "../firmware/src/sprites.h"
 #include <stdio.h>
 #include <string>
 using namespace kingyo;
 static pix_t fb[160 * 240];
-static std::string out;
-static void save(const char* n) { FILE* f = fopen((out + "/" + n + ".ppm").c_str(), "wb"); fprintf(f, "P6\n160 240\n255\n"); for (auto p : fb) { fputc(p >> 16 & 255, f); fputc(p >> 8 & 255, f); fputc(p & 255, f); } fclose(f); }
-static const double DT = 1.0 / 30;
-static Game* start(int seed) {
-  seedRandom(seed); Game* g = new Game(); for (int i = 0; i < 3; i++) g->press(B_FEED);
-  for (int i = 0; i < 360 && !(g->mode == M_PLAY && !g->busy); i++) g->update(DT);
-  g->evAt = g->visitAt = g->gestAt = g->T + 999; g->fish.color = "orange"; return g;
-}
-int main(int, char** argv) {
-  out = argv[1]; Canvas c; c.attach(fb);
-  const char* W[3] = {"food", "clean", "touch"}; const char* IC[3] = {"food", "dirty", "touch"};
-  for (int k = 0; k < 3; k++) {
-    Game* g = start(77 + k); for (int i = 0; i < 40; i++) g->update(DT);
-    g->bubbles.clear(); g->sceneOnly = false; g->fish.x = 70; g->fish.y = 130; g->fish.face = 1; g->fish.dir = 1; g->g->s.dirt = 0; g->questT0 = -99;
-    g->hasThought = true; g->thought.icon = IC[k]; g->thought.until = g->T + 9; g->thought.urgent = false; g->render(c); save((std::string("want_") + W[k]).c_str());
+static int page = 0;
+struct Rec : TextEngine {
+  real measure(const char*, int, FontFace, bool) override { return 0; }   // 0 なので、中央そろえの x は「まん中」のまま届く
+  void draw(Canvas& c, const char* t, real x, real y, int px, FontFace, bool) override {
+    int f = 2 * px / 4 * 4; if (f < 12) f = 12;
+    printf("%d\t%d\t%g\t%g\t%g\t%06x\t%s\n", page, c.textAlign == TA_CENTER, (double)x, (double)(y + (2 * px - f) * 0.25), f / 2.0, (unsigned)(c.fill.rgb & 0xffffff), t);
   }
-  Game* g = start(502); g->fish.x = 80; g->fish.y = 115; g->debugDeath(C_FROZEN);
-  int ready = 0, in = 0;
-  for (int i = 0; i < 30 * 30; i++) {
-    g->update(DT); if (g->netReady && ++ready == 30) g->pressNow(B_NET);
-    if (g->fish.inNet && ++in == 24) { g->bubbles.clear(); g->render(c); save("net"); break; }
+};
+int main(int, char** argv) {
+  Rec rec; Canvas c; c.attach(fb); c.text = &rec; seedRandom(5); Game g; gLang = 2;   // 2＝中文
+  for (int i = 0; i < 200; i++) g.update(1.0 / 30);
+  g.ctx = &c; g.T = 0.1;   // T：ハートの札がまっすぐ見える時
+  for (int p = 0; p < 2; p++) {
+    c.resetTransform(); c.setFill(0x5dcdb7); c.fillRect(0, 0, 160, 240); page = g.helpPage = p; g.drawHelp();
+    FILE* f = fopen((std::string(argv[1]) + "/p" + char('0' + p) + ".ppm").c_str(), "wb"); fprintf(f, "P6\n160 240\n255\n");
+    for (auto v : fb) { fputc(v >> 16 & 255, f); fputc(v >> 8 & 255, f); fputc(v & 255, f); } fclose(f);
   }
 }
