@@ -157,7 +157,7 @@ def g(mode='cream'):   # c の構図のまま、話を 3 つに減らした案�
     p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width=".9"/>'); q(txt('死法共', 104.5, 10.4, 6, 35, 'z', 'center')); q(txt('40 種', 104.5, 18.6, 11, 35, 'm', 'center'))
     dl = lambda y: p(f'<path d="M7 {y}H141" stroke="{HD}" stroke-width="1.1" stroke-dasharray=".01 2.3" stroke-linecap="round"/>')
     for i, n in enumerate(('overeat_130', 'frozen_60', 'sushi_80', 'moss_140', 'fishman_130', 'poison_60', 'burnt_18', 'skeleton_66', 'flower_60', 'kicked_18')): q(pic(n, 8.5 + i % 5 * 27, 47 + i // 5 * 25.5, 23, 22.5))
-    dl(101.5); q(txt('牠想要什麼，就按什麼', 7, 105, 12.8, 134, 'm', 'center', HD))
+    dl(101.5); q(txt('怎麼死，看你怎麼照顧', 7, 105, 12.8, 134, 'm', 'center', HD))
     for i, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
         x = 23 + i * 34; p(dot(b_, x, 138, 13, ink, 1.1)); q(txt(n, x - 17, 153, 7.9, 34, 'z', 'center'))
     dl(169.5); q(txt('有訪客的時候', 7, 172, 6.6, 134, 'z', 'center'))
