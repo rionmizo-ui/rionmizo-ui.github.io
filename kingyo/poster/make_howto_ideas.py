@@ -235,9 +235,9 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
     else:
         p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>')
         p(f'<path d="M-22.25 137{"q4.8125 -3.4 9.625 0t9.625 0" * 10}V220H-22.25Z" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
-    word('玩法', 49.5, 23, f(40), 900, '#ff7d1e', gap=f(2.5), out=max(1, f(.9)), oc=ink)
+    word('玩法', 51.5 if top else 49.5, 23, f(40), 900, '#ff7d1e', gap=f(6.8 if top else 2.5), out=max(1, f(.9)), oc=ink)
     up = 4 if top else 0; word('死法共', 122, 14.2 + up, f(6.5), 'H', ink, gap=1, th=100); word('40種' if top else '40 種', 122, 25.6 + up, f(12 if top else 11.2), 700, ink, gap=1 if top else 0, th=145)
-    word('怎麼死，看你怎麼照顧', 49.8 if top else 74, 48.6 if top else 149.6, f(8.4 if top else 12.8), 'H' if top else 700, ink, th=116 if top else 118)
+    word('怎麼死，看你怎麼照顧', 51.7 if top else 74, 49.4 if top else 149.6, f(8.4 if top else 12.8), 'H' if top else 700, ink, gap=1 if top else 0, th=116 if top else 118)
     cw, ch, y0 = 26.8, 22.8 if top else 21.4, 56 if top else 46
     for m, n in enumerate([SWAP.get(v, v) for v in DIE20] if top else DIE20):
         x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); a = a.transpose(Image.FLIP_TOP_BOTTOM) if top and n == 'oldage_130' else a; z = min(23.6 / a.width, (20.8 if top else 19.6) / a.height, math.sqrt((375 if top else 340) / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
