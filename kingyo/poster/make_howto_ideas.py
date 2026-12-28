@@ -241,7 +241,7 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
     cw, ch, y0 = 26.8, 23.1 if top else 21.4, 56.4 if top else 46
     for m, n in enumerate([SWAP.get(v, v) for v in DIE20] if top else DIE20):
         x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); a = a.transpose(Image.FLIP_TOP_BOTTOM) if top and n == 'oldage_130' else a; z = min(23.6 / a.width, (20.8 if top else 19.6) / a.height, math.sqrt((375 if top else 340) / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
-    for m, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
+    for m, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '撈網' if top else '死了就撈'))):
         x, y, r = 23 + m * 34, 174.6 if top else 173.4, 13.2 if top else 12.4
         if shapes:
             disk(x, y + 2.5, r + .5, ink); disk(x, y, r + .5, ink); disk(x, y, r - .5, BTN[b_])
