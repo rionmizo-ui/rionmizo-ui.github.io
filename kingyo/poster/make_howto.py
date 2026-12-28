@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""台の上に置く A5（縦）の遊び方を作る（kingyo/poster で python3 make_howto.py）。出力：howto_A5.pdf（154×216mm ＝ A5 ＋ まわり 3mm の塗り足し）、preview_howto.png（切った後）
+"""（使わなくなった前の案。印刷する決定版は make_howto_ideas.py final の howto_A5.pdf）台の上に置く A5（縦）の遊び方を作る（kingyo/poster で python3 make_howto.py）。出力：ideas/howto_screen_A5.pdf（154×216mm ＝ A5 ＋ まわり 3mm の塗り足し）、ideas/howto_screen.png（切った後）
 中身はゲームの中の「遊び方」2 ページそのもの（howto_dump.cpp がゲームの drawHelp を動かす）。紙に要らない所（下のボタンの札、2 ページ目の見出し）だけ外し、1 枚の札に並べ直す（置き場所は PART の表）。要るものは make_posters.py と同じ"""
 import base64, glob, html as H_, io, os, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -56,11 +56,11 @@ body {{ width: {W}mm; height: {H}mm; position: relative; overflow: hidden; font-
 img {{ display: block; image-rendering: pixelated; }} .a {{ position: absolute; }} .x {{ line-height: 1; white-space: nowrap; text-shadow: .03em 0 0 currentColor; }}
 </style><body><img class="a" style="left:-1.4mm;top:-.6mm;width:{212 * D}mm" src="{uri(bg, 10)}">{body}''')
 subprocess.run(['node', '-e', f'''const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage();await p.goto('file:///tmp/kingyo_howto.html');await p.evaluate(()=>document.fonts.ready);
-await p.pdf({{path:'howto_A5.pdf',width:'{W}mm',height:'{H}mm',printBackground:true,pageRanges:'1'}});await b.close()}})()'''], check=True)
+await p.pdf({{path:'ideas/howto_screen_A5.pdf',width:'{W}mm',height:'{H}mm',printBackground:true,pageRanges:'1'}});await b.close()}})()'''], check=True)
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import RectangleObject
-MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('howto_A5.pdf')); p = w.pages[0]; h = float(p.mediabox.height)
+MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('ideas/howto_screen_A5.pdf')); p = w.pages[0]; h = float(p.mediabox.height)
 p.bleedbox = RectangleObject((0, h - H * MM, W * MM, h)); p.trimbox = RectangleObject((3 * MM, h - (H - 3) * MM, (W - 3) * MM, h - 3 * MM))
-w.add_metadata({'/Title': 'Bye Bye Goldfish how to play A5'}); w.write('howto_A5.pdf')
-subprocess.run(['pdftoppm', '-r', '200', '-png', '-singlefile', 'howto_A5.pdf', '/tmp/kingyo_howto'], check=True)
-im = Image.open('/tmp/kingyo_howto.png'); k = im.width / W; im.crop([round(v * k) for v in (3, 3, W - 3, H - 3)]).save('preview_howto.png')
+w.add_metadata({'/Title': 'Bye Bye Goldfish how to play A5'}); w.write('ideas/howto_screen_A5.pdf')
+subprocess.run(['pdftoppm', '-r', '200', '-png', '-singlefile', 'ideas/howto_screen_A5.pdf', '/tmp/kingyo_howto'], check=True)
+im = Image.open('/tmp/kingyo_howto.png'); k = im.width / W; im.crop([round(v * k) for v in (3, 3, W - 3, H - 3)]).save('ideas/howto_screen.png')

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜h]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
 a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）。絵は全部ゲームから抜いた物（ideas/art）
+決定版（2026-12-28 ユーザー「ボタン4つで決まり」）は h。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
 from PIL import Image
@@ -197,7 +198,7 @@ def d():
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
-names = [n for n in sys.argv[1:] if n in 'abcdefgh'] or list('abcdefgh')
+FINAL = 'final' in sys.argv; names = ['h'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefgh'] or list('abcdefgh')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
     bg, font, ink, body = globals()[n]()
@@ -212,3 +213,11 @@ main {{ position: absolute; left: 3mm; top: 3mm; width: 148mm; height: 210mm; }}
 subprocess.run(['node', '-e', f'''const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();await Promise.all({names}.map(async n=>{{const p=await b.newPage({{viewport:{{width:582,height:816}},deviceScaleFactor:2}});await p.goto('file:///tmp/kingyo_idea_'+n+'.html');await p.evaluate(()=>document.fonts.ready);
 console.log(n,'紙の外に出た字',await p.evaluate(()=>{{const k=96/25.4;return [...document.querySelectorAll('main>div')].filter(e=>{{const r=e.getBoundingClientRect();return r.left<5*k||r.right>149.5*k||r.top<3*k||r.bottom>213.5*k}}).map(e=>e.textContent)}}));
 await p.screenshot({{path:'ideas/howto_'+n+'.png',clip:{{x:11.34,y:11.34,width:559.4,height:793.7}}}});await p.pdf({{path:'ideas/howto_'+n+'.pdf',width:'154mm',height:'216mm',printBackground:true,pageRanges:'1'}})}}));await b.close()}})()'''], check=True)
+if FINAL:
+    from pypdf import PdfReader, PdfWriter
+    from pypdf.generic import RectangleObject
+    MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('ideas/howto_h.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
+    p.bleedbox = RectangleObject((0, H - 216 * MM, 154 * MM, H)); p.trimbox = RectangleObject((3 * MM, H - 213 * MM, 151 * MM, H - 3 * MM))
+    w.add_metadata({'/Title': 'Bye Bye Goldfish how to play A5'}); w.write('howto_A5.pdf')
+    subprocess.run(['pdftoppm', '-r', '300', '-png', '-singlefile', 'howto_A5.pdf', '/tmp/kingyo_howto'], check=True)
+    im = Image.open('/tmp/kingyo_howto.png'); k = 300 / 25.4; im.crop([round(v * k) for v in (3, 3, 151, 213)]).save('preview_howto.png')
