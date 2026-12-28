@@ -235,7 +235,7 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
         p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>')
         p(f'<path d="M-22.25 137{"q4.8125 -3.4 9.625 0t9.625 0" * 10}V220H-22.25Z" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
     word('玩法', 49.5, 23, f(40), 900, '#ff7d1e', gap=f(2.5), out=max(1, f(.9)), oc=ink)
-    up = 4 if top else 0; word('死法共', 122, 14.2 + up, f(6.5), 'H', ink, gap=1, th=100); word('40 種', 122, 25.6 + up, f(11.2), 700, ink, th=145)
+    up = 4 if top else 0; word('死法共', 122, 14.2 + up, f(6.5), 'H', ink, gap=1, th=100); word('40種' if top else '40 種', 122, 25.6 + up, f(12 if top else 11.2), 700, ink, gap=1 if top else 0, th=145)
     word('怎麼死，看你怎麼照顧', 49.8 if top else 74, 48.6 if top else 149.6, f(8.4 if top else 12.8), 'H' if top else 700, ink, th=116 if top else 118)
     cw, ch, y0 = 26.8, 22.8 if top else 21.4, 56 if top else 46
     for m, n in enumerate(DIE20[:-1] + ('possessed_92',) if top else DIE20):
