@@ -206,18 +206,20 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
                 a, _, b = r_.strip().partition('-')
                 if int(a, 16) <= ord(ch) <= int(b or a, 16): return ImageFont.truetype(f'{base}/files/{f}', px)
         raise SystemExit('字がない ' + ch)
-    def word(s, cx, cy, n, w, col, gap=0, th=118, out=0, oc=''):   # cx, cy＝字の並びのまん中（mm）、n＝1 字のマスの数
+    def word(s, cx, cy, n, w, col, gap=0, th=118, out=0, oc='', big=1):   # big＝マスを何倍に大きくするか
+        n, gap = round(n / big), round(gap / big)
+        #   # cx, cy＝字の並びのまん中（mm）、n＝1 字のマスの数
         a = Image.new('L', ((n * len(s) * 2) * S, n * 2 * S)); d_ = ImageDraw.Draw(a); x = n * S // 2
         for ch in s:
             f = face(ch, w, n * S)
             if ch != ' ': d_.text((x, int(n * 1.45 * S)), ch, font=f, fill=255, anchor='ls')
             x += round((f.getlength(ch) / S) + gap) * S if ch != ' ' else n * S // 4
         a = a.resize((a.width // S, a.height // S), Image.BOX).point(lambda v: 255 if v >= th else 0); bb = a.getbbox(); a = a.crop((bb[0] - out, bb[1] - out, bb[2] + out, bb[3] + out))
-        X, Y = N(cx) - a.width // 2, N(cy) - a.height // 2
+        b = a
         if out:
-            b = a
             for _ in range(out): b = ImageChops.lighter(ImageChops.lighter(b, ImageChops.offset(b, 1, 0)), ImageChops.lighter(ImageChops.offset(b, -1, 0), ImageChops.lighter(ImageChops.offset(b, 0, 1), ImageChops.offset(b, 0, -1))))
-            cv.paste(Image.new('RGBA', a.size, hx(oc)), (X, Y), b)
+        a, b = (v.resize((v.width * big, v.height * big), 0) for v in (a, b)); X, Y = N(cx) - a.width // 2, N(cy) - a.height // 2
+        if out: cv.paste(Image.new('RGBA', a.size, hx(oc)), (X, Y), b)
         cv.paste(Image.new('RGBA', a.size, hx(col)), (X, Y), a)
     def disk(cx, cy, r, c):
         X, Y, q_ = (cx + 3) / D, (cy + 3) / D, r / D
@@ -226,6 +228,7 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
                 if (x + .5 - X) ** 2 + (y + .5 - Y) ** 2 <= q_ * q_: cv.putpixel((x, y), hx(c))
     return cv, word, disk, dr, hx
 SWAP = {'haircut_52': 'possessed_92', 'fishman_130': 'boiled_210', 'kicked_18': 'bug_82'}   # ユーザーの希望で外した死に方（カニ・人になる・エビ）→ 代わり
+TB = (2, 1)   # 題「玩法」のマスの大きさ（ほかの字の何倍か）と、ふちのマスの数
 def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝丸・波・ボタンも同じ細かさのドットにする（l）
     ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, shapes); o = []; p = o.append; t = []; q = t.append; f = lambda mm: round(mm / D)
     if shapes:
@@ -235,7 +238,7 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
     else:
         p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>')
         p(f'<path d="M-22.25 137{"q4.8125 -3.4 9.625 0t9.625 0" * 10}V220H-22.25Z" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
-    word('玩法', 51.5 if top else 49.5, 23, f(40), 900, '#ff7d1e', gap=f(6.8 if top else 2.5), out=max(1, f(.9)), oc=ink)
+    word('玩法', 51.5 if top else 49.5, 23, f(40), 900, '#ff7d1e', gap=f(6.8 if top else 2.5), out=TB[1] if top else max(1, f(.9)), oc=ink, big=TB[0] if top else 1)
     up = 4 if top else 0; word('死法共', 122, 14.2 + up, f(6.5), 'H', ink, gap=1, th=100); word('40種' if top else '40 種', 122, 25.6 + up, f(12 if top else 11.2), 700, ink, gap=1 if top else 0, th=145)
     word('怎麼死，看你怎麼照顧', 51.7 if top else 74, 49.4 if top else 149.6, f(8.4 if top else 12.8), 'H' if top else 700, ink, gap=1 if top else 0, th=116 if top else 118)
     cw, ch, y0 = 26.8, 23.1 if top else 21.4, 56.4 if top else 46
