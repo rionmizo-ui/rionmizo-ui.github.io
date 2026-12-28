@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜l]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
+"""A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜m]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
 a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）、i と j＝h をみがいた物（j＝金魚を色のますに入れる）、k と l＝i の字をドットにした物（l＝丸・波・ボタンも）。絵は全部ゲームから抜いた物（ideas/art）
-決定版（ユーザー「全部ドットにする」）は l。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
+決定版は m（全部ドット、スローガンは題の下、下はボタンだけ）。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
 from PIL import Image
@@ -225,23 +225,23 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
             for x in range(int(X - q_ - 1), int(X + q_ + 2)):
                 if (x + .5 - X) ** 2 + (y + .5 - Y) ** 2 <= q_ * q_: cv.putpixel((x, y), hx(c))
     return cv, word, disk, dr, hx
-def k(shapes=False, D=.35):   # i の字をドットに。shapes＝丸・波・ボタンも同じ細かさのドットにする（l）
+def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝丸・波・ボタンも同じ細かさのドットにする（l）
     ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, shapes); o = []; p = o.append; t = []; q = t.append; f = lambda mm: round(mm / D)
     if shapes:
         disk(122, 22, 18, ink); disk(122, 22, 17, '#ffd23a')
         for x in range(cv.width):
-            y = round((137 + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
+            y = round(((151 if top else 137) + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
     else:
         p(f'<circle cx="122" cy="22" r="17.5" fill="#ffd23a" stroke="{ink}" stroke-width="1"/>')
         p(f'<path d="M-22.25 137{"q4.8125 -3.4 9.625 0t9.625 0" * 10}V220H-22.25Z" fill="{SEA}" stroke="{ink}" stroke-width="1"/>')
     word('玩法', 49.5, 23, f(40), 900, '#ff7d1e', gap=f(2.5), out=max(1, f(.9)), oc=ink)
     word('死法共', 122, 14.2, f(6.5), 'H', ink, gap=1, th=100); word('40 種', 122, 25.6, f(11.2), 700, ink, th=145)
-    word('怎麼死，看你怎麼照顧', 74, 149.6, f(12.8), 700, ink)
-    cw, ch, y0 = 26.8, 21.4, 46
-    for m, n in enumerate(DIE20):
+    word('怎麼死，看你怎麼照顧', 74, 52.2 if top else 149.6, f(12.8), 700, ink)
+    cw, ch, y0 = 26.8, 21.8 if top else 21.4, 60.5 if top else 46
+    for m, n in enumerate(DIE20[:-1] + ('possessed_92',) if top else DIE20):
         x, y = 7 + m % 5 * cw, y0 + m // 5 * ch; a = load(n); a = a.crop(a.getbbox()); z = min(23 / a.width, 19.6 / a.height, math.sqrt(340 / (a.width * a.height))); q(pic(a, x + (cw - a.width * z) / 2, y + (ch - a.height * z) / 2, w=a.width * z))
     for m, (b_, n) in enumerate((('food', '餵食'), ('clean', '清潔'), ('touch', '互動'), ('net', '死了就撈'))):
-        x, y, r = 23 + m * 34, 173.4, 12.4
+        x, y, r = 23 + m * 34, 173.2 if top else 173.4, 12.4
         if shapes:
             disk(x, y + 2.5, r + .5, ink); disk(x, y, r + .5, ink); disk(x, y, r - .5, BTN[b_])
             for g_ in range(190, 256): dr.rectangle([int((v + 3) / D) + u for u in (0, 3) for v in (x + r * .84 * math.cos(math.radians(g_)), y + r * .84 * math.sin(math.radians(g_)))], hx('#ffffff'))
@@ -250,6 +250,7 @@ def k(shapes=False, D=.35):   # i の字をドットに。shapes＝丸・波・�
         a = load('i_' + b_); a = a.crop(a.getbbox()); z = min(14 / a.width, 14 / a.height); q(pic(a, x - a.width * z / 2, y - a.height * z / 2, w=a.width * z)); word(n, x, 195.4, f(8), 'H', ink, th=96)
     return W, 'Noto Sans TC', ink, svg(*o) + pic(cv, -3, -3, w=154) + ''.join(t)
 def l(): return k(True)
+def m(): return k(True, top=True)   # l の、スローガンを題の下に上げて、下をボタンだけにした物。カニの死に方は外した
 
 def d():
     B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
@@ -275,7 +276,7 @@ def d():
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
-FINAL = 'final' in sys.argv; names = ['l'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijkl'] or list('abcdefghijkl')
+FINAL = 'final' in sys.argv; names = ['m'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijklm'] or list('abcdefghijklm')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
     bg, font, ink, body = globals()[n]()
@@ -293,7 +294,7 @@ await p.screenshot({{path:'ideas/howto_'+n+'.png',clip:{{x:11.34,y:11.34,width:5
 if FINAL:
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import RectangleObject
-    MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('ideas/howto_l.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
+    MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('ideas/howto_m.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
     p.bleedbox = RectangleObject((0, H - 216 * MM, 154 * MM, H)); p.trimbox = RectangleObject((3 * MM, H - 213 * MM, 151 * MM, H - 3 * MM))
     w.add_metadata({'/Title': 'Bye Bye Goldfish how to play A5'}); w.write('howto_A5.pdf')
     subprocess.run(['pdftoppm', '-r', '300', '-png', '-singlefile', 'howto_A5.pdf', '/tmp/kingyo_howto'], check=True)
