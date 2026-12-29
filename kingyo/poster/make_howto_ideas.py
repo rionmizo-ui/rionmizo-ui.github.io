@@ -315,8 +315,8 @@ def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザー
         if mm(Y) <= FY or (inn(X, Y, 0) and not edge(X, Y, 0)): continue
         c = water(X, Y); cell(X, Y, sea[0] if edge(X, Y, 0) or edge(X, Y, 1) else c)
     out = pic(cv, -3, -3, w=cv.width * D) + pic(qr.resize((330, 330), 0), CX - QS / 2, CY - QS / 2, w=QS)
-    if text:   # QR の下に 1 行。字だけ 0.35mm のドット（0.9mm だと「機」がつぶれる）
-        c2, w2, *_ = dots(.35, True); w2('用手機也能玩!', 74, 100, round(13.4 / .35), 700, ink, gap=1, th=132); t_ = c2.crop(c2.getbbox()); w_ = t_.width * .35; out += pic(t_, CX - w_ / 2, 107.8 - t_.height * .35 / 2, w=w_)
+    if text:   # QR の下に 1 行。字だけ 0.3mm のドット（0.9mm だと「機」がつぶれる）
+        c2, w2, *_ = dots(.3, True); w2('用手機也能玩!', 74, 100, round(10.5 / .3), 700, ink, gap=1, th=220); t_ = c2.crop(c2.getbbox()); w_ = t_.width * .3; out += pic(t_, CX - w_ / 2, 107.8 - t_.height * .3 / 2, w=w_)
     return W, 'Noto Sans TC', ink, out
 
 def d():
