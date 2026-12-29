@@ -255,19 +255,22 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
 def l(): return k(True)
 def m(): return k(True, top=True)   # l の、スローガンを題の下に上げて、下をボタンだけにした物。カニの死に方は外した
 
-def web():   # ウェブ版の QR の紙（web_A5.pdf）。見た目は m とそろえる。QR は make_qr.py の qr.png をそのまま使う（まわりの白い所も要る）
+def web():   # ウェブ版の QR の紙（web_A5.pdf）。左下の金魚の吹き出しに QR（ユーザーの希望）。QR は make_qr.py の qr.png をそのまま使う（まわりの白い所も要る）
     D = .35; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); t = []; q = t.append; f = lambda mm: round(mm / D); N = lambda v: round((v + 3) / D)
     for x in range(cv.width):
-        y = round((172 + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
-    a = Image.open('../firmware/art/new/title/title_user.png').convert('RGBA'); a = a.crop(a.getbbox()); w = 80; q(pic(a, 74 - w / 2, 7.5, w=w))
-    word('手機也能玩', 74, 80.5, f(13.5), 700, ink, gap=f(.8), th=130)
-    x0, y0, x1, y1 = 37, 92.5, 111, 166.5   # QR のわく（ドットの角丸）
-    for u, c in ((1.4, ink), (0, '#ffffff')):
-        r_ = [N(x0 - u), N(y0 - u), N(x1 + u), N(y1 + u)]; dr.rectangle([r_[0] + 3, r_[1], r_[2] - 3, r_[3]], hx(c)); dr.rectangle([r_[0], r_[1] + 3, r_[2], r_[3] - 3], hx(c)); dr.rectangle([r_[0] + 1, r_[1] + 1, r_[2] - 1, r_[3] - 1], hx(c))
-    q(f'<img style="left:{x0 + 1}mm;top:{y0 + 1}mm;width:72mm" src="data:image/png;base64,{base64.b64encode(open("qr.png", "rb").read()).decode()}">')
-    for n_, x, y, w, fl in (('fish', 9, 128, 23, False), ('possessed_92', 116, 130, 25, False)):
-        b = Image.open('ideas/art/fish.png').convert('RGBA') if n_ == 'fish' else load(n_); b = b.crop(b.getbbox()); q(pic(b, x, y, w=w, flip=fl))
-    word('掃一下，馬上養一隻', 74, 185.5, f(10), 700, ink, gap=1, th=130); word('rionmizo-ui.github.io/byebye', 74, 198.6, f(6.4), 'H', ink, gap=1, th=100)
+        y = round((152 + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
+    a = Image.open('../firmware/art/new/title/title_user.png').convert('RGBA'); a = a.crop(a.getbbox()); w = 62; q(pic(a, 74 - w / 2, 6, w=w))
+    x0, y0, x1, y1 = 34, 57, 139, 147; T = [(50, y1 - 2), (68, y1 - 2), (47, 161)]   # 吹き出しの四角と、しっぽ（先は金魚の口の上）
+    def bub(u, c):   # u＝外へ広げる太さ
+        r_ = 6 + u; dr.rectangle([N(x0 - u + r_), N(y0 - u), N(x1 + u - r_), N(y1 + u)], hx(c)); dr.rectangle([N(x0 - u), N(y0 - u + r_), N(x1 + u), N(y1 + u - r_)], hx(c))
+        for cx in (x0 - u + r_, x1 + u - r_):
+            for cy in (y0 - u + r_, y1 + u - r_): disk(cx, cy, r_, c)
+    bub(1.2, ink); dr.polygon([(N(x), N(y)) for x, y in T], hx(ink)); dr.line([(N(x), N(y)) for x, y in (T[0], T[2], T[1])], hx(ink), width=7, joint='curve')
+    bub(0, '#ffffff'); dr.polygon([(N(x), N(y)) for x, y in T], hx('#ffffff'))
+    word('用手機也能養我喔！', 86.5, 66.3, f(9.6), 700, ink, gap=1, th=130)
+    q(f'<img style="left:50mm;top:71.5mm;width:73mm" src="data:image/png;base64,{base64.b64encode(open("qr.png", "rb").read()).decode()}">')
+    b = Image.open('ideas/art/fish_title.png'); q(pic(b, 6, 158.5, w=50))   # 正面のポスターと同じ金魚（ゲームのタイトル画面から切り出した物）
+    word('掃一下，馬上玩', 101, 176, f(10.4), 700, ink, gap=1, th=130); word('rionmizo-ui.github.io/byebye', 101, 189, f(5.4), 'H', ink, gap=1, th=100)
     return W, 'Noto Sans TC', ink, pic(cv, -3, -3, w=154) + ''.join(t)
 
 def d():
