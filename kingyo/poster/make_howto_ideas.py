@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜m]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
 a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）、i と j＝h をみがいた物（j＝金魚を色のますに入れる）、k と l＝i の字をドットにした物（l＝丸・波・ボタンも）。絵は全部ゲームから抜いた物（ideas/art）
-決定版は m（全部ドット、スローガンは題の下、下はボタンだけ）。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf（切る位置つき）と preview_howto.png を作る
+決定版は m（全部ドット、スローガンは題の下、下はボタンだけ）。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf と、ウェブ版の QR の web_A5.pdf（どちらも切る位置つき）と、見本を作る
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
 import base64, glob, io, math, os, random, subprocess, sys
 from PIL import Image
@@ -255,6 +255,21 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
 def l(): return k(True)
 def m(): return k(True, top=True)   # l の、スローガンを題の下に上げて、下をボタンだけにした物。カニの死に方は外した
 
+def web():   # ウェブ版の QR の紙（web_A5.pdf）。見た目は m とそろえる。QR は make_qr.py の qr.png をそのまま使う（まわりの白い所も要る）
+    D = .35; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); t = []; q = t.append; f = lambda mm: round(mm / D); N = lambda v: round((v + 3) / D)
+    for x in range(cv.width):
+        y = round((172 + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
+    a = Image.open('../firmware/art/new/title/title_user.png').convert('RGBA'); a = a.crop(a.getbbox()); w = 80; q(pic(a, 74 - w / 2, 7.5, w=w))
+    word('手機也能玩', 74, 80.5, f(13.5), 700, ink, gap=f(.8), th=130)
+    x0, y0, x1, y1 = 37, 92.5, 111, 166.5   # QR のわく（ドットの角丸）
+    for u, c in ((1.4, ink), (0, '#ffffff')):
+        r_ = [N(x0 - u), N(y0 - u), N(x1 + u), N(y1 + u)]; dr.rectangle([r_[0] + 3, r_[1], r_[2] - 3, r_[3]], hx(c)); dr.rectangle([r_[0], r_[1] + 3, r_[2], r_[3] - 3], hx(c)); dr.rectangle([r_[0] + 1, r_[1] + 1, r_[2] - 1, r_[3] - 1], hx(c))
+    q(f'<img style="left:{x0 + 1}mm;top:{y0 + 1}mm;width:72mm" src="data:image/png;base64,{base64.b64encode(open("qr.png", "rb").read()).decode()}">')
+    for n_, x, y, w, fl in (('fish', 9, 128, 23, False), ('possessed_92', 116, 130, 25, False)):
+        b = Image.open('ideas/art/fish.png').convert('RGBA') if n_ == 'fish' else load(n_); b = b.crop(b.getbbox()); q(pic(b, x, y, w=w, flip=fl))
+    word('掃一下，馬上養一隻', 74, 185.5, f(10), 700, ink, gap=1, th=130); word('rionmizo-ui.github.io/byebye', 74, 198.6, f(6.4), 'H', ink, gap=1, th=100)
+    return W, 'Noto Sans TC', ink, pic(cv, -3, -3, w=154) + ''.join(t)
+
 def d():
     B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
     ln = lambda *a: [p(shape(f'M{x0} {y0}Q{(x0 + x1) / 2 + R.uniform(-.3, .3)} {(y0 + y1) / 2 + R.uniform(-.3, .3)} {x1} {y1}', 'none', B, S)) for x0, y0, x1, y1 in a]
@@ -279,7 +294,7 @@ def d():
 FD = glob.glob(os.path.expanduser('~/.cache/kingyo-fonts/npm/fontsource-*/package'))
 get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
-FINAL = 'final' in sys.argv; names = ['m'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijklm'] or list('abcdefghijklm')
+FINAL = 'final' in sys.argv; names = ['m', 'web'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijklm'] or list('abcdefghijklm')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
 for n in names:
     bg, font, ink, body = globals()[n]()
@@ -297,8 +312,9 @@ await p.screenshot({{path:'ideas/howto_'+n+'.png',clip:{{x:11.34,y:11.34,width:5
 if FINAL:
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import RectangleObject
-    MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader('ideas/howto_m.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
-    p.bleedbox = RectangleObject((0, H - 216 * MM, 154 * MM, H)); p.trimbox = RectangleObject((3 * MM, H - 213 * MM, 151 * MM, H - 3 * MM))
-    w.add_metadata({'/Title': 'Bye Bye Goldfish how to play A5'}); w.write('howto_A5.pdf')
-    subprocess.run(['pdftoppm', '-r', '300', '-png', '-singlefile', 'howto_A5.pdf', '/tmp/kingyo_howto'], check=True)
-    im = Image.open('/tmp/kingyo_howto.png'); k = 300 / 25.4; im.crop([round(v * k) for v in (3, 3, 151, 213)]).save('preview_howto.png')
+    for src, out, prev, ti in (('m', 'howto_A5.pdf', 'preview_howto.png', 'how to play'), ('web', 'web_A5.pdf', 'preview_web.png', 'web version')):
+        MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader(f'ideas/howto_{src}.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
+        p.bleedbox = RectangleObject((0, H - 216 * MM, 154 * MM, H)); p.trimbox = RectangleObject((3 * MM, H - 213 * MM, 151 * MM, H - 3 * MM))
+        w.add_metadata({'/Title': f'Bye Bye Goldfish {ti} A5'}); w.write(out)
+        subprocess.run(['pdftoppm', '-r', '300', '-png', '-singlefile', out, '/tmp/kingyo_howto'], check=True)
+        im = Image.open('/tmp/kingyo_howto.png'); k = 300 / 25.4; im.crop([round(v * k) for v in (3, 3, 151, 213)]).save(prev)
