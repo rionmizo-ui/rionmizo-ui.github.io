@@ -289,19 +289,15 @@ def big_fish(w):   # QR の紙の大きな金魚。前からある細かい絵�
     return o
 def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザーの手描きの下がきの通り：水から顔を出した大きな金魚が、もくもくの雲で QR を思いうかべている。文は「用手機也能玩！」（決定版は文字あり）。全部 0.9mm のドット
     D = .9; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); N = lambda v: round((v + 3) / D); f = lambda mm: round(mm / D)
-    CX, CY = 74, 56; q0 = (N(CX) - 33, N(CY) - 33)   # QR は 33×33、1 つ 2 マス
-    bumps = [(17, 37, 21), (50, 34, 28), (97, 34, 28), (129, 44, 22), (134, 66, 20), (131, 90, 20), (99, 86, 40), (50, 88, 38), (18, 97, 24)]   # 雲。左右だけ紙からはみ出す（ユーザーの下がき 4 枚目）
+    CX, CY, QM = 74, 57, 2.3; QS = QM * 33   # QR のまん中と、1 つの大きさ（mm）。33×33 で約 76mm 角
+    bumps = [(15, 33.4, 24), (50, 51.4, 48), (98, 51.4, 48), (132, 39.4, 24), (136, 98, 20), (99, 81.5, 46), (49, 81.5, 46), (14, 101, 23)]   # 雲。左右だけ紙からはみ出し、上は紙のはしの近くまで（ユーザーの下がき 4 枚目＋「上をもう少し上げて」）
     for u, c in ((1.8, ink), (0, '#ffffff')):
         for x, y, r in bumps: disk(x, y, r + u, c)
-        for x, y, r in ((103.5, 141, 9), (86.4, 159.9, 6.3)): disk(x, y, r + u, c)   # 頭から雲への小さい丸
+        for x, y, r in ((104.4, 141.9, 9), (87.3, 160.8, 6.3)): disk(x, y, r + u, c)   # 頭から雲への小さい丸
     dr.rectangle([0, N(38), cv.width, N(92)], fill=hx('#ffffff'))
-    dr.rectangle([N(22), N(26), N(126), N(108)], fill=hx('#ffffff'))   # 雲の中に残る線のかけらを消す
-    assert all(cv.getpixel((q0[0] + x, q0[1] + y))[:3] == (255, 255, 255) for x in (-8, 33, 73) for y in (-8, 33, 73)), 'QR のまわりの白い所が足りない'
-    assert set(cv.crop((q0[0] - 8, q0[1] - 8, q0[0] + 74, q0[1] + 74)).getdata()) == {hx('#ffffff')}, 'QR の下に線のかけらがある'
-    a = Image.open('qr.png').convert('L').resize((41, 41), Image.BOX).crop((4, 4, 37, 37))
-    for y in range(33):
-        for x in range(33):
-            if a.getpixel((x, y)) < 128: dr.rectangle([q0[0] + x * 2, q0[1] + y * 2, q0[0] + x * 2 + 1, q0[1] + y * 2 + 1], fill=hx(ink))
+    dr.rectangle([N(24), N(20), N(124), N(116)], fill=hx('#ffffff'))   # 雲の中に残る線のかけらを消す
+    qz = QS / 2 + QM * 4; assert set(cv.crop((N(CX - qz), N(CY - qz), N(CX + qz), N(CY + qz))).getdata()) == {hx('#ffffff')}, 'QR のまわりの白い所（4 つ分）が足りない'
+    a = Image.open('qr.png').convert('L').resize((41, 41), Image.BOX).crop((4, 4, 37, 37)); qr = Image.new('RGBA', (33, 33)); qr.putdata([hx(ink) if v < 128 else (0, 0, 0, 0) for v in a.getdata()])
     b = big_fish(108); sea = [hx(c) for c in ('#e6fff7', '#8fe3d1', '#5dcdb7', '#45b39f')]; wave = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, -1, -1, -1, -1]
     T0 = N(177) // 2; FX, FY, R, B = 14, 187, 53, 9   # 奥の水面の高さと、頭が水面をつきぬけるだ円（まん中 FX, FY、横 R、手前へのふくらみ B。mm）
     cell = lambda X, Y, c: dr.rectangle([X * 2, Y * 2, X * 2 + 1, Y * 2 + 1], fill=c)   # 水は 1.8mm の四角いドット
@@ -318,9 +314,9 @@ def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザー
     for X, Y in grid:   # 頭より手前の水と、頭のまわりの白いあわ・波紋
         if mm(Y) <= FY or (inn(X, Y, 0) and not edge(X, Y, 0)): continue
         c = water(X, Y); cell(X, Y, sea[0] if edge(X, Y, 0) or edge(X, Y, 1) else c)
-    out = pic(cv, -3, -3, w=cv.width * D)
+    out = pic(cv, -3, -3, w=cv.width * D) + pic(qr.resize((330, 330), 0), CX - QS / 2, CY - QS / 2, w=QS)
     if text:   # QR の下に 1 行。字だけ 0.35mm のドット（0.9mm だと「機」がつぶれる）
-        c2, w2, *_ = dots(.35, True); w2('用手機也能玩!', 74, 100, round(13.4 / .35), 700, ink, gap=1, th=132); t_ = c2.crop(c2.getbbox()); w_ = t_.width * .35; out += pic(t_, CX - w_ / 2, 101 - t_.height * .35 / 2, w=w_)
+        c2, w2, *_ = dots(.35, True); w2('用手機也能玩!', 74, 100, round(13.4 / .35), 700, ink, gap=1, th=132); t_ = c2.crop(c2.getbbox()); w_ = t_.width * .35; out += pic(t_, CX - w_ / 2, 110.3 - t_.height * .35 / 2, w=w_)
     return W, 'Noto Sans TC', ink, out
 
 def d():
