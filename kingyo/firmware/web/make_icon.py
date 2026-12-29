@@ -1,12 +1,13 @@
 # make_icon.py — ホーム画面に追加した時のアイコン。前からある金魚の絵（art/ref_gpt/style_ref_goldfish.png）を 64×64 のドットにして置くだけ
+# 決定は a（水色の地に顔の大写し）。公開用は make_site.py がここを呼んで作る
 # 使い方（このフォルダで）： python3 make_icon.py 案の名前(a/b/c) 出す先のフォルダ
-import sys
+import os, sys
 from PIL import Image, ImageDraw, ImageOps
 G = 64; INK, WATER, LIGHT, YELLOW, CREAM = '#2a1408', '#5dcdb7', '#8fe3d1', '#ffd23a', '#fff8e8'
 PAL = [(42, 20, 8), (245, 130, 30), (255, 205, 160), (230, 60, 40), (255, 255, 255)]; SRC = [(12, 3, 3), (255, 138, 25), (255, 197, 155), (252, 52, 25), (255, 255, 255)]
 
 def fish(x0, w, flip):   # x0＝元の絵での左はし（50＝正面を見る、770＝見上げる）。横 w マスのドットにする
-    a = Image.open('../art/ref_gpt/style_ref_goldfish.png').convert('RGB').crop((x0, 55, x0 + 300, 335)); W, H = a.size
+    a = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../art/ref_gpt/style_ref_goldfish.png')).convert('RGB').crop((x0, 55, x0 + 300, 335)); W, H = a.size
     k = Image.new('L', a.size); k.putdata([min(range(5), key=lambda i: sum((u - v) ** 2 for u, v in zip(p, SRC[i]))) for p in a.getdata()])
     for c in ((0, 0), (W - 1, H - 1)):
         if k.getpixel(c) != 9: ImageDraw.floodfill(k, c, 9)
@@ -33,7 +34,9 @@ def icon(kind):
             y = 51 + (0, 0, 1, 1, 1, 0, 0, 0)[x // 2 % 8]; d.line((x, y, x, G), WATER); d.point((x, y), INK); d.point((x, y + 1), '#e6fff7'); d.line((x, y + 2, x, y + 3), LIGHT)
     return im.convert('RGB')
 
-if __name__ == '__main__':
-    im = icon(sys.argv[1]); out = sys.argv[2]
-    im.resize((512, 512), 0).save(f'{out}/icon-512.png', optimize=True); im.resize((192, 192), 0).save(f'{out}/icon-192.png', optimize=True)
-    im.resize((1024, 1024), 0).resize((180, 180), Image.LANCZOS).save(f'{out}/icon-180.png', optimize=True)   # iPhone・iPad 用
+def save(kind, out):
+    im = icon(kind)
+    for z in (512, 192): im.resize((z, z), 0).save(f'{out}/icon-{z}.png', optimize=True)   # Android
+    im.resize((1024, 1024), 0).resize((180, 180), Image.LANCZOS).save(f'{out}/icon-180.png', optimize=True)   # iPhone・iPad
+
+if __name__ == '__main__': save(sys.argv[1], sys.argv[2])
