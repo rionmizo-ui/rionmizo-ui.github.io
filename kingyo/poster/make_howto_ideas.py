@@ -300,20 +300,29 @@ def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザー
     for y in range(33):
         for x in range(33):
             if a.getpixel((x, y)) < 128: dr.rectangle([q0[0] + x * 2, q0[1] + y * 2, q0[0] + x * 2 + 1, q0[1] + y * 2 + 1], fill=hx(ink))
-    b = big_fish(144); cv.paste(b, (N(88) - b.width, N(105)), b)
-    px = cv.load(); rgb = lambda c: hx(c)[:3]; c1, c2, c3 = rgb('#7fdcc8'), rgb(SEA), rgb('#45b39f')   # 水。1.8mm の四角いドットで、上から明るい・ふつう・濃い（さかい目は市松）
-    wave = [0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, -1, -1, -1]; T0 = N(190) // 2
-    for X in range(cv.width // 2 + 1):
-        top = T0 + wave[X % len(wave)]
-        for Y in range(top, cv.height // 2 + 1):
-            k_ = Y - top; e = (X + Y) % 2; c = rgb(ink) if k_ == 0 else rgb('#e6fff7') if k_ == 1 else c1 if k_ < 4 or (k_ == 4 and e) else c2 if Y < T0 + 9 or (Y == T0 + 9 and e) else c3
-            for x in (X * 2, X * 2 + 1):
-                for y in (Y * 2, Y * 2 + 1):
-                    if x < cv.width and y < cv.height: p = px[x, y]; px[x, y] = (tuple(round(u * .25 + v * .75) for u, v in zip(p[:3], c)) if p[3] and k_ > 1 else c) + (255,)
-    for X, Y, n in ((54, 6, 5), (68, 8, 4), (60, 10, 3), (77, 6, 6), (6, 7, 5), (22, 9, 6), (38, 7, 4)):   # 水の上の光
-        dr.rectangle([X * 2, (T0 + Y) * 2, (X + n) * 2 - 1, (T0 + Y) * 2 + 1], fill=hx('#b4f0e2')); dr.rectangle([(X + n) * 2, (T0 + Y - 1) * 2, (X + n + 2) * 2 - 1, (T0 + Y) * 2 - 1], fill=hx('#b4f0e2'))
+    b = big_fish(144); sea = [hx(c) for c in ('#e6fff7', '#8fe3d1', '#5dcdb7', '#45b39f')]; wave = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, -1, -1, -1, -1]
+    T0 = N(175) // 2; FX, FY, R, B = 17, 183, 68, 9   # 奥の水面の高さと、頭が水面をつきぬけるだ円（まん中 FX, FY、横 R、手前へのふくらみ B。mm）
+    cell = lambda X, Y, c: dr.rectangle([X * 2, Y * 2, X * 2 + 1, Y * 2 + 1], fill=c)   # 水は 1.8mm の四角いドット
+    mm = lambda V: (V * 2 + 1) * D - 3; ring = lambda X, Y, k_: math.hypot((mm(X) - FX) / (R + 11 * k_), (mm(Y) - FY) / (B + 4.5 * k_)); inn = lambda X, Y, k_: ring(X, Y, k_) <= 1
+    edge = lambda X, Y, k_: inn(X, Y, k_) and not all(inn(X + i, Y + j, k_) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    def water(X, Y):
+        k_ = Y - T0 - wave[X % len(wave)]; e = (X + Y) % 2
+        return None if k_ < 0 else hx(ink) if k_ == 0 else sea[0] if k_ == 1 else sea[1] if k_ < 5 or (k_ == 5 and e) else sea[2] if Y < T0 + 14 or (Y == T0 + 14 and e) else sea[3]
+    grid = [(X, Y) for X in range(cv.width // 2 + 1) for Y in range(T0 - 1, cv.height // 2 + 1)]
+    for X, Y in grid:   # 金魚の後ろの水面
+        c = water(X, Y)
+        if c: cell(X, Y, sea[0] if Y > T0 + 2 and (edge(X, Y, 1) or (edge(X, Y, 2) and X % 7 < 5)) else c)
+    cv.paste(b, (N(88) - b.width, N(105)), b)
+    for X, Y in grid:   # 頭より手前の水と、頭のまわりの白いあわ・波紋
+        if mm(Y) <= FY or (inn(X, Y, 0) and not edge(X, Y, 0)): continue
+        c = water(X, Y); cell(X, Y, sea[0] if edge(X, Y, 0) or edge(X, Y, 1) or (edge(X, Y, 2) and X % 7 < 5) else c)
+    for x, y in ((92, 163), (97, 152.5)):   # はねたしずく（上がとがった形、0.9mm のドット）
+        for j, r_ in enumerate((' 1 ', ' 1 ', '121', '1231', '12221', '12221', ' 111 ')):
+            r_ = r_.center(5) if len(r_) != 4 else '12321'
+            for i, v in enumerate(r_):
+                if v != ' ': cv.putpixel((N(x) + i, N(y) + j), {'1': hx(ink), '2': sea[1], '3': sea[0]}[v])
     if text:
-        for m, s_ in enumerate(('手機', '也能', '玩！')): word(s_, 118, 132 + m * 20, f(17.5), 700, ink, gap=1, th=136)
+        for m, s_ in enumerate(('手機', '也能', '玩！')): word(s_, 121, 123.5 + m * 19.4, f(17.5), 700, ink, gap=1, th=136)
     return W, 'Noto Sans TC', ink, pic(cv, -3, -3, w=cv.width * D)
 
 def d():
