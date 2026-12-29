@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A5 の遊び方の別案（kingyo/poster で python3 make_howto_ideas.py [a〜m]）。出力：ideas/howto_a〜h.png（見本）と ideas/howto_a〜h.pdf（A5 ＋ 塗り足し 3mm）
 a＝金魚が説明する、b＝本物の画面の図解、c＝少ない色の刷り、d＝金魚の履歴書、e と f＝c を元のゲームの色で（クリーム色の紙・水の色の紙）、g と h＝その話をしぼった物（g＝ボタン 8 つ、h＝ボタン 4 つ）、i と j＝h をみがいた物（j＝金魚を色のますに入れる）、k と l＝i の字をドットにした物（l＝丸・波・ボタンも）。絵は全部ゲームから抜いた物（ideas/art）
-決定版は m（全部ドット、スローガンは題の下、下はボタンだけ）。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf と、ウェブ版の QR の web_A5.pdf（どちらも切る位置つき）と、見本を作る
+決定版は m（全部ドット、スローガンは題の下、下はボタンだけ）。python3 make_howto_ideas.py final で、印刷用の howto_A5.pdf と、ウェブ版の QR の web_A6.pdf（A6。どちらも切る位置つき）と、見本を作る
 字体：npm の @fontsource/iansui・noto-sans-tc・dela-gothic-one（どれも OFL）を ~/.cache/kingyo-fonts/npm に展開しておく"""
-import base64, glob, io, math, os, random, subprocess, sys
+import json, base64, glob, io, math, os, random, subprocess, sys
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from side_scene import peel
@@ -194,10 +194,11 @@ def i(tile=False):   # h をみがいた物：話は増やさず、下を水に�
     return W, 'Noto Sans TC', ink, svg(*o) + ''.join(t)
 def j(): return i(True)
 
-def dots(D, shapes):   # 字を、今の字体の形のままドットにする（1 マス D mm。金魚の絵の細かさに近い）。字体そのものをドットの物に変えると「ひどい」と言われた
+def dots(D, shapes, M=3):   # 字を、今の字体の形のままドットにする（1 マス D mm。金魚の絵の細かさに近い）。字体そのものをドットの物に変えると「ひどい」と言われた
     import re
     from PIL import ImageChops, ImageDraw, ImageFilter, ImageFont
-    S = 8; N = lambda v: round((v + 3) / D); cv = Image.new('RGBA', (round(154 / D), round(216 / D))); dr = ImageDraw.Draw(cv); hx = lambda c: tuple(int(c[k:k + 2], 16) for k in (1, 3, 5)) + (255,)
+    S = 8; N = lambda v: round((v + M) / D); cv = Image.new('RGBA', (round((148 + 2 * M) / D), round((210 + 2 * M) / D)))   # M＝紙の外にはみ出して描く幅（mm）
+    dr = ImageDraw.Draw(cv); hx = lambda c: tuple(int(c[k:k + 2], 16) for k in (1, 3, 5)) + (255,)
     base = get('noto-sans-tc'); css = {w: re.findall(r"url\(\./files/([^)]+?\.woff2)\).*?unicode-range: ([^;]+);", open(f'{base}/{w}.css').read(), re.S) for w in (700, 900)}
     def face(ch, w, px):
         if w == 'H': return ImageFont.truetype(os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf'), px)
@@ -221,7 +222,7 @@ def dots(D, shapes):   # 字を、今の字体の形のままドットにする�
         if out: cv.paste(Image.new('RGBA', a.size, hx(oc)), (X, Y), b)
         cv.paste(Image.new('RGBA', a.size, hx(col)), (X, Y), a)
     def disk(cx, cy, r, c):
-        X, Y, q_ = (cx + 3) / D, (cy + 3) / D, r / D
+        X, Y, q_ = (cx + M) / D, (cy + M) / D, r / D
         for y in range(int(Y - q_ - 1), int(Y + q_ + 2)):
             for x in range(int(X - q_ - 1), int(X + q_ + 2)):
                 if 0 <= x < cv.width and 0 <= y < cv.height and (x + .5 - X) ** 2 + (y + .5 - Y) ** 2 <= q_ * q_: cv.putpixel((x, y), hx(c))
@@ -287,8 +288,8 @@ def big_fish(w):   # QR の紙の大きな金魚。前からある細かい絵�
     for p, v in g_.items():
         if v != 9: o.putpixel(p, pal[v] + (255,))
     return o
-def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザーの手描きの下がきの通り：水から顔を出した大きな金魚が、もくもくの雲で QR を思いうかべている。文は「用手機也能玩！」（決定版は文字あり）。全部 0.9mm のドット
-    D = .9; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); N = lambda v: round((v + 3) / D); f = lambda mm: round(mm / D)
+def web(text=True):   # ウェブ版の QR の紙（web_A6.pdf。寸法は A5 のつもりで書き、最後に A6 へ縮める。だから下の mm は紙の上では約 0.71 倍）。ユーザーの手描きの下がきの通り：水から顔を出した大きな金魚が、もくもくの雲で QR を思いうかべている。文は「用手機也能玩！」（決定版は文字あり）。全部 0.9mm のドット
+    D = .9; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True, M := 6.6); N = lambda v: round((v + M) / D); f = lambda mm: round(mm / D)
     CX, CY, QM = 74, 57, 2.3; QS = QM * 33   # QR のまん中と、1 つの大きさ（mm）。33×33 で約 76mm 角
     bumps = [(15, 33.4, 24), (50, 51.4, 48), (98, 51.4, 48), (132, 39.4, 24), (136, 98, 20), (99, 81.5, 46), (49, 81.5, 46), (14, 101, 23)]   # 雲。左右だけ紙からはみ出し、上は紙のはしの近くまで（ユーザーの下がき 4 枚目＋「上をもう少し上げて」）
     for u, c in ((1.8, ink), (0, '#ffffff')):
@@ -301,10 +302,10 @@ def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザー
     b = big_fish(108); sea = [hx(c) for c in ('#e6fff7', '#8fe3d1', '#5dcdb7', '#45b39f')]; wave = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, -1, -1, -1, -1]
     T0 = N(177) // 2; FX, FY, R, B = 14, 187, 53, 9   # 奥の水面の高さと、頭が水面をつきぬけるだ円（まん中 FX, FY、横 R、手前へのふくらみ B。mm）
     cell = lambda X, Y, c: dr.rectangle([X * 2, Y * 2, X * 2 + 1, Y * 2 + 1], fill=c)   # 水は 1.8mm の四角いドット
-    mm = lambda V: (V * 2 + 1) * D - 3; ring = lambda X, Y, k_: math.hypot((mm(X) - FX) / (R + 11 * k_), (mm(Y) - FY) / (B + 4.5 * k_)); inn = lambda X, Y, k_: ring(X, Y, k_) <= 1
+    mm = lambda V: (V * 2 + 1) * D - M; ring = lambda X, Y, k_: math.hypot((mm(X) - FX) / (R + 11 * k_), (mm(Y) - FY) / (B + 4.5 * k_)); inn = lambda X, Y, k_: ring(X, Y, k_) <= 1
     edge = lambda X, Y, k_: inn(X, Y, k_) and not all(inn(X + i, Y + j, k_) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
     def water(X, Y):
-        k_ = Y - T0 - wave[X % len(wave)]; e = (X + Y) % 2
+        k_ = Y - T0 - wave[(X - 2) % len(wave)]; e = (X + Y) % 2
         return None if k_ < 0 else hx(ink) if k_ == 0 else sea[0] if k_ == 1 else sea[1] if k_ < 5 or (k_ == 5 and e) else sea[2]
     grid = [(X, Y) for X in range(cv.width // 2 + 1) for Y in range(T0 - 1, cv.height // 2 + 1)]
     for X, Y in grid:   # 金魚の後ろの水面
@@ -314,7 +315,7 @@ def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザー
     for X, Y in grid:   # 頭より手前の水と、頭のまわりの白いあわ・波紋
         if mm(Y) <= FY or (inn(X, Y, 0) and not edge(X, Y, 0)): continue
         c = water(X, Y); cell(X, Y, sea[0] if edge(X, Y, 0) or edge(X, Y, 1) else c)
-    out = pic(cv, -3, -3, w=cv.width * D) + pic(qr.resize((330, 330), 0), CX - QS / 2, CY - QS / 2, w=QS)
+    out = pic(cv, -M, -M, w=cv.width * D) + pic(qr.resize((330, 330), 0), CX - QS / 2, CY - QS / 2, w=QS)
     if text:   # QR の下に 1 行。字だけ 0.3mm のドット（0.9mm だと「機」がつぶれる）
         c2, w2, *_ = dots(.3, True); w2('用手機也能玩!', 74, 100, round(10.5 / .3), 700, ink, gap=1, th=220); t_ = c2.crop(c2.getbbox()); w_ = t_.width * .3; out += pic(t_, CX - w_ / 2, 107.8 - t_.height * .3 / 2, w=w_)
     return W, 'Noto Sans TC', ink, out
@@ -345,25 +346,27 @@ get = lambda n: next(f for f in FD if n in f)
 links = ''.join(f'<link rel="stylesheet" href="file://{get(n)}/{c_}.css">' for n, c_ in (('iansui', '400'), ('noto-sans-tc', '400'), ('noto-sans-tc', '700'), ('noto-sans-tc', '900'), ('dela', '400')))
 FINAL = 'final' in sys.argv; names = ['m', 'web'] if FINAL else [n for n in sys.argv[1:] if n in 'abcdefghijklm'] or list('abcdefghijklm')
 hu = os.path.expanduser('~/.cache/kingyo-fonts/Huninn-Regular.ttf')
+PAPER = {'web': (105, 148, 105 / 148, 1)}   # 名前: (幅, 高さ, 縮める率, 下へずらす mm)。書いていない物は A5。1mm 下げるのは、雲の上の線を切り口から離すため
 for n in names:
+    PW, PH, Z, DY = PAPER.get(n, (148, 210, 1, 0))
     bg, font, ink, body = globals()[n]()
     open(f'/tmp/kingyo_idea_{n}.html', 'w', encoding='utf-8').write(f'''<!doctype html><html lang="zh-Hant-TW"><meta charset="utf-8">{links}<style>
-@font-face {{ font-family: H; src: url(file://{hu}); }} @page {{ size: 154mm 216mm; margin: 0; }} * {{ box-sizing: border-box; margin: 0; }} html {{ overflow: hidden; background: {bg}; }}
-body {{ width: 154mm; height: 216mm; position: relative; overflow: hidden; background: {bg}; color: {ink}; font-family: '{font}', H; print-color-adjust: exact; }}
-main {{ position: absolute; left: 3mm; top: 3mm; width: 148mm; height: 210mm; }} main > * {{ position: absolute; display: block; }} img {{ image-rendering: pixelated; }}
+@font-face {{ font-family: H; src: url(file://{hu}); }} @page {{ size: {PW + 6}mm {PH + 6}mm; margin: 0; }} * {{ box-sizing: border-box; margin: 0; }} html {{ overflow: hidden; background: {bg}; }}
+body {{ width: {PW + 6}mm; height: {PH + 6}mm; position: relative; overflow: hidden; background: {bg}; color: {ink}; font-family: '{font}', H; print-color-adjust: exact; }}
+main {{ position: absolute; left: 3mm; top: {3 + DY * Z:.3f}mm; width: 148mm; height: 210mm;{f' transform: scale({Z:.6f}); transform-origin: 0 0;' if Z != 1 else ''} }} main > * {{ position: absolute; display: block; }} img {{ image-rendering: pixelated; }}
 .b {{ text-shadow: .035em 0 0 currentColor, -.02em 0 0 currentColor, 0 .03em 0 currentColor; }} .w {{ font-family: Iansui; color: #2b2622; text-shadow: .02em 0 0 currentColor; }} .h {{ font-family: H; }}
 .z {{ font-family: H; font-weight: 400; text-shadow: .018em 0 0 currentColor; }}   /* 小さい字：ゲームと同じ丸い字体。太字にしない（つぶれるので） */
 .k {{ font-weight: 900; }} .m {{ font-weight: 700; }} .v {{ writing-mode: vertical-rl; }} u {{ text-decoration-color: #f0483a; text-decoration-thickness: .6mm; text-underline-offset: 1mm; }} .hl {{ background: linear-gradient(transparent 62%, #ffd23a 62%); }}
 </style><body><main>{body}</main>''')
-subprocess.run(['node', '-e', f'''const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();await Promise.all({names}.map(async n=>{{const p=await b.newPage({{viewport:{{width:582,height:816}},deviceScaleFactor:2}});await p.goto('file:///tmp/kingyo_idea_'+n+'.html');await p.evaluate(()=>document.fonts.ready);
+subprocess.run(['node', '-e', f'''const {{chromium}}=require('playwright');(async()=>{{const k=96/25.4,S={json.dumps({n: PAPER.get(n, (148, 210))[:2] for n in names})};const b=await chromium.launch();await Promise.all({names}.map(async n=>{{const p=await b.newPage({{viewport:{{width:582,height:816}},deviceScaleFactor:2}});await p.goto('file:///tmp/kingyo_idea_'+n+'.html');await p.evaluate(()=>document.fonts.ready);
 console.log(n,'紙の外に出た字',await p.evaluate(()=>{{const k=96/25.4;return [...document.querySelectorAll('main>div')].filter(e=>{{const r=e.getBoundingClientRect();return r.left<5*k||r.right>149.5*k||r.top<3*k||r.bottom>213.5*k}}).map(e=>e.textContent)}}));
-await p.screenshot({{path:'ideas/howto_'+n+'.png',clip:{{x:11.34,y:11.34,width:559.4,height:793.7}}}});await p.pdf({{path:'ideas/howto_'+n+'.pdf',width:'154mm',height:'216mm',printBackground:true,pageRanges:'1'}})}}));await b.close()}})()'''], check=True)
+await p.screenshot({{path:'ideas/howto_'+n+'.png',clip:{{x:11.34,y:11.34,width:S[n][0]*k,height:S[n][1]*k}}}});await p.pdf({{path:'ideas/howto_'+n+'.pdf',width:S[n][0]+6+'mm',height:S[n][1]+6+'mm',printBackground:true,pageRanges:'1'}})}}));await b.close()}})()'''], check=True)
 if FINAL:
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import RectangleObject
-    for src, out, prev, ti in (('m', 'howto_A5.pdf', 'preview_howto.png', 'how to play'), ('web', 'web_A5.pdf', 'preview_web.png', 'web version')):
-        MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader(f'ideas/howto_{src}.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
-        p.bleedbox = RectangleObject((0, H - 216 * MM, 154 * MM, H)); p.trimbox = RectangleObject((3 * MM, H - 213 * MM, 151 * MM, H - 3 * MM))
-        w.add_metadata({'/Title': f'Bye Bye Goldfish {ti} A5'}); w.write(out)
+    for src, out, prev, ti in (('m', 'howto_A5.pdf', 'preview_howto.png', 'how to play'), ('web', 'web_A6.pdf', 'preview_web.png', 'web version')):
+        PW, PH, *_ = PAPER.get(src, (148, 210)); MM = 72 / 25.4; w = PdfWriter(clone_from=PdfReader(f'ideas/howto_{src}.pdf')); p = w.pages[0]; H = float(p.mediabox.height)
+        p.bleedbox = RectangleObject((0, H - (PH + 6) * MM, (PW + 6) * MM, H)); p.trimbox = RectangleObject((3 * MM, H - (PH + 3) * MM, (PW + 3) * MM, H - 3 * MM))
+        w.add_metadata({'/Title': f'Bye Bye Goldfish {ti} {out[-6:-4]}'}); w.write(out)
         subprocess.run(['pdftoppm', '-r', '300', '-png', '-singlefile', out, '/tmp/kingyo_howto'], check=True)
-        im = Image.open('/tmp/kingyo_howto.png'); k = 300 / 25.4; im.crop([round(v * k) for v in (3, 3, 151, 213)]).save(prev)
+        im = Image.open('/tmp/kingyo_howto.png'); k = 300 / 25.4; im.crop([round(v * k) for v in (3, 3, PW + 3, PH + 3)]).save(prev)
