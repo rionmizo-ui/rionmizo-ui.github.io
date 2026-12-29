@@ -289,11 +289,11 @@ def big_fish(w):   # QR の紙の大きな金魚。前からある細かい絵�
     return o
 def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザーの手描きの下がきの通り：水から顔を出した大きな金魚が、もくもくの雲で QR を思いうかべている。文は「用手機也能玩！」（決定版は文字あり）。全部 0.9mm のドット
     D = .9; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); N = lambda v: round((v + 3) / D); f = lambda mm: round(mm / D)
-    CX, CY = 74, 53; q0 = (N(CX) - 33, N(CY) - 33)   # QR は 33×33、1 つ 2 マス
+    CX, CY = 78, 53; q0 = (N(CX) - 33, N(CY) - 33)   # QR は 33×33、1 つ 2 マス
     bumps = [(26, 44, 18), (40, 29, 23), (76, 15, 24), (95, 8, 16), (112, 21, 24), (134, 40, 19), (136, 68, 20), (135, 96, 18), (24, 77, 28), (58, 97, 24), (100, 99, 27)]   # 雲。上・左・右は紙からはみ出す（ユーザーの下がき 2 枚目）
     for u, c in ((1.8, ink), (0, '#ffffff')):
         for x, y, r in bumps: disk(x, y, r + u, c)
-        for x, y, r in ((81.6, 134.7, 4.5), (70.8, 143.7, 2.7)): disk(x, y, r + u, c)   # 頭から雲への小さい丸
+        for x, y, r in ((86.1, 140.1, 4.5), (74.4, 150.9, 2.7)): disk(x, y, r + u, c)   # 頭から雲への小さい丸
     dr.rectangle([N(30), N(20), N(128), N(100)], fill=hx('#ffffff'))
     assert all(cv.getpixel((q0[0] + x, q0[1] + y))[:3] == (255, 255, 255) for x in (-8, 33, 73) for y in (-8, 33, 73)), 'QR のまわりの白い所が足りない'
     a = Image.open('qr.png').convert('L').resize((41, 41), Image.BOX).crop((4, 4, 37, 37))
@@ -301,18 +301,18 @@ def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザー
         for x in range(33):
             if a.getpixel((x, y)) < 128: dr.rectangle([q0[0] + x * 2, q0[1] + y * 2, q0[0] + x * 2 + 1, q0[1] + y * 2 + 1], fill=hx(ink))
     b = big_fish(120); sea = [hx(c) for c in ('#e6fff7', '#8fe3d1', '#5dcdb7', '#45b39f')]; wave = [0, 0, 0, 1, 1, 1, 1, 0, 0, 0, -1, -1, -1, -1]
-    T0 = N(179) // 2; FX, FY, R, B = 12, 186, 57, 9   # 奥の水面の高さと、頭が水面をつきぬけるだ円（まん中 FX, FY、横 R、手前へのふくらみ B。mm）
+    T0 = N(185) // 2; FX, FY, R, B = 12, 193, 57, 8   # 奥の水面の高さと、頭が水面をつきぬけるだ円（まん中 FX, FY、横 R、手前へのふくらみ B。mm）
     cell = lambda X, Y, c: dr.rectangle([X * 2, Y * 2, X * 2 + 1, Y * 2 + 1], fill=c)   # 水は 1.8mm の四角いドット
     mm = lambda V: (V * 2 + 1) * D - 3; ring = lambda X, Y, k_: math.hypot((mm(X) - FX) / (R + 11 * k_), (mm(Y) - FY) / (B + 4.5 * k_)); inn = lambda X, Y, k_: ring(X, Y, k_) <= 1
     edge = lambda X, Y, k_: inn(X, Y, k_) and not all(inn(X + i, Y + j, k_) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
     def water(X, Y):
         k_ = Y - T0 - wave[X % len(wave)]; e = (X + Y) % 2
-        return None if k_ < 0 else hx(ink) if k_ == 0 else sea[0] if k_ == 1 else sea[1] if k_ < 5 or (k_ == 5 and e) else sea[2] if Y < T0 + 14 or (Y == T0 + 14 and e) else sea[3]
+        return None if k_ < 0 else hx(ink) if k_ == 0 else sea[0] if k_ == 1 else sea[1] if k_ < 5 or (k_ == 5 and e) else sea[2]
     grid = [(X, Y) for X in range(cv.width // 2 + 1) for Y in range(T0 - 1, cv.height // 2 + 1)]
     for X, Y in grid:   # 金魚の後ろの水面
         c = water(X, Y)
         if c: cell(X, Y, sea[0] if Y > T0 + 2 and (edge(X, Y, 1) or (edge(X, Y, 2) and X % 7 < 5)) else c)
-    cv.paste(b, (N(73) - b.width, N(122.5)), b)
+    cv.paste(b, (N(73) - b.width, N(130)), b)
     for X, Y in grid:   # 頭より手前の水と、頭のまわりの白いあわ・波紋
         if mm(Y) <= FY or (inn(X, Y, 0) and not edge(X, Y, 0)): continue
         c = water(X, Y); cell(X, Y, sea[0] if edge(X, Y, 0) or edge(X, Y, 1) or (edge(X, Y, 2) and X % 7 < 5) else c)
