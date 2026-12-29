@@ -287,7 +287,7 @@ def big_fish(w):   # QR の紙の大きな金魚。前からある細かい絵�
     for p, v in g_.items():
         if v != 9: o.putpixel(p, pal[v] + (255,))
     return o
-def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザーの手描きの下がきの通り：水から顔を出した大きな金魚が、もくもくの雲で QR を思いうかべている。文は「手機也能玩！」（決定版は文字あり）。全部 0.9mm のドット
+def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザーの手描きの下がきの通り：水から顔を出した大きな金魚が、もくもくの雲で QR を思いうかべている。文は「用手機也能玩！」（決定版は文字あり）。全部 0.9mm のドット
     D = .9; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); N = lambda v: round((v + 3) / D); f = lambda mm: round(mm / D)
     CX, CY = 76, 61; q0 = (N(CX) - 33, N(CY) - 33)   # QR は 33×33、1 つ 2 マス
     bumps = [(CX + 46 * math.cos(a), CY + 37 * math.sin(a), 17 + (1.6 if m % 3 == 0 else 0)) for m in range(10) for a in [math.radians(m * 36 + 8)]]
@@ -316,14 +316,11 @@ def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザー
     for X, Y in grid:   # 頭より手前の水と、頭のまわりの白いあわ・波紋
         if mm(Y) <= FY or (inn(X, Y, 0) and not edge(X, Y, 0)): continue
         c = water(X, Y); cell(X, Y, sea[0] if edge(X, Y, 0) or edge(X, Y, 1) or (edge(X, Y, 2) and X % 7 < 5) else c)
-    for x, y in ((92, 163), (97, 152.5)):   # はねたしずく（上がとがった形、0.9mm のドット）
-        for j, r_ in enumerate((' 1 ', ' 1 ', '121', '1231', '12221', '12221', ' 111 ')):
-            r_ = r_.center(5) if len(r_) != 4 else '12321'
-            for i, v in enumerate(r_):
-                if v != ' ': cv.putpixel((N(x) + i, N(y) + j), {'1': hx(ink), '2': sea[1], '3': sea[0]}[v])
-    if text:
-        for m, s_ in enumerate(('手機', '也能', '玩！')): word(s_, 121, 123.5 + m * 19.4, f(17.5), 700, ink, gap=1, th=136)
-    return W, 'Noto Sans TC', ink, pic(cv, -3, -3, w=cv.width * D)
+    out = pic(cv, -3, -3, w=cv.width * D)
+    if text:   # 字だけ 0.45mm のドット（0.9mm だと「機」がつぶれる）。2 行の左をそろえる
+        for s_, y in (('用手機', 139), ('也能玩!', 156.5)):
+            c2, w2, *_ = dots(.45, True); w2(s_, 74, 100, round(14.4 / .45), 700, ink, gap=1, th=124); t_ = c2.crop(c2.getbbox()); out += pic(t_, 92.5, y - t_.height * .45 / 2, w=t_.width * .45); print(s_, '右はし', round(92.5 + t_.width * .45, 1))
+    return W, 'Noto Sans TC', ink, out
 
 def d():
     B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
