@@ -255,21 +255,66 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
 def l(): return k(True)
 def m(): return k(True, top=True)   # l の、スローガンを題の下に上げて、下をボタンだけにした物。カニの死に方は外した
 
-def web():   # ウェブ版の QR の紙（web_A5.pdf）。左下に大きな金魚の顔、そこから出た吹き出しと QR が紙のまん中（ユーザーの希望）。QR は make_qr.py の qr.png をそのまま使う（まわりの白い所も要る）
-    D = .35; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); t = []; q = t.append; f = lambda mm: round(mm / D); N = lambda v: round((v + 3) / D)
-    for x in range(cv.width):
-        y = round((152 + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
-    x0, y0, x1, y1 = 19, 24, 129, 129; T = [(74, y1 - 2), (95, y1 - 2), (71, 156)]   # 吹き出しの四角と、しっぽ（先は金魚の顔）
-    def bub(u, c):   # u＝外へ広げる太さ
-        r_ = 6 + u; dr.rectangle([N(x0 - u + r_), N(y0 - u), N(x1 + u - r_), N(y1 + u)], hx(c)); dr.rectangle([N(x0 - u), N(y0 - u + r_), N(x1 + u), N(y1 + u - r_)], hx(c))
-        for cx in (x0 - u + r_, x1 + u - r_):
-            for cy in (y0 - u + r_, y1 + u - r_): disk(cx, cy, r_, c)
-    bub(1.2, ink); dr.polygon([(N(x), N(y)) for x, y in T], hx(ink)); dr.line([(N(x), N(y)) for x, y in (T[0], T[2], T[1])], hx(ink), width=7, joint='curve')
-    bub(0, '#ffffff'); dr.polygon([(N(x), N(y)) for x, y in T], hx('#ffffff'))
-    word('用手機也能養我喔！', 74, 35, f(10), 700, ink, gap=1, th=130)
-    q(f'<img style="left:32mm;top:42mm;width:84mm" src="data:image/png;base64,{base64.b64encode(open("qr.png", "rb").read()).decode()}">')
-    b = Image.open('ideas/art/fish_title.png'); q(pic(b, -39, 128, w=114))   # 正面のポスターと同じ金魚（ゲームのタイトル画面から切り出した物）
-    return W, 'Noto Sans TC', ink, pic(cv, -3, -3, w=154) + ''.join(t)
+def big_fish(w):   # QR の紙の大きな金魚。前からある細かい絵（見上げている金魚）を左右反転し、横 w マスのドットにして、ゲームの金魚の色にそろえる
+    from PIL import ImageDraw
+    pal = [(42, 20, 8), (245, 130, 30), (255, 205, 160), (230, 60, 40), (255, 255, 255)]; src = [(12, 3, 3), (255, 138, 25), (255, 197, 155), (252, 52, 25), (255, 255, 255)]
+    a = Image.open('../firmware/art/ref_gpt/style_ref_goldfish.png').convert('RGB').crop((770, 55, 1070, 335)); W_, H_ = a.size
+    near = lambda p: min(range(5), key=lambda i: sum((u - v) ** 2 for u, v in zip(p, src[i])))
+    k_ = Image.new('L', a.size); k_.putdata([near(p) for p in a.getdata()])
+    ImageDraw.floodfill(k_, (0, 0), 9)   # 外の白
+    ImageDraw.floodfill(k_, (W_ - 1, H_ - 1), 9); m_ = k_.point(lambda v: 0 if v == 9 else 255); ImageDraw.floodfill(m_, (150, 80), 128)   # つながった体だけ（エサと線は外れる）
+    k_ = Image.composite(k_, Image.new('L', a.size, 9), m_.point(lambda v: 255 if v == 128 else 0)); k_ = k_.crop(m_.point(lambda v: 255 if v == 128 else 0).getbbox()).transpose(Image.FLIP_LEFT_RIGHT)
+    h = round(w * k_.height / k_.width); L_ = {v: k_.point(lambda q, v=v: 255 if q == v else 0).resize((w, h), Image.BOX).load() for v in (0, 1, 2, 3, 4, 9)}; o = Image.new('RGBA', (w, h)); g_ = {}
+    for y in range(h):
+        for x in range(w):
+            g_[x, y] = max(L_, key=lambda n_: L_[n_][x, y] * (1.15 if n_ == 0 else 1))
+    nb = lambda x, y: [(x + i, y + j) for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)) if (x + i, y + j) in g_]
+    while True:   # 黒いふちの外に残った色（にじみ）をけずる
+        z = [p for p, v in g_.items() if v not in (0, 9) and any(g_[q] == 9 for q in nb(*p))]
+        if not z: break
+        for p in z: g_[p] = 9
+    seen = set()
+    for p0 in list(g_):   # 色の小さいかけらを、まわりで一番多い色にする
+        if p0 in seen or g_[p0] == 9: continue
+        st, c = [p0], {p0}
+        while st:
+            for q in nb(*st.pop()):
+                if q not in c and g_[q] == g_[p0]: c.add(q); st.append(q)
+        seen |= c
+        if len(c) < 30:
+            e = [g_[q] for p in c for q in nb(*p) if q not in c]; v = 4 if 4 in e else max(set(e), key=e.count)
+            for p in c: g_[p] = v
+    for p, v in g_.items():
+        if v != 9: o.putpixel(p, pal[v] + (255,))
+    return o
+def web(text=True):   # ウェブ版の QR の紙（web_A5.pdf）。ユーザーの手描きの下がきの通り：水から顔を出した大きな金魚が、もくもくの雲で QR を思いうかべている。文は「手機也能玩！」（決定版は文字あり）。全部 0.9mm のドット
+    D = .9; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); N = lambda v: round((v + 3) / D); f = lambda mm: round(mm / D)
+    CX, CY = 76, 61; q0 = (N(CX) - 33, N(CY) - 33)   # QR は 33×33、1 つ 2 マス
+    bumps = [(CX + 46 * math.cos(a), CY + 37 * math.sin(a), 17 + (1.6 if m % 3 == 0 else 0)) for m in range(10) for a in [math.radians(m * 36 + 8)]]
+    for u, c in ((1.8, ink), (0, '#ffffff')):
+        for x, y, r in bumps: disk(x, y, r + u, c)
+        for x, y, r in ((87, 121.5, 4.4), (78, 130, 2.6)): disk(x, y, r + u, c)   # 頭から雲への小さい丸
+    dr.ellipse([N(CX - 46), N(CY - 37), N(CX + 46), N(CY + 37)], fill=hx('#ffffff'))
+    assert all(cv.getpixel((q0[0] + x, q0[1] + y))[:3] == (255, 255, 255) for x in (-8, 33, 73) for y in (-8, 33, 73)), 'QR のまわりの白い所が足りない'
+    a = Image.open('qr.png').convert('L').resize((41, 41), Image.BOX).crop((4, 4, 37, 37))
+    for y in range(33):
+        for x in range(33):
+            if a.getpixel((x, y)) < 128: dr.rectangle([q0[0] + x * 2, q0[1] + y * 2, q0[0] + x * 2 + 1, q0[1] + y * 2 + 1], fill=hx(ink))
+    b = big_fish(144); cv.paste(b, (N(88) - b.width, N(105)), b)
+    px = cv.load(); rgb = lambda c: hx(c)[:3]; c1, c2, c3 = rgb('#7fdcc8'), rgb(SEA), rgb('#45b39f')   # 水。1.8mm の四角いドットで、上から明るい・ふつう・濃い（さかい目は市松）
+    wave = [0, 0, 1, 1, 2, 2, 2, 1, 1, 0, 0, -1, -1, -1]; T0 = N(190) // 2
+    for X in range(cv.width // 2 + 1):
+        top = T0 + wave[X % len(wave)]
+        for Y in range(top, cv.height // 2 + 1):
+            k_ = Y - top; e = (X + Y) % 2; c = rgb(ink) if k_ == 0 else rgb('#e6fff7') if k_ == 1 else c1 if k_ < 4 or (k_ == 4 and e) else c2 if Y < T0 + 9 or (Y == T0 + 9 and e) else c3
+            for x in (X * 2, X * 2 + 1):
+                for y in (Y * 2, Y * 2 + 1):
+                    if x < cv.width and y < cv.height: p = px[x, y]; px[x, y] = (tuple(round(u * .25 + v * .75) for u, v in zip(p[:3], c)) if p[3] and k_ > 1 else c) + (255,)
+    for X, Y, n in ((54, 6, 5), (68, 8, 4), (60, 10, 3), (77, 6, 6), (6, 7, 5), (22, 9, 6), (38, 7, 4)):   # 水の上の光
+        dr.rectangle([X * 2, (T0 + Y) * 2, (X + n) * 2 - 1, (T0 + Y) * 2 + 1], fill=hx('#b4f0e2')); dr.rectangle([(X + n) * 2, (T0 + Y - 1) * 2, (X + n + 2) * 2 - 1, (T0 + Y) * 2 - 1], fill=hx('#b4f0e2'))
+    if text:
+        for m, s_ in enumerate(('手機', '也能', '玩！')): word(s_, 118, 132 + m * 20, f(17.5), 700, ink, gap=1, th=136)
+    return W, 'Noto Sans TC', ink, pic(cv, -3, -3, w=cv.width * D)
 
 def d():
     B, F, L = '#4f74c0', '#dbe6f7', '#bfd2f0'; o = []; p = o.append; t = []; q = t.append; S = .55
