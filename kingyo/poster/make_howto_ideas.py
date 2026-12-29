@@ -255,22 +255,20 @@ def k(shapes=False, D=.35, top=False):   # i の字をドットに。shapes＝�
 def l(): return k(True)
 def m(): return k(True, top=True)   # l の、スローガンを題の下に上げて、下をボタンだけにした物。カニの死に方は外した
 
-def web():   # ウェブ版の QR の紙（web_A5.pdf）。左下の金魚の吹き出しに QR（ユーザーの希望）。QR は make_qr.py の qr.png をそのまま使う（まわりの白い所も要る）
+def web():   # ウェブ版の QR の紙（web_A5.pdf）。左下に大きな金魚の顔、そこから出た吹き出しと QR が紙のまん中（ユーザーの希望）。QR は make_qr.py の qr.png をそのまま使う（まわりの白い所も要る）
     D = .35; ink, W, SEA = '#2a1408', '#fff8e8', '#5dcdb7'; cv, word, disk, dr, hx = dots(D, True); t = []; q = t.append; f = lambda mm: round(mm / D); N = lambda v: round((v + 3) / D)
     for x in range(cv.width):
         y = round((152 + 3 - 1.7 * math.sin((x * D + 19.25 - 3) / 19.25 * 2 * math.pi)) / D); dr.line((x, y - 1, x, y + 1), hx(ink)); dr.line((x, y + 2, x, cv.height), hx(SEA))
-    a = Image.open('../firmware/art/new/title/title_user.png').convert('RGBA'); a = a.crop(a.getbbox()); w = 62; q(pic(a, 74 - w / 2, 6, w=w))
-    x0, y0, x1, y1 = 34, 57, 139, 147; T = [(50, y1 - 2), (68, y1 - 2), (47, 161)]   # 吹き出しの四角と、しっぽ（先は金魚の口の上）
+    x0, y0, x1, y1 = 19, 24, 129, 129; T = [(74, y1 - 2), (95, y1 - 2), (71, 156)]   # 吹き出しの四角と、しっぽ（先は金魚の顔）
     def bub(u, c):   # u＝外へ広げる太さ
         r_ = 6 + u; dr.rectangle([N(x0 - u + r_), N(y0 - u), N(x1 + u - r_), N(y1 + u)], hx(c)); dr.rectangle([N(x0 - u), N(y0 - u + r_), N(x1 + u), N(y1 + u - r_)], hx(c))
         for cx in (x0 - u + r_, x1 + u - r_):
             for cy in (y0 - u + r_, y1 + u - r_): disk(cx, cy, r_, c)
     bub(1.2, ink); dr.polygon([(N(x), N(y)) for x, y in T], hx(ink)); dr.line([(N(x), N(y)) for x, y in (T[0], T[2], T[1])], hx(ink), width=7, joint='curve')
     bub(0, '#ffffff'); dr.polygon([(N(x), N(y)) for x, y in T], hx('#ffffff'))
-    word('用手機也能養我喔！', 86.5, 66.3, f(9.6), 700, ink, gap=1, th=130)
-    q(f'<img style="left:50mm;top:71.5mm;width:73mm" src="data:image/png;base64,{base64.b64encode(open("qr.png", "rb").read()).decode()}">')
-    b = Image.open('ideas/art/fish_title.png'); q(pic(b, 6, 158.5, w=50))   # 正面のポスターと同じ金魚（ゲームのタイトル画面から切り出した物）
-    word('掃一下，馬上玩', 101, 176, f(10.4), 700, ink, gap=1, th=130); word('rionmizo-ui.github.io/byebye', 101, 189, f(5.4), 'H', ink, gap=1, th=100)
+    word('用手機也能養我喔！', 74, 35, f(10), 700, ink, gap=1, th=130)
+    q(f'<img style="left:32mm;top:42mm;width:84mm" src="data:image/png;base64,{base64.b64encode(open("qr.png", "rb").read()).decode()}">')
+    b = Image.open('ideas/art/fish_title.png'); q(pic(b, -39, 128, w=114))   # 正面のポスターと同じ金魚（ゲームのタイトル画面から切り出した物）
     return W, 'Noto Sans TC', ink, pic(cv, -3, -3, w=154) + ''.join(t)
 
 def d():
