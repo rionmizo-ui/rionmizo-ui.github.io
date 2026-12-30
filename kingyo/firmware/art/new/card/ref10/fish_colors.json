@@ -1,0 +1,32 @@
+{
+ "lime": {
+  "#dc6419": "#89c017",
+  "#f5821e": "#bdf51c",
+  "#ffaf5a": "#b4ec6a",
+  "#ffcda0": "#ffd2a8"
+ },
+ "pink": {
+  "#dc6419": "#dc5987",
+  "#f5821e": "#ff82ac",
+  "#ffaf5a": "#ffbccc",
+  "#ffcda0": "#ffd2a8"
+ },
+ "purple": {
+  "#dc6419": "#b471ce",
+  "#f5821e": "#df9bf4",
+  "#ffaf5a": "#d8c4ff",
+  "#ffcda0": "#ffd2a8"
+ },
+ "sky": {
+  "#dc6419": "#32afce",
+  "#f5821e": "#60ddf3",
+  "#ffaf5a": "#a6e0ff",
+  "#ffcda0": "#ffd2a8"
+ },
+ "yellow": {
+  "#dc6419": "#e5a719",
+  "#f5821e": "#ffda29",
+  "#ffaf5a": "#fff070",
+  "#ffcda0": "#ffd2a8"
+ }
+}
